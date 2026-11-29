@@ -1,14 +1,23 @@
 // `project_set_profile`: sets chosen fields of the bound project's profile and keeps the others.
 // The first call is a consent card (the fields with their current and new values, nothing
-// written); the repeat with the card's token after the user's yes writes them. The previous values
-// are kept in the log entry, so the change can be undone by the same tool.
+// written); the repeat opens the dialog of the client, and only the person's yes there writes them.
+// The previous values are kept in the log entry, so the change can be undone by the same tool.
 
 import * as z from 'zod';
 
+import { canonical } from '../consent/confirmCard.js';
+import { ToolError } from '../errors.js';
 import { defineTool } from '../registry.js';
-import { renderSetProfile } from '../render/views/projectProfile.js';
+import {
+  cardViewSetProfile,
+  renderSetProfile,
+  type ProfileCardFacts,
+  type ProfileSetData,
+} from '../render/views/projectProfile.js';
+import { runOnACard, viewOfCarded } from './kit/consent.js';
+import { PROJECT_SET_PROFILE } from './project/meta.generated.js';
 import { createResolver } from '../resolve/handles.js';
-import { SETTABLE, setProfile } from './project/profile.js';
+import { nothingToSet, planProfile, SETTABLE, writeProfile } from './project/profile.js';
 import { strictFields } from './project/environments.js';
 
 const FIELDS_HINT =
@@ -43,17 +52,6 @@ const fields = strictFields(FIELDS_HINT, {
 
 const input = z.strictObject({
   fields: fields.describe('The profile fields to set, with their new values.'),
-  confirm: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .optional()
-    .describe(
-      'Leave it out in the first call: the answer is the consent card for the user. Only after ' +
-        'the user said yes to that card, repeat the call with the same fields and the token the ' +
-        'card printed.',
-    ),
 });
 
 export const projectSetProfile = defineTool({
@@ -62,10 +60,9 @@ export const projectSetProfile = defineTool({
   description:
     'Set fields of the project profile (architecture, auth, protocol, flags); other fields are ' +
     'kept. Changes how flows are generated. The first call writes nothing: it returns a card ' +
-    'with the current and the new values for the user; after their yes repeat the call with ' +
-    'confirm set to the token of that card. A token serves one write: a repeat with an old token, ' +
-    'other fields or a profile changed since gets a new card and writes nothing. Use it to correct ' +
-    'the fields the setup analysis was unsure of.',
+    'with the current and the new values for the user; call it again with the same fields: the user ' +
+    'is then asked in a dialog of the client, and only their yes writes. Other fields or a profile ' +
+    'changed since is a new card. Use it to correct the fields the setup analysis was unsure of.',
   input,
   annotations: {
     readOnlyHint: false,
@@ -73,9 +70,29 @@ export const projectSetProfile = defineTool({
     idempotentHint: true,
     openWorldHint: true,
   },
-  async run(ctx, args) {
-    const project = await createResolver(ctx).project();
-    return setProfile(ctx, project, args.fields, args.confirm);
-  },
-  render: renderSetProfile,
+  run: (ctx, args) =>
+    runOnACard(
+      PROJECT_SET_PROFILE,
+      {
+        async card(cardCtx, cardArgs) {
+          const project = await createResolver(cardCtx).project();
+          const plan = await planProfile(cardCtx, project, cardArgs.fields);
+          if (plan.facts.n === 0) return nothingToSet(plan);
+          return { facts: plan.facts };
+        },
+        cardView: cardViewSetProfile,
+        async run(runCtx, runArgs, facts) {
+          const project = await createResolver(runCtx).project();
+          const plan = await planProfile(runCtx, project, runArgs.fields);
+          // what the yes was given to is what is written: a profile or fields changed since is a new card
+          if (facts === null || canonical(plan.facts) !== canonical(facts)) {
+            throw new ToolError('project_profile_changed', { params: { name: project.name } });
+          }
+          return writeProfile(runCtx, project, plan);
+        },
+      },
+      ctx,
+      args,
+    ),
+  render: viewOfCarded<ProfileCardFacts, ProfileSetData>(cardViewSetProfile, renderSetProfile),
 });

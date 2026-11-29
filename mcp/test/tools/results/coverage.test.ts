@@ -26,6 +26,7 @@ import { RESULTS_DEBTS } from './debts.js';
 import {
   BASELINE_ESTABLISHED,
   COMPARE_SYNTHETIC,
+  ERROR_GROUPS,
   LOGS_FULL,
   OTHER,
   OTHER_HANDLE,
@@ -34,6 +35,7 @@ import {
   REQUEST_FULL,
   RUN,
   RUN_HANDLE,
+  seedErrorGroups,
   THINK_FULL,
 } from './fixtures.js';
 import { resultsRig } from './rig.js';
@@ -53,6 +55,7 @@ describe('module results: the tests call every operation of the written tools', 
       seed: (fake) => {
         seedRequestDetail(fake.store, RUN, 'POST /checkout', REQUEST_FULL);
         seedLogs(fake.store, RUN, LOGS_FULL);
+        seedErrorGroups(fake, RUN, ERROR_GROUPS);
         seedReport(fake.store, RUN, REPORT_FILES);
         seedProductionOverlay(fake.store, RUN, OVERLAY_FULL);
         seedThinkTime(fake.store, RUN, THINK_FULL);
@@ -67,6 +70,8 @@ describe('module results: the tests call every operation of the written tools', 
         { run_id: RUN_HANDLE, request: 'POST /checkout', include: ['series'] },
       ],
       ['results_get_logs', { run_id: RUN_HANDLE }],
+      ['results_get_errors', { run_id: RUN_HANDLE }],
+      ['results_get_errors', { run_id: RUN_HANDLE, hash: 'http-400' }],
       ['results_export_report', { run_id: RUN_HANDLE, overwrite: true }],
       ['results_check_production', { run_id: RUN_HANDLE }],
       ['results_compare_runs', { run_id: RUN_HANDLE, compare_to: OTHER_HANDLE }],

@@ -54,7 +54,7 @@ const FULL_VIEW = [
   '  min ≤ 20 · max ≤ 1,500 (bucket bounds, not samples)',
   'statuses: 200 ×1,228 · 500 ×9 · no response ×3',
   '→ over time: results_get_request with include ["series"]',
-  '→ the errors of the run: results_get_errors with execution "e-3f9a12c4"',
+  '→ the errors of the run: results_get_errors with run_id "e-3f9a12c4"',
 ].join('\n');
 
 describe('results_get_request', () => {
@@ -87,7 +87,7 @@ describe('results_get_request', () => {
     expect(lines[header + 3]).toMatch(/^ {2}KO\/s {4}\S+ {2}max 2$/u);
     expect(result.text).not.toContain('include ["series"]');
     expect(lines.at(-1)).toBe(
-      '→ the errors of the run: results_get_errors with execution "e-3f9a12c4"',
+      '→ the errors of the run: results_get_errors with run_id "e-3f9a12c4"',
     );
     expect(detailCalls(r)).toHaveLength(1);
 

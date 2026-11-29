@@ -287,7 +287,30 @@ export const TRAFFIC_IMPORT_SNAPSHOT = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'file',
+      type: 'string',
+      min_length: 1,
+      max_length: 260,
+      required: true,
+      from_state: null,
+      doc: 'A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it.',
+    },
+    {
+      name: 'meta',
+      type: 'object',
+      from_state: null,
+      doc: 'CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.',
+    },
+    {
+      name: 'save',
+      type: 'boolean',
+      default: true,
+      from_state: null,
+      doc: 'false: only validate the file and show the result, save nothing.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -567,7 +590,17 @@ export const TRAFFIC_CREATE_TOKEN = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'name',
+      type: 'string',
+      min_length: 1,
+      max_length: 100,
+      required: true,
+      from_state: null,
+      doc: 'A name for the token (shown in the token list), e.g. the system that will push traffic.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {

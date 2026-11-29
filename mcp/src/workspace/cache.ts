@@ -82,6 +82,18 @@ export interface StateCache {
   /** Writes through the state reducer, under the file lock; resolves when the file is saved. */
   set(section: Section, key: string, value: unknown, options?: WriteOptions): Promise<void>;
   delete(section: Section, key: string, options?: WriteOptions): Promise<void>;
+  /**
+   * Changes one entry from what the file holds at the moment of the write: `change` gets the value the entry has
+   * under the file lock (`undefined` when it has none or it is past its time to live) and answers the new value
+   * (`undefined` removes the entry). Unlike `get` then `set`, a write another call made in between is seen, never
+   * lost; `change` may run twice (a second writer) and must decide the same. Not for `operations`.
+   */
+  update(
+    section: Exclude<Section, 'operations'>,
+    key: string,
+    change: (current: unknown) => unknown,
+    options?: WriteOptions,
+  ): Promise<void>;
   /** Entries of one section as `[key, entry]` pairs, in the order of the state file. */
   entries(section: Section): [string, CacheEntry][];
   /** Removes entries saved more than `maxAgeMs` ago; returns how many were removed. */
@@ -436,6 +448,28 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
         return section === 'operations'
           ? withRow(next, owner(), key, operationRow(key, { savedAt, value }, options.tool), now)
           : next;
+      }, how);
+    },
+    update: async (section, key, change, how) => {
+      const { field, key: at } = place(section, key) ?? { field: fieldOf(section), key };
+      const savedAt = clock.now();
+      await write((state) => {
+        const current = readEntry(field, state[field][at], savedAt)?.value;
+        const value = change(current);
+        if (
+          value !== undefined &&
+          (containsSecret(value) || options.secrets.containsSecret(value))
+        ) {
+          throw new ToolError('secret_not_storable', {
+            message: 'A secret value cannot be written to the state file.',
+          });
+        }
+        if (value === undefined) {
+          if (!(at in state[field])) return state;
+          const rest = Object.fromEntries(Object.entries(state[field]).filter(([k]) => k !== at));
+          return { ...state, [field]: rest };
+        }
+        return { ...state, [field]: { ...state[field], [at]: storedEntry(field, savedAt, value) } };
       }, how);
     },
     delete: async (section, key, how) => {

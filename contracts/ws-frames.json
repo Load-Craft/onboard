@@ -595,6 +595,109 @@
               "nullable": true
             }
           ]
+        },
+        {
+          "type": "redrive_started",
+          "keys": [
+            {
+              "name": "attempt",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "from_step",
+              "type": "integer",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "path_index",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "started_at",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            }
+          ]
+        },
+        {
+          "type": "redrive_cancelled",
+          "keys": [
+            {
+              "name": "attempt",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "path_index",
+              "type": "integer",
+              "required": true
+            }
+          ]
+        },
+        {
+          "type": "redrive_result",
+          "keys": [
+            {
+              "name": "attempt",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "path_index",
+              "type": "integer",
+              "required": true
+            },
+            {
+              "name": "outcome",
+              "type": "string",
+              "required": true
+            },
+            {
+              "name": "flow_id",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "flow_version",
+              "type": "integer",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "failure",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "note",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "partial",
+              "type": "boolean",
+              "required": true
+            },
+            {
+              "name": "stop_cause",
+              "type": "string",
+              "required": true,
+              "nullable": true
+            },
+            {
+              "name": "refusal",
+              "type": "object",
+              "required": true,
+              "nullable": true
+            }
+          ]
         }
       ],
       "client": [

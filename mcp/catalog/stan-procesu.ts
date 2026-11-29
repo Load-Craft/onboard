@@ -199,9 +199,8 @@ const Steps = z.strictObject({
 });
 
 // ---- pending: karty do potwierdzenia ------------------------------------------------------
-// Narzędzie poziomu 2/3 nie wykonuje się: rejestr zapisuje wywołanie tutaj. Wykonuje je process_answer,
-// z zapisanymi argumentami, gdy decision.value = 'yes'. Pole decision zapisuje wyłącznie
-// process_set_decision (woła je mod po kliknięciu); model nie ma jak go ustawić.
+// STARY MODEL, schemat zostaje do czytania starych plików: nikt już nie zapisuje `pending[]`. Dziś karta jest w
+// wyniku narzędzia (skróty w sekcji cache `drafts`), model powtarza wywołanie, a o wykonaniu decyduje okno klienta.
 const Field = z.strictObject({ label: Short(40), value: Short(300) }); // wartości po masce sekretów
 const Call = z.strictObject({
   n: z.number().int().min(1).max(8),
@@ -209,8 +208,7 @@ const Call = z.strictObject({
   title: Short(160),                                     // z szablonu karty narzędzia
   fields: z.array(Field).max(12).default([]),            // tabela pól: etykieta i wartość z argumentów
   // DOKŁADNE argumenty EFEKTYWNE, zamrożone przy zapisie karty: `ids` z procesu i środowisko po precedencji
-  // (freezeArgs) są już w args; process_answer wykonuje args bez ponownego czytania `choices` i `ids`, więc
-  // process_set_choices między kartą a wykonaniem niczego nie zmienia. Sekretów nie ma (tylko wskazania plików).
+  // (freezeArgs) są już w args (stary model: wykonanie nie czytało ponownie `choices` ani `ids`). Sekretów nie ma (tylko wskazania plików).
   args: z.record(z.string(), z.unknown()),
   // Jedyny wyjątek: id obiektu, który powstaje wcześniejszym wywołaniem TEJ SAMEJ karty (np. project_id po
   // project_create). Jawny znacznik: argument, z którego wywołania (`from_call` < `n`); rejestr podstawia go po
@@ -243,7 +241,7 @@ const Question = z.strictObject({                        // pytanie backendu alb
   // odwołuje się do niej przez Pending.ref (`total` = ile pozycji ma pełna lista, mod czyta ją przez format=data).
   options: z.array(Short(200)).max(LIMITS.options).default([]),
   total: z.number().int().min(0).optional(),
-  resume: Short(120),                                    // co zrobi process_answer (ramka albo flaga potwierdzenia)
+  resume: Short(120),                                    // co zrobi wykonanie (ramka albo flaga potwierdzenia)
 });
 const PendingBase = z.strictObject({
   id: Short(16),                                         // p-xxxxxxxx
@@ -289,7 +287,7 @@ const Pending = PendingBase.superRefine((c, ctx) => {
 // ---- log i reads: dziennik zapisów, kosztów, błędów i decyzji; osobno pierścień odczytów ----
 // Zapisuje je centralnie warstwa rejestracji, nie narzędzie. Pełne żądanie i odpowiedź (po masce) leżą
 // w sekcji cache `logDetails` pod kluczem id, z terminem ważności.
-// Wpis dostaje: zapis, koszt, błąd, decyzję (także z moda: process_set_decision, kliknięcie „Stop”).
+// Wpis dostaje: zapis, koszt, błąd, decyzję (także z moda: kliknięcie „Stop”).
 // Wpisu NIE dostaje: udany ODCZYT z format=data (zapis, koszt i usunięcie z format=data dostają wpis z cofnięciem;
 // błąd takiego wywołania idzie do `log`) ani żaden odczyt z origin
 // 'panel' (odpytywanie panelu): nie zapisują stanu i nie zmieniają rev. Udany odczyt z rozmowy trafia do pierścienia `reads` (LIMITS.reads) i do licznika
@@ -439,7 +437,7 @@ export const ProcessUpdate = z.strictObject({
   }).optional(),
 });
 
-// ---- wejście process_set_decision (woła mod) ------------------------------------------------
+// ---- wejście decyzji (stary model, schemat zostaje; nikt go już nie woła) ------------------------------------------------
 export const DecisionInput = z.union([
   z.strictObject({ id: Short(16), value: z.enum(['yes', 'no', 'change']),
     picked: z.array(Short(200)).max(LIMITS.picked).optional(), note: Short(200).optional() }),
@@ -836,7 +834,7 @@ export function effectiveEnv(kind: 'run' | 'functional' | 'probe' | 'self_check'
 // Zamrażanie WSZYSTKIEGO, co narzędzie czyta ze stanu: `freeze` to lista z katalogu (`consent.freeze`):
 // ścieżka w stanie -> nazwa argumentu. Argument podany przez model wygrywa (poza `explicit: false`, np. self-check
 // bierze zawsze środowisko domyślne), potem choices.*, potem ids.* (kolejność listy). Wynik wchodzi do `calls[].args`;
-// process_answer go nie przelicza, więc późniejsze process_set_choices niczego nie zmienia.
+// (stary model) zapisanych argumentów nie przeliczano, więc późniejsze process_set_choices niczego nie zmieniało.
 export type Required = boolean | { readonly when: string; readonly in: readonly (string | boolean)[] };
 const readPathOf = (root: unknown, path: string): unknown =>
   path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), root);
@@ -861,7 +859,7 @@ export function freezeArgs(freeze: Freeze, args: Record<string, unknown>, p: Pro
 }
 
 // Czy wywołanie jest objęte zgodą karty. Zgoda obowiązuje, gdy decision=yes, status karty to granted, done
-// albo failed (karta po process_answer dalej niesie zgodę) i expires_at jest w przyszłości. Objęte jest tylko:
+// albo failed (karta po wykonaniu dalej niesie zgodę) i expires_at jest w przyszłości. Objęte jest tylko:
 // (a) następny krok z covers.tools, i to dopiero po `done` wywołania, które go zadeklarowało (`followUps`: deklarujący
 // -> następne kroki z katalogu), albo (b) ponowienie TEGO SAMEGO narzędzia z tym samym args_hash, wyłącznie po failed.
 // Wywołanie objęte zgodą przechodzi ponownie podniesienia (protected_env, secret_ref, scheduled_run,

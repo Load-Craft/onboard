@@ -49,7 +49,6 @@ const ARGS: Readonly<Record<string, Record<string, unknown>>> = {
   flows_describe_journeys: { description: 'browse the shop and buy one item', environment: 'perf' },
   results_analyze_run: { execution: 'run-1' },
   results_get_report: { execution: 'run-1' },
-  results_get_errors: { execution: 'run-1' },
   results_get_traces: { execution: 'run-1' },
   flows_import_har: { file: 'loadcraft/missing.har' },
   project_create: { name: 'shop', environment: { name: 'perf', api: 'api.perf.example.com' } },
@@ -59,7 +58,6 @@ const ARGS: Readonly<Record<string, Record<string, unknown>>> = {
   project_check_env: {},
   project_analyze_setup: { description: 'a shop' },
   project_apply_setup: {},
-  project_get: {},
   project_set_profile: { fields: { app_architecture: 'spa' } },
   project_delete: { kind: 'project', ids: ['5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61'] },
   flows_delete: { kind: 'flow', flow_ids: ['a7d2e914-3c5b-4e8f-b061-9f4c2d7e8a35'] },
@@ -87,11 +85,9 @@ const ARGS: Readonly<Record<string, Record<string, unknown>>> = {
 /** Tools of the catalog that no tool of the first version became: they carry their catalog name. */
 const ADDED: readonly string[] = [
   'flows_migrate_docs',
-  'project_get',
   'project_set_profile',
   'project_delete',
   'flows_delete',
-  'results_get_errors',
   'results_get_traces',
 ];
 
@@ -275,8 +271,8 @@ const argsOf = (tool: string): Record<string, unknown> => ARGS[tool] ?? {};
 const failArgsOf = (tool: string): Record<string, unknown> => FAIL_ARGS[tool] ?? argsOf(tool);
 
 describe('log of calls: every tool of the registry', () => {
-  it('finds the catalog entry of each of the 36 tools of today among its ways in the migration map', () => {
-    expect(LEGACY_TOOLS).toHaveLength(36);
+  it('finds the catalog entry of each of the 35 tools of today among its ways in the migration map', () => {
+    expect(LEGACY_TOOLS).toHaveLength(34);
     const map = CURRENT_TO_TOOLS as Readonly<Record<string, readonly string[]>>;
     // A tool renamed 1:1 already carries its catalog name: the map holds it under its old name.
     const renamedTo = (name: string): boolean =>
@@ -323,7 +319,7 @@ describe('log of calls: every tool of the registry', () => {
     expect(logToolOf('helper_probe', {})).toBeUndefined();
   });
 
-  it('leaves 72 entries after a success and a failure of each of the 36 tools; no read entry has undo', async () => {
+  it('leaves 70 entries after a success and a failure of each of the 35 tools; no read entry has undo', async () => {
     const b = await bench();
     for (const tool of LEGACY_TOOLS) {
       b.control.mode = 'done';
@@ -335,8 +331,8 @@ describe('log of calls: every tool of the registry', () => {
     }
     const p = b.process();
     const entries = [...p.log, ...p.reads];
-    expect(entries).toHaveLength(72);
-    expect(p.rev).toBe(72);
+    expect(entries).toHaveLength(68);
+    expect(p.rev).toBe(68);
     for (const tool of LEGACY_TOOLS) {
       const own = entries.filter((e) => e.tool === tool.name);
       expect(own.map((e) => e.status).sort(), tool.name).toEqual(['error', 'ok']);
@@ -417,7 +413,7 @@ describe('log of calls: content of an entry', () => {
 
   it('records the code and the message of a failure', async () => {
     const b = await bench();
-    await b.session.call('project_get', ARGS.project_get ?? {});
+    await b.session.call('run_plan', ARGS.run_plan ?? {});
     const [entry] = b.process().log;
     expect(entry?.status).toBe('error');
     expect(entry?.error_code).toBe('no_project');
@@ -481,7 +477,7 @@ describe('log of calls: content of an entry', () => {
     // a state file this version does not know: the reducer refuses it
     mkdirSync(join(b.workspace, 'loadcraft', '.cache'), { recursive: true });
     writeFileSync(join(b.workspace, 'loadcraft', '.cache', 'state.json'), '{"schema":99}\n');
-    const result = await b.session.call('project_get', ARGS.project_get ?? {});
+    const result = await b.session.call('run_plan', ARGS.run_plan ?? {});
     expect(result.isError).toBe(false);
     expect(result.text.split('\n')[0]).toBe('ok');
     expect(b.lines.some((line) => line.includes('log entry not saved'))).toBe(true);

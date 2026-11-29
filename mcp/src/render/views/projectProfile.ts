@@ -4,8 +4,8 @@
 // the result of `project_set_profile`, and the block of unsure fields the result of
 // `project_analyze_setup` shows before anything is applied.
 
-import { CARD_TTL_MINUTES } from '../../consent/confirmCard.js';
 import type { Translator } from '../../context.js';
+import type { CardView } from '../consentCard.js';
 import type { SetupStep } from '../../contract/setupGate.js';
 import { inline, VIEW_WIDTH, wrap } from '../primitives.js';
 
@@ -39,31 +39,25 @@ export interface FieldChange {
   readonly value: unknown;
 }
 
-/** Why a confirm got a new card instead of the write: no card, expired, another token, other fields or profile. */
-export type CardRenewal = 'missing' | 'expired' | 'token' | 'changed';
-
 /** The hour and minute of an ISO time on the clock of this machine (`18:56`). */
 export function clockTime(iso: string): string {
   const at = new Date(iso);
   return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
-/** The consent card of `project_set_profile`: nothing was written. */
-export interface ProfileCardData {
-  readonly needsConfirmation: true;
+/** The facts of the consent card of `project_set_profile`: nothing was written. */
+export interface ProfileCardFacts {
+  /** How many fields change (the `{n}` of the log entry). */
+  readonly n: number;
   readonly project: { readonly id: string; readonly name: string };
-  readonly scope: string;
   /** Fields whose value changes. */
   readonly changes: readonly FieldChange[];
   /** Fields asked for that already have the value. */
   readonly unchanged: readonly string[];
   /** The fields the analysis was unsure of that this call does not set. */
   readonly stillUncertain: readonly string[];
-  readonly confirm: string;
-  /** The call had a token, but it did not write: this card replaces the earlier one. */
-  readonly renewed?: CardRenewal;
-  /** With `renewed: "expired"`: when the earlier card was issued (ISO time). */
-  readonly expiredIssuedAt?: string;
+  /** A digest of the stored profile: a card is good only while the profile is the one it showed. */
+  readonly profile: string;
 }
 
 /** The write of `project_set_profile`, or a call that had nothing to change. */
@@ -76,11 +70,6 @@ export interface ProfileSetData {
   readonly unchanged: readonly string[];
   readonly stillUncertain: readonly string[];
 }
-
-export type SetProfileData = ProfileCardData | ProfileSetData;
-
-export const isProfileCard = (data: SetProfileData): data is ProfileCardData =>
-  'needsConfirmation' in data;
 
 const INDENT = '  ';
 const NAME_LIMIT = 80;
@@ -268,9 +257,12 @@ const changeLine = (item: FieldChange, t: Translator): string =>
     value: valueText(item.value, t),
   })}`;
 
-export function renderSetProfile(data: SetProfileData, t: Translator): string {
-  const name = inline(data.project.name, NAME_LIMIT);
-  const tail = [
+/** The tail of a card and of a result: the fields already set, and the ones the analysis is still unsure of. */
+function tailLines(
+  data: { readonly unchanged: readonly string[]; readonly stillUncertain: readonly string[] },
+  t: Translator,
+): string[] {
+  return [
     ...(data.unchanged.length === 0
       ? []
       : wrap(t('projectProfile.unchanged', { fields: fieldList(data.unchanged) }), VIEW_WIDTH, 2)),
@@ -282,33 +274,22 @@ export function renderSetProfile(data: SetProfileData, t: Translator): string {
           2,
         )),
   ];
-  if (isProfileCard(data)) {
-    return [
-      ...(data.renewed === undefined
-        ? []
-        : wrap(
-            data.renewed === 'expired' && data.expiredIssuedAt !== undefined
-              ? t('projectProfile.card.renewed.expired_at', {
-                  time: clockTime(data.expiredIssuedAt),
-                  minutes: CARD_TTL_MINUTES,
-                })
-              : t(`projectProfile.card.renewed.${data.renewed}`),
-            VIEW_WIDTH,
-            2,
-          )),
-      ...wrap(
-        t.plural('projectProfile.card.title', data.changes.length, {
-          name,
-          scope: inline(data.scope, 40),
-        }),
-        VIEW_WIDTH,
-        2,
-      ),
-      ...data.changes.map((item) => changeLine(item, t)),
-      ...tail,
-      ...wrap(t('projectProfile.card.next', { confirm: inline(data.confirm, 40) }), VIEW_WIDTH, 2),
-    ].join('\n');
-  }
+}
+
+/** The card of `project_set_profile` in words: every field with its current and its new value. */
+export function cardViewSetProfile(facts: ProfileCardFacts, t: Translator): CardView {
+  return {
+    title: t.plural('project_set_profile.card.title', facts.changes.length, {
+      name: inline(facts.project.name, NAME_LIMIT),
+    }),
+    lines: [...facts.changes.map((item) => changeLine(item, t).trim()), ...tailLines(facts, t)],
+    undo: t('project_set_profile.card.undo'),
+  };
+}
+
+export function renderSetProfile(data: ProfileSetData, t: Translator): string {
+  const name = inline(data.project.name, NAME_LIMIT);
+  const tail = tailLines(data, t);
   if (data.n === 0) {
     return [...wrap(t('projectProfile.set.nothing', { name }), VIEW_WIDTH, 2), ...tail].join('\n');
   }

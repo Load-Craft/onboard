@@ -14,7 +14,8 @@ import {
 } from './fileRead.js';
 import { relativeToWorkspace, resolveInside } from './paths.js';
 
-export type UploadKind = 'openapi' | 'asyncapi' | 'har' | 'overview' | 'accounts';
+export type UploadKind =
+  'openapi' | 'asyncapi' | 'har' | 'overview' | 'accounts' | 'traffic_json' | 'traffic_csv';
 
 interface Rule {
   readonly extension: string;
@@ -32,6 +33,9 @@ const RULES: Readonly<Record<UploadKind, Rule>> = {
   har: { extension: '.har', limit: 100 * MB, limitLabel: '100 MB', text: false },
   overview: { extension: '.md', limit: 64 * KB, limitLabel: '64 KB', text: true },
   accounts: { extension: '.csv', limit: 2 * MB, limitLabel: '2 MB', text: true },
+  // a production traffic file (a packet or its CSV rows): the backend's own limit for an upload
+  traffic_json: { extension: '.json', limit: 20 * MB, limitLabel: '20 MB', text: true },
+  traffic_csv: { extension: '.csv', limit: 20 * MB, limitLabel: '20 MB', text: true },
 };
 
 declare const allowedBrand: unique symbol;

@@ -5,7 +5,7 @@
 
 import type { ToolMeta } from '../moduleTool.js';
 
-/** `process_get_status`: Get the process state: step, next action, pending cards, running operations, problems. Start here and after /clear. */
+/** `process_get_status`: Get the process state: step, next action, running operations, problems. Start here and after /clear. */
 export const PROCESS_GET_STATUS = {
   name: 'process_get_status',
   module: 'process',
@@ -43,7 +43,7 @@ export const PROCESS_GET_STATUS = {
   },
   route: null,
   description:
-    'Get the process state: step, next action, pending cards, running operations, problems. Start here and after /clear.',
+    'Get the process state: step, next action, running operations, problems. Start here and after /clear.',
   operations: [
     {
       operationId: 'get_meta_api_v1_meta_get',
@@ -381,66 +381,6 @@ export const PROCESS_CANCEL = {
   known_debt: null,
 } as const satisfies ToolMeta;
 
-/** `process_answer`: Answer a pending card by id: yes runs its stored calls with their stored arguments (needs the user's decision), no drops them. */
-export const PROCESS_ANSWER = {
-  name: 'process_answer',
-  module: 'process',
-  full_name: 'mcp__plugin_loadcraft_lc__process_answer',
-  tier: 'core',
-  audience: 'model',
-  always_load: true,
-  kind: 'atomic',
-  class: 'write',
-  safety: 'write',
-  secret: false,
-  consent: {
-    level: 1,
-    level3_reason: null,
-    by_argument: null,
-    escalate_to_3: [],
-    target_traffic: null,
-    scope: null,
-    cost: null,
-    card: null,
-    resolve: [],
-    snapshot: false,
-    follow_ups: [],
-    freeze: [],
-    max_items: null,
-  },
-  undo: {
-    reversible: 'nothing',
-    ways: [],
-    reason: 'every call it ran has its own log entry with its own undo',
-  },
-  log: {
-    args: '{id} {answer}',
-    result: '{id}: {answer}; {done} calls done, {failed} failed',
-  },
-  route: null,
-  description:
-    "Answer a pending card by id: yes runs its stored calls with their stored arguments (needs the user's decision), no drops them.",
-  operations: [],
-  also_calls: [],
-  channels: [],
-  state_reads: ['pending'],
-  state_writes: ['choices', 'pending'],
-  next_steps: [],
-  pending_operations: null,
-  requires_capability: null,
-  requires_user_interaction: false,
-  views: null,
-  arguments: null,
-  shows_content: null,
-  install_allow: false,
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: false,
-    override_reason: null,
-  },
-  known_debt: null,
-} as const satisfies ToolMeta;
-
 /** `process_set_choices`: Set user decisions (flow method, journeys, traffic split, environment, load profile, run target) that module tools use as defaults. */
 export const PROCESS_SET_CHOICES = {
   name: 'process_set_choices',
@@ -505,66 +445,6 @@ export const PROCESS_SET_CHOICES = {
       doc: 'The choices to set, grouped as the process state groups them (flows, scenario, run, data, functional); null clears a field.',
     },
   ],
-  shows_content: null,
-  install_allow: false,
-  annotations: {
-    readOnlyHint: false,
-    destructiveHint: false,
-    override_reason: null,
-  },
-  known_debt: null,
-} as const satisfies ToolMeta;
-
-/** `process_set_decision`: Panel only: set the user's decision (yes, no, change, undo) on a pending card or a log entry. Calls from the model are refused. */
-export const PROCESS_SET_DECISION = {
-  name: 'process_set_decision',
-  module: 'process',
-  full_name: 'mcp__plugin_loadcraft_lc__process_set_decision',
-  tier: 'core',
-  audience: 'mod',
-  always_load: false,
-  kind: 'atomic',
-  class: 'write',
-  safety: 'write',
-  secret: false,
-  consent: {
-    level: 1,
-    level3_reason: null,
-    by_argument: null,
-    escalate_to_3: [],
-    target_traffic: null,
-    scope: null,
-    cost: null,
-    card: null,
-    resolve: [],
-    snapshot: false,
-    follow_ups: [],
-    freeze: [],
-    max_items: null,
-  },
-  undo: {
-    reversible: 'no',
-    ways: [],
-    reason: 'a decision is final; value=no before the card runs withdraws a yes',
-  },
-  log: {
-    args: '{id} {value}',
-    result: '{id}: {value}',
-  },
-  route: null,
-  description:
-    "Panel only: set the user's decision (yes, no, change, undo) on a pending card or a log entry. Calls from the model are refused.",
-  operations: [],
-  also_calls: [],
-  channels: [],
-  state_reads: ['log', 'pending'],
-  state_writes: ['pending'],
-  next_steps: [],
-  pending_operations: null,
-  requires_capability: null,
-  requires_user_interaction: false,
-  views: null,
-  arguments: null,
   shows_content: null,
   install_allow: false,
   annotations: {

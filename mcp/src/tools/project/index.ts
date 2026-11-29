@@ -3,6 +3,7 @@
 
 import type { ModuleTool } from '../moduleTool.js';
 import { projectDisconnectTelemetry } from './disconnectTelemetry.js';
+import { projectGet } from './get.js';
 import { projectGetActivity } from './getActivity.js';
 import { projectGetApimap } from './getApimap.js';
 import { projectGetDocs } from './getDocs.js';
@@ -21,6 +22,7 @@ import { projectUpdateNote } from './updateNote.js';
 
 export const tools: readonly ModuleTool[] = [
   projectDisconnectTelemetry,
+  projectGet,
   projectGetActivity,
   projectGetApimap,
   projectGetDocs,

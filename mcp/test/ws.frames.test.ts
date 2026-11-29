@@ -63,6 +63,9 @@ const EXPECTED_SERVER: Record<Channel, string[]> = {
     'error',
     'cancelled',
     'interrupted',
+    'redrive_started',
+    'redrive_cancelled',
+    'redrive_result',
   ],
   healthCheck: ['progress', 'complete', 'error', 'cancelled'],
   testTypes: ['progress', 'complete', 'error'].map((e) => `test-types:${e}`),
@@ -335,9 +338,9 @@ describe('parseFrame', () => {
   });
 
   it('returns unknown for a type the contract does not list, whatever the channel', () => {
-    expect(parseFrame('describe', { type: 'redrive_started', path_index: 1 })).toEqual({
+    expect(parseFrame('describe', { type: 'redrive_diverged', path_index: 1 })).toEqual({
       kind: 'unknown',
-      type: 'redrive_started',
+      type: 'redrive_diverged',
     });
     expect(parseFrame('har', { type: 'har:log', payload: { message: 'm' } })).toEqual({
       kind: 'unknown',

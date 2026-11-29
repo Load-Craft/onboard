@@ -30,7 +30,7 @@ export const resultsEn = {
     'no points over time: the samples of this run are not available',
   'results_get_request.next.series': '→ over time: results_get_request with include ["series"]',
   'results_get_request.next.errors':
-    '→ the errors of the run: results_get_errors with execution "{run}"',
+    '→ the errors of the run: results_get_errors with run_id "{run}"',
   'results_check_production.header': 'production replay of run {run}',
   'results_check_production.load.passed':
     'load: PASSED · {actual} of {planned} sessions started ({pct}%), tolerance ±{tolerance}',

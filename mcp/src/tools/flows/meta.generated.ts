@@ -1102,7 +1102,41 @@ export const FLOWS_RETRY_WALK = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'walk_id',
+      type: 'string',
+      min_length: 1,
+      max_length: 100,
+      from_state: 'ids.walk_id',
+      doc: 'The walk: its handle or id; default: the walk of this workspace.',
+    },
+    {
+      name: 'path_index',
+      type: 'integer',
+      min: 0,
+      max: 10000,
+      required: true,
+      from_state: null,
+      doc: 'The path of the walk to retry (flows_get_walks lists them).',
+    },
+    {
+      name: 'part',
+      type: 'enum',
+      enum: ['path', 'flow'],
+      required: true,
+      from_state: null,
+      doc: 'path: drive the path again in the browser (real actions in the target); flow: build its flow again.',
+    },
+    {
+      name: 'from_step',
+      type: 'integer',
+      min: 0,
+      max: 10000,
+      from_state: null,
+      doc: 'With part path: the step to start from; default: where the backend suggests.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -2229,7 +2263,7 @@ export const FLOWS_MIGRATE_DOCS = {
     override_reason: null,
   },
   known_debt:
-    'Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo ogólnych kart pending i process_answer jeszcze nie ma; po ich wdrożeniu narzędzie przechodzi na kartę z katalogu.',
+    'Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo karta z katalogu (token w wyniku, powtórzenie wywołania, okno klienta) jeszcze go nie obejmuje; po wdrożeniu narzędzie przechodzi na nią.',
 } as const satisfies ToolMeta;
 
 /** `flows_merge`: Merge several flows into one new flow (the first kept whole, later ones lose their leading reads). */

@@ -3,7 +3,7 @@
 
 import type { Translator } from '../../context.js';
 import { slotRef } from '../slotRef.js';
-import type { CardRenewalReason } from '../../consent/confirmCard.js';
+import type { CardView } from '../consentCard.js';
 import type { ProposedAction, SlotStatus } from '../../api/data.js';
 import { hangingRows, inline, VIEW_WIDTH, num, visibleWidth, wrap } from '../primitives.js';
 
@@ -519,17 +519,10 @@ export function renderSuggestion(data: SuggestionView, t: Translator): string {
 
 // ---- consent cards ----------------------------------------------------------------------------
 
-interface CardBase {
-  readonly needsConfirmation: true;
-  /** The token the repeat of the call carries after the user's yes. */
-  readonly confirm: string;
-  /** The call had a token, but it did nothing: this card replaces the earlier one. */
-  readonly renewed?: CardRenewalReason;
-}
-
-/** The card of `data_suggest_actions`: the data hub is asked only after the user's yes. */
-export interface SuggestCardView extends CardBase {
-  readonly target: { readonly kind: 'scenario' | 'composition'; readonly name: string };
+/** The facts of the card of `data_suggest_actions`: the data hub is asked only after the user's yes. */
+export interface SuggestCardFacts {
+  /** The name of the scenario or composition (the `{target}` of the log entry too). */
+  readonly target: string;
   /** The plan without the hub: which slots are missing. */
   readonly plan: DataPlanView;
 }
@@ -550,8 +543,8 @@ export type DatasetSource =
       readonly fresh?: true;
     };
 
-/** The card of `data_create_dataset`: nothing is saved before the user's yes. */
-export interface CreateCardView extends CardBase {
+/** The facts of the card of `data_create_dataset`: nothing is saved before the user's yes. */
+export interface CreateCardFacts {
   readonly name: string;
   readonly source: DatasetSource;
   /** The slot whose columns the dataset gets, with the target that reads it. */
@@ -562,34 +555,20 @@ export interface CreateCardView extends CardBase {
   readonly revision: boolean;
 }
 
-function cardClosing(data: CardBase, tool: string, t: Translator): string[] {
-  return wrap(
-    t('data.card.next', { tool, confirm: inline(data.confirm, 40) }),
-    VIEW_WIDTH,
-    CONTINUATION.length,
-  );
-}
-
-function renewedLines(data: CardBase, t: Translator): string[] {
-  return data.renewed === undefined
-    ? []
-    : wrap(t(`data.card.renewed.${data.renewed}`), VIEW_WIDTH, CONTINUATION.length);
-}
-
 const fieldLines = (fields: readonly string[]): string[] =>
   fields.flatMap((field) =>
     wrap(field, VIEW_WIDTH - CONTINUATION.length).map((line) => CONTINUATION + line),
   );
 
-export function renderSuggestCard(data: SuggestCardView, t: Translator): string {
-  const target = inline(data.target.name);
-  return [
-    ...renewedLines(data, t),
-    ...planLines(data.plan, t),
-    t('data.card.suggest', { target }),
-    ...fieldLines([t('data.card.for', { target }), t('data.card.cost')]),
-    ...cardClosing(data, 'data_suggest_actions', t),
-  ].join('\n');
+/** The card of `data_suggest_actions` in words: the plan without the hub, and what the call will ask. */
+export function cardViewSuggest(facts: SuggestCardFacts, t: Translator): CardView {
+  const target = inline(facts.target);
+  return {
+    title: t('data.suggestCard.title', { target }),
+    lines: [...planLines(facts.plan, t), ...fieldLines([t('data.card.for', { target })])],
+    cost: t('data.suggestCard.cost'),
+    undo: t('data.suggestCard.undo'),
+  };
 }
 
 function sourceText(source: DatasetSource, slot: string | null, t: Translator): string {
@@ -605,11 +584,12 @@ function sourceText(source: DatasetSource, slot: string | null, t: Translator): 
   return t('data.card.source.slot', { slot: inline(slot ?? '') });
 }
 
-export function renderCreateCard(data: CreateCardView, t: Translator): string {
-  return [
-    ...renewedLines(data, t),
-    t('data.card.create', { name: inline(data.name) }),
-    ...fieldLines([
+/** The card of `data_create_dataset` in words: where the rows come from, for which slot, how many. */
+export function cardViewCreate(facts: CreateCardFacts, t: Translator): CardView {
+  const data = facts;
+  return {
+    title: t('data.createCard.title', { name: inline(data.name) }),
+    lines: fieldLines([
       sourceText(data.source, data.slot?.slot ?? null, t),
       ...(data.source.kind === 'file'
         ? [
@@ -641,8 +621,9 @@ export function renderCreateCard(data: CreateCardView, t: Translator): string {
         ? [t(data.source.fresh === true ? 'data.card.cost.fresh' : 'data.card.cost.slot')]
         : []),
     ]),
-    ...cardClosing(data, 'data_create_dataset', t),
-  ].join('\n');
+    cost: t('data.createCard.cost'),
+    undo: t('data.createCard.undo'),
+  };
 }
 
 // ---- what a write did -------------------------------------------------------------------------

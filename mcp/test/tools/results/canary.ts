@@ -36,6 +36,12 @@ export const CANARY_CASES: readonly Case[] = [
     },
   },
   {
+    tool: 'results_get_errors',
+    label: 'error groups of a run',
+    stage: 'executed',
+    args: () => ({ run_id: RUN_HANDLE }),
+  },
+  {
     tool: 'results_get_logs',
     label: 'log lines of a run',
     stage: 'executed',

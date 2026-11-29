@@ -7,12 +7,15 @@ and the log templates are the catalog's, through `meta.generated.ts`):
 | -------------------------- | ----------- | ----------------------------------------------- |
 | `results_get_request`      | read        | `readOnlyHint: true`                            |
 | `results_get_logs`         | read+secret | `readOnlyHint: true`                            |
+| `results_get_errors`       | read        | `readOnlyHint: true`                            |
 | `results_export_report`    | read        | `readOnlyHint: false`, `destructiveHint: false` |
 | `results_check_production` | read        | `readOnlyHint: true`                            |
 | `results_compare_runs`     | read        | `readOnlyHint: true`                            |
 
 `results_export_report` writes files into the workspace only, so it is in variant B of the install guide and not in the variant of
-reads (`update:shared`). `results_get_report`, `results_get_errors` and `results_get_traces` of today are not changed here.
+reads (`update:shared`). `results_get_report` and `results_get_traces` of today are not changed here.
+`results_get_errors` moved from today's registry: its view and its data are the same, and the arguments are the catalog's (`run_id`
+replaces `execution`; the project is the bound one, so `project` is gone).
 
 ## Arguments (exactly the catalog's)
 
@@ -21,19 +24,21 @@ reads (`update:shared`). `results_get_report`, `results_get_errors` and `results
   handle the project's recent runs lack). The project is the bound one (`projectIdOf`, else `no_project`).
 - `results_get_request`: `request` (1–300, the name as the run has it, `POST /checkout`); `include?: ["series"]`.
 - `results_get_logs`: `level?` one of `error | warn | info | debug` (only lines of that level); `limit?` 1–200, default 50.
+- `results_get_errors`: `hash?` 1–120 (one error group, as an earlier list names it; without it every group).
 - `results_export_report`: `overwrite?` boolean, default false.
 - `results_compare_runs`: `compare_to?` a run reference or `baseline` (default `choices.run.compare_to`, same validation);
   `include?: ["errors"]`.
 
 ## Operations
 
-| tool             | requests, in order                                                                                             |
-| ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| get_request      | `GET …/executions/{id}/endpoints/{name}` (the name encoded by the client); the percentiles route is not called |
-| get_logs         | `GET …/executions/{id}/logs?limit=<limit>[&level=<level>]`                                                     |
-| export_report    | `GET …/executions/{id}/report/{filepath}` per file, from `index.html`; the report index route is not called    |
-| check_production | `GET …/production-overlay`, then `GET …/think-time-verdict` (best effort: any API error is `unavailable`)      |
-| compare_runs     | with `baseline`: `GET …/baseline` first; then `GET …/executions/compare?a=<other>&b=<run>` (delta = b − a)     |
+| tool             | requests, in order                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| get_request      | `GET …/executions/{id}/endpoints/{name}` (the name encoded by the client); the percentiles route is not called             |
+| get_logs         | `GET …/executions/{id}/logs?limit=<limit>[&level=<level>]`                                                                 |
+| get_errors       | `GET …/executions/{id}/errors`, or with `hash` `GET …/executions/{id}/errors/{hash}` (a hash the run lacks is `not_found`) |
+| export_report    | `GET …/executions/{id}/report/{filepath}` per file, from `index.html`; the report index route is not called                |
+| check_production | `GET …/production-overlay`, then `GET …/think-time-verdict` (best effort: any API error is `unavailable`)                  |
+| compare_runs     | with `baseline`: `GET …/baseline` first; then `GET …/executions/compare?a=<other>&b=<run>` (delta = b − a)                 |
 
 New error codes (texts in `render/i18n/en.ts`, `pl.ts`): `report_not_archived {run}`, `not_a_production_run {run}`,
 `no_baseline {run}`, `report_exists {run, path}`. Otherwise existing codes: `not_found`, `missing_argument`, `compare_same_run`,
@@ -54,6 +59,8 @@ Every data block has `run` (handle) and `run_id` (UUID). Texts of a third party 
   `logsSource` (`loki` | `partial_retention` | `absent_retention`, else `other`), `logsRetention` (3P ≤20 or null) and `runWindow`
   (the run's own window was read; false for a run with no start, read over the store's last hour). The labels of the log streams
   are never read.
+- **get_errors:** `run`, `one`, `groups` (hash, status, message and console lines masked as text of a third party, count, percent,
+  endpoints, kind, source, first and last time), `seriesSource`, `retention`. The log entry carries the handle and the number of groups (the length of `groups`).
 - **export_report:** `path` (`loadcraft/reports/<run>/index.html`, relative), `files`, `bytes` (exact sum), `missingCount`,
   `skippedLinks`, `truncated`. No content of the files and no list of file names (page names come from request addresses).
 - **check_production:** `load` (passed, reason, planned, actual, achievedPct, tolerance, steps, worst failed step: the larger

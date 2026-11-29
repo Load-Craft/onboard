@@ -8,17 +8,17 @@ import { describe, expect, it } from 'vitest';
 import {
   accountSlotsToFill,
   callFromText,
-  consentOf,
+  isConsentCard,
   isPlainData,
   nextCallOf,
   stepsFromText,
 } from '../scripts/live-gate.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import {
-  renderCreateCard,
+  cardViewCreate,
   renderCreated,
   renderDataPlan,
-  type CreateCardView,
+  type CreateCardFacts,
   type CreatedView,
   type DataPlanView,
 } from '../src/render/views/data.js';
@@ -75,10 +75,8 @@ describe('the calls the gate reads from a data result', () => {
   const t = createTranslator('en');
   const longName = 'Sklep coupons, notes: quantity of the spring sale for every shop of the region';
 
-  it('reads the token of the consent card of data_create_dataset, wrapped or not', () => {
-    const view: CreateCardView = {
-      needsConfirmation: true,
-      confirm: 'k3Zp9qWx',
+  it('tells a consent card from a result, and the card has no token to read', () => {
+    const view: CreateCardFacts = {
       name: longName,
       source: {
         kind: 'file',
@@ -91,13 +89,14 @@ describe('the calls the gate reads from a data result', () => {
       rows: null,
       revision: false,
     };
-    expect(consentOf(renderCreateCard(view, t))).toEqual({
-      tool: 'data_create_dataset',
-      token: 'k3Zp9qWx',
-    });
-    expect(consentOf('slot scenario_auto_data: dataset "x data" made from its columns')).toBe(
-      undefined,
+    const card = cardViewCreate(view, t);
+    expect(
+      isConsentCard(`Consent needed (level 3) · ${card.title}\n  ${card.lines[0] ?? ''}`),
+    ).toBe(true);
+    expect(isConsentCard('slot scenario_auto_data: dataset "x data" made from its columns')).toBe(
+      false,
     );
+    expect([card.title, ...card.lines].join('\n')).not.toMatch(/token|confirm/iu);
   });
 
   it('reads the numbered calls of a plan in their order, with their exact arguments', () => {

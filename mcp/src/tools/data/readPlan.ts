@@ -1,6 +1,7 @@
 // Reads the backend for the data plan of a scenario or composition and composes it. Shared by the
 // data tools and by `data_create_accounts`, which draws the plan again once the accounts exist.
 
+import { OPERATIONS } from '../../http/generated/operations.js';
 import * as z from 'zod';
 
 import {
@@ -212,3 +213,11 @@ export async function keepRefusal(
   if (Object.keys(known).length === 0) await ctx.state.delete('drafts', key);
   else await ctx.state.set('drafts', key, known);
 }
+
+/** The pre-flights of the data: POSTs that only read, so the card of a data tool may send them (the contract's own paths). */
+export const DATA_PREFLIGHTS: readonly string[] = [
+  OPERATIONS
+    .preflight_composition_feeders_api_v1_projects__project_id__gatling_compositions__composition_id__feeders_preflight_post
+    .path,
+  OPERATIONS.feeder_preflight_api_v1_projects__project_id__gatling_executions_preflight_post.path,
+];

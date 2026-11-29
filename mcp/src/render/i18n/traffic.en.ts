@@ -99,4 +99,54 @@ export const trafficEn = {
   'traffic_delete.stays.snapshot': 'The tokens and the runs stay. This cannot be undone.',
   'traffic_delete.stays.token': 'The snapshots it pushed stay. This cannot be undone.',
   'traffic_delete.already': 'Push token "{name}" is revoked already: nothing to do.',
+  // traffic_import_snapshot
+  'traffic_import_snapshot.card.title': 'Import traffic snapshot from {file}',
+  'traffic_import_snapshot.card.file': 'File: {file} ({format}, {size} bytes)',
+  'traffic_import_snapshot.card.save': 'Save: yes (stored as a snapshot of the project)',
+  'traffic_import_snapshot.card.content': 'File content: {size} bytes, sha256 {sha}…',
+  'traffic_import_snapshot.card.packet': 'Packet: {packet}',
+  'traffic_import_snapshot.card.settings': 'Settings: {settings}',
+  'traffic_import_snapshot.card.cost': 'uploads the file',
+  'traffic_import_snapshot.card.undo': 'traffic_delete with kind=snapshot removes it',
+  'traffic_import_snapshot.detail': '{start} → {end}, {bucket} s buckets, {unit}, {routes} routes.',
+  'traffic_import_snapshot.quality': 'Quality: {buckets} buckets, {gaps} gaps, {resets} resets.',
+  'traffic_import_snapshot.preview': 'Traffic file {file} is valid (nothing saved): {detail}',
+  'traffic_import_snapshot.saved': 'Saved as snapshot {id}.',
+  'traffic_import_snapshot.already': 'Already stored as snapshot {id} (same content), nothing new.',
+  'traffic_import_snapshot.undo': 'To undo: traffic_delete with kind=snapshot and this snapshot.',
+  'traffic_import_snapshot.gaps_problem':
+    'The traffic snapshot has {gaps} gaps: the load of a run that replays it will have holes there.',
+  'traffic_import_snapshot.where.near': 'the parser stopped near byte {offset}',
+  'traffic_import_snapshot.where.syntax': 'the text is not valid JSON',
+  'traffic_import_snapshot.where.shape': 'the top level is not an object',
+  'error.traffic_invalid_file.message': 'File {file} is not a valid traffic packet: {where}.',
+  'error.traffic_invalid_file.hint':
+    'Nothing was sent. Fix the file: a JSON object in the packet format (traffic_list_snapshots with include format_sample shows it).',
+  // traffic_create_token
+  'traffic_create_token.card.title': 'Create a traffic push token',
+  'traffic_create_token.card.name': 'Name: {name}',
+  'traffic_create_token.card.file':
+    'Secret written to: loadcraft/secrets/traffic-push-<id>.env (mode 0600, ignored by git)',
+  'traffic_create_token.card.active': 'Active push tokens now: {count}',
+  'traffic_create_token.card.undo': 'traffic_delete with kind "token" revokes it',
+  'traffic_create_token.done':
+    'Push token "{name}" created. Its secret is in {path}: give that file to the system that pushes traffic; it is shown nowhere else.',
+  'traffic_create_token.revoke': 'To revoke it: traffic_delete with kind "token" and item_id {id}.',
+  'traffic_create_token.revoked': 'The token that was just issued was revoked.',
+  'traffic_create_token.not_revoked':
+    'The token that was just issued could not be revoked: revoke it with traffic_delete (kind "token", item_id {id}).',
+  'error.traffic_token_name_taken.message': 'An active push token is already named "{name}".',
+  'error.traffic_token_name_taken.hint':
+    'Nothing was created. Choose another name, or revoke the old token first (traffic_delete, kind "token").',
+  'error.traffic_token_file_failed.message':
+    'The token was issued but its secret could not be written to a file here ({reason}). {state}',
+  'error.traffic_token_file_failed.hint':
+    'The secret is shown nowhere else, so nothing is lost by the revoking. Fix the folder loadcraft/secrets (it must be a folder inside the project, not a link) and ask for a new token with a new card.',
+  'error.traffic_token_no_secret.message': 'LoadCraft issued the token without a secret. {state}',
+  'error.traffic_token_no_secret.hint':
+    'Nothing was written. Try again; if it repeats, tell the user.',
+  'error.traffic_token_changed.message':
+    'The push tokens changed after the card was shown, so no token was created for "{name}".',
+  'error.traffic_token_changed.hint':
+    'Nothing was created. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

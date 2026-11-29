@@ -10,9 +10,7 @@ export const TOOL_NAMES = [
   "process_get_status",
   "process_wait",
   "process_cancel",
-  "process_answer",
   "process_set_choices",
-  "process_set_decision",
   "project_list",
   "project_get",
   "project_create",
@@ -380,7 +378,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "result": "step {step}; {pending} pending, {running} running, {problems} problems"
     },
     "route": null,
-    "description": "Get the process state: step, next action, pending cards, running operations, problems. Start here and after /clear.",
+    "description": "Get the process state: step, next action, running operations, problems. Start here and after /clear.",
     "next_steps": [],
     "pending_operations": null,
     "requires_capability": null,
@@ -605,59 +603,6 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     },
     "known_debt": null
   },
-  "process_answer": {
-    "name": "process_answer",
-    "module": "process",
-    "full_name": "mcp__plugin_loadcraft_lc__process_answer",
-    "v1_name": "process_answer",
-    "tier": "core",
-    "audience": "model",
-    "always_load": true,
-    "kind": "atomic",
-    "class": "write",
-    "safety": "write",
-    "secret": false,
-    "consent": {
-      "level": 1,
-      "level3_reason": null,
-      "by_argument": null,
-      "escalate_to_3": [],
-      "target_traffic": null,
-      "scope": null,
-      "cost": null,
-      "card": null,
-      "resolve": [],
-      "snapshot": false,
-      "follow_ups": [],
-      "freeze": [],
-      "max_items": null
-    },
-    "undo": {
-      "reversible": "nothing",
-      "ways": [],
-      "reason": "every call it ran has its own log entry with its own undo"
-    },
-    "log": {
-      "args": "{id} {answer}",
-      "result": "{id}: {answer}; {done} calls done, {failed} failed"
-    },
-    "route": null,
-    "description": "Answer a pending card by id: yes runs its stored calls with their stored arguments (needs the user's decision), no drops them.",
-    "next_steps": [],
-    "pending_operations": null,
-    "requires_capability": null,
-    "requires_user_interaction": false,
-    "views": null,
-    "arguments": null,
-    "shows_content": null,
-    "install_allow": false,
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "override_reason": null
-    },
-    "known_debt": null
-  },
   "process_set_choices": {
     "name": "process_set_choices",
     "module": "process",
@@ -716,59 +661,6 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "doc": "The choices to set, grouped as the process state groups them (flows, scenario, run, data, functional); null clears a field."
       }
     ],
-    "shows_content": null,
-    "install_allow": false,
-    "annotations": {
-      "readOnlyHint": false,
-      "destructiveHint": false,
-      "override_reason": null
-    },
-    "known_debt": null
-  },
-  "process_set_decision": {
-    "name": "process_set_decision",
-    "module": "process",
-    "full_name": "mcp__plugin_loadcraft_lc__process_set_decision",
-    "v1_name": null,
-    "tier": "core",
-    "audience": "mod",
-    "always_load": false,
-    "kind": "atomic",
-    "class": "write",
-    "safety": "write",
-    "secret": false,
-    "consent": {
-      "level": 1,
-      "level3_reason": null,
-      "by_argument": null,
-      "escalate_to_3": [],
-      "target_traffic": null,
-      "scope": null,
-      "cost": null,
-      "card": null,
-      "resolve": [],
-      "snapshot": false,
-      "follow_ups": [],
-      "freeze": [],
-      "max_items": null
-    },
-    "undo": {
-      "reversible": "no",
-      "ways": [],
-      "reason": "a decision is final; value=no before the card runs withdraws a yes"
-    },
-    "log": {
-      "args": "{id} {value}",
-      "result": "{id}: {value}"
-    },
-    "route": null,
-    "description": "Panel only: set the user's decision (yes, no, change, undo) on a pending card or a log entry. Calls from the model are refused.",
-    "next_steps": [],
-    "pending_operations": null,
-    "requires_capability": null,
-    "requires_user_interaction": false,
-    "views": null,
-    "arguments": null,
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -898,7 +790,20 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "include",
+        "type": "string[]",
+        "enum": [
+          "stats",
+          "setup",
+          "telemetry"
+        ],
+        "max_items": 3,
+        "from_state": null,
+        "doc": "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only."
+      }
+    ],
     "shows_content": null,
     "install_allow": true,
     "annotations": {
@@ -1153,7 +1058,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "destructiveHint": false,
       "override_reason": null
     },
-    "known_debt": "Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo ogólnych kart pending i process_answer jeszcze nie ma; po ich wdrożeniu narzędzie przechodzi na kartę z katalogu."
+    "known_debt": "Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo karta z katalogu (token w wyniku, powtórzenie wywołania, okno klienta) jeszcze go nie obejmuje; po wdrożeniu narzędzie przechodzi na nią."
   },
   "project_delete": {
     "name": "project_delete",
@@ -3899,7 +3804,44 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "walk_id",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 100,
+        "from_state": "ids.walk_id",
+        "doc": "The walk: its handle or id; default: the walk of this workspace."
+      },
+      {
+        "name": "path_index",
+        "type": "integer",
+        "min": 0,
+        "max": 10000,
+        "required": true,
+        "from_state": null,
+        "doc": "The path of the walk to retry (flows_get_walks lists them)."
+      },
+      {
+        "name": "part",
+        "type": "enum",
+        "enum": [
+          "path",
+          "flow"
+        ],
+        "required": true,
+        "from_state": null,
+        "doc": "path: drive the path again in the browser (real actions in the target); flow: build its flow again."
+      },
+      {
+        "name": "from_step",
+        "type": "integer",
+        "min": 0,
+        "max": 10000,
+        "from_state": null,
+        "doc": "With part path: the step to start from; default: where the backend suggests."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -4844,7 +4786,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "destructiveHint": false,
       "override_reason": null
     },
-    "known_debt": "Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo ogólnych kart pending i process_answer jeszcze nie ma; po ich wdrożeniu narzędzie przechodzi na kartę z katalogu."
+    "known_debt": "Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo karta z katalogu (token w wyniku, powtórzenie wywołania, okno klienta) jeszcze go nie obejmuje; po wdrożeniu narzędzie przechodzi na nią."
   },
   "flows_merge": {
     "name": "flows_merge",
@@ -5829,7 +5771,24 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "scenario_id",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": "ids.scenario_ids",
+        "doc": "The scenario: its id or name; default: the only one in this workspace."
+      },
+      {
+        "name": "change_reason",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 500,
+        "from_state": null,
+        "doc": "Why the scenario is regenerated; kept in its version history."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -8743,7 +8702,50 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "dataset_id",
+        "type": "uuid",
+        "from_state": "ids.dataset_ids",
+        "doc": "The dataset; default: the only one in this workspace."
+      },
+      {
+        "name": "column",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "required": true,
+        "from_state": null,
+        "doc": "The column to regenerate."
+      },
+      {
+        "name": "source",
+        "type": "enum",
+        "enum": [
+          "faker",
+          "enum",
+          "uuid",
+          "range",
+          "llm"
+        ],
+        "default": "faker",
+        "from_state": null,
+        "doc": "How to fill it: faker, enum, uuid, range, or llm (AI: one paid model call)."
+      },
+      {
+        "name": "config",
+        "type": "object",
+        "from_state": null,
+        "doc": "Settings of the source (faker: hint; enum: values; range: min and max; llm: prompt)."
+      },
+      {
+        "name": "preview",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "true: show the new values and save nothing."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -8937,7 +8939,34 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "dataset_id",
+        "type": "uuid",
+        "from_state": "ids.dataset_ids",
+        "doc": "The dataset; default: the only one in this workspace."
+      },
+      {
+        "name": "env",
+        "type": "uuid",
+        "from_state": "choices.run.env_id",
+        "doc": "The environment to check against; default: the one chosen for runs."
+      },
+      {
+        "name": "scenario_id",
+        "type": "uuid",
+        "from_state": null,
+        "doc": "The scenario whose slot uses the dataset; needed only when the dataset is bound in more than one."
+      },
+      {
+        "name": "slot",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": null,
+        "doc": "The slot of that scenario; needed only when the dataset fills more than one."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -9337,7 +9366,15 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "saved_run_id",
+        "type": "uuid",
+        "required": true,
+        "from_state": null,
+        "doc": "The saved run to start (run_get_saved lists them)."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -10091,7 +10128,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "level": 3,
       "level3_reason": "traffic",
       "by_argument": {
-        "when": "cron=null (wyczyszczenie) albo paused=true (wstrzymanie)",
+        "when": "cron=\"\" bez innych zmian (wyczyszczenie) albo samo paused=true (wstrzymanie)",
         "level": 1,
         "why": null,
         "card": null
@@ -10171,7 +10208,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "ways": [
         {
           "tool": "run_set_schedule",
-          "how": "cron=null, or the previous cron",
+          "how": "cron=\"\" (clear), or the previous cron",
           "for": "update"
         }
       ],
@@ -10182,13 +10219,34 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "result": "schedule: {state}"
     },
     "route": null,
-    "description": "Set a saved run's cron schedule (cron=null clears it; paused=true pauses, false resumes).",
+    "description": "Set a saved run's cron schedule (an empty cron clears it; paused=true pauses, false resumes).",
     "next_steps": [],
     "pending_operations": null,
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "saved_run_id",
+        "type": "uuid",
+        "required": true,
+        "from_state": null,
+        "doc": "The saved run to schedule (run_get_saved lists them)."
+      },
+      {
+        "name": "cron",
+        "type": "string",
+        "max_length": 100,
+        "from_state": null,
+        "doc": "A 5-field cron expression (e.g. \"0 3 * * *\"); an empty text clears the schedule; without it, unchanged."
+      },
+      {
+        "name": "paused",
+        "type": "boolean",
+        "from_state": null,
+        "doc": "true: pause the schedule; false: resume it; without it, unchanged."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -10454,6 +10512,14 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "type": "uuid|run_handle",
         "from_state": "ids.run_id",
         "doc": "The run, as a handle (e-xxxxxxxx) or UUID; default: the run of this workspace."
+      },
+      {
+        "name": "hash",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 120,
+        "from_state": null,
+        "doc": "One error group by its hash from an earlier list (http-400, unmet_check); without it, every group."
       }
     ],
     "shows_content": null,
@@ -11207,7 +11273,30 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "file",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 260,
+        "required": true,
+        "from_state": null,
+        "doc": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
+      },
+      {
+        "name": "meta",
+        "type": "object",
+        "from_state": null,
+        "doc": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}."
+      },
+      {
+        "name": "save",
+        "type": "boolean",
+        "default": true,
+        "from_state": null,
+        "doc": "false: only validate the file and show the result, save nothing."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -11436,7 +11525,17 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "name",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 100,
+        "required": true,
+        "from_state": null,
+        "doc": "A name for the token (shown in the token list), e.g. the system that will push traffic."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -13166,7 +13265,43 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "flow_ids",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 4000,
+        "from_state": "choices.functional.flow_ids",
+        "doc": "The flows to run, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of."
+      },
+      {
+        "name": "test_type_ids",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 4000,
+        "from_state": "choices.functional.test_type_ids",
+        "doc": "The test types to use, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of."
+      },
+      {
+        "name": "env",
+        "type": "uuid",
+        "from_state": "choices.functional.env_id",
+        "doc": "The environment; default: the choice of this workspace, else the current environment."
+      },
+      {
+        "name": "retry_of",
+        "type": "uuid",
+        "from_state": null,
+        "doc": "A finished functional run to run again with the same flows and test types."
+      },
+      {
+        "name": "stop_on_first_failure",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "true: stop the run at the first failed test."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -13737,7 +13872,44 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "repo",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 300,
+        "required": true,
+        "from_state": null,
+        "doc": "The repository: owner/name or its https URL on github.com."
+      },
+      {
+        "name": "branch",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "default": "main",
+        "from_state": null,
+        "doc": "The branch to sync with; default: main."
+      },
+      {
+        "name": "env_file",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 260,
+        "required": true,
+        "from_state": null,
+        "doc": "An env file of the project directory (relative path) holding the access token; its values are never shown."
+      },
+      {
+        "name": "token_key",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 100,
+        "default": "GITHUB_TOKEN",
+        "from_state": null,
+        "doc": "The name of the key in env_file that holds the token; default: GITHUB_TOKEN."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -14117,12 +14289,12 @@ export const MODULES: Readonly<Record<ModuleName, CatalogModule>> = {
     "subagent_tools_default_mode": null,
     "subagent_model": null,
     "counts": {
-      "tools": 6,
+      "tools": 4,
       "operations": 13,
-      "atomic": 4,
+      "atomic": 2,
       "composite": 1,
       "process": 1,
-      "level1": 6,
+      "level1": 4,
       "level2": 0,
       "level3": 0
     },
@@ -14130,9 +14302,7 @@ export const MODULES: Readonly<Record<ModuleName, CatalogModule>> = {
       "process_get_status",
       "process_wait",
       "process_cancel",
-      "process_answer",
-      "process_set_choices",
-      "process_set_decision"
+      "process_set_choices"
     ]
   },
   "project": {
@@ -14863,16 +15033,6 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
     },
     "undo": []
   },
-  "process_answer": {
-    "module": "process",
-    "level": 1,
-    "class": "write",
-    "log": {
-      "args": "{id} {answer}",
-      "result": "{id}: {answer}; {done} calls done, {failed} failed"
-    },
-    "undo": []
-  },
   "process_set_choices": {
     "module": "process",
     "level": 1,
@@ -14889,16 +15049,6 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
         "level": 1
       }
     ]
-  },
-  "process_set_decision": {
-    "module": "process",
-    "level": 1,
-    "class": "write",
-    "log": {
-      "args": "{id} {value}",
-      "result": "{id}: {value}"
-    },
-    "undo": []
   },
   "project_list": {
     "module": "project",
@@ -16322,7 +16472,7 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
     "undo": [
       {
         "tool": "run_set_schedule",
-        "how": "cron=null, or the previous cron",
+        "how": "cron=\"\" (clear), or the previous cron",
         "for": "update",
         "level": 3
       }
@@ -17733,13 +17883,13 @@ export const WS_FRAMES: readonly WsFrame[] = [
     "channel": "describe",
     "frame": "DescribeSplitProposal",
     "effect": "`pending`: kind=review, poziom 1 (wybór, bez kosztu i ruchu), „Split the description into N journeys?”, opcje = proponowane ścieżki; operacja `waiting_user`",
-    "resume": "`process_answer` (yes, opcjonalnie poprawione ścieżki) wysyła ramkę DescribeSplitResume"
+    "resume": "model powtarza wywołanie (opcjonalnie z poprawionymi ścieżkami); „tak” w oknie klienta wysyła ramkę DescribeSplitResume"
   },
   {
     "channel": "describe",
     "frame": "DescribeSplitResumeRefused",
     "effect": "`problems`: warning `walk_browsers_busy`; karta podziału wraca do `open`",
-    "resume": "ponowne `process_answer`, gdy przeglądarka się zwolni"
+    "resume": "model powtarza wywołanie, gdy przeglądarka się zwolni"
   },
   {
     "channel": "describe",
@@ -17769,7 +17919,7 @@ export const WS_FRAMES: readonly WsFrame[] = [
     "channel": "describe",
     "frame": "DescribeRedriveDiverged",
     "effect": "`pending`: kind=review, poziom 3 („continue” wysyła dalsze żądania do aplikacji celu), tytuł i pola karty z treści ramki (gdzie powtórka zeszła ze ścieżki), opcje continue i stop, `expires_at` z ramki; operacja `waiting_user`",
-    "resume": "`process_answer` wysyła ramkę `replay_continue` (continue) albo `stop`; po `expires_at` karta `expired`"
+    "resume": "model powtarza wywołanie; okno klienta wysyła ramkę `replay_continue` (continue) albo `stop`; po `expires_at` karta `expired`"
   },
   {
     "channel": "describe",
@@ -17781,7 +17931,7 @@ export const WS_FRAMES: readonly WsFrame[] = [
     "channel": "describe",
     "frame": "DescribeReplayContinueRefused",
     "effect": "`problems`: warning `walk_replay_refused` (odpowiedź na `replay_continue`); karta Diverged wraca do `open`",
-    "resume": "ponowne `process_answer` albo `flows_retry_walk`"
+    "resume": "ponowne wywołanie albo `flows_retry_walk`"
   },
   {
     "channel": "describe",
@@ -17793,7 +17943,7 @@ export const WS_FRAMES: readonly WsFrame[] = [
     "channel": "har",
     "frame": "HarSplitProposal",
     "effect": "`pending`: kind=review, poziom 1 (wybór, bez kosztu i ruchu), opcje = proponowane ścieżki; operacja `waiting_user`",
-    "resume": "`process_answer` (yes, opcjonalnie poprawione ścieżki) wysyła ramkę HarSplitResume"
+    "resume": "model powtarza wywołanie (opcjonalnie z poprawionymi ścieżkami); „tak” w oknie klienta wysyła ramkę HarSplitResume"
   },
   {
     "channel": "gatlingFeeder",
@@ -17817,11 +17967,27 @@ export const WS_FRAMES: readonly WsFrame[] = [
     "channel": "REST, każde narzędzie",
     "frame": "odpowiedź z kodem potwierdzenia (dziś `confirm_capped`, `confirm_protected`)",
     "effect": "`pending`: kind=question, poziom 3, opcje z odpowiedzi; wywołanie kończy się bez skutku",
-    "resume": "`process_answer` (yes) powtarza zapisane wywołanie z flagą potwierdzenia, którą dokłada rejestr, nie model"
+    "resume": "model powtarza wywołanie; „tak” w oknie klienta dokłada flagę potwierdzenia po stronie serwera, nie modelu"
   }
 ];
 
 export const PROBLEM_CODES: readonly ProblemCode[] = [
+  {
+    "code": "traffic_snapshot_gaps",
+    "severity": "warning",
+    "fields": [
+      "gaps"
+    ],
+    "set_by": [
+      "traffic_import_snapshot"
+    ],
+    "cleared_by": [
+      "traffic_import_snapshot"
+    ],
+    "shown_by": [
+      "process_get_status"
+    ]
+  },
   {
     "code": "flows_need_input",
     "severity": "warning",
@@ -17902,7 +18068,6 @@ export const V1_NAME_TO_TOOL: Readonly<Record<string, ToolName>> = {
   "process_get_status": "process_get_status",
   "process_wait": "process_wait",
   "process_cancel": "process_cancel",
-  "process_answer": "process_answer",
   "process_set_choices": "process_set_choices",
   "project_list": "project_list",
   "project_get": "project_get",
@@ -18229,7 +18394,6 @@ export const ALWAYS_LOAD: readonly ToolName[] = [
   "process_get_status",
   "process_wait",
   "process_cancel",
-  "process_answer",
   "process_set_choices"
 ];
 
@@ -18238,9 +18402,7 @@ export const DEFAULT_MODE: readonly ToolName[] = [
   "process_get_status",
   "process_wait",
   "process_cancel",
-  "process_answer",
   "process_set_choices",
-  "process_set_decision",
   "project_list",
   "project_get",
   "project_create",

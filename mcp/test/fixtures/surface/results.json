@@ -107,6 +107,38 @@
       }
     },
     {
+      "name": "results_get_errors",
+      "title": "Get the errors of a run",
+      "description": "Get the error groups of a run, or one group by hash.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "description": "The run: its handle (e-1a2b3c4d) from run_test or process_get_status, or its UUID; default: the last run of this workspace.",
+            "type": "string",
+            "pattern": "^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|e-[0-9a-f]{8})$"
+          },
+          "hash": {
+            "description": "One error group by its hash from an earlier list (http-400, unmet_check); without it, every group.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "results_get_logs",
       "title": "Get the log lines of a run",
       "description": "Get Gatling log lines of a run (masked, truncated).",

@@ -9,6 +9,9 @@
 //
 //   runOnACard(meta, spec, ctx, args) → the card (`consent: "needed"`), or the outcome of `run`
 //   asksOnACard(meta)                 → whether the catalog entry is one this block may ask for
+//   asksConditionally(meta)           → a level-1 entry that asks at level 3 for the calls that meet an escalation
+//   asksUnlessLowered(meta)           → a level-2 entry that a level 1 lowers, by argument, for some calls
+//   asksForRun(meta)                  → a level-3 entry that sends the load of a run to the target
 //
 // What keeps the rules: the card holds two hashes (arguments, facts) and no value, so the state file
 // has nothing of the card to leak or to mask; `card` gets an HTTP client that refuses a write; the
@@ -31,11 +34,14 @@ import { ToolError } from '../../errors.js';
 import type { HttpClient } from '../../http/client.js';
 import type { Link, ToolOutcome } from '../../outcome.js';
 import {
+  isConsentCard,
+  renderConsentCard,
   renderConsentQuestion,
   type CardRenewed,
   type CardView,
   type ConsentCardData,
 } from '../../render/consentCard.js';
+import type { ProcessUpdateInput } from '../../workspace/reducer.js';
 import { projectIdOf } from '../moduleState.js';
 
 export type { CardView, ConsentCardData } from '../../render/consentCard.js';
@@ -54,6 +60,8 @@ export interface CardMeta {
   };
   readonly undo: { readonly reversible: string | null };
   readonly install_allow: boolean | null;
+  /** The marker of a person's approval (the client's own prompt); a tool for the target's traffic has it. */
+  readonly requires_user_interaction?: boolean | null;
 }
 
 /** The reasons of level 3 a card may carry; a tool of any other reason is out of scope. */
@@ -103,6 +111,127 @@ export function asksConditionally(meta: CardMeta): boolean {
   );
 }
 
+/**
+ * Whether a tool of level 2 may be written on the card for every call but the lowered ones: the catalog
+ * entry says that some calls ask at level 1 (`consent.by_argument.level`), and the tool says which by a
+ * pure predicate over its validated arguments (`CardSpec.lowered`). The lowered call runs at once like
+ * a level-1 tool; every other call asks at level 2. The rest of the rules of `asksOnACard` hold: no
+ * secret, no traffic to the target, no reason of level 3, never pre-allowed at install.
+ */
+export function asksUnlessLowered(meta: CardMeta): boolean {
+  const { consent } = meta;
+  const byArgument = consent['by_argument'];
+  return (
+    consent.level === 2 &&
+    typeof byArgument === 'object' &&
+    byArgument !== null &&
+    'level' in byArgument &&
+    byArgument.level === 1 &&
+    Array.isArray(consent['escalate_to_3']) &&
+    consent['escalate_to_3'].length === 0 &&
+    consent.target_traffic === null &&
+    consent.level3_reason === null &&
+    !meta.secret &&
+    !meta.class.includes('secret') &&
+    meta.install_allow !== true
+  );
+}
+
+/**
+ * Whether a tool that sends load to the target of a run may be written on the card: level 3 for the
+ * reason `traffic`, `target_traffic` `run`, nothing by argument, no secret, the marker of a person's
+ * approval set, never pre-allowed at install. The card is the only door: no argument of the model
+ * carries the consent, the person answers in a dialog of the client, and a client that cannot ask
+ * (or a session with no person) gets a refusal. The tool refuses what is unsafe before it makes a card.
+ * An entry may also lower some calls to level 1 by argument (`lowersByArgument`, a clear or a pause of a
+ * schedule): the tool then says which by `lowered`, and such a call is never refused for the limits.
+ */
+export function asksForRun(meta: CardMeta): boolean {
+  const { consent } = meta;
+  return (
+    consent.level === 3 &&
+    consent.level3_reason === 'traffic' &&
+    consent.target_traffic === 'run' &&
+    (consent['by_argument'] === null || lowersByArgument(meta)) &&
+    Array.isArray(consent['escalate_to_3']) &&
+    consent['escalate_to_3'].length === 0 &&
+    meta.requires_user_interaction === true &&
+    !meta.secret &&
+    !meta.class.includes('secret') &&
+    meta.install_allow !== true
+  );
+}
+
+/**
+ * Whether a tool that issues a secret may be written on the card: level 3 for the reason `secret`, nothing
+ * by argument, no escalation, no traffic to the target, the marker of a person's approval set, never
+ * pre-allowed at install. The entry says it issues a secret (`secret`, and `secret` in its class); every
+ * other gate refuses such an entry. The card is the only door, and the kit itself keeps the secret out
+ * of the three places it could reach: the card (a fact that holds a secret the call knows is refused
+ * before any question), the answer and the state update of the run, and the error of a run that failed
+ * after the secret was issued (`runOnACard`). The hash that binds the card holds the arguments and the
+ * facts, never a secret.
+ */
+export function asksForSecret(meta: CardMeta): boolean {
+  const { consent } = meta;
+  return (
+    consent.level === 3 &&
+    consent.level3_reason === 'secret' &&
+    consent.target_traffic === null &&
+    consent['by_argument'] === null &&
+    Array.isArray(consent['escalate_to_3']) &&
+    consent['escalate_to_3'].length === 0 &&
+    meta.requires_user_interaction === true &&
+    meta.secret &&
+    meta.class.includes('secret') &&
+    meta.install_allow !== true
+  );
+}
+
+/**
+ * Whether a tool that probes the target with a credential of its own may be written on the card: level 2 for
+ * the call, level 3 when the call meets the one escalation of the entry, `protected_env` (the tool reads the
+ * environment in `card` and says so with `Card.escalation`, as a tool that asks by argument does), nothing by
+ * argument, `target_traffic` `probe`, the marker of a person's approval, a secret in the entry (`secret`, and
+ * `secret` in the class), never pre-allowed at install. No other gate serves such an entry. The rules of
+ * `asksForSecret` hold for it as well: the card, the answer, the state update and the error of the run hold no
+ * secret of the call. A protected environment is never probed on a level-2 card: the tool says whether the
+ * environment is protected in the facts of the card, and sends the confirmation of the backend only with the
+ * yes of a level-3 card.
+ */
+export function asksForProbe(meta: CardMeta): boolean {
+  const { consent } = meta;
+  const escalations = consent['escalate_to_3'];
+  return (
+    consent.level === 2 &&
+    consent.level3_reason === null &&
+    consent.target_traffic === 'probe' &&
+    consent['by_argument'] === null &&
+    Array.isArray(escalations) &&
+    escalations.length === 1 &&
+    escalations[0] === 'protected_env' &&
+    meta.requires_user_interaction === true &&
+    meta.secret &&
+    meta.class.includes('secret') &&
+    meta.install_allow !== true
+  );
+}
+
+/**
+ * Whether the entry says that some calls ask at level 1 (`consent.by_argument.level`): such a tool is
+ * written with `lowered`, a pure predicate over its validated arguments, and a tool that has `lowered`
+ * is one whose entry lowers (the pairing is checked both ways, fail closed).
+ */
+export function lowersByArgument(meta: CardMeta): boolean {
+  const byArgument = meta.consent['by_argument'];
+  return (
+    typeof byArgument === 'object' &&
+    byArgument !== null &&
+    'level' in byArgument &&
+    byArgument.level === 1
+  );
+}
+
 /** Facts a card shows and is not bound to: a value that moves by itself (the next start of a schedule). */
 export type Volatile = Readonly<Record<string, string | number | boolean | null>>;
 
@@ -127,6 +256,8 @@ export interface Card<C> {
 /** The values are already as given: nothing would be sent, so nothing is asked. */
 export interface Unchanged<D> {
   readonly unchanged: D;
+  /** What the call still writes to the state (a check that it ran), though it changed nothing in LoadCraft. */
+  readonly update?: ProcessUpdateInput;
 }
 
 /**
@@ -140,6 +271,18 @@ export interface Proceed {
 
 /** The three functions of a tool on a card. */
 export interface CardSpec<A, C, D> {
+  /**
+   * A tool of `asksUnlessLowered` only: whether the call is one the catalog lowers to level 1. A pure
+   * function of the validated arguments, called before anything is read: the backend never lowers a
+   * call, and no argument the model may leave out does (the caller names what it asks for). A lowered
+   * call goes to `run` with `null` facts, which re-reads what it must check; `card` is not called.
+   */
+  lowered?(args: A): boolean;
+  /**
+   * Operations `card` may POST although they only read (a pre-flight that weighs data against a load):
+   * the path templates exactly as the client names them. Any other write is still refused.
+   */
+  readonly readsByPost?: readonly string[];
   /** Reads only (the HTTP client it gets refuses a write). Throws to refuse before any question. */
   card(ctx: ToolContext, args: A): Promise<Card<C> | Unchanged<D> | Proceed>;
   /** The card in words, from the facts: what will happen, on what, the cost, the undo. */
@@ -161,19 +304,29 @@ function refuseWrite(tool: string, method: string): never {
 }
 
 /** The context `card` works in: the same call, with an HTTP client that sends reads only. */
-function readOnly(tool: string, ctx: ToolContext): ToolContext {
+function readOnly(
+  tool: string,
+  ctx: ToolContext,
+  readsByPost: readonly string[] = [],
+): ToolContext {
   type Request = (method: string, ...rest: unknown[]) => unknown;
+  const allowed = (method: string, path: unknown): boolean =>
+    method.toUpperCase() === 'POST' && typeof path === 'string' && readsByPost.includes(path);
   const http = new Proxy(ctx.services.http, {
     get(target, property, receiver): unknown {
       if (property === 'request') {
         const request = Reflect.get(target, property, receiver) as Request;
         return (method: string, ...rest: unknown[]): unknown =>
-          READ_METHODS.has(method.toUpperCase())
+          READ_METHODS.has(method.toUpperCase()) || allowed(method, rest[0])
             ? Reflect.apply(request, target, [method, ...rest])
             : refuseWrite(tool, method.toUpperCase());
       }
       if (typeof property === 'string' && WRITE_METHODS.has(property)) {
-        return (): never => refuseWrite(tool, property);
+        const write = Reflect.get(target, property, receiver) as (...rest: unknown[]) => unknown;
+        return (...rest: unknown[]): unknown =>
+          allowed(property, rest[0])
+            ? Reflect.apply(write, target, rest)
+            : refuseWrite(tool, property);
       }
       return Reflect.get(target, property, receiver) as unknown;
     },
@@ -244,6 +397,39 @@ function personSaysYes(ctx: ToolContext, token: string, question: string, refusa
   confirmOnce(ctx, token, question, refusal);
 }
 
+/**
+ * The run of a tool that issues a secret. What it returns (data, links, update) must hold none of the secrets the
+ * call knows, and an error it throws must not quote one: the tool that issued the secret is the one that holds it,
+ * and a mistake of it is refused here, with a text that has nothing of the secret in it. The secret scope of the call
+ * masks every output as well; this is the fail-closed check behind it.
+ */
+async function runWithoutSecret<D>(
+  meta: CardMeta,
+  ctx: ToolContext,
+  work: () => Promise<ToolOutcome<D>>,
+): Promise<ToolOutcome<D>> {
+  let outcome: ToolOutcome<D>;
+  try {
+    outcome = await work();
+  } catch (error) {
+    const said: unknown[] =
+      error instanceof ToolError
+        ? [error.message, error.hint, error.details, error.params]
+        : [error instanceof Error ? error.message : error];
+    if (ctx.secrets.containsSecret(said)) {
+      throw new TypeError(
+        `${meta.name}: an error of the run quoted a secret; its text is withheld`,
+        { cause: error },
+      );
+    }
+    throw error;
+  }
+  if (ctx.secrets.containsSecret(outcome)) {
+    throw new TypeError(`${meta.name}: the answer of the run holds a secret; it is withheld`);
+  }
+  return outcome;
+}
+
 /** One call of a tool on a card: the card, or (after the person's yes to it) the tool's own outcome. */
 export async function runOnACard<A, C, D>(
   meta: CardMeta,
@@ -251,8 +437,24 @@ export async function runOnACard<A, C, D>(
   ctx: ToolContext,
   args: A,
 ): Promise<ToolOutcome<D | ConsentCardData<C>>> {
-  const read = await spec.card(readOnly(meta.name, ctx), args);
-  if ('unchanged' in read) return { status: 'done', data: read.unchanged, inert: true };
+  // fail closed: a predicate belongs to a tool the catalog lowers, and such a tool has one
+  const lowering = lowersByArgument(meta);
+  if (lowering !== (spec.lowered !== undefined)) {
+    throw new TypeError(
+      `${meta.name}: ${lowering ? 'a tool lowered by argument needs `lowered`' : '`lowered` belongs to a tool its catalog entry lowers by argument'}`,
+    );
+  }
+  if (spec.lowered?.(args) === true) return spec.run(ctx, args, null);
+  const secretGate = asksForSecret(meta) || asksForProbe(meta);
+  const read = await spec.card(readOnly(meta.name, ctx, spec.readsByPost), args);
+  if ('unchanged' in read) {
+    return {
+      status: 'done',
+      data: read.unchanged,
+      inert: true,
+      ...(read.update === undefined ? {} : { update: read.update }),
+    };
+  }
   const conditional = asksConditionally(meta);
   if ('proceed' in read) {
     // fail closed: a tool that always asks never goes on without a card
@@ -264,6 +466,10 @@ export async function runOnACard<A, C, D>(
     return spec.run(ctx, args, null);
   }
   const { facts } = read;
+  // fail closed: a card that holds a secret of the call is never shown, hashed or kept
+  if (secretGate && ctx.secrets.containsSecret(facts)) {
+    throw new TypeError(`${meta.name}: the facts of a card hold a secret`);
+  }
   // a level-1 tool never asks at level 2: its card is the escalation, or it is no card
   if (conditional && read.escalation === undefined) {
     throw new TypeError(
@@ -298,7 +504,9 @@ export async function runOnACard<A, C, D>(
     }
     // used before anything is sent: a card never runs twice, whatever `run` meets
     await discardCard(ctx, scope, key, kept.token);
-    const outcome = await spec.run(ctx, args, facts);
+    const outcome = secretGate
+      ? await runWithoutSecret(meta, ctx, () => spec.run(ctx, args, facts))
+      : await spec.run(ctx, args, facts);
     return outcome.status === 'done' ? { ...outcome, consent: 'given' } : outcome;
   }
   // a client that cannot ask the person can never get a yes: no card is made for it
@@ -325,4 +533,18 @@ export async function runOnACard<A, C, D>(
     consent: 'asked',
     update: { log: { values: logValues(facts) } },
   };
+}
+
+/**
+ * The view of a tool that is not a `moduleTool` but asks on the card (a tool written before the module layer): the
+ * card of a call that asked, the tool's own view of a call that ran. The question is the same as the card says.
+ */
+export function viewOfCarded<C, D>(
+  cardView: (facts: C, t: Translator, volatile: Volatile) => CardView,
+  plain: (data: D, t: Translator) => string,
+): (data: D | ConsentCardData<C>, t: Translator) => string {
+  return (data, t) =>
+    isConsentCard(data)
+      ? renderConsentCard(data, cardView(data.card, t, data.volatile ?? {}), t)
+      : plain(data, t);
 }

@@ -270,6 +270,26 @@ const describeServer = readsTable<'describe'>()({
   }),
   cancelled: z.looseObject({}),
   interrupted: z.looseObject({ error: str.nullish() }),
+  // the re-drive of one path of a finished walk (`flows_retry_walk`)
+  redrive_started: z.looseObject({
+    attempt: int,
+    from_step: int.nullable(),
+    path_index: int,
+    started_at: str.nullable(),
+  }),
+  redrive_cancelled: z.looseObject({ attempt: int, path_index: int }),
+  redrive_result: z.looseObject({
+    attempt: int,
+    path_index: int,
+    outcome: str,
+    flow_id: str.nullable(),
+    flow_version: int.nullable(),
+    failure: str.nullable(),
+    note: str.nullable(),
+    partial: bool,
+    stop_cause: str.nullable(),
+    refusal: obj.nullable(),
+  }),
 });
 
 const describeClient = sendsTable<'describe'>()({

@@ -607,4 +607,38 @@ export const functionalPl: { readonly [K in keyof typeof functionalEn]: Entry } 
     'Pliku {file} nie można użyć: ma to być ścieżka względna w katalogu projektu, kończąca się na .zip, bez ukrytego katalogu i bez „..”.',
   'error.functional_payloads_file.hint':
     'Podaj inną ścieżkę albo żadnej: ZIP trafi wtedy do loadcraft/payloads/.',
+  // functional_start_run
+  'functional_start_run.card.title': 'Start przebiegu funkcjonalnego: {n} flow na {env}',
+  'functional_start_run.card.protected':
+    'ŚRODOWISKO CHRONIONE „{env}”: te testy wysyłają prawdziwe żądania, które mogą zmieniać dane.',
+  'functional_start_run.card.env': 'Środowisko: „{env}” pod {origin}',
+  'functional_start_run.card.env_unknown_origin': 'Środowisko: „{env}”',
+  'functional_start_run.card.flows': 'Flow ({n}): {names}',
+  'functional_start_run.card.types': 'Typy testów ({n}): {names}',
+  'functional_start_run.card.more': '(+{count} więcej)',
+  'functional_start_run.card.stop.yes': 'Zatrzymaj po pierwszej porażce: tak',
+  'functional_start_run.card.stop.no': 'Zatrzymaj po pierwszej porażce: nie',
+  'functional_start_run.card.retry': 'Powtórzenie przebiegu: [{id}] ({status}), flow: {n}',
+  'functional_start_run.card.cost': 'prawdziwe żądania: {n} flow × {types} typy testów',
+  'functional_start_run.card.undo': 'process_cancel go zatrzymuje; wysłane już żądania zostają',
+  'functional_start_run.started':
+    'Przebieg funkcjonalny [{id}] wystartował na {env}: {flows} flow × {types} typy testów.',
+  'functional_start_run.started.retry':
+    'Przebieg funkcjonalny [{id}] wystartował na {env} jako powtórzenie [{old}]: {flows} flow × {types} typy testów.',
+  'functional_start_run.finished':
+    'Zakończony: {status}. Flow: {passed} zaliczone, {failed} niezaliczone z {total}. Sprawdzenia: {vpassed} zaliczone, {vfailed} niezaliczone z {vtotal}.',
+  'functional_start_run.reason': 'Powód: {error}',
+  'functional_start_run.progress': 'Przebieg funkcjonalny {status}: {done} z {total} flow.',
+  'error.functional_run_unknown.message':
+    'LoadCraft nie ma w tym projekcie obiektu ({kind}) o id {ids}, więc nic nie wystartowało.',
+  'error.functional_run_unknown.hint':
+    'Nic nie wystartowało. Odczytaj id jeszcze raz (functional_get_flows, functional_get_test_types, functional_get_runs) i wywołaj ponownie.',
+  'error.functional_run_not_finished.message':
+    'Przebieg [{run}] ma stan {status}: powtórzyć można tylko zakończony przebieg.',
+  'error.functional_run_not_finished.hint':
+    'Nic nie wystartowało. Poczekaj na niego przez process_wait albo wystartuj nowy z flow_ids i test_type_ids.',
+  'error.functional_run_changed.message':
+    'Flow, typ testu, środowisko albo powtarzany przebieg zmieniły się po wystawieniu karty, więc nic nie wystartowało.',
+  'error.functional_run_changed.hint':
+    'Nic nie wystartowało. Wywołaj ponownie, by dostać kartę aktualnego stanu.',
 };

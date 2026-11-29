@@ -243,6 +243,8 @@ interface Task {
   proposal?: WireFrame;
   /** describe: the drive state sent to a new socket. */
   snapshot?: WireFrame;
+  /** describe: a re-drive under way, told to a new socket instead of the terminal frame. */
+  redrive?: WireFrame;
 }
 
 const TERMINAL_TYPES: Record<Channel, ReadonlySet<string>> = {
@@ -442,6 +444,10 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
           return;
         }
         if (frame.type === 'split_proposal') task.proposal = frame;
+        if (frame.type === 'redrive_started') task.redrive = frame;
+        if (frame.type === 'redrive_result' || frame.type === 'redrive_cancelled') {
+          delete task.redrive;
+        }
         if (terminal) {
           task.lastTerminal = frame;
           delete task.proposal;
@@ -515,7 +521,8 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
       case 'describe':
         if (task.proposal !== undefined) sendTo(ws, task.proposal);
         if (task.snapshot !== undefined) sendTo(ws, task.snapshot);
-        if (task.lastTerminal !== undefined) sendTo(ws, task.lastTerminal);
+        if (task.redrive !== undefined) sendTo(ws, task.redrive);
+        else if (task.lastTerminal !== undefined) sendTo(ws, task.lastTerminal);
         return;
       case 'analysis':
       case 'har':

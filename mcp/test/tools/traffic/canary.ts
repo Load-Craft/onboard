@@ -76,8 +76,35 @@ function snapshotSecrets(fake: Fake): void {
 }
 
 const SNAPSHOT = sampleSnapshot().id;
+const CSV_META = {
+  bucket_seconds: 3600,
+  timezone: 'UTC',
+  unit: 'requests',
+  window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T01:00:00Z' },
+  source: { kind: 'access-log' },
+};
 
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'traffic_create_token',
+    label: 'the card of a push token, with a list of tokens whose labels carry credentials',
+    stage: 'project',
+    personSaysYes: true,
+    args: () => ({ name: 'ci-pusher' }),
+    setup: recipeSecrets,
+  },
+  {
+    tool: 'traffic_create_token',
+    label: 'a push token after the yes of the person: its secret goes to the file only',
+    stage: 'project',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('traffic_create_token', { name: 'ci-pusher' });
+      return {};
+    },
+    args: () => ({ name: 'ci-pusher' }),
+    setup: recipeSecrets,
+  },
   {
     tool: 'traffic_list_snapshots',
     label: 'snapshots of the bound project',
@@ -119,6 +146,31 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'project',
     args: () => ({ snapshot_id: SNAPSHOT, series: 'points', format: 'data' }),
     setup: snapshotSecrets,
+  },
+  {
+    tool: 'traffic_import_snapshot',
+    label: 'a preview of a packet file',
+    stage: 'project',
+    args: () => ({ file: 'traffic/day.json', save: false }),
+  },
+  {
+    tool: 'traffic_import_snapshot',
+    label: 'the card of a CSV upload',
+    stage: 'project',
+    local: true,
+    personSaysYes: true,
+    args: () => ({ file: 'traffic/june.csv', meta: CSV_META }),
+  },
+  {
+    tool: 'traffic_import_snapshot',
+    label: 'a CSV upload after the yes of the person',
+    stage: 'project',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('traffic_import_snapshot', { file: 'traffic/june.csv', meta: CSV_META });
+      return {};
+    },
+    args: () => ({ file: 'traffic/june.csv', meta: CSV_META }),
   },
   {
     tool: 'traffic_delete',

@@ -2076,15 +2076,11 @@ export interface NamedCall {
 }
 
 /**
- * The token of a consent card, read from the phrase of the plugin (`data.card.next` in
- * `render/i18n/en.ts`); the text is read with its line breaks undone, since the card wraps it.
- * The tools answer with text only, so the token is read where a model reads it.
+ * Whether a tool answered with a consent card (`render/consentCard.ts`): it is not a result and nothing was done. The
+ * card carries no token: the repeat of the call asks the person in a dialog of the client.
  */
-const CONSENT_CARD = /\bcall ([a-z_]+) again with the same arguments and confirm: "([^"\s]+)"/u;
-
-export function consentOf(text: string): { tool: string; token: string } | undefined {
-  const found = CONSENT_CARD.exec(text.replace(/\s+/gu, ' '));
-  return found === null ? undefined : { tool: found[1] ?? '', token: found[2] ?? '' };
+export function isConsentCard(text: string): boolean {
+  return /^Consent needed \(level \d\)|^Potrzebna zgoda \(poziom \d\)/u.test(text.trim());
 }
 
 /** Where a JSON value of a call ends: the first comma outside strings, maps and lists. */
@@ -2902,8 +2898,8 @@ async function slotKeys(session: Session): Promise<Map<string, SlotIdentity>> {
 
 /**
  * One dataset made by `data_create_dataset`, then pinned by the `data_set_bindings` call its result
- * names. The first call is a consent card that saves nothing; the gate acts with the owner's prior
- * approval of the run, so it repeats the call with the card's token itself.
+ * names. The first call is a consent card that saves nothing; the repeat opens the dialog of the client,
+ * which the person of the run answers.
  */
 async function createDataset(
   session: Session,
@@ -2912,23 +2908,15 @@ async function createDataset(
 ): Promise<CallRecord> {
   const card = await call(session, step, ACCOUNTS_FILE_TOOL, args);
   requireOk(card);
-  const consent = consentOf(card.text);
-  // Every call shows its own card, and the gate confirms each one (no yes covers another call).
-  check(
-    step,
-    consent?.tool === ACCOUNTS_FILE_TOOL,
-    `${ACCOUNTS_FILE_TOOL} answers with a consent card first and names its token`,
-  );
-  const created = await call(session, step, ACCOUNTS_FILE_TOOL, {
-    ...args,
-    confirm: consent?.token ?? '',
-  });
+  // Every call shows its own card; the repeat asks the person of the session in the client's dialog.
+  check(step, isConsentCard(card.text), `${ACCOUNTS_FILE_TOOL} answers with a consent card first`);
+  const created = await call(session, step, ACCOUNTS_FILE_TOOL, args);
   requireOk(created);
   check(
     step,
-    consentOf(created.text) === undefined,
-    `${ACCOUNTS_FILE_TOOL} with the token of its card saves the dataset`,
-    `${ACCOUNTS_FILE_TOOL} with the token of its card answered with a new card: ${firstLine(created.text)}`,
+    !isConsentCard(created.text),
+    `${ACCOUNTS_FILE_TOOL} saves the dataset after the person's yes in the dialog`,
+    `${ACCOUNTS_FILE_TOOL} answered with a new card: ${firstLine(created.text)}`,
   );
   const pin = nextCallOf(created.text);
   check(
@@ -3206,16 +3194,22 @@ function describeSteps(config: GateConfig): StepDefinition[] {
             choice.problem ?? `the safe paths are approved: ${choice.names.join(', ')}`,
           );
         }
+        const approval = single ? { plan } : { plan, paths: choice.approve };
+        // The approval is the person's: the first call is a consent card (nothing is sent), the repeat asks the
+        // person in the dialog of the client, which the gate answers with the owner's approval of the run.
+        const card = await call(session, step, 'flows_record_journeys', approval);
+        requireOk(card);
+        check(
+          step,
+          isConsentCard(card.text),
+          'flows_record_journeys answers with a consent card first',
+          firstLine(card.text),
+        );
         // A call cut before its first answer is stopped by the handle of the plan.
         session.state.pending = plan;
         session.state.walkDeadline = { at: session.now() + limit * 60_000, minutes: limit };
         try {
-          await callToEnd(
-            session,
-            step,
-            'flows_record_journeys',
-            single ? { plan } : { plan, paths: choice.approve },
-          );
+          await callToEnd(session, step, 'flows_record_journeys', approval);
         } finally {
           session.state.walkDeadline = undefined;
           run.runId = run.runId ?? describeRunId(step.calls.map((record) => record.text));
@@ -4199,7 +4193,16 @@ async function runGate(
     partialLine = lines.pop() ?? '';
     for (const line of lines) onLogLine(line);
   });
-  const client = new Client({ name: 'loadcraft-live-gate', version: '1.0.0' });
+  // The dialog of the client: the run itself is the owner's approval (`LIVE_GATE_I_HAVE_APPROVAL`), so the gate
+  // answers the question of a consent card with a yes; a model never takes part in this session.
+  const client = new Client(
+    { name: 'loadcraft-live-gate', version: '1.0.0' },
+    { capabilities: { elicitation: { form: {} } } },
+  );
+  client.setRequestHandler('elicitation/create', () => ({
+    action: 'accept' as const,
+    content: { confirm: true },
+  }));
   await client.connect(transport);
   const serverVersion = `${client.getServerVersion()?.name ?? '?'} ${client.getServerVersion()?.version ?? '?'}`;
 

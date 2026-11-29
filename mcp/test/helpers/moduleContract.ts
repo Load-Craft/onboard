@@ -133,7 +133,7 @@ export function expectedUserInteraction(entry: RawEntry): boolean {
 /**
  * A tool the consent card may ask for (docs/consent-card.md, "Out of scope"), read from the raw
  * catalog: level 2 or 3, fixed, no secret, no traffic to the target, no reason but a deletion, a schedule
- * or an external service, never pre-allowed at install; or a level-1 tool that asks at level 3 by argument.
+ * or an external service, never pre-allowed at install; a level-1 tool that asks at level 3 by argument, or a level-2 tool that a level 1 lowers by argument.
  */
 export function cardCovers(entry: RawEntry): boolean {
   const { consent } = entry;
@@ -151,11 +151,52 @@ export function cardCovers(entry: RawEntry): boolean {
     consent.escalate_to_3.length > 0 &&
     consent.target_traffic === null &&
     consent.level3_reason === null;
+  // a level-2 tool that a level 1 lowers, by argument, for some calls (the tool says which)
+  const lowered =
+    consent.level === 2 &&
+    typeof consent.by_argument === 'object' &&
+    consent.by_argument !== null &&
+    (consent.by_argument as { level?: unknown }).level === 1 &&
+    consent.escalate_to_3.length === 0 &&
+    consent.target_traffic === null &&
+    consent.level3_reason === null;
+  // a tool that sends the load of a run to the target: level 3, reason traffic, the marker set
+  const forRun =
+    consent.level === 3 &&
+    consent.level3_reason === 'traffic' &&
+    consent.target_traffic === 'run' &&
+    (consent.by_argument === null ||
+      (typeof consent.by_argument === 'object' &&
+        (consent.by_argument as { level?: unknown }).level === 1)) &&
+    consent.escalate_to_3.length === 0 &&
+    entry.requires_user_interaction === true;
+  // a tool that issues a secret: level 3, reason secret, no traffic, the marker set (`asksForSecret`)
+  const forSecret =
+    consent.level === 3 &&
+    consent.level3_reason === 'secret' &&
+    consent.target_traffic === null &&
+    consent.by_argument === null &&
+    consent.escalate_to_3.length === 0 &&
+    entry.requires_user_interaction === true &&
+    entry.secret === true &&
+    entry.class.includes('secret');
+  // a tool that probes the target with a credential: level 2, level 3 on a protected environment (`asksForProbe`)
+  const forProbe =
+    consent.level === 2 &&
+    consent.level3_reason === null &&
+    consent.target_traffic === 'probe' &&
+    consent.by_argument === null &&
+    consent.escalate_to_3.length === 1 &&
+    consent.escalate_to_3[0] === 'protected_env' &&
+    entry.requires_user_interaction === true &&
+    entry.secret === true &&
+    entry.class.includes('secret');
   return (
-    (fixed || conditional) &&
-    entry.secret !== true &&
-    !entry.class.includes('secret') &&
-    entry.install_allow !== true
+    ((forSecret || forProbe) && entry.install_allow !== true) ||
+    ((fixed || conditional || lowered || forRun) &&
+      entry.secret !== true &&
+      !entry.class.includes('secret') &&
+      entry.install_allow !== true)
   );
 }
 

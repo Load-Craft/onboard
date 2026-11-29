@@ -8,7 +8,7 @@ Matches the catalog: yes (argument added to the catalog entry together with this
 
 The user's decisions that module tools use as defaults (flow method, journeys, traffic split, environment, load profile, run target) live in
 the `choices` of the process state of the workspace. This tool writes them. It sends nothing to LoadCraft and nothing to the target.
-The decisions of a consent card (`process_set_decision`) are out of scope.
+A consent is never set here: it is given in the client's dialog (docs/consent-card.md).
 
 ## Arguments
 
@@ -65,4 +65,4 @@ Text only.
 
 ## Out of scope
 
-`process_set_decision` (decisions on consent cards).
+The decisions on consent cards: there is no tool for them (the client's dialog decides).

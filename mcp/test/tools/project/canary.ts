@@ -250,6 +250,13 @@ export const CANARY_CASES: readonly Case[] = [
     },
   },
   {
+    tool: 'project_get',
+    label: 'profile with stats, setup and a log server whose label carries credentials',
+    stage: 'project',
+    args: () => ({ include: ['stats', 'setup', 'telemetry'] }),
+    setup: telemetrySecrets,
+  },
+  {
     tool: 'project_get_envs',
     label: 'list of the environments',
     stage: 'project',

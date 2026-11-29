@@ -15,6 +15,7 @@ import { selfCheckOperation } from './scenarioCheckSelf.js';
 import { accountProvisionOperation } from './dataCreateAccounts/operation.js';
 import { refineOperation } from './flowsSuggestJourneys.js';
 import { payloadsOperation } from './functional/generatePayloads.js';
+import { functionalRunOperation } from './functional/startRun.js';
 import { testTypesOperation } from './functional/testTypesRun.js';
 import { datasetGenerationOperation } from './data/generateDataset.js';
 import { driftCheckOperation } from './scenario/checkDrift.js';
@@ -26,6 +27,7 @@ export const ALL_OPERATION_KINDS: readonly AnyOperationKind[] = [
   datasetGenerationOperation,
   driftCheckOperation,
   flowGenerationOperation,
+  functionalRunOperation,
   harGenerationOperation,
   harSplitOperation,
   payloadsOperation,

@@ -7,12 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
-import {
-  renderSuggestion,
-  type PlanStep,
-  type SuggestCardView,
-  type SuggestionView,
-} from '../src/render/views/data.js';
+import { renderSuggestion, type PlanStep, type SuggestionView } from '../src/render/views/data.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { dataCreateDataset } from '../src/tools/dataCreateDataset.js';
 import { dataSetBindings } from '../src/tools/dataSetBindings.js';
@@ -38,6 +33,7 @@ import {
   writesOf,
   type DataRigOptions,
 } from './helpers/dataWorlds.js';
+import { person } from './helpers/consentPerson.js';
 import type { ToolRig } from './helpers/rig.js';
 
 const TOOLS = [dataSuggestActions, dataCheckReadiness, dataSetBindings, dataCreateDataset];
@@ -87,39 +83,60 @@ const json = <T>(name: string): T =>
   ) as T;
 
 describe('data_suggest_actions', () => {
-  it('asks the hub only after the user said yes to a card', async () => {
-    const r = await rig({ locale: 'pl' });
+  it('asks the hub only after the user said yes to a card in the dialog of the client', async () => {
+    const who = person();
+    const r = await rig({ locale: 'pl', who });
     const card = await r.call('data_suggest_actions', { scenario: 'checkout' });
-    const data = dataOf<SuggestCardView>(card);
-    expect(data).toMatchObject({ needsConfirmation: true, target: { name: 'checkout' } });
-    expect(card.text).toContain('karta zgody · propozycja danych testowych dla checkout');
-    expect(card.text).toContain('Koszt: do 3 wywołań LLM huba danych');
-    expect(autoPlans(r)).toBe(0);
-    const done = await r.call('data_suggest_actions', {
-      scenario: 'checkout',
-      confirm: data?.confirm,
+    expect(dataOf<{ consent: string; level: number }>(card)).toMatchObject({
+      consent: 'needed',
+      level: 2,
     });
+    expect(card.text).toContain('Propozycja danych testowych dla checkout');
+    expect(card.text).toContain('Koszt: do 3 wywołań LLM');
+    expect(card.text).not.toMatch(/token|confirm/iu);
+    expect(autoPlans(r)).toBe(0);
+    expect(who.asked).toEqual([]);
+    const done = await r.call('data_suggest_actions', { scenario: 'checkout' });
     expect(dataOf<SuggestionView>(done)?.asked).toBe(true);
+    expect(who.asked).toHaveLength(1);
     expect(autoPlans(r)).toBe(1);
     expect(dataCheck(r.workspace, SKLEP_IDS.project, 'planned')).toMatchObject({ ok: true });
   });
 
-  it('a confirm for another target or with an old token gets a new card and asks nothing', async () => {
-    const r = await rig();
-    const first = dataOf<SuggestCardView>(
-      await r.call('data_suggest_actions', { scenario: 'checkout' }),
-    );
-    const other = await r.call('data_suggest_actions', {
-      scenario: 'konto',
-      confirm: first?.confirm,
-    });
-    expect(dataOf<SuggestCardView>(other)).toMatchObject({ renewed: 'changed' });
-    const stale = await r.call('data_suggest_actions', {
-      scenario: 'checkout',
-      confirm: first?.confirm,
-    });
-    // The confirm for konto used the card up; konto's new card has another token.
-    expect(dataOf<SuggestCardView>(stale)).toMatchObject({ renewed: 'token' });
+  it('the model has no confirm: any value is refused as an unknown argument and asks nobody', async () => {
+    const who = person();
+    const r = await rig({ who });
+    await r.call('data_suggest_actions', { scenario: 'checkout' });
+    for (const confirm of ['0123456789abcdef', 'yes', true]) {
+      const result = await r.call('data_suggest_actions', { scenario: 'checkout', confirm });
+      expect(result.isError, String(confirm)).toBe(true);
+    }
+    expect(who.asked).toEqual([]);
+    expect(autoPlans(r)).toBe(0);
+  });
+
+  it('no in the dialog, a closed dialog and a session with no person ask the hub nothing', async () => {
+    for (const answer of ['unticked', 'declined', 'cancelled'] as const) {
+      const r = await rig({ who: person(answer) });
+      await r.call('data_suggest_actions', { scenario: 'checkout' });
+      const result = await r.call('data_suggest_actions', { scenario: 'checkout' });
+      expect(result.text, answer).toMatch(/consent_missing/u);
+      expect(autoPlans(r)).toBe(0);
+    }
+    const mute = await rig({ who: null });
+    await mute.call('data_suggest_actions', { scenario: 'checkout' }).catch(() => undefined);
+    const refused = await mute.call('data_suggest_actions', { scenario: 'checkout' });
+    expect(refused.text).toMatch(/consent_missing/u);
+    expect(autoPlans(mute)).toBe(0);
+  });
+
+  it('another target is another card: a yes to one never asks the hub for the other', async () => {
+    const who = person();
+    const r = await rig({ who });
+    await r.call('data_suggest_actions', { scenario: 'checkout' });
+    const other = await r.call('data_suggest_actions', { scenario: 'konto' });
+    expect(dataOf<{ consent?: string }>(other)?.consent).toBe('needed');
+    expect(who.asked).toEqual([]);
     expect(autoPlans(r)).toBe(0);
   });
 
@@ -164,9 +181,7 @@ describe('data_suggest_actions', () => {
     setFakePlanActions(r.fake.store, hubPlan(r.fake));
     const { text, card } = await suggest(r);
     await expect(text).toMatchFileSnapshot('__snapshots__/dataSuggestActions.apply.en.txt');
-    await expect(card?.text.replace(/"[0-9a-f]{16}"/u, '"<token>"')).toMatchFileSnapshot(
-      '__snapshots__/dataSuggestActions.card.en.txt',
-    );
+    await expect(card?.text).toMatchFileSnapshot('__snapshots__/dataSuggestActions.card.en.txt');
   });
 
   it('a pin keeps the picks of the calls before it', async () => {

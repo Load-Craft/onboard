@@ -12,6 +12,12 @@ import type {
   RequestDetailBody,
   ThinkTimeBody,
 } from '../../fake-backend/routes/results.js';
+import type { Fake } from '../../fake-backend/server.js';
+import {
+  SKLEP_COLLECTIONS,
+  type SklepErrorGroup,
+  type SklepExecutionResult,
+} from '../../fake-backend/worlds/sklep.js';
 import { SKLEP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, FILE_CANARY, HEADER_CANARY } from '../../helpers/canary.js';
 
@@ -637,3 +643,41 @@ export const STATE_PRODUCTION_VERDICT = {
   by: 'results_check_production',
   note: 'load 99.0% (passed); think time think_time_outside_tolerance',
 } as const;
+
+// ---- results_get_errors ---------------------------------------------------------------------
+
+export const ERROR_GROUPS: SklepErrorGroup[] = [
+  {
+    error_hash: 'http-400',
+    message: 'HTTP 400 Bad Request',
+    http_status: 400,
+    ko_limb: 'http_status',
+    source: 'gatling-log',
+    in_ko_count: true,
+    count: 1250,
+    percentage: 83.3,
+    affected_endpoints: ['POST /checkout', 'POST /cart/items'],
+    first_seen: '2026-11-22T10:31:00Z',
+    last_seen: '2026-11-22T10:40:00Z',
+  },
+  {
+    error_hash: 'http-401',
+    message: 'HTTP 401 Unauthorized',
+    http_status: 401,
+    ko_limb: 'http_status',
+    source: 'gatling-log',
+    in_ko_count: true,
+    count: 250,
+    percentage: 16.7,
+    affected_endpoints: ['GET /account'],
+    first_seen: '2026-11-22T10:32:00Z',
+    last_seen: '2026-11-22T10:39:00Z',
+  },
+];
+
+/** The error groups the run's result holds. */
+export function seedErrorGroups(fake: Fake, run: string, groups: SklepErrorGroup[]): void {
+  fake.store
+    .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+    .update(run, { errors: groups });
+}

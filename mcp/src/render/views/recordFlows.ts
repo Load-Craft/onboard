@@ -8,10 +8,12 @@
 
 import type { FlowQuestion } from '../../api/flows.js';
 import type { Translator } from '../../context.js';
+import type { CardView } from '../consentCard.js';
 import type { FlowOutline } from '../../flow/outline.js';
 import { inline, VIEW_WIDTH, visibleWidth, wrap } from '../primitives.js';
 import { renderDescribeFlows, type DescribeFlowsData } from './describeFlows.js';
 import { renderFlowOutline } from './flowOutline.js';
+import { renderRetryWalk, type RetryWalkData } from '../flows/retryWalk.js';
 
 // ---- while the walk runs ----------------------------------------------------------------
 
@@ -310,13 +312,52 @@ export function renderRecordFlows(data: RecordFlowsData, t: Translator): string 
 }
 
 /** Data of a `record_run` operation: the plan, or the walk once it was approved. */
-export type RecordRunData = DescribeFlowsData | RecordFlowsData;
+export type RecordRunData = DescribeFlowsData | RecordFlowsData | RetryWalkData;
 
-function isWalked(data: RecordRunData): data is RecordFlowsData {
+function isWalked(data: DescribeFlowsData | RecordFlowsData): data is RecordFlowsData {
   return 'walked' in data;
+}
+
+/** The re-drive of one path of a finished walk (`flows_retry_walk`) has its own data. */
+function isRetried(data: RecordRunData): data is RetryWalkData {
+  return 'part' in data;
 }
 
 /** The view of a `record_run` operation: the plan (`flows_describe_journeys`) or the walk (`flows_record_journeys`). */
 export function renderRecordRun(data: RecordRunData, t: Translator): string {
+  if (isRetried(data)) return renderRetryWalk(data, t);
   return isWalked(data) ? renderRecordFlows(data, t) : renderDescribeFlows(data, t);
+}
+
+/** The facts of the consent card of `flows_record_journeys`: the walk, the paths to walk and where. */
+export interface RecordJourneysFacts {
+  /** Paths the walk would drive (the `{n}` of the card title). */
+  readonly n: number;
+  /** The plan handle the call named. */
+  readonly walk: string;
+  /** The origin the browser opens; null when the backend does not say. */
+  readonly origin: string | null;
+  readonly paths: readonly { readonly name: string; readonly steps: number }[];
+}
+
+/** The card of the approval in words: what the browser will do, on which paths, where. */
+export function cardViewRecordJourneys(facts: RecordJourneysFacts, t: Translator): CardView {
+  return {
+    title: t.plural('record.card.title', facts.n),
+    lines: [
+      t('record.card.what'),
+      t(facts.origin === null ? 'record.card.walk.noTarget' : 'record.card.walk', {
+        handle: facts.walk,
+        origin: facts.origin ?? '',
+      }),
+      ...facts.paths.map((path) =>
+        t('record.card.path', {
+          name: inline(path.name, 120),
+          steps: String(path.steps),
+        }),
+      ),
+    ],
+    cost: t('record.card.cost'),
+    undo: t('record.card.undo'),
+  };
 }

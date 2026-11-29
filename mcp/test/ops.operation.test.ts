@@ -318,6 +318,7 @@ describe('operation handles', () => {
       'account_provision',
       'drift_check',
       'test_types_generation',
+      'functional_run',
       'payload_generation',
       'dataset_generation',
     ]);

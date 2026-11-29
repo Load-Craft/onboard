@@ -358,7 +358,15 @@ export const RUN_START_SAVED = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'saved_run_id',
+      type: 'uuid',
+      required: true,
+      from_state: null,
+      doc: 'The saved run to start (run_get_saved lists them).',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -1240,7 +1248,7 @@ export const RUN_SAVE = {
   known_debt: null,
 } as const satisfies ToolMeta;
 
-/** `run_set_schedule`: Set a saved run's cron schedule (cron=null clears it; paused=true pauses, false resumes). */
+/** `run_set_schedule`: Set a saved run's cron schedule (an empty cron clears it; paused=true pauses, false resumes). */
 export const RUN_SET_SCHEDULE = {
   name: 'run_set_schedule',
   module: 'run',
@@ -1256,7 +1264,7 @@ export const RUN_SET_SCHEDULE = {
     level: 3,
     level3_reason: 'traffic',
     by_argument: {
-      when: 'cron=null (wyczyszczenie) albo paused=true (wstrzymanie)',
+      when: 'cron="" bez innych zmian (wyczyszczenie) albo samo paused=true (wstrzymanie)',
       level: 1,
       why: null,
       card: null,
@@ -1335,7 +1343,7 @@ export const RUN_SET_SCHEDULE = {
     ways: [
       {
         tool: 'run_set_schedule',
-        how: 'cron=null, or the previous cron',
+        how: 'cron="" (clear), or the previous cron',
         for: 'update',
       },
     ],
@@ -1347,7 +1355,7 @@ export const RUN_SET_SCHEDULE = {
   },
   route: null,
   description:
-    "Set a saved run's cron schedule (cron=null clears it; paused=true pauses, false resumes).",
+    "Set a saved run's cron schedule (an empty cron clears it; paused=true pauses, false resumes).",
   operations: [
     {
       operationId:
@@ -1377,7 +1385,28 @@ export const RUN_SET_SCHEDULE = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'saved_run_id',
+      type: 'uuid',
+      required: true,
+      from_state: null,
+      doc: 'The saved run to schedule (run_get_saved lists them).',
+    },
+    {
+      name: 'cron',
+      type: 'string',
+      max_length: 100,
+      from_state: null,
+      doc: 'A 5-field cron expression (e.g. "0 3 * * *"); an empty text clears the schedule; without it, unchanged.',
+    },
+    {
+      name: 'paused',
+      type: 'boolean',
+      from_state: null,
+      doc: 'true: pause the schedule; false: resume it; without it, unchanged.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {

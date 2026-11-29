@@ -23,6 +23,7 @@ import {
 import type { Tool } from '../../src/registry.js';
 import { SKLEP_IDS } from '../golden/index.js';
 import { createTestClock } from './clock.js';
+import { answering, person, type Person } from './consentPerson.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from './rig.js';
 
 export const DATA_NOW = Date.parse('2026-11-22T10:30:00Z');
@@ -137,11 +138,15 @@ export interface DataRigOptions extends DataWorldOptions {
   readonly tools: readonly Tool[];
   readonly locale?: 'en' | 'pl';
   readonly files?: Readonly<Record<string, string>>;
+  /** The person behind the client: says yes to every question of the server (default); `null`: nobody. */
+  readonly who?: Person | null;
 }
 
 /** A rig of the data tools on the shop, bound to its project, with the files of accounts. */
 export async function dataRig(options: DataRigOptions): Promise<ToolRig> {
+  const who = options.who === undefined ? person() : options.who;
   return toolRig({
+    ...(who === null ? {} : { elicit: answering(who) }),
     tools: options.tools,
     world: dataWorld(options),
     fake: { meta: { capabilities: ['meta', 'provision_environment'] } },
@@ -160,18 +165,19 @@ export async function dataRig(options: DataRigOptions): Promise<ToolRig> {
 export const dataOf = <T>(result: RigCallResult): T | undefined =>
   (result.outcome as { data?: T } | undefined)?.data;
 
-/** A call and, when it answered with a consent card, its repeat with the card's token. */
+/**
+ * A call and, when it answered with a consent card, its repeat with the same arguments: the question goes
+ * to the person of the rig (the client's dialog), and only a yes there runs the call. No token passes.
+ */
 export async function callConfirmed(
   r: ToolRig,
   tool: string,
   args: Record<string, unknown>,
 ): Promise<{ readonly card?: RigCallResult; readonly result: RigCallResult }> {
   const first = await r.call(tool, args);
-  const card = first.isError
-    ? undefined
-    : dataOf<{ needsConfirmation?: boolean; confirm?: string }>(first);
-  if (card?.needsConfirmation !== true) return { result: first };
-  return { card: first, result: await r.call(tool, { ...args, confirm: card.confirm }) };
+  const card = first.isError ? undefined : dataOf<{ consent?: string }>(first);
+  if (card?.consent !== 'needed') return { result: first };
+  return { card: first, result: await r.call(tool, args) };
 }
 
 /** Requests that changed something at the backend (the pre-flights and the data hub's plan excluded). */

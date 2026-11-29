@@ -118,6 +118,8 @@ const CANCELLABLE: Readonly<Record<OperationKindName, boolean>> = {
   // test_types_generation: the channel takes no client frame and the backend has no stop, so the run cannot be stopped.
   test_types_generation: false,
   payload_generation: false,
+  // functional_run: the stop (a cancel request, the row then says cancelled) is in tools/functional/startRun.test.ts.
+  functional_run: true,
   // dataset_generation: the backend cannot stop a run, so the kind has no cancel; the wait is in tools/data/generateDataset.test.ts.
   dataset_generation: false,
 };
@@ -172,6 +174,7 @@ describe('registry of operation kinds', () => {
       self_check: 'tools.selfCheck.test.ts',
       setup_analysis: 'tools.projectAnalyzeSetup.test.ts',
       test_run: 'tools.waitCancel.test.ts',
+      functional_run: 'tools/functional/startRun.test.ts',
       payload_generation: 'tools/functional/generatePayloads.test.ts',
       test_types_generation: 'tools/functional/suggestTestTypes.test.ts',
     };

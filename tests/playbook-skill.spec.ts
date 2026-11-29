@@ -1311,7 +1311,7 @@ describe('ProtectedEnvironmentTestCase', () => {
     );
     expect(text).toMatch(/changes values only when adopted: ask which value differences to take/i);
     expect(text).toMatch(
-      /consent card with a token; only after a yes repeat that call with `confirm` set to that token, and never change its arguments/i,
+      /consent card and moves nothing; show the card, then repeat the same call with the same arguments: the client asks the user in a dialog, and only their yes there migrates\. Never change the arguments in between/i,
     );
     expect(text).toMatch(
       /moves only with `allow_unmatched: true`, and only after the user agreed/i,
@@ -1541,7 +1541,7 @@ describe('StepTwoProjectTestCase', () => {
     expect(text).toMatch(
       /answer differs from the proposal, call `project_set_profile` with `fields`[^\n]*the first call writes nothing/,
     );
-    expect(text).toMatch(/only after a yes repeat the call with the same `fields` and `confirm`/);
+    expect(text).toMatch(/then repeat the call with the same `fields`: the client asks the user in a dialog, and only their yes there writes/);
     expect(text).not.toMatch(/no tool here changes the profile/);
   });
 
@@ -2426,7 +2426,7 @@ describe('ProvisionAccountsTestCase', () => {
     // the pin its result names), a file when it asks for one, nothing when the slot is filled.
     expect(errors).toMatch(
       rowRe(
-        /when it says `data_create_dataset` with the scenario and the slot, call that \(its card, the user's yes, `confirm`\) and then the `data_set_bindings` call its result names;/,
+        /when it says `data_create_dataset` with the scenario and the slot, call that \(its card, then the repeat and the user's yes in the client's dialog\) and then the `data_set_bindings` call its result names;/,
       ),
     );
     expect(errors).toMatch(
@@ -2459,7 +2459,7 @@ describe('ProvisionAccountsTestCase', () => {
   it('the card of a new dataset is confirmed only after a yes and then pinned', () => {
     // Condition (the user's yes to the card) and action (the repeat with `confirm`) in one sentence.
     expect(step).toMatch(
-      /first answer is a consent card and saves nothing: show the card to the user, and only after their yes call `data_create_dataset` again with the same arguments and `confirm` set to the card's token\./,
+      /first answer is a consent card and saves nothing: show the card to the user, then call `data_create_dataset` again with the same arguments: the client asks the user in a dialog, and only their yes there creates the dataset/,
     );
     // An earlier request is no yes: the yes comes after the card was shown.
     expect(step).toMatch(
@@ -2490,7 +2490,7 @@ describe('ProvisionAccountsTestCase', () => {
       /When a slot of plain data has neither a listed call nor a file named in its fix[^.]*, or the user wants the data hub's proposals, call `data_suggest_actions` with `scenario`/,
     );
     expect(step).toMatch(
-      /consent card \(up to 3 calls of the data hub's model\) and asks the hub nothing: show the card, and only after the user's yes repeat the call with the same arguments and `confirm` set to the card's token\./,
+      /consent card \(up to 3 calls of the data hub's model\) and asks the hub nothing: show the card, then repeat the call with the same arguments: the client asks the user in a dialog, and only their yes there asks the hub/,
     );
     expect(step).toMatch(
       /The answer lists the calls that apply the suggestion: make them in their order, exactly as printed/,
@@ -2503,7 +2503,7 @@ describe('ProvisionAccountsTestCase', () => {
   it('a file of accounts is confirmed on its card and then pinned', () => {
     const own = section(step, '4. Path "I have accounts"');
     expect(own).toMatch(
-      /The first answer is a consent card that names the file[^.]*saves nothing: show it, and only after the user's yes repeat the same call with `confirm` set to the card's token\. Then make the `data_set_bindings` call the result names/,
+      /The first answer is a consent card that names the file[^.]*saves nothing: show it, then repeat the same call with the same arguments: the client asks the user in a dialog, and only their yes there creates the dataset \(there is no token to pass\)\. Then make the `data_set_bindings` call the result names/,
     );
   });
 });

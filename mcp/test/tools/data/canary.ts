@@ -4,6 +4,7 @@
 import { SKLEP_IDS } from '../../golden/index.js';
 import type { Case } from '../../security/canaryCases.js';
 import {
+  seedColumnPlan,
   seedDataHubAnswer,
   seedPreviousContent,
   seedSlotLabels,
@@ -20,6 +21,8 @@ import {
   seedSlotOptions,
 } from '../../fake-backend/routes/data.js';
 import { scriptFeederGeneration } from '../../fake-backend/routes/dataGenerate.js';
+import { planProbe } from '../../fake-backend/routes/dataProbe.js';
+import { seedFeederUsers } from '../../fake-backend/routes/dataWrites.js';
 import type { Fake } from '../../fake-backend/server.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
@@ -95,6 +98,34 @@ function cellSecrets(fake: Fake): void {
     });
 }
 
+/** A dataset whose rows, name and environment carry credentials, used by one scenario, and a backend that echoes a password. */
+function checkable(fake: Fake): void {
+  const rows = [`a@example.test,Pw-${BACKEND_CANARY}`, `b@example.test,Pw-${BACKEND_CANARY}-2`];
+  fake.store
+    .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+    .update(SKLEP_WORLD_IDS.feeders.konta, {
+      name: `accounts password: ${BACKEND_CANARY}`,
+      content: ['email,password', ...rows].join('\n'),
+      columns: ['email', 'password'],
+      column_semantics: { email: 'identity', password: 'credential' },
+      record_count: 2,
+    });
+  fake.store.collection(SKLEP_COLLECTIONS.environments).update(SKLEP_WORLD_IDS.environments.perf, {
+    base_url: `https://user:${BACKEND_CANARY}@shop.example.test/api?api_key=${SHAPE_CANARY}`,
+  });
+  seedFeederUsers(fake.store, SKLEP_WORLD_IDS.feeders.konta, [
+    { id: SKLEP_WORLD_IDS.scenarios.zakupy, kind: 'scenario', name: 'zakupy' },
+  ]);
+  planProbe(fake.store, SKLEP_WORLD_IDS.feeders.konta, {
+    result: {
+      ok: false,
+      status_code: 401,
+      detail: `refused for Pw-${BACKEND_CANARY} and Authorization: Bearer ${SHAPE_CANARY}`,
+      sampled: `a@example.test / Pw-${BACKEND_CANARY}`,
+    },
+  });
+}
+
 /** A refusal of the guess that quotes credentials only the mask finds. */
 function refusalSecrets(fake: Fake): void {
   seedGuessRefusal(
@@ -132,6 +163,35 @@ function slotSecrets(fake: Fake): void {
 }
 
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'data_check_dataset',
+    label: 'the card of a check of a dataset whose name and environment carry credentials',
+    stage: 'data',
+    personSaysYes: true,
+    args: () => ({
+      dataset_id: SKLEP_WORLD_IDS.feeders.konta,
+      env: SKLEP_WORLD_IDS.environments.perf,
+    }),
+    setup: checkable,
+  },
+  {
+    tool: 'data_check_dataset',
+    label: 'a check after the yes of the person, the backend echoing the passwords back',
+    stage: 'data',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('data_check_dataset', {
+        dataset_id: SKLEP_WORLD_IDS.feeders.konta,
+        env: SKLEP_WORLD_IDS.environments.perf,
+      });
+      return {};
+    },
+    args: () => ({
+      dataset_id: SKLEP_WORLD_IDS.feeders.konta,
+      env: SKLEP_WORLD_IDS.environments.perf,
+    }),
+    setup: checkable,
+  },
   {
     tool: 'data_list_datasets',
     label: 'list of the datasets',
@@ -251,6 +311,42 @@ export const CANARY_CASES: readonly Case[] = [
     },
     args: () => ({ dataset_id: SKLEP_WORLD_IDS.feeders.frazy, mode: 'reroll' }),
     setup: datasetSecrets,
+  },
+  {
+    tool: 'data_regenerate_column',
+    label: 'a preview whose new values carry credentials only the mask finds',
+    stage: 'data',
+    args: () => ({ dataset_id: SKLEP_WORLD_IDS.feeders.frazy, column: 'q', preview: true }),
+    setup: (fake) =>
+      seedColumnPlan(fake.store, SKLEP_WORLD_IDS.feeders.frazy, {
+        values: [`password: ${BACKEND_CANARY}`, `Authorization: Bearer ${SHAPE_CANARY}`],
+      }),
+  },
+  {
+    tool: 'data_regenerate_column',
+    label: 'the refusal of an unknown column over a dataset whose column names hold credentials',
+    stage: 'data',
+    args: () => ({ dataset_id: SKLEP_WORLD_IDS.feeders.frazy, column: 'nope', preview: true }),
+    refusedAs: 'data_unknown_column',
+    setup: datasetSecrets,
+  },
+  {
+    tool: 'data_regenerate_column',
+    label: 'the card of a saving call over a dataset whose texts hold credentials',
+    stage: 'data',
+    personSaysYes: true,
+    args: () => ({
+      dataset_id: SKLEP_WORLD_IDS.feeders.frazy,
+      column: 'note',
+      source: 'uuid',
+    }),
+    // a plain column beside the secret ones: a secret column itself is refused locally, with nothing read
+    setup: (fake) => {
+      datasetSecrets(fake);
+      const collection = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const [first] = collection.list();
+      if (first !== undefined) collection.update(first.id, { columns: [...first.columns, 'note'] });
+    },
   },
   {
     tool: 'data_delete',

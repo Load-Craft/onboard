@@ -678,7 +678,24 @@ export const SCENARIO_REGENERATE = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'scenario_id',
+      type: 'string',
+      min_length: 1,
+      max_length: 200,
+      from_state: 'ids.scenario_ids',
+      doc: 'The scenario: its id or name; default: the only one in this workspace.',
+    },
+    {
+      name: 'change_reason',
+      type: 'string',
+      min_length: 1,
+      max_length: 500,
+      from_state: null,
+      doc: 'Why the scenario is regenerated; kept in its version history.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {

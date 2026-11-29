@@ -528,4 +528,48 @@ export const scenarioPl: { readonly [K in keyof typeof scenarioEn]: Entry } = {
   'scenario.slot_collision.columns': 'inne kolumny',
   'scenario.slot_collision.role': 'inna rola',
   'scenario.slot_collision.identity': 'nowe konta wobec istniejących',
+  // scenario_regenerate
+  'scenario_regenerate.card.title': 'Ponowne wygenerowanie scenariusza {name} z kontrolą własną',
+  'scenario_regenerate.card.protected':
+    'Środowisko CHRONIONE „{env}”: kontrola własna wysyła do niego prawdziwe żądania.',
+  'scenario_regenerate.card.scenario':
+    'Scenariusz: „{name}” v{version}, z flowu „{flow}” (v{flow_version})',
+  'scenario_regenerate.card.rewrites':
+    'Przebieg modelu pisze go od nowa z flowu jako v{next}; obecna wersja zostaje w historii.',
+  'scenario_regenerate.card.reason': 'Powód: {reason}',
+  'scenario_regenerate.card.check':
+    'Potem kontrola własna: 1 użytkownik, 1 przebieg na „{env}” pod {origin}',
+  'scenario_regenerate.card.check.noOrigin':
+    'Potem kontrola własna: 1 użytkownik, 1 przebieg na „{env}”',
+  'scenario_regenerate.card.cost':
+    'około jednego wygenerowania przez LLM; kontrola własna: 1 użytkownik, 1 przebieg',
+  'scenario_regenerate.card.undo': 'scenario_restore_version przywraca v{version}',
+  'scenario_regenerate.done': 'Scenariusz „{name}” wygenerowany ponownie: v{before} → v{version}.',
+  'scenario_regenerate.check.line': 'Kontrola własna: {check}.',
+  'scenario_regenerate.check.line.pending': 'Kontrola własna: {check}.',
+  'scenario_regenerate.check.pending': 'jeszcze trwa',
+  'scenario_regenerate.check.done': '{status} ({ok}/{total} żądań)',
+  'scenario_regenerate.check.failed_request': 'Żądanie, które padło: {request}',
+  'scenario_regenerate.check.message': 'Komunikat: {message}',
+  'scenario_regenerate.undo': 'Cofnięcie: scenario_restore_version z wersją {version}.',
+  'scenario_regenerate.noFlow.none': 'nie ma flowu źródłowego',
+  'scenario_regenerate.noFlow.gone': 'jego flowu źródłowego już nie ma',
+  'scenario_regenerate.failed.cancelled': 'ponowne generowanie anulowano',
+  'scenario_regenerate.failed.unknown': 'LoadCraft nie podał przyczyny',
+  'error.scenario_regenerate_no_flow.message':
+    'Scenariusza „{name}” nie da się wygenerować ponownie: {reason}.',
+  'error.scenario_regenerate_no_flow.hint':
+    'Nic nie uruchomiono. Scenariusz powstaje z flowu: zbuduj nowy z flowu przez scenario_generate.',
+  'error.scenario_regenerate_no_env.message':
+    'Projekt nie ma środowiska domyślnego, więc kontrola własna po ponownym wygenerowaniu nie ma dokąd iść.',
+  'error.scenario_regenerate_no_env.hint':
+    'Nic nie uruchomiono. Ustaw środowisko domyślne (project_save_env) i wywołaj ponownie.',
+  'error.scenario_regenerate_changed.message':
+    'Scenariusz „{name}”, jego flow albo środowisko zmieniły się po pokazaniu karty, więc nic nie uruchomiono.',
+  'error.scenario_regenerate_changed.hint':
+    'Nic nie uruchomiono. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
+  'error.scenario_regenerate_failed.message':
+    'Ponowne wygenerowanie scenariusza „{name}” się nie udało: {reason}.',
+  'error.scenario_regenerate_failed.hint':
+    'Scenariusz jest, jaki był (bez nowej wersji). Usuń przyczynę albo powiedz użytkownikowi; nowe wywołanie to nowa karta.',
 };

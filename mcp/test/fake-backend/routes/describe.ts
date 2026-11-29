@@ -30,6 +30,7 @@ import {
 import { createIdSource, createStore } from '../store.js';
 import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS, seedSklep } from '../worlds/sklep.js';
 import { isPlantedWalk, notesOfWalk } from './flowWrites.js';
+import { redriveRunDetails } from './redrive.js';
 
 type GenerateRequest = components['schemas']['GenerateRequest'];
 type RunDetailsResponse = components['schemas']['RunDetailsResponse'];
@@ -711,6 +712,9 @@ export function registerDescribeRoutes(fake: Fake, world: DescribeWorld = {}): D
       const job = jobs.find<RunState>(id);
       const record = records.get(id);
       if (job === undefined || record === undefined) {
+        // a walk a test planted finished, for the re-drive of one of its paths (routes/redrive.ts)
+        const planted = redriveRunDetails(fake, req.params.project_id, id);
+        if (planted !== undefined) return { status: 200, body: planted };
         throw new FakeHttpError(404, { detail: `Scenario run not found: ${id}` });
       }
       return {

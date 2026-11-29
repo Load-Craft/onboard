@@ -16,6 +16,7 @@ import { functionalGetTestTypes } from './getTestTypes.js';
 import { functionalGetValidators } from './getValidators.js';
 import { functionalRestoreFlow } from './restoreFlow.js';
 import { functionalSaveCatalog } from './saveCatalog.js';
+import { functionalStartRun } from './startRun.js';
 import { functionalSuggestTestTypes } from './suggestTestTypes.js';
 import { functionalSaveFlow } from './saveFlow.js';
 import { functionalSaveTemplate } from './saveTemplate.js';
@@ -26,8 +27,8 @@ import { functionalSuggestValidators } from './suggestValidators.js';
 export const tools: readonly ModuleTool[] = [
   functionalCompareRuns,
   functionalDelete,
-  functionalGenerateTestTypes,
   functionalGeneratePayloads,
+  functionalGenerateTestTypes,
   functionalGetAnalytics,
   functionalGetCatalog,
   functionalGetFlows,
@@ -39,9 +40,10 @@ export const tools: readonly ModuleTool[] = [
   functionalRestoreFlow,
   functionalSaveCatalog,
   functionalSaveFlow,
-  functionalSuggestTestTypes,
   functionalSaveTemplate,
   functionalSaveTestTypes,
   functionalSaveValidators,
+  functionalStartRun,
+  functionalSuggestTestTypes,
   functionalSuggestValidators,
 ];

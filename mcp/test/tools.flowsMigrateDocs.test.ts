@@ -1,8 +1,9 @@
 // `flows_migrate_docs` against the fake backend: the project gets a newer docs version without the
 // operation `GET /orders`, the flows of the world stay pinned to the version they were built on. The
-// tool shows a preview that saves nothing, asks for consent with a card, migrates only with
-// `confirm` set to the token of the card, sends an explicit list of flows with the versions and the
-// target the user saw, refuses a call that is not the call of the card, shows the
+// tool shows a preview that saves nothing, asks for consent with a card, migrates only after the yes
+// of the person in the dialog of the client (the model has no token to repeat), sends an explicit list
+// of flows with the versions and the target the user saw, gives a new card to a call that is not the
+// call of the card, shows the
 // refusals of the backend per flow and its 409 answers as errors with a next step, and refuses on a
 // server without the capability.
 
@@ -11,6 +12,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { answering, person } from './helpers/consentPerson.js';
 import { flowsMigrateDocs } from '../src/tools/flowsMigrateDocs.js';
 import type { MigrateDocsData } from '../src/render/views/migrateDocs.js';
 import { SKLEP_IDS } from './golden/index.js';
@@ -96,6 +98,7 @@ async function rig(
     world: world({ newer: options.newer ?? true }),
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
+    elicit: answering(person()),
     files: BOUND,
     ...(options.capable === false ? {} : { fake: { meta: CAPABLE } }),
   });
@@ -135,22 +138,30 @@ function problemsOf(r: ToolRig): StateProblem[] {
   return state.process[SKLEP_IDS.project]?.problems ?? [];
 }
 
-/** The consent card of `args` and its token, for the `confirm` of the same call after the yes. */
-async function cardToken(r: ToolRig, args: Record<string, unknown>): Promise<string> {
-  const { data } = await done(r, args);
-  if (data.kind !== 'card') throw new Error(`expected a card, got ${data.kind}`);
-  return data.token;
+interface CardData {
+  readonly consent: 'needed';
+  readonly level: number;
+  readonly renewed?: string;
+  readonly card: { readonly n: number; readonly write: { readonly flow_ids: readonly string[] } };
 }
 
-/** The card of `args`, then the same call with its token: what the yes of the user leads to. */
+/** The consent card of `args`: nothing was asked and nothing was sent. */
+async function cardOf(
+  r: ToolRig,
+  args: Record<string, unknown>,
+): Promise<{ text: string; data: CardData }> {
+  const result = await r.call('flows_migrate_docs', args);
+  if (result.isError) throw new Error(`flows_migrate_docs failed: ${result.text}`);
+  const data = result.outcome?.data as CardData;
+  if (data.consent !== 'needed') throw new Error(`expected a card, got ${JSON.stringify(data)}`);
+  return { text: result.text, data };
+}
+
+/** The card of `args`, then the same call: what the yes of the person in the window leads to. */
 async function confirmed(r: ToolRig, args: Record<string, unknown>) {
-  const token = await cardToken(r, args);
-  return r.call('flows_migrate_docs', { ...args, confirm: token });
+  await cardOf(r, args);
+  return r.call('flows_migrate_docs', args);
 }
-
-/** The text with the token of the card (random for every card) as a placeholder. */
-const anyToken = (text: string): string =>
-  text.replace(/confirm: "[0-9a-f]{16}"/gu, 'confirm: "<token>"');
 
 function errorOf(result: RigCallResult): string {
   expect(result.isError).toBe(true);
@@ -178,23 +189,22 @@ describe('flows_migrate_docs', () => {
     r.assertClean();
   });
 
-  it('without confirm returns the consent card and migrates nothing', async () => {
+  it('without a yes returns the consent card and migrates nothing', async () => {
     const r = await rig();
-    const { text, data } = await done(r, { adopt_values: 'all' });
-    expect(data.kind).toBe('card');
-    expect(text).toMatch(/^Migrate 3 flows to the current docs version/u);
-    expect(text).toMatch(/Flows\s+konto, przeglądanie, zakupy/u);
-    expect(text).toMatch(/Adopt example values\s+all/u);
-    expect(text).toMatch(/Docs version\s+2\.16\.0/u);
-    expect(text).toMatch(/Outdated flows\s+3/u);
-    expect(text).toMatch(/only after a yes[^\n]*confirm: "[0-9a-f]{16}"/iu);
-    expect(text).toContain(`confirm: "${data.kind === 'card' ? data.token : ''}"`);
+    const { text, data } = await cardOf(r, { adopt_values: 'all' });
+    expect(data.card.n).toBe(3);
+    expect(text).toMatch(/Migrate 3 flows to the current docs version/u);
+    expect(text).toMatch(/Flows: konto, przeglądanie, zakupy/u);
+    expect(text).toMatch(/Adopt example values: all/u);
+    expect(text).toMatch(/Docs version: 2\.16\.0/u);
+    expect(text).toMatch(/Outdated flows: 3/u);
+    expect(text).not.toMatch(/token|confirm:/iu);
     expect(posts(r, MIGRATE)).toEqual([]);
     expect(posts(r, PREVIEW)).toEqual([]);
-    await expect(anyToken(text)).toMatchFileSnapshot('__snapshots__/flowsMigrateDocs.card.en.txt');
+    await expect(text).toMatchFileSnapshot('__snapshots__/flowsMigrateDocs.card.en.txt');
   });
 
-  it('migrates with confirm: the versions of the preview, the picked values, a refusal per flow and what to undo', async () => {
+  it('migrates after the yes: the versions of the preview, the picked values, a refusal per flow and what to undo', async () => {
     const r = await rig();
     await done(r, { preview: true });
     const result = await confirmed(r, { adopt_value_ids: [valueId(1)] });
@@ -238,20 +248,20 @@ describe('flows_migrate_docs', () => {
     expect(problemsOf(r).map((problem) => problem.code)).toContain('flows_on_old_docs');
   });
 
-  it('a flow that changed since the card refuses the whole migration with a next step', async () => {
+  it('a flow that changed since the card gets a new card and nothing is written', async () => {
     const r = await rig();
-    const token = await cardToken(r, {});
+    await cardOf(r, {});
     r.fake.store
       .collection<FlowRecord>(SKLEP_COLLECTIONS.flows)
       .update(ZAKUPY, { current_version: 2 });
-    const text = errorOf(await r.call('flows_migrate_docs', { confirm: token }));
-    expect(text).toMatch(/^\[flows_migration_stale\]/u);
-    expect(text).toContain('zakupy');
-    expect(text).toMatch(/→ [^\n]*preview: true/u);
+    // the card showed version 1: the repeat is a new card, and nothing is written
+    const { data } = await cardOf(r, {});
+    expect(data.renewed).toBe('changed');
+    expect(posts(r, MIGRATE)).toEqual([]);
     expect(flowOf(r, PRZEGLADANIE).current_version).toBe(1);
   });
 
-  it('migrates to the version the preview showed, also after a newer import, and never leaves the target out', async () => {
+  it('a newer import after the card is a new card, and the target is never left out of the write', async () => {
     const r = await rig();
     const { data } = await done(r, { preview: true });
     const shown = data.kind === 'preview' ? data.target.id : '';
@@ -263,36 +273,45 @@ describe('flows_migrate_docs', () => {
       paths: {},
     });
     expect(third).not.toBe(shown);
-    const token = await cardToken(r, { allow_unmatched: true });
+    await cardOf(r, { allow_unmatched: true });
     const fourth = saveSpecification(r.fake.store, SKLEP_IDS.project, {
       openapi: '3.0.3',
       info: { title: 'Sklep API', version: '2.18.0' },
       paths: {},
     });
     expect(fourth).not.toBe(third);
-    await done(r, { allow_unmatched: true, confirm: token });
-    expect(posts(r, MIGRATE)[0]?.body).toMatchObject({ target_spec_id: third });
-    expect(flowOf(r, ZAKUPY).openapi_spec_id).toBe(third);
+    // another import since the card: the yes of that card writes nothing, the repeat is a new card
+    const renewed = await cardOf(r, { allow_unmatched: true });
+    expect(renewed.data.renewed).toBe('changed');
+    expect(posts(r, MIGRATE)).toEqual([]);
+    // and the yes to the new card migrates to the version that card showed
+    await done(r, { allow_unmatched: true });
+    expect(posts(r, MIGRATE)[0]?.body).toMatchObject({ target_spec_id: fourth });
+    expect(flowOf(r, ZAKUPY).openapi_spec_id).toBe(fourth);
   });
 
-  it('migrates to the version the preview showed when the card names it', async () => {
+  it('migrates to the version the card names, also after a newer import', async () => {
     const r = await rig();
     const { data } = await done(r, { preview: true });
     const shown = data.kind === 'preview' ? data.target.id : '';
-    const token = await cardToken(r, { target_spec_id: shown, allow_unmatched: true });
+    await cardOf(r, { target_spec_id: shown, allow_unmatched: true });
     saveSpecification(r.fake.store, SKLEP_IDS.project, {
       openapi: '3.0.3',
       info: { title: 'Sklep API', version: '2.17.0' },
       paths: {},
     });
-    await done(r, { allow_unmatched: true, confirm: token });
+    // the card shows the current version, which changed: a new card, still for the named target
+    expect((await cardOf(r, { target_spec_id: shown, allow_unmatched: true })).data.renewed).toBe(
+      'changed',
+    );
+    await done(r, { target_spec_id: shown, allow_unmatched: true });
     expect(posts(r, MIGRATE)[0]?.body).toMatchObject({ target_spec_id: shown });
     expect(flowOf(r, ZAKUPY).openapi_spec_id).toBe(shown);
   });
 
   it('a flow that changed while LoadCraft wrote rolls the whole migration back, shown as such', async () => {
     const r = await rig();
-    const token = await cardToken(r, {});
+    await cardOf(r, {});
     r.fake.faults.next('POST', MIGRATE, {
       status: 409,
       body: {
@@ -304,7 +323,7 @@ describe('flows_migrate_docs', () => {
         },
       },
     });
-    const text = errorOf(await r.call('flows_migrate_docs', { confirm: token }));
+    const text = errorOf(await r.call('flows_migrate_docs', {}));
     expect(text).toMatch(/^\[flows_migration_conflict\]/u);
     expect(text).toMatch(/zakupy[^\n]*rolled back/u);
     expect(text).toMatch(/→ [^\n]*preview: true/u);
@@ -323,100 +342,94 @@ describe('flows_migrate_docs', () => {
     expect(text).toMatch(/→ [^\n]*preview: true/u);
   });
 
-  it.each([
-    [
-      'without a card',
-      async (): Promise<string> => Promise.resolve('0123456789abcdef'),
-      {},
-      'missing',
-    ],
-    [
-      "with a token that is not the card's",
-      async (r: ToolRig): Promise<string> => {
-        await cardToken(r, {});
-        return '0123456789abcdef';
-      },
-      {},
-      'token',
-    ],
-    [
-      'with other arguments than the card',
-      async (r: ToolRig): Promise<string> => cardToken(r, {}),
-      { allow_unmatched: true, adopt_values: 'all' },
-      'changed',
-    ],
-    [
-      'after a preview made since the card',
-      async (r: ToolRig): Promise<string> => {
-        const token = await cardToken(r, {});
-        await done(r, { preview: true });
-        return token;
-      },
-      {},
-      'missing',
-    ],
-    [
-      'after the card expired (30 minutes)',
-      async (r: ToolRig): Promise<string> => {
-        const token = await cardToken(r, {});
-        await r.clock.advance(31 * 60_000);
-        return token;
-      },
-      {},
-      'expired',
-    ],
-  ] as const)('a confirm %s gets a new card and sends nothing', async (_how, before, args, why) => {
+  it('the model has no confirm: any value is an unknown argument and nothing is sent', async () => {
     const r = await rig();
-    const token = await before(r);
-    const { text, data } = await done(r, { ...args, confirm: token });
-    expect(data.kind).toBe('card');
-    expect(data.kind === 'card' ? data.renewed : undefined).toBe(why);
-    expect(data.kind === 'card' ? data.token : '').not.toBe(token);
-    expect(text).toMatch(/^Nothing was migrated/u);
+    await cardOf(r, {});
+    for (const confirm of ['0123456789abcdef', 'yes', true]) {
+      const result = await r.call('flows_migrate_docs', { confirm });
+      expect(result.isError, String(confirm)).toBe(true);
+    }
+    expect(posts(r, MIGRATE)).toEqual([]);
+    expect(flowOf(r, ZAKUPY).current_version).toBe(1);
+  });
+
+  it('a changed argument is a new card and sends nothing', async () => {
+    const r = await rig();
+    await cardOf(r, {});
+    const { data } = await cardOf(r, { allow_unmatched: true, adopt_values: 'all' });
+    expect(data.renewed).toBe('changed');
     expect(posts(r, MIGRATE)).toEqual([]);
   });
 
-  it('the write takes what the card froze, not what the confirm repeats', async () => {
+  it('no, a closed dialog and a missing person migrate nothing', async () => {
+    for (const answer of ['unticked', 'declined', 'cancelled'] as const) {
+      const r = await toolRig({
+        tools: [flowsMigrateDocs],
+        world: world({ newer: true }),
+        files: BOUND,
+        fake: { meta: CAPABLE },
+        elicit: answering(person(answer)),
+      });
+      await cardOf(r, {});
+      const result = await r.call('flows_migrate_docs', {});
+      expect(result.text, answer).toMatch(/consent_missing/u);
+      expect(posts(r, MIGRATE), answer).toEqual([]);
+    }
+    const mute = await toolRig({
+      tools: [flowsMigrateDocs],
+      world: world({ newer: true }),
+      files: BOUND,
+      fake: { meta: CAPABLE },
+    });
+    // no dialog can be shown: not even a card is made
+    expect((await mute.call('flows_migrate_docs', {})).text).toMatch(/consent_missing/u);
+    expect(posts(mute, MIGRATE)).toEqual([]);
+  });
+
+  it('after a preview made since the card, the repeat is a new card for what the person now sees', async () => {
     const r = await rig();
-    const token = await cardToken(r, { flow_ids: ['konto', 'zakupy'], allow_unmatched: true });
-    // the confirm leaves the arguments out: they are the card's
-    await done(r, { confirm: token });
+    await cardOf(r, {});
+    await done(r, { preview: true });
+    // the preview dropped the card: the repeat asks nobody and is a card again
+    const { data } = await cardOf(r, {});
+    expect(data.consent).toBe('needed');
+    expect(posts(r, MIGRATE)).toEqual([]);
+  });
+
+  it('after the card expired (30 minutes) the repeat is a new card', async () => {
+    const r = await rig();
+    await cardOf(r, {});
+    await r.clock.advance(31 * 60_000);
+    const { data } = await cardOf(r, {});
+    expect(data.renewed).toBe('expired');
+    expect(posts(r, MIGRATE)).toEqual([]);
+  });
+
+  it('a yes serves one write: the same call after it is a card again', async () => {
+    const r = await rig();
+    await cardOf(r, { flow_ids: ['konto', 'zakupy'], allow_unmatched: true });
+    await done(r, { flow_ids: ['konto', 'zakupy'], allow_unmatched: true });
     const sent = posts(r, MIGRATE)[0]?.body as { flow_ids?: string[]; allow_unmatched?: boolean };
     expect([...(sent.flow_ids ?? [])].sort()).toEqual([KONTO, ZAKUPY].sort());
     expect(sent.allow_unmatched).toBe(true);
-    // the card is used up
-    const again = await done(r, { confirm: token });
-    expect(again.data.kind).toBe('card');
     expect(posts(r, MIGRATE)).toHaveLength(1);
   });
 
-  it('a preview never writes, also with the valid token of a card', async () => {
+  it('a preview never writes and asks nothing', async () => {
     const r = await rig();
-    const token = await cardToken(r, {});
-    const { data } = await done(r, { preview: true, confirm: token });
+    await cardOf(r, {});
+    const { data } = await done(r, { preview: true });
     expect(data.kind).toBe('preview');
     expect(posts(r, MIGRATE)).toEqual([]);
     expect(posts(r, PREVIEW)).toHaveLength(1);
     expect(flowOf(r, ZAKUPY).current_version).toBe(1);
   });
 
-  it('a card is gone after a 409: the same token gets a new card', async () => {
-    const r = await rig();
-    const token = await cardToken(r, {});
-    r.fake.store
-      .collection<FlowRecord>(SKLEP_COLLECTIONS.flows)
-      .update(ZAKUPY, { current_version: 2 });
-    errorOf(await r.call('flows_migrate_docs', { confirm: token }));
-    const { data } = await done(r, { confirm: token });
-    expect(data.kind === 'card' ? data.renewed : undefined).toBe('missing');
-    expect(posts(r, MIGRATE)).toHaveLength(1);
-  });
-
   it('a migration whose list cannot be read afterwards still succeeds and follows its results', async () => {
     const r = await rig();
-    const token = await cardToken(r, { allow_unmatched: true });
+    await cardOf(r, { allow_unmatched: true });
     failListAfterMigration(r.fake);
-    const result = await r.call('flows_migrate_docs', { allow_unmatched: true, confirm: token });
+    const result = await r.call('flows_migrate_docs', { allow_unmatched: true });
     expect(result.isError).toBe(false);
     const data = result.outcome?.data as MigrateDocsData;
     expect(data.kind, result.text).toBe('migrated');
@@ -445,8 +458,8 @@ describe('flows_migrate_docs', () => {
 
   it('draws the card in Polish', async () => {
     const r = await rig({ locale: 'pl' });
-    const { text } = await done(r, {});
-    expect(text).toMatch(/^Migracja 3 flowów na bieżącą wersję dokumentacji/u);
-    await expect(anyToken(text)).toMatchFileSnapshot('__snapshots__/flowsMigrateDocs.card.pl.txt');
+    const { text } = await cardOf(r, {});
+    expect(text).toMatch(/Migracja 3 flowów na bieżącą wersję dokumentacji/u);
+    await expect(text).toMatchFileSnapshot('__snapshots__/flowsMigrateDocs.card.pl.txt');
   });
 });

@@ -32,7 +32,12 @@ import {
   type RunDataSlot,
   type RunStartData,
 } from '../../render/views/run.js';
-import { createResolver, type Handle, type RunTarget } from '../../resolve/handles.js';
+import {
+  createResolver,
+  type Handle,
+  type Resolver,
+  type RunTarget,
+} from '../../resolve/handles.js';
 import { content } from '../moduleCall.js';
 import {
   asProfile,
@@ -45,6 +50,8 @@ import { testRunOperation } from './wait.js';
 import { settleAll } from '../../http/operation.js';
 
 export { asProfile, profileSchema, testRunSaved, type TestRunSaved };
+// the reads of the environment and the version, for the tools of module run that start a run
+export { getCompat, getRunEnvironment };
 
 /** Stress stairs reach `5 × max(vusers / 5, 1)` new users per second. */
 const STRESS_MIN_TOP = 5;
@@ -127,7 +134,16 @@ export async function liveRunsOn(
 /** Runs of one environment under way in this process, so two calls at once cannot both start. */
 const startLocks = createLockTable();
 
-function sameLoad(a: StartArgs['profile'], b: Profile): boolean {
+/** Runs `work` alone for this environment in this process: from the check for a running test to the record of the new one. */
+export function withStartLock<T>(
+  projectId: string,
+  environmentId: string,
+  work: () => Promise<T>,
+): Promise<T> {
+  return withLock(startLocks, `${projectId}:${environmentId}`, work);
+}
+
+export function sameLoad(a: StartArgs['profile'], b: Profile): boolean {
   return (
     a.type === b.type &&
     a.vusers === b.vusers &&
@@ -214,6 +230,58 @@ export function dataRows(demand: DataDemand): RunDataSlot[] {
 }
 
 /**
+ * An environment under a test is not loaded a second time, whatever the new test is aimed at: the
+ * same target with the same load joins the running test (returned); anything else is refused with
+ * the handle and the live page of the one that runs, whether the workspace started it or another
+ * session or the application did. Nothing is sent.
+ */
+export async function refuseBusy(
+  ctx: ToolContext,
+  resolver: Resolver,
+  projectId: string,
+  environment: { readonly id: string; readonly name: string },
+  target: RunTarget,
+  effective: Profile,
+): Promise<JoinedRun | undefined> {
+  const shownName = content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT);
+  const live = await liveRunsOn(ctx, projectId, environment.id);
+  const joined = live.find(
+    (run) => run.saved.target.id === target.id && sameLoad(run.saved.effective, effective),
+  );
+  if (joined !== undefined) {
+    return { kind: 'joined', executionId: joined.executionId, saved: joined.saved };
+  }
+  const running = live[0];
+  if (running !== undefined) {
+    const sameTarget = running.saved.target.id === target.id;
+    throw new ToolError(sameTarget ? 'run_already_running' : 'run_environment_busy', {
+      params: {
+        target: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT),
+        environment: shownName,
+        handle: `test_run:${running.executionId}`,
+        link: ctx.services.links.executionLive(projectId, running.executionId).url,
+      },
+    });
+  }
+
+  // The same environment under a run started from elsewhere (another session, the application).
+  const elsewhere = await listActiveRuns(ctx, projectId, environment.id, ctx.clock.now());
+  const known = elsewhere.find((run) => run.onEnvironment);
+  const other = known ?? elsewhere[0];
+  if (other !== undefined) {
+    throw new ToolError(known === undefined ? 'run_build_elsewhere' : 'run_environment_busy', {
+      params: {
+        target: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT),
+        environment: shownName,
+        handle: resolver.shortExecution(other.id),
+        link: ctx.services.links.executionLive(projectId, other.id).url,
+      },
+    });
+  }
+  return undefined;
+}
+
+/**
  * Starts the run, asks for the user's consent, or refuses before anything starts. A refusal is a
  * `ToolError` with the numbers the user needs; the start itself is the last request sent.
  */
@@ -235,7 +303,7 @@ export async function startTestRun(
   // One call at a time per environment in this process, from the check for a running test to the
   // record of the new one: two calls at once cannot both find the environment free. Between
   // processes the list of runs of LoadCraft is the only protection.
-  return withLock(startLocks, `${project.id}:${environment.id}`, async () => {
+  return withStartLock(project.id, environment.id, async () => {
     // 2–3. Limits, then the profile within them; the clamped profile is what is sent.
     const requested = asProfile(args.profile);
     const { caps, result } = clampToEnvironment(ctx, environment, requested);
@@ -243,43 +311,8 @@ export async function startTestRun(
 
     const shownName = content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT);
 
-    // An environment under a test is not loaded a second time, whatever the new test is aimed at.
-    // The same target with the same load joins the running test; anything else is refused with the
-    // handle and the live page of the one that runs.
-    const live = await liveRunsOn(ctx, project.id, environment.id);
-    const joined = live.find(
-      (run) => run.saved.target.id === target.id && sameLoad(run.saved.effective, effective),
-    );
-    if (joined !== undefined) {
-      return { kind: 'joined', executionId: joined.executionId, saved: joined.saved };
-    }
-    const running = live[0];
-    if (running !== undefined) {
-      const sameTarget = running.saved.target.id === target.id;
-      throw new ToolError(sameTarget ? 'run_already_running' : 'run_environment_busy', {
-        params: {
-          target: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT),
-          environment: shownName,
-          handle: `test_run:${running.executionId}`,
-          link: ctx.services.links.executionLive(project.id, running.executionId).url,
-        },
-      });
-    }
-
-    // The same environment under a run started from elsewhere (another session, the application).
-    const elsewhere = await listActiveRuns(ctx, project.id, environment.id, ctx.clock.now());
-    const known = elsewhere.find((run) => run.onEnvironment);
-    const other = known ?? elsewhere[0];
-    if (other !== undefined) {
-      throw new ToolError(known === undefined ? 'run_build_elsewhere' : 'run_environment_busy', {
-        params: {
-          target: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT),
-          environment: shownName,
-          handle: resolver.shortExecution(other.id),
-          link: ctx.services.links.executionLive(project.id, other.id).url,
-        },
-      });
-    }
+    const joined = await refuseBusy(ctx, resolver, project.id, environment, target, effective);
+    if (joined !== undefined) return joined;
 
     // 4. A protected environment or a clamped profile runs only after the user agreed: nothing is
     // sent, the answer asks for the consent with the numbers.

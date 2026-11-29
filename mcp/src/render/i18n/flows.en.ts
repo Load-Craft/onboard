@@ -200,4 +200,60 @@ export const flowsEn = {
   'error.flows_regenerate_failed.message': 'The regeneration of flow "{name}" failed: {detail}',
   'error.flows_regenerate_failed.hint':
     'The flow is as it was. A source LoadCraft cannot map, a missing specification or a failed check ends a run: fix that and call again.',
+  // flows_retry_walk
+  'flows_retry_walk.card.title': 'Retry path {path_index} of the walk',
+  'flows_retry_walk.card.what.path': 'This drives the browser again: real actions in the target.',
+  'flows_retry_walk.card.what.flow':
+    'Builds the flow of this path again from the saved drive: one model call, nothing is driven in the target.',
+  'flows_retry_walk.card.walk': 'Walk: [{handle}] ({status}) at {origin}',
+  'flows_retry_walk.card.walk.noTarget': 'Walk: [{handle}] ({status})',
+  'flows_retry_walk.card.path':
+    'Path {index}: "{name}" ({status}, {steps} steps, attempts so far: {attempts})',
+  'flows_retry_walk.card.notes': 'Notes at this path: {count}',
+  'flows_retry_walk.card.from':
+    'Drives again from step {from} (replays {replayed} earlier steps, skips {skipped}; the journey has {last} steps).',
+  'flows_retry_walk.card.warning': 'Warning: {warning}',
+  'flows_retry_walk.card.cost': 'LLM agent; real actions in the target when part=path',
+  'flows_retry_walk.card.undo':
+    'flows_delete removes the new flow; what the walk did in the target stays',
+  'flows_retry_walk.started':
+    'Path {path}: re-drive started (attempt {attempt}, from step {from}).',
+  'flows_retry_walk.started.noStep': 'Path {path}: re-drive started (attempt {attempt}).',
+  'flows_retry_walk.stopping': 'Path {path}: stopping the re-drive (attempt {attempt})…',
+  'flows_retry_walk.saved': 'Path {path}: new flow "{name}" v{version}.',
+  'flows_retry_walk.saved.noFlow':
+    'Path {path}: the re-drive saved a flow, but it could not be read.',
+  'flows_retry_walk.partial': 'It stops short of the end of the journey.',
+  'flows_retry_walk.failed': 'Path {path}: re-drive failed: {reason}.',
+  'flows_retry_walk.stopped': 'Path {path}: the re-drive was stopped before it saved a flow.',
+  'flows_retry_walk.cancelled':
+    'Path {path}: the re-drive was cancelled; the flow keeps its previous version.',
+  'flows_retry_walk.note': 'Note: {note}',
+  'flows_retry_walk.undo':
+    'To undo: flows_delete removes the flow [{id}] (all its versions); what the walk did in the target stays.',
+  'error.flows_walk_running.message':
+    'The walk is still being made (status {status}): a path of it can be retried once it has ended.',
+  'error.flows_walk_running.hint':
+    'Nothing was started. Wait for the walk (process_wait), then call again.',
+  'error.flows_walk_path_unknown.message': 'The walk has no path {index} (it has {count}).',
+  'error.flows_walk_path_unknown.hint':
+    'Nothing was started. flows_get_walks lists the paths of the walk with their numbers.',
+  'error.flows_walk_cannot_retry.message': 'This path cannot be retried as asked: {reason}',
+  'error.flows_walk_cannot_retry.hint':
+    'Nothing was started. Change from_step or leave it out, or choose another path.',
+  'error.flows_retry_changed.message':
+    'The walk or its path {path} changed after the card was shown, so nothing was started.',
+  'error.flows_retry_changed.hint':
+    'Nothing was started. Call again for a card of the current state.',
+  'error.flows_redrive_lost.message':
+    'The re-drive of path {path} was not seen to start or to end: the walk shows no sign of it.',
+  'error.flows_redrive_lost.hint':
+    'Check the walk in the app ({link}) or with flows_get_walks before driving the path again; a second drive while the first runs is refused by LoadCraft.',
+  'error.flows_record_changed.message':
+    'The plan {plan} or the chosen paths differ from the card the user agreed to, so nothing was sent.',
+  'error.flows_record_changed.hint': 'Nothing was sent. Call again for a card of the current plan.',
+  'error.flows_record_already_walking.message':
+    'The walk of plan {plan} was already approved and is under way or over.',
+  'error.flows_record_already_walking.hint':
+    'Follow it with process_wait on {operation}; the approval is not given twice.',
 } as const satisfies Readonly<Record<string, Entry>>;

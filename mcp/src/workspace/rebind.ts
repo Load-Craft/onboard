@@ -34,21 +34,6 @@ const signature = (card: Card): string | undefined =>
     ? card.calls.map((c) => `${c.tool}|${c.args_hash}`).join(';')
     : undefined;
 
-function mergeCovers(kept: Card['covers'], other: Card['covers']): Card['covers'] {
-  if (kept === undefined) return other;
-  if (other === undefined) return kept;
-  const expires = [kept.expires_at, other.expires_at].filter((x): x is string => x !== undefined);
-  return {
-    ...kept,
-    tools: union(kept.tools, other.tools).slice(0, 12),
-    calls_left: Math.max(kept.calls_left, other.calls_left),
-    ttl_min: Math.max(kept.ttl_min, other.ttl_min),
-    ...(expires.length > 0
-      ? { expires_at: expires.sort((a, b) => Date.parse(b) - Date.parse(a))[0] }
-      : {}),
-  };
-}
-
 interface MergedCards {
   pending: Card[];
   /** `_new` card id -> id of the project card that replaced it. */
@@ -68,8 +53,7 @@ function mergeCards(existing: readonly Card[], fresh: readonly Card[]): MergedCa
       incoming.push(card);
       continue;
     }
-    const covers = mergeCovers(kept.covers, card.covers);
-    pending[twin] = covers === undefined ? kept : { ...kept, covers };
+    pending[twin] = kept;
     replaced.set(card.id, kept.id);
   }
   // Over the limit: cards of the project stay; of `_new`, finished ones go first, then the oldest.
@@ -113,7 +97,7 @@ function mergeSteps(existing: Process['steps'], fresh: Process['steps']): Proces
  * `_new` carries joins it. The project's own values win where it has one: ids (lists are united, scenario_ids
  * merged), choices (per field), checks (the later one wins), labels. Log and reads of both sides are joined
  * without duplicates and ordered by time; operations are matched by handle (the more recently updated one
- * wins); two live cards asking for the same call become one (their `covers` joined); cards over the limit
+ * wins); two live cards asking for the same call become one (the first is kept as it is); cards over the limit
  * are dropped from `_new` and noted in `problems`.
  */
 function merge(existing: Process, fresh: Process, now: string): Process {

@@ -1,11 +1,8 @@
 // The profile of a project as the model reads and corrects it: `project_get` shows it, and
-// `project_set_profile` changes chosen fields after the user agreed to a consent card. A card shows
-// every field with its current and its new value; it freezes the fields, the values before and after
-// and a digest of the stored profile (`consent/confirmCard.ts`) and prints a one-use token. The
-// repeat of the call with that token writes what the card froze, and only while the stored profile
-// is still the one the card showed and the call asks for the same fields; otherwise it gets a new
-// card and nothing is written. A used card is gone, so an old token never writes again, also when an
-// undo brought the profile back to what the card showed. The write reads the whole profile, changes the fields and sends it back whole, because the backend replaces the stored
+// `project_set_profile` changes chosen fields after the person agreed to a consent card in the dialog
+// of the client (`tools/kit/consent.ts`). A card shows every field with its current and its new value; its
+// facts hold the fields, the values before and after and a digest of the stored profile, so a change of the
+// arguments or of the stored profile is a new card, and a yes covers one write. The write reads the whole profile, changes the fields and sends it back whole, because the backend replaces the stored
 // profile with the one it is sent. The warning `profile_fields_uncertain` (the analysis was unsure
 // of some fields) is kept here: the analysis opens it; applying the setup takes out the fields its
 // result listed for the user, setting a field takes that field out, and the last one closes it.
@@ -14,7 +11,6 @@ import { createHash } from 'node:crypto';
 
 import * as z from 'zod';
 
-import { consumeCard, discardCard, issueCard, sameFrozen } from '../../consent/confirmCard.js';
 import type { ToolContext } from '../../context.js';
 import type { components } from '../../http/generated/api.js';
 import { callOperation } from '../../http/operation.js';
@@ -22,9 +18,9 @@ import type { DoneOutcome } from '../../outcome.js';
 import type { ProcessUpdateInput } from '../../workspace/reducer.js';
 import type { Process } from '../../workspace/processState.js';
 import type {
-  CardRenewal,
   FieldChange,
-  SetProfileData,
+  ProfileCardFacts,
+  ProfileSetData,
 } from '../../render/views/projectProfile.js';
 import { content } from '../moduleCall.js';
 
@@ -40,7 +36,7 @@ export const PROFILE_CONFIDENCE_MIN = 0.7;
 /** The warning of a profile whose analysis was unsure of some fields. */
 export const UNCERTAIN_CODE = 'profile_fields_uncertain';
 
-/** The group of consent a card of this tool belongs to. */
+/** The scope the cards of this tool are kept under (a card covers one call, never a group). */
 export const PROFILE_SCOPE = 'project:profile';
 
 /** Most field names one warning keeps (the state schema's limit). */
@@ -250,13 +246,6 @@ function profileHash(profile: StoredProfile | null): string {
     .slice(0, 16);
 }
 
-/** What a card of this tool freezes: the call's fields, the change it showed, the profile it read. */
-const frozenSchema = z.object({
-  fields: z.record(z.string(), z.unknown()),
-  changes: z.array(z.object({ field: z.string(), current: z.unknown(), value: z.unknown() })),
-  profile: z.string(),
-});
-
 // ---- the call -------------------------------------------------------------------------------
 
 export interface ProjectInfo {
@@ -275,85 +264,66 @@ function warningUpdate(
   return { problems: uncertainProblems(left, 'project_set_profile'), left };
 }
 
-/**
- * `project_set_profile`: without `confirm`, the card (nothing is written); with the token of the
- * card, the write. Fields that already have the value are confirmed without a write.
- */
-export async function setProfile(
+/** What a call would do: the changes, read before anything is asked. */
+export interface ProfilePlan {
+  readonly stored: StoredProfile | null;
+  readonly facts: ProfileCardFacts;
+  readonly warning: ReturnType<typeof warningUpdate>;
+}
+
+/** Reads the profile and says what setting `fields` would change; nothing is written. */
+export async function planProfile(
   ctx: ToolContext,
   project: ProjectInfo,
   fields: SettableValues,
-  confirm: string | undefined,
-): Promise<DoneOutcome<SetProfileData>> {
+): Promise<ProfilePlan> {
   const { stored } = await readProfile(ctx, project.id);
   const asked = changesOf(shownProfile(stored), fields);
   const changes = asked.filter((item) => !same(item.current, item.value));
   const unchanged = asked.filter((item) => same(item.current, item.value)).map((i) => i.field);
   const named = asked.map((item) => item.field);
   const warning = warningUpdate(ctx.state.process(), named);
-  const hash = profileHash(stored);
-
-  // A confirm writes what its card froze and uses the card up. No card, an expired or replaced one,
-  // other fields than the card's or a profile changed since: a new card, nothing written.
-  let renewed: CardRenewal | undefined;
-  let expiredIssuedAt: number | undefined;
-  if (confirm !== undefined) {
-    const redeemed = await consumeCard(ctx, PROFILE_SCOPE, project.id, confirm.trim());
-    const frozen = redeemed.ok ? frozenSchema.safeParse(redeemed.frozen) : undefined;
-    if (frozen?.success === true) {
-      if (sameFrozen(frozen.data.fields, fields) && frozen.data.profile === hash) {
-        return write(ctx, project, stored, frozen.data.changes, unchanged, warning);
-      }
-      renewed = 'changed';
-    } else {
-      renewed = redeemed.ok ? 'missing' : redeemed.reason;
-      if (!redeemed.ok && redeemed.reason === 'expired') expiredIssuedAt = redeemed.issuedAt;
-    }
-  }
-
-  if (changes.length === 0) {
-    // the user confirmed the values the profile has: nothing to write, the warning still shrinks
-    await discardCard(ctx, PROFILE_SCOPE, project.id);
-    return {
-      status: 'done',
-      inert: true,
-      data: { project, n: 0, fields: [], changes, unchanged, stillUncertain: warning.left },
-      ...(warning.problems === undefined ? {} : { update: { problems: warning.problems } }),
-    };
-  }
-  const token = await issueCard(ctx, PROFILE_SCOPE, project.id, {
-    fields,
-    changes,
-    profile: hash,
-  });
   return {
-    status: 'done',
-    inert: true,
-    data: {
-      needsConfirmation: true,
+    stored,
+    warning,
+    facts: {
+      n: changes.length,
       project,
-      scope: PROFILE_SCOPE,
       changes,
       unchanged,
       stillUncertain: warning.left,
-      confirm: token,
-      ...(renewed === undefined ? {} : { renewed }),
-      ...(expiredIssuedAt === undefined
-        ? {}
-        : { expiredIssuedAt: new Date(expiredIssuedAt).toISOString() }),
+      profile: profileHash(stored),
     },
   };
 }
 
+/** A call that has nothing to change: the values are the ones the profile has, the warning still shrinks. */
+export function nothingToSet(plan: ProfilePlan): {
+  readonly unchanged: ProfileSetData;
+  readonly update?: ProcessUpdateInput;
+} {
+  const { facts, warning } = plan;
+  return {
+    unchanged: {
+      project: facts.project,
+      n: 0,
+      fields: [],
+      changes: facts.changes,
+      unchanged: facts.unchanged,
+      stillUncertain: warning.left,
+    },
+    ...(warning.problems === undefined ? {} : { update: { problems: warning.problems } }),
+  };
+}
+
 /** The write of a card: the whole stored profile goes back with the frozen fields changed. */
-async function write(
+export async function writeProfile(
   ctx: ToolContext,
   project: ProjectInfo,
-  stored: StoredProfile | null,
-  changes: readonly FieldChange[],
-  unchanged: readonly string[],
-  warning: ReturnType<typeof warningUpdate>,
-): Promise<DoneOutcome<SetProfileData>> {
+  plan: ProfilePlan,
+): Promise<DoneOutcome<ProfileSetData>> {
+  const { stored, warning } = plan;
+  const { changes, unchanged } = plan.facts;
   // the backend replaces the stored profile with this (each value passed its schema in SETTABLE
   // when the card was made, so it has the type of its field)
   const changed = Object.fromEntries(

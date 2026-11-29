@@ -18,7 +18,8 @@ import {
 } from '../../fake-backend/routes/functional.js';
 import { seedDiscovery } from '../../fake-backend/routes/functionalConsentWrites.js';
 import { scriptTestTypes } from '../../fake-backend/routes/functionalProcess.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import type { Fake } from '../../fake-backend/server.js';
+import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
 import { SKLEP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
@@ -261,7 +262,66 @@ function taintedDiscovery(fake: Parameters<NonNullable<Case['setup']>>[0]): void
   });
 }
 
+const START_RUN_ID = '6e2a4f51-0042-4f00-8000-000000000042';
+
+/** A finished run of a flow whose name, and an environment whose address, carry credentials. */
+function startRunSetup(fake: Fake): void {
+  seedFlows(fake.store, [FLOW]);
+  seedFunctionalRuns(fake.store, [
+    {
+      id: START_RUN_ID,
+      project_id: SKLEP_IDS.project,
+      status: 'failed',
+      execution_type: 'adhoc',
+      template_id: null,
+      template_name: null,
+      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      environment_name: null,
+      triggered_by: null,
+      created_at: '2026-11-22T10:00:00Z',
+      started_at: null,
+      completed_at: null,
+      duration_ms: 0,
+      total_flows: 1,
+      passed_flows: 0,
+      failed_flows: 1,
+      completed_flows: 1,
+      total_validations: 1,
+      passed_validations: 0,
+      failed_validations: 1,
+      error_message: `login failed: password=${BACKEND_CANARY}`,
+      langgraph_thread_id: null,
+      flow_versions: { [FLOW_ID]: 1 },
+      runtime_params: {},
+      config_snapshot: { flow_ids: [FLOW_ID], test_type_ids: [] },
+    },
+  ]);
+  fake.store.collection(SKLEP_COLLECTIONS.environments).update(SKLEP_WORLD_IDS.environments.perf, {
+    base_url: `https://user:${BACKEND_CANARY}@api.perf.example.com/x?api_key=${SHAPE_CANARY}`,
+  });
+}
+
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'functional_start_run',
+    label: 'the card of a rerun whose flow, run and environment texts hold credentials',
+    stage: 'executed',
+    personSaysYes: true,
+    args: () => ({ retry_of: START_RUN_ID }),
+    setup: startRunSetup,
+  },
+  {
+    tool: 'functional_start_run',
+    label: 'a rerun after the yes of the person, a run to its end',
+    stage: 'executed',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('functional_start_run', { retry_of: START_RUN_ID });
+      return {};
+    },
+    args: () => ({ retry_of: START_RUN_ID }),
+    setup: startRunSetup,
+  },
   {
     tool: 'functional_get_test_types',
     label: 'the test types of the project',

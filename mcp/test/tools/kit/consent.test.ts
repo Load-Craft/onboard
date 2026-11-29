@@ -11,7 +11,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod';
 
-import { DATA_UPDATE_DATASET } from '../../../src/tools/data/meta.generated.js';
+import {
+  DATA_CREATE_ACCOUNTS,
+  DATA_UPDATE_DATASET,
+} from '../../../src/tools/data/meta.generated.js';
 import { exposedTools, moduleTool, type ConsentMeta } from '../../../src/tools/moduleTool.js';
 import { getProject, updateProject } from '../../../src/tools/project/update.js';
 import { SCENARIO_DELETE } from '../../../src/tools/scenario/meta.generated.js';
@@ -548,9 +551,13 @@ describe('consent card: which tools it may ask for', () => {
       run: () => Promise.resolve({ status: 'done' as const, data: { written: true } }),
       render: () => 'written',
     };
+    // the secret gate (`asksForSecret`, consentSecret.test.ts) serves the entry that issues a secret; a tool
+    // that handles secrets otherwise takes no card
     // @ts-expect-error a secret tool takes no card: its secret must not pass through the model
-    const typed = moduleTool(TRAFFIC_CREATE_TOKEN, spec);
-    for (const meta of [TRAFFIC_CREATE_TOKEN, RUN_START, FLOWS_MIGRATE_DOCS]) {
+    const typed = moduleTool(DATA_CREATE_ACCOUNTS, spec);
+    // RUN_START is the entry of the tools that send a run's load: the gate of `asksForRun` serves it
+    // (test/tools/kit/consentRun.test.ts), so it is no example of a tool outside the card
+    for (const meta of [DATA_CREATE_ACCOUNTS, FLOWS_MIGRATE_DOCS]) {
       const cast = moduleTool(meta as unknown as ConsentMeta, spec);
       for (const tool of [typed, cast]) {
         expect(tool.implemented, tool.name).toBe(false);
@@ -559,7 +566,7 @@ describe('consent card: which tools it may ask for', () => {
       }
     }
     const r = await rig({ tools: [typed] });
-    expect(code(await r.call('traffic_create_token', {}))).toBe('not_implemented');
+    expect(code(await r.call('data_create_accounts', {}))).toBe('not_implemented');
   });
 
   it('the tools on a card say so, and are offered', () => {

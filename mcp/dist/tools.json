@@ -13,6 +13,18 @@
       "fields": []
     },
     {
+      "name": "data_check_dataset",
+      "title": "Check a dataset against the target",
+      "params": [
+        "dataset_id",
+        "env",
+        "format",
+        "scenario_id",
+        "slot"
+      ],
+      "fields": []
+    },
+    {
       "name": "data_check_readiness",
       "title": "Check the test data of a scenario",
       "params": [
@@ -41,7 +53,6 @@
       "name": "data_create_dataset",
       "title": "Create a dataset",
       "params": [
-        "confirm",
         "file",
         "name",
         "project",
@@ -126,6 +137,19 @@
       "fields": []
     },
     {
+      "name": "data_regenerate_column",
+      "title": "Regenerate one column of a dataset with a generator or AI",
+      "params": [
+        "column",
+        "config",
+        "dataset_id",
+        "format",
+        "preview",
+        "source"
+      ],
+      "fields": []
+    },
+    {
       "name": "data_regenerate_dataset",
       "title": "Regenerate a dataset's rows from its recipe",
       "params": [
@@ -170,7 +194,6 @@
       "name": "data_suggest_actions",
       "title": "Suggest the test data of a scenario",
       "params": [
-        "confirm",
         "environment",
         "project",
         "scenario"
@@ -377,7 +400,6 @@
         "adopt_value_ids",
         "adopt_values",
         "allow_unmatched",
-        "confirm",
         "flow_ids",
         "preview",
         "project",
@@ -414,6 +436,18 @@
         "format",
         "reason",
         "version"
+      ],
+      "fields": []
+    },
+    {
+      "name": "flows_retry_walk",
+      "title": "Retry one path of a finished walk",
+      "params": [
+        "format",
+        "from_step",
+        "part",
+        "path_index",
+        "walk_id"
       ],
       "fields": []
     },
@@ -746,6 +780,19 @@
       ]
     },
     {
+      "name": "functional_start_run",
+      "title": "Start a functional run of flows with chosen test types on an environment",
+      "params": [
+        "env",
+        "flow_ids",
+        "format",
+        "retry_of",
+        "stop_on_first_failure",
+        "test_type_ids"
+      ],
+      "fields": []
+    },
+    {
       "name": "functional_suggest_test_types",
       "title": "Suggest custom test types from the project's API docs",
       "params": [
@@ -967,6 +1014,7 @@
       "name": "project_get",
       "title": "Get the profile of a LoadCraft project",
       "params": [
+        "format",
         "include"
       ],
       "fields": []
@@ -1146,7 +1194,6 @@
       "name": "project_set_profile",
       "title": "Set fields of the profile of a LoadCraft project",
       "params": [
-        "confirm",
         "fields"
       ],
       "fields": [
@@ -1237,10 +1284,9 @@
       "name": "results_get_errors",
       "title": "Get the errors of a run",
       "params": [
-        "execution",
         "format",
         "hash",
-        "project"
+        "run_id"
       ],
       "fields": []
     },
@@ -1409,6 +1455,17 @@
       "fields": []
     },
     {
+      "name": "run_set_schedule",
+      "title": "Set a saved run's cron schedule",
+      "params": [
+        "cron",
+        "format",
+        "paused",
+        "saved_run_id"
+      ],
+      "fields": []
+    },
+    {
       "name": "run_start",
       "title": "Run a load test",
       "params": [
@@ -1428,6 +1485,15 @@
         "type",
         "vusers"
       ]
+    },
+    {
+      "name": "run_start_saved",
+      "title": "Start a saved run now and follow it",
+      "params": [
+        "format",
+        "saved_run_id"
+      ],
+      "fields": []
     },
     {
       "name": "scenario_ask_copilot",
@@ -1591,6 +1657,16 @@
       "fields": []
     },
     {
+      "name": "scenario_regenerate",
+      "title": "Regenerate a scenario from its source flow",
+      "params": [
+        "change_reason",
+        "format",
+        "scenario_id"
+      ],
+      "fields": []
+    },
+    {
       "name": "scenario_restore_version",
       "title": "Restore a scenario version as the newest one",
       "params": [
@@ -1657,6 +1733,15 @@
       "fields": []
     },
     {
+      "name": "traffic_create_token",
+      "title": "Create a traffic push token",
+      "params": [
+        "format",
+        "name"
+      ],
+      "fields": []
+    },
+    {
       "name": "traffic_delete",
       "title": "Delete traffic snapshots or revoke push tokens",
       "params": [
@@ -1681,6 +1766,17 @@
         "format",
         "series",
         "snapshot_id"
+      ],
+      "fields": []
+    },
+    {
+      "name": "traffic_import_snapshot",
+      "title": "Import a production traffic file (JSON or CSV)",
+      "params": [
+        "file",
+        "format",
+        "meta",
+        "save"
       ],
       "fields": []
     },

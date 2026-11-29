@@ -1,6 +1,5 @@
-// `results_get_errors` and `results_get_traces` against the fake backend: the error groups of a run
-// with their counts, one group by its hash, the failed requests of a run with what the test sent and
-// what the target answered, and the sentinel: a secret the trace carries (in a body, a header, a
+// `results_get_traces` against the fake backend: the failed requests of a run with what the test
+// sent and what the target answered, and the sentinel: a secret the trace carries (in a body, a header, a
 // cookie, an address, an error text) never reaches the text, the `data` format, the server log or the
 // state file of the workspace.
 
@@ -9,7 +8,6 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resultsGetErrors } from '../src/tools/resultsGetErrors.js';
 import { resultsGetTraces } from '../src/tools/resultsGetTraces.js';
 import { SKLEP_IDS } from './golden/index.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
@@ -20,12 +18,7 @@ import {
   type FakeTraceInput,
 } from './fake-backend/routes/traces.js';
 import type { Fake } from './fake-backend/server.js';
-import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepErrorGroup,
-  type SklepExecutionResult,
-} from './fake-backend/worlds/sklep.js';
+import { seedSklep } from './fake-backend/worlds/sklep.js';
 import { BACKEND_CANARY, FILE_CANARY, HEADER_CANARY, leakedPieces } from './helpers/canary.js';
 import { createTestClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
@@ -50,35 +43,6 @@ const TRACE_SECRETS = {
   setCookie: 'SETCOOKIE-SID-9a3f',
   multipart: 'MULTI-PW-2c6e1f',
 } as const;
-
-const GROUPS: SklepErrorGroup[] = [
-  {
-    error_hash: 'http-400',
-    message: 'HTTP 400 Bad Request',
-    http_status: 400,
-    ko_limb: 'http_status',
-    source: 'gatling-log',
-    in_ko_count: true,
-    count: 1250,
-    percentage: 83.3,
-    affected_endpoints: ['POST /checkout', 'POST /cart/items'],
-    first_seen: '2026-11-22T10:31:00Z',
-    last_seen: '2026-11-22T10:40:00Z',
-  },
-  {
-    error_hash: 'http-401',
-    message: 'HTTP 401 Unauthorized',
-    http_status: 401,
-    ko_limb: 'http_status',
-    source: 'gatling-log',
-    in_ko_count: true,
-    count: 250,
-    percentage: 16.7,
-    affected_endpoints: ['GET /account'],
-    first_seen: '2026-11-22T10:32:00Z',
-    last_seen: '2026-11-22T10:39:00Z',
-  },
-];
 
 const FAILED_CHECKOUT: FakeTraceInput = {
   traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
@@ -174,17 +138,11 @@ const MULTIPART_LOGIN: FakeTraceInput = {
   responseBody: `{"error":"bad form","refresh_token":"${TRACE_SECRETS.answerToken}","items":[1,2`,
 };
 
-function setGroups(fake: Fake, groups: SklepErrorGroup[]): void {
-  fake.store
-    .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
-    .update(PERF, { errors: groups });
-}
-
 async function rig(
   options: { locale?: 'en' | 'pl'; setup?: (fake: Fake) => void } = {},
 ): Promise<ToolRig> {
   return toolRig({
-    tools: [resultsGetErrors, resultsGetTraces],
+    tools: [resultsGetTraces],
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerResultRoutes(fake);
@@ -207,50 +165,6 @@ function filesUnder(dir: string): string[] {
     return statSync(path).isDirectory() ? filesUnder(path) : [path];
   });
 }
-
-describe('results_get_errors', () => {
-  it('lists the error groups of a run with their counts and points at the traces', async () => {
-    const r = await rig({ setup: (fake) => setGroups(fake, GROUPS) });
-    const result = await r.call('results_get_errors', { execution: RUN });
-    expect(result.isError, result.text).toBe(false);
-    const lines = result.text.split('\n');
-    expect(lines[0]).toBe(`grupy błędów runu ${RUN}: 2 grupy`);
-    expect(flat(result.text)).toMatch(
-      /\[http-400\] 1\s250× HTTP 400 · POST \/checkout, POST \/cart\/items · 83,3% błędów/u,
-    );
-    expect(flat(result.text)).toMatch(/\[http-401\] 250× HTTP 401 · GET \/account/u);
-    expect(flat(result.text)).toContain(`results_get_traces z execution "${RUN}"`);
-    const data = result.outcome?.data as { groups: { hash: string; count: number }[] };
-    expect(data.groups.map((group) => [group.hash, group.count])).toEqual([
-      ['http-400', 1250],
-      ['http-401', 250],
-    ]);
-  });
-
-  it('shows one group by its hash with its message and endpoints', async () => {
-    const r = await rig({ setup: (fake) => setGroups(fake, GROUPS) });
-    const result = await r.call('results_get_errors', { execution: RUN, hash: 'http-401' });
-    expect(result.isError, result.text).toBe(false);
-    expect(result.text).toContain('[http-401] 250× HTTP 401 · GET /account');
-    expect(result.text).toContain('komunikat: HTTP 401 Unauthorized');
-    expect(result.text).toContain('pierwszy 2026-11-22T10:32:00Z · ostatni 2026-11-22T10:39:00Z');
-    expect(result.text).not.toContain('http-400');
-  });
-
-  it('answers with one JSON block in the data format', async () => {
-    const r = await rig({ setup: (fake) => setGroups(fake, GROUPS) });
-    const result = await r.call('results_get_errors', { execution: RUN, format: 'data' });
-    const parsed = JSON.parse(result.text) as { groups: { hash: string }[]; run: string };
-    expect(parsed.run).toBe(RUN);
-    expect(parsed.groups.map((group) => group.hash)).toEqual(['http-400', 'http-401']);
-  });
-
-  it('says a run without failures has none', async () => {
-    const r = await rig({ setup: (fake) => setGroups(fake, []) });
-    const result = await r.call('results_get_errors', { execution: RUN });
-    expect(result.text.split('\n')[0]).toBe(`run ${RUN} nie ma nieudanych żądań`);
-  });
-});
 
 describe('results_get_traces', () => {
   it('shows each failed request: step, method and address, status, header names, masked bodies', async () => {
@@ -392,15 +306,11 @@ describe('results_get_traces', () => {
   it('logs the call with the handle of the run its catalog template names', async () => {
     const r = await rig({ setup: (fake) => seedTraces(fake, PERF, [FAILED_CHECKOUT]) });
     await r.call('results_get_traces', { execution: PERF });
-    await r.call('results_get_errors', { execution: PERF });
     const state = JSON.parse(
       readFileSync(join(r.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
     ) as { process: Record<string, { reads: { tool: string; args: string }[] }> };
     const reads = Object.values(state.process).flatMap((p) => p.reads);
-    expect(reads.map((entry) => [entry.tool, entry.args])).toEqual([
-      ['results_get_traces', RUN],
-      ['results_get_errors', RUN],
-    ]);
+    expect(reads.map((entry) => [entry.tool, entry.args])).toEqual([['results_get_traces', RUN]]);
   });
 
   it('says plainly when no failed request has a trace', async () => {

@@ -20,7 +20,7 @@ import {
   seedTemplates,
   type RunDetailBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
 import {
   expectModuleCoverage,
   operationOf,
@@ -47,6 +47,7 @@ const UNUSED: UnusedOperations = {
 
 const RUN = '6e2a4f51-0001-4f00-8000-000000000001';
 const OTHER = '6e2a4f51-0002-4f00-8000-000000000002';
+const RETRYABLE = '6e2a4f51-0003-4f00-8000-000000000003';
 const FLOW = '4c0e2d3f-0001-4d00-8000-000000000001';
 const TEMPLATE = '5d1f3e40-0001-4e00-8000-000000000001';
 const RESULT = '7f3b5a62-0001-4a00-8000-000000000001';
@@ -124,7 +125,17 @@ function seed(r: ToolRig): void {
       ...stamp,
     },
   ]);
-  seedFunctionalRuns(store, [run(RUN), run(OTHER)]);
+  seedFunctionalRuns(store, [
+    run(RUN),
+    run(OTHER),
+    // a finished run of this flow on an environment, which `functional_start_run` can repeat
+    {
+      ...run(RETRYABLE),
+      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      flow_versions: { [FLOW]: 1 },
+      config_snapshot: { flow_ids: [FLOW], test_type_ids: [] },
+    },
+  ]);
   seedFlowResults(store, RUN, [
     {
       id: RESULT,
@@ -395,6 +406,13 @@ describe('module functional: the tests call every operation of the written tools
           fields: { api_description: 'The shop API, described.', flow_definition: {} },
         },
       ],
+      // a functional run on the card of a tool for the target: a new one, and the rerun of a finished one
+      ...twice('functional_start_run', {
+        flow_ids: FLOW,
+        test_type_ids: firstType?.id ?? '',
+        env: SKLEP_WORLD_IDS.environments.perf,
+      }),
+      ...twice('functional_start_run', { retry_of: RETRYABLE }),
       ...consentCalls(firstType?.id ?? '', validator),
     ];
     // before the deletions below remove the flow and the test type it uses

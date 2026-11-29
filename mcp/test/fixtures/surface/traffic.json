@@ -1,6 +1,35 @@
 {
   "tools": [
     {
+      "name": "traffic_create_token",
+      "title": "Create a traffic push token",
+      "description": "Create a push token; its secret is written to a local file and never returned.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "A name for the token (shown in the token list), e.g. the system that will push traffic."
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["name"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "traffic_delete",
       "title": "Delete traffic snapshots or revoke push tokens",
       "description": "Delete traffic snapshots or revoke push tokens (kind + ids). Runs using a snapshot are not checked.",
@@ -82,6 +111,48 @@
             "enum": ["text", "data"]
           }
         },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "traffic_import_snapshot",
+      "title": "Import a production traffic file (JSON or CSV)",
+      "description": "Import a production traffic file (JSON or CSV): validate it and, with save=true, store it as a snapshot.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260,
+            "description": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
+          },
+          "meta": {
+            "description": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "save": {
+            "default": true,
+            "description": "false: only validate the file and show the result, save nothing.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["file"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

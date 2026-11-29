@@ -2,7 +2,10 @@
 // tokens) and the snapshots it pushed (the list, one with its report and series, the format sample).
 // Shapes are the contract's; a test puts its own answer in with the seeding functions.
 
+import { createHash } from 'node:crypto';
+
 import type { components } from '../../../src/http/generated/api.js';
+import { FakeHttpError } from '../store.js';
 import type { Fake } from '../server.js';
 import type { Store } from '../store.js';
 import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
@@ -18,6 +21,7 @@ type Samples = components['schemas']['TrafficSamples'];
 export const TRAFFIC_RECIPES = 'traffic_recipes';
 export const TRAFFIC_TOKENS = 'traffic_tokens';
 export const TRAFFIC_SNAPSHOTS = 'traffic_snapshots';
+const TRAFFIC_UPLOAD_PLANS = 'traffic_upload_plans';
 
 export const TRAFFIC_LIMITS: Limits = {
   max_bucket_seconds: 3600,
@@ -81,6 +85,32 @@ export function seedTrafficRecipe(store: Store, projectId: string, recipe: Recip
   const recipes = store.collection<StoredRecipe>(TRAFFIC_RECIPES);
   if (recipes.get(projectId) !== undefined) recipes.update(projectId, { recipe });
   else recipes.insert({ id: projectId, recipe });
+}
+
+/** The secret the fake issues for a new push token (the real one is shown once, on creation). */
+export const ISSUED_SECRET = 'lcp_aB12cDeF34gH56iJkL78mNoP90qRsT12uVwX34yZ';
+/** The id the fake gives the token it issues, unless a test says another. */
+export const ISSUED_TOKEN_ID = '0d0c7034-0005-4000-8000-0000000000aa';
+const TOKEN_PLANS = 'traffic_token_plans';
+
+function labelOf(body: unknown): string {
+  const label =
+    typeof body === 'object' && body !== null ? (body as { label?: unknown }).label : '';
+  return typeof label === 'string' ? label : '';
+}
+
+/** How the next push token is issued: its id, its secret (empty: the backend gave none), its prefix. */
+export interface TokenIssue {
+  readonly id?: string;
+  readonly secret?: string;
+  readonly prefix?: string;
+}
+
+/** Plans the next `POST …/production-traffic/tokens` of the project. */
+export function planTokenIssue(store: Store, projectId: string, plan: TokenIssue): void {
+  const plans = store.collection<{ id: string; plan: TokenIssue }>(TOKEN_PLANS);
+  plans.delete(projectId);
+  plans.insert({ id: projectId, plan });
 }
 
 /** Push tokens of the project, newest first as given. */
@@ -193,6 +223,82 @@ export const SAMPLE_PACKET: Samples = {
   packet_schema: { title: 'TrafficPacketV1', type: 'object' },
 };
 
+/** What the next uploads of a project answer: gaps in the report, or a failure instead of an answer. */
+export interface UploadPlan {
+  readonly gaps?: number;
+  readonly failure?: { readonly status: number; readonly detail: string };
+}
+
+/** The preview and the save of the project answer as planned (any packet). */
+export function seedTrafficUploadPlan(store: Store, projectId: string, plan: UploadPlan): void {
+  const plans = store.collection<{ id: string; plan: UploadPlan }>(TRAFFIC_UPLOAD_PLANS);
+  plans.delete(projectId);
+  plans.insert({ id: projectId, plan });
+}
+
+type Upload = components['schemas']['JsonPacketUpload'] | components['schemas']['CsvPacketUpload'];
+
+interface ReadPacket {
+  readonly window: { start: string; end: string };
+  readonly bucket_seconds: number;
+  readonly unit: 'sessions' | 'requests';
+  readonly timezone: string;
+  readonly entry_route: string | null;
+  readonly source: { kind: string; query?: string | null };
+  readonly rows: readonly { bucket_start: string; route: string }[];
+}
+
+/** The refusal of a packet the backend answers with (422, the global handler's body). */
+function refused(code: string): FakeHttpError {
+  const message = `Packet refused: ${code}`;
+  return new FakeHttpError(422, {
+    detail: message,
+    error: 'traffic_packet_refused',
+    message,
+    refusals: [{ code, message, row: null }],
+    refusals_omitted: 0,
+  });
+}
+
+/** The packet of an upload as the fake reads it: a JSON packet as it is, a CSV through its meta. */
+function readUpload(body: Upload): ReadPacket {
+  if (body.format === 'json') {
+    const packet = body.packet as unknown as Partial<ReadPacket> & { rows?: ReadPacket['rows'] };
+    if (packet.window === undefined || packet.rows === undefined) {
+      throw refused('missing_field');
+    }
+    return {
+      window: packet.window,
+      bucket_seconds: packet.bucket_seconds ?? 60,
+      unit: packet.unit ?? 'requests',
+      timezone: packet.timezone ?? 'UTC',
+      entry_route: packet.entry_route ?? null,
+      source: packet.source ?? { kind: 'file' },
+      rows: packet.rows,
+    };
+  }
+  const [header = '', ...lines] = body.text.split('\n').filter((line) => line.trim() !== '');
+  const columns = header.split(',');
+  if (!columns.includes('bucket_start') || !columns.includes('count')) {
+    throw refused('missing_field');
+  }
+  return {
+    window: body.meta.window,
+    bucket_seconds: body.meta.bucket_seconds,
+    unit: body.meta.unit,
+    timezone: body.meta.timezone,
+    entry_route: body.meta.entry_route,
+    source: body.meta.source,
+    rows: lines.map((line) => {
+      const cells = line.split(',');
+      return {
+        bucket_start: cells[columns.indexOf('bucket_start')] ?? '',
+        route: cells[columns.indexOf('route')] ?? '',
+      };
+    }),
+  };
+}
+
 const registered = new WeakSet<Fake>();
 
 export function registerTrafficRoutes(fake: Fake): void {
@@ -247,6 +353,128 @@ export function registerTrafficRoutes(fake: Fake): void {
       .map((token) => token.token);
     const body: TokenList = { limits: TRAFFIC_LIMITS, tokens };
     return { status: 200, body };
+  });
+
+  fake.route('POST', '/api/v1/projects/{project_id}/production-traffic/tokens', (req, store) => {
+    const projectId = req.params.project_id;
+    project(store, projectId);
+    const plan =
+      store.collection<{ id: string; plan: TokenIssue }>(TOKEN_PLANS).get(projectId)?.plan ?? {};
+    const secret = plan.secret ?? ISSUED_SECRET;
+    const summary: TokenSummary = {
+      id: plan.id ?? ISSUED_TOKEN_ID,
+      label: labelOf(req.body),
+      prefix: plan.prefix ?? secret.slice(0, 14),
+      created_at: '2026-11-28T10:00:00Z',
+      created_by: 'someone',
+      last_used_at: null,
+      revoked_at: null,
+    };
+    store
+      .collection<StoredToken>(TRAFFIC_TOKENS)
+      .insert({ id: summary.id, project_id: projectId, token: summary });
+    return { status: 201, body: { ...summary, secret } };
+  });
+
+  const planOf = (store: Store, projectId: string): UploadPlan =>
+    store.collection<{ id: string; plan: UploadPlan }>(TRAFFIC_UPLOAD_PLANS).get(projectId)?.plan ??
+    {};
+  const upload = (store: Store, projectId: string, body: Upload) => {
+    project(store, projectId);
+    const plan = planOf(store, projectId);
+    if (plan.failure !== undefined) {
+      throw new FakeHttpError(plan.failure.status, { detail: plan.failure.detail });
+    }
+    const packet = readUpload(body);
+    const starts = new Set(packet.rows.map((row) => row.bucket_start));
+    const routes = [...new Set(packet.rows.map((row) => row.route))];
+    const gaps = Array.from({ length: plan.gaps ?? 0 }, (_, index) => ({
+      start: `2026-06-0${String(index + 2)}T00:00:00Z`,
+      end: `2026-06-0${String(index + 2)}T01:00:00Z`,
+    }));
+    // the digest of the packet's canonical form (the settings and the rows in order), as the backend's
+    // contract says, not of the bytes the caller sent: a file with its rows in another order is the same content
+    const rows = [...packet.rows].sort((a, b) =>
+      `${a.bucket_start} ${a.route}`.localeCompare(`${b.bucket_start} ${b.route}`),
+    );
+    const sha = createHash('sha256')
+      .update(JSON.stringify({ ...packet, rows }))
+      .digest('hex');
+    return { packet, starts, routes, gaps, sha };
+  };
+  fake.route(
+    'POST',
+    '/api/v1/projects/{project_id}/production-traffic/snapshots/preview',
+    (req, store) => {
+      const { packet, starts, routes, gaps, sha } = upload(
+        store,
+        req.params.project_id,
+        req.body as Upload,
+      );
+      const body: components['schemas']['SnapshotPreview'] = {
+        bucket_seconds: packet.bucket_seconds,
+        content_sha256: sha,
+        entry_route: packet.entry_route,
+        report: {
+          buckets: starts.size,
+          gaps,
+          partials: 0,
+          resets: 0,
+          routes,
+          rows: packet.rows.length,
+          total_count: packet.rows.length,
+          unusable: [],
+        },
+        source: packet.source,
+        timezone: packet.timezone,
+        unit: packet.unit,
+        window_end: packet.window.end,
+        window_start: packet.window.start,
+      };
+      return { status: 200, body };
+    },
+  );
+  // 201: stored; 200: the same content was stored already, the existing snapshot comes back.
+  fake.route('POST', '/api/v1/projects/{project_id}/production-traffic/snapshots', (req, store) => {
+    const projectId = req.params.project_id;
+    const { packet, starts, routes, gaps, sha } = upload(store, projectId, req.body as Upload);
+    const stored = snapshots(store, projectId).find(
+      (snapshot) => snapshot.detail.content_sha256 === sha,
+    );
+    if (stored !== undefined) return { status: 200, body: summaryOf(stored.detail) };
+    const detail = sampleSnapshot({
+      id: `0d0c7034-0007-4000-8000-${sha.slice(0, 12)}`,
+      created_at: '2026-11-27T12:00:00Z',
+      channel: 'file',
+      token_id: null,
+      token_label: null,
+      packet_id: null,
+      content_sha256: sha,
+      window_start: packet.window.start,
+      window_end: packet.window.end,
+      bucket_seconds: packet.bucket_seconds,
+      unit: packet.unit,
+      timezone: packet.timezone,
+      entry_route: packet.entry_route,
+      routes_count: routes.length,
+      rows_count: packet.rows.length,
+      source: packet.source,
+      quality: {
+        buckets: starts.size,
+        gaps: gaps.length,
+        partials: 0,
+        resets: 0,
+        routes: routes.length,
+        rows: packet.rows.length,
+        session_profile: null,
+        total_count: packet.rows.length,
+        unusable: 0,
+      },
+    });
+    store
+      .collection<StoredSnapshot>(TRAFFIC_SNAPSHOTS)
+      .insert({ id: detail.id, project_id: projectId, detail });
+    return { status: 201, body: summaryOf(detail) };
   });
   fake.route(
     'DELETE',

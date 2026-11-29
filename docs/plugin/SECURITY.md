@@ -76,6 +76,20 @@ The token acts as you, with your role. In LoadCraft, under **Account → API tok
 If you think the token was exposed (pasted into a chat, committed, lost with a laptop): revoke it first, then
 create a new one and enter it with the loadcraft settings in `/plugin`.
 
+## What the plugin keeps on your computer
+
+The plugin keeps its working state in `loadcraft/.cache/state.json` in your project. The folder has its own
+`.gitignore`, so git does not pick it up. The state holds:
+
+- **a journal of calls**: the last 300 tool calls, as short summaries (tool, arguments, result);
+- **request and response details** of those calls, masked the same way as everything the assistant sees
+  (secrets, credential fields and authorization headers are replaced). A detail is cut to 8 KB, kept for
+  24 hours, and all details together take at most 2 MB;
+- ids and choices of the workflow (project, docs, datasets, runs), approvals in progress and their expiry.
+
+No token, password or secret value is written there. To clear it, delete the `loadcraft/.cache` folder; your
+projects and runs stay in LoadCraft, and the plugin asks again which ones this folder works with.
+
 ## Deleting projects and flows
 
 A deletion (`project_delete`, `flows_delete`) goes ahead only after a yes in the Claude Code dialog: the

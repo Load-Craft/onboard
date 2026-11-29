@@ -15,6 +15,7 @@ import {
   seedWalk,
   seedWalkNote,
 } from '../../fake-backend/routes/flowWrites.js';
+import { plantFinishedWalk } from '../../fake-backend/routes/redrive.js';
 import { seedWalkSnapshot } from '../../fake-backend/routes/walkImages.js';
 import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
 import { SKLEP_IDS } from '../../golden/index.js';
@@ -131,6 +132,33 @@ function walkWithSecretNote(fake: Parameters<NonNullable<Case['setup']>>[0]): vo
     id: WALK_NOTE,
     step_id: 'step-3',
     text: `Use Authorization: Bearer ${SHAPE_CANARY}, password: ${BACKEND_CANARY}`,
+  });
+}
+
+const RETRY_WALK = '2481a3f0-0099-4d5b-b7a2-1f8e3c0d6a94';
+
+/** A finished walk whose path names, address and notes carry credentials only the mask finds. */
+function retryableWalk(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
+  plantFinishedWalk(fake, {
+    runId: RETRY_WALK,
+    projectId: SKLEP_IDS.project,
+    targetUrl: `https://user:${BACKEND_CANARY}@shop.example.test/start?api_key=${SHAPE_CANARY}`,
+    paths: [
+      {
+        name: `login password: ${BACKEND_CANARY}`,
+        flow_id: SKLEP_WORLD_IDS.flowPrzegladanie,
+        flow_version: 2,
+        step_count: 4,
+        attempts: 1,
+      },
+    ],
+  });
+  seedWalk(fake.store, SKLEP_IDS.project, RETRY_WALK);
+  seedWalkNote(fake.store, RETRY_WALK, {
+    id: 'canary-note',
+    step_id: 'step-1',
+    text: `use Authorization: Bearer ${SHAPE_CANARY}`,
+    path_index: 0,
   });
 }
 
@@ -272,6 +300,27 @@ function copilotSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 }
 
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'flows_retry_walk',
+    label:
+      'the card of a re-drive of a path of a walk whose names, address and notes carry credentials',
+    stage: 'flows',
+    personSaysYes: true,
+    args: () => ({ walk_id: RETRY_WALK, path_index: 0, part: 'path' }),
+    setup: retryableWalk,
+  },
+  {
+    tool: 'flows_retry_walk',
+    label: 'the flow of a path built again after the yes of the person',
+    stage: 'flows',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('flows_retry_walk', { walk_id: RETRY_WALK, path_index: 0, part: 'flow' });
+      return {};
+    },
+    args: () => ({ walk_id: RETRY_WALK, path_index: 0, part: 'flow' }),
+    setup: retryableWalk,
+  },
   {
     tool: 'flows_save_walk_note',
     label: 'a new note at a step of a walk',

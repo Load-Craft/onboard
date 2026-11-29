@@ -14,6 +14,7 @@ import { flowsList } from './list.js';
 import { flowsMerge } from './merge.js';
 import { flowsRegenerate } from './regenerate.js';
 import { flowsRestoreVersion } from './restoreVersion.js';
+import { flowsRetryWalk } from './retryWalk.js';
 import { flowsSave } from './save.js';
 import { flowsSaveWalkNote } from './saveWalkNote.js';
 import { flowsSetPollTerminals } from './setPollTerminals.js';
@@ -31,6 +32,7 @@ export const tools: readonly ModuleTool[] = [
   flowsMerge,
   flowsRegenerate,
   flowsRestoreVersion,
+  flowsRetryWalk,
   flowsSave,
   flowsSaveWalkNote,
   flowsSetPollTerminals,

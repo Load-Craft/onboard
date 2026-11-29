@@ -208,6 +208,40 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
     'Zbiór danych „{name}” przelosowany: {rows} nowych wierszy zamiast {before} ({columns} kolumn).',
   'data_regenerate_dataset.undo':
     'Cofnięcie: data_restore_dataset ze zbiorem. Jego drugie wywołanie wraca do poprzedniego stanu.',
+  // data_regenerate_column
+  'data_regenerate_column.card.title': 'Ponowne wygenerowanie kolumny {column} zbioru „{name}”',
+  'data_regenerate_column.card.dataset': 'Zbiór: „{name}” [{id}] ({rows} wierszy)',
+  'data_regenerate_column.card.column': 'Kolumna: {column}',
+  'data_regenerate_column.card.with.generator': 'Czym: generator {source}',
+  'data_regenerate_column.card.with.llm': 'Czym: AI (llm)',
+  'data_regenerate_column.card.settings': 'Ustawienia: {settings}',
+  'data_regenerate_column.card.preview.yes': 'Tylko podgląd: tak (nic nie jest zapisywane)',
+  'data_regenerate_column.card.preview.no':
+    'Tylko podgląd: nie (kolumna jest zastępowana w każdym wierszu)',
+  'data_regenerate_column.card.cost.generator': 'generator nic nie kosztuje',
+  'data_regenerate_column.card.cost.llm': 'AI to około jedno wywołanie LLM',
+  'data_regenerate_column.card.undo': 'data_restore_dataset przywraca poprzednią zawartość',
+  'data_regenerate_column.card.undo.preview': 'podgląd niczego nie zapisuje',
+  'data_regenerate_column.done':
+    'Kolumna {column} zbioru „{name}” wygenerowana ponownie ({source}): {rows} wierszy.',
+  'data_regenerate_column.preview':
+    'Podgląd kolumny {column} zbioru „{name}” ({source}, nic nie zapisano):',
+  'data_regenerate_column.sample': '- {value}',
+  'data_regenerate_column.hidden': 'Wartości nie są pokazane: kolumna wygląda na sekret.',
+  'data_regenerate_column.warning': 'Ostrzeżenie: {warning}',
+  'data_regenerate_column.hint.guessed': 'Podpowiedź: {kind} (odgadnięta z nazwy kolumny)',
+  'data_regenerate_column.hint.given': 'Podpowiedź: {kind}',
+  'data_regenerate_column.hint.none':
+    'Nie znaleziono podpowiedzi dla tej kolumny, więc generator zgaduje sam: podaj config.hint (np. "locale"), jeśli chcesz konkretny rodzaj.',
+  'error.data_column_is_secret.message':
+    'Kolumna „{column}” wygląda na sekret, więc nie jest tu regenerowana.',
+  'error.data_column_is_secret.hint':
+    'Nic nie wysłano. Poświadczenia robi data_create_accounts albo wczytuje się je z pliku użytkownika przez data_create_dataset; nigdy nie są generowane do kolumny.',
+  'data_regenerate_column.undo':
+    'Cofnięcie: data_restore_dataset ze zbiorem. Jego drugie wywołanie wraca do poprzedniego stanu.',
+  'error.data_unknown_column.message':
+    'Zbiór „{name}” nie ma kolumny „{column}”. Jego kolumny: {columns}.',
+  'error.data_unknown_column.hint': 'Nic nie wysłano. Wywołaj ponownie z jedną z tych kolumn.',
   'error.data_update_kind.message':
     'Zbiór danych „{name}” ma typ {type}: tu można edytować tylko zbiory z wierszami (csv, tsv, ssv, json).',
   'error.data_update_kind.hint': 'Nic nie zmieniono. Użytkownik edytuje ten zbiór w aplikacji.',
@@ -301,4 +335,57 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
   'error.data_generate_failed.message': 'LoadCraft nie wygenerował zbioru: {cause}',
   'error.data_generate_failed.hint':
     'Nic nie zapisano. Uruchom ponownie, gdy użytkownik zechce, albo wygeneruj dla scenariusza lub slotu.',
+  // data_check_dataset
+  'data_check_dataset.card.title': 'Sprawdzenie zbioru {name} na {env}',
+  'data_check_dataset.card.protected':
+    'Środowisko CHRONIONE „{env}”: sprawdzenie loguje się tam prawdziwym kontem ze zbioru.',
+  'data_check_dataset.card.dataset': 'Zbiór: „{name}”, kolumny: {columns}',
+  'data_check_dataset.card.env': 'Środowisko: „{env}” pod {origin}',
+  'data_check_dataset.card.env.noOrigin': 'Środowisko: „{env}”',
+  'data_check_dataset.card.signs':
+    'Loguje się jako: slot „{slot}” scenariusza „{scenario}” (wiersz 1 zbioru; żadna wartość nie jest pokazana)',
+  'data_check_dataset.card.requests': 'Żądania: jedno logowanie i do 3 wyszukań na kolumnę id',
+  'data_check_dataset.card.cost': 'ruch: jedno logowanie i kilka wyszukań',
+  'data_check_dataset.card.undo': 'sondy tylko czytają; nie ma czego cofać',
+  'data_check_dataset.kind.auth': 'logowanie',
+  'data_check_dataset.ok': '{what} ok{numbers}',
+  'data_check_dataset.failed': '{what} nie powiodło się{numbers}',
+  'data_check_dataset.done': 'Zbiór „{name}” na {env}: {results}.',
+  'data_check_dataset.used': 'Użyto: {sampled}',
+  'error.data_check_binding_none.message':
+    'Zbiór „{name}” nie jest przypięty do żadnego slotu żadnego scenariusza, więc nie ma gdzie się logować.',
+  'error.data_check_binding_none.hint':
+    'Nic nie wysłano. Przypnij go przez data_set_bindings i sprawdź ponownie.',
+  'error.data_check_binding_unknown.message':
+    'Podany scenariusz i slot nie używają tego zbioru. Zbiór jest użyty w: {used}.',
+  'error.data_check_binding_unknown.hint':
+    'Nic nie wysłano. Podaj scenario_id i slot jednego z nich, albo żadnego, gdy jest jedno.',
+  'error.data_check_binding_ambiguous.message':
+    'Zbiór „{name}” jest użyty w więcej niż jednym miejscu: {used}.',
+  'error.data_check_binding_ambiguous.hint':
+    'Nic nie wysłano. Wywołaj ponownie z scenario_id i slot tego, który sprawdzić.',
+  'error.data_check_unsupported_source.message':
+    'Zbiór „{name}” nie jest zbiorem z pliku: to narzędzie loguje się wierszem 1 zbioru z pliku.',
+  'error.data_check_unsupported_source.hint':
+    'Nic nie wysłano. Zbiór z bazy testuje się w aplikacji.',
+  'error.data_check_env_changed.message':
+    'Środowisko „{env}” jest teraz chronione, a karta, na którą zgodziła się osoba, tego nie mówiła: nic nie sprawdzono.',
+  'error.data_check_env_changed.hint':
+    'Nic nie wysłano. Wywołaj ponownie: karta dla środowiska chronionego to osobne pytanie.',
+  'error.data_check_changed.message':
+    'Zbiór „{name}”, jego użycie albo środowisko zmieniły się po pokazaniu karty, więc nic nie sprawdzono.',
+  'error.data_check_changed.hint':
+    'Nic nie wysłano. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
+  // data_suggest_actions (card)
+  'data.suggestCard.title': 'Propozycja danych testowych dla {target}',
+  'data.suggestCard.cost': 'do 3 wywołań LLM (żadnego, gdy dane są gotowe)',
+  'data.suggestCard.undo': 'nic nie stosuje: propozycja jest tylko czytana',
+  // data_create_dataset (card)
+  'data.createCard.title': 'Utworzenie zbioru {name}',
+  'data.createCard.cost': 'wysyła plik, gdy źródłem jest plik',
+  'data.createCard.undo': 'data_delete usuwa nowy zbiór',
+  'error.data_create_changed.message':
+    'To, z czego powstałby zbiór „{name}”, zmieniło się po pokazaniu karty, więc nic nie zapisano.',
+  'error.data_create_changed.hint':
+    'Nic nie zapisano. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
 };

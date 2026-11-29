@@ -11,5 +11,4 @@ export const FUNCTIONAL_DEBTS: ToolDebts = {
   // the seed routes need the administrator key of the server (ADMIN_API_KEY), which no user's API token
   // carries: the tool could only ever be refused, so it is not written
   functional_import_catalog: 'consent_card',
-  functional_start_run: 'costly',
 };

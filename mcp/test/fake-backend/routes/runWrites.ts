@@ -141,4 +141,89 @@ export function registerRunWriteRoutes(fake: Fake): void {
       return { status: 204 };
     },
   );
+
+  // The schedule of a saved run. A cron enables and unpauses it and gives the next start; a clear
+  // resets the cron, the switches and the next start; a pause is allowed without a schedule.
+  const NEXT_START = '2026-11-29T03:00:00Z';
+  const savedOf = (store: Parameters<typeof read>[0], id: string): SavedRunBody => {
+    const found = (read<readonly SavedRunBody[]>(store, 'saved') ?? []).find(
+      (item) => item.id === id,
+    );
+    if (found === undefined) throw new FakeHttpError(404, { detail: 'Saved run not found' });
+    return found;
+  };
+  const store_ = (store: Parameters<typeof read>[0], updated: SavedRunBody): SavedRunBody => {
+    const saved = read<readonly SavedRunBody[]>(store, 'saved') ?? [];
+    put(
+      store,
+      'saved',
+      saved.map((item) => (item.id === updated.id ? updated : item)),
+    );
+    return updated;
+  };
+
+  fake.route(
+    'PUT',
+    '/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/schedule',
+    (req, store) => {
+      requireProject(store, req.params.project_id);
+      const found = savedOf(store, req.params.saved_run_id);
+      const body = req.body as components['schemas']['ScheduleBody'];
+      if (body.cron_expression.trim().split(/\s+/u).length !== 5) {
+        throw new FakeHttpError(422, {
+          detail: [{ loc: ['body', 'cron_expression'], msg: 'not 5 fields', type: 'value_error' }],
+        });
+      }
+      return {
+        status: 200,
+        body: store_(store, {
+          ...found,
+          cron_expression: body.cron_expression,
+          schedule_enabled: true,
+          paused: false,
+          auto_paused: false,
+          next_run_at: NEXT_START,
+        }),
+      };
+    },
+  );
+
+  fake.route(
+    'DELETE',
+    '/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/schedule',
+    (req, store) => {
+      requireProject(store, req.params.project_id);
+      const found = savedOf(store, req.params.saved_run_id);
+      return {
+        status: 200,
+        body: store_(store, {
+          ...found,
+          cron_expression: null,
+          schedule_enabled: false,
+          paused: false,
+          auto_paused: false,
+          next_run_at: null,
+        }),
+      };
+    },
+  );
+
+  fake.route(
+    'PUT',
+    '/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/pause',
+    (req, store) => {
+      requireProject(store, req.params.project_id);
+      const found = savedOf(store, req.params.saved_run_id);
+      const body = req.body as components['schemas']['PauseBody'];
+      const live = found.cron_expression !== null && found.schedule_enabled && !body.paused;
+      return {
+        status: 200,
+        body: store_(store, {
+          ...found,
+          paused: body.paused,
+          ...(body.paused ? { next_run_at: null } : live ? { next_run_at: NEXT_START } : {}),
+        }),
+      };
+    },
+  );
 }

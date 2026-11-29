@@ -206,6 +206,32 @@ function checkSecrets(fake: Fake): void {
 
 export const CANARY_CASES: readonly Case[] = [
   {
+    tool: 'scenario_regenerate',
+    label:
+      'the card of a regeneration of a scenario whose names, reason and environment carry credentials',
+    stage: 'scenario',
+    personSaysYes: true,
+    args: () => ({
+      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      change_reason: `retry with password=${BACKEND_CANARY}`,
+    }),
+    setup: scenarioSecrets,
+  },
+  {
+    tool: 'scenario_regenerate',
+    label: 'a regeneration and its self-check after the yes of the person',
+    stage: 'scenario',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('scenario_regenerate', {
+        scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      });
+      return {};
+    },
+    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    setup: scenarioSecrets,
+  },
+  {
     tool: 'scenario_set_composition_type',
     label: 'a stress test over a composition whose names carry credentials',
     stage: 'scenario',

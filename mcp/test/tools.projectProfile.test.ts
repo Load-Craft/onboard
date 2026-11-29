@@ -10,12 +10,12 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { answering, person } from './helpers/consentPerson.js';
 import { provenanceOf } from '../src/contract/setupGate.js';
-import { clockTime } from '../src/render/views/projectProfile.js';
 import { PROFILE_DEFAULTS } from '../src/tools/project/profile.js';
 import { unsureAfterApply } from '../src/tools/project/setup.js';
 import { processGetStatus } from '../src/tools/processGetStatus.js';
-import { projectGet } from '../src/tools/projectGet.js';
+import { projectGet } from '../src/tools/project/get.js';
 import { projectSetProfile } from '../src/tools/projectSetProfile.js';
 import { registerAnalysisReadRoute } from './fake-backend/routes/analysis.js';
 import {
@@ -132,6 +132,7 @@ async function boundRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   const r = await toolRig({
     tools: TOOLS,
     world: world('project'),
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: locale },
     files: BOUND,
   });
@@ -140,11 +141,14 @@ async function boundRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
 }
 
 interface CardView {
-  readonly needsConfirmation: true;
-  readonly scope: string;
-  readonly changes: readonly { field: string; current: unknown; value: unknown }[];
-  readonly unchanged: readonly string[];
-  readonly confirm: string;
+  readonly consent: 'needed';
+  readonly level: number;
+  readonly card: {
+    readonly n: number;
+    readonly changes: readonly { field: string; current: unknown; value: unknown }[];
+    readonly unchanged: readonly string[];
+  };
+  readonly renewed?: string;
 }
 
 async function card(r: ToolRig, fields: Record<string, unknown>): Promise<RigCallResult> {
@@ -153,14 +157,13 @@ async function card(r: ToolRig, fields: Record<string, unknown>): Promise<RigCal
   return result;
 }
 
-const tokenOf = (result: RigCallResult): string => (result.outcome?.data as CardView).confirm;
-
 describe('project_set_profile: a consent card first, the write on its repeat', () => {
   it('the card lives through other calls: reads of other tools, then the yes two minutes later (DOKTOR-11)', async () => {
     const clock = createTestClock(Date.parse('2026-11-27T20:00:00Z'));
     const r = await toolRig({
       tools: TOOLS,
       world: world('project'),
+      elicit: answering(person()),
       env: { LOADCRAFT_LOCALE: 'pl' },
       files: BOUND,
       clock,
@@ -168,7 +171,7 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     });
     setStoredProfile(r, STORED_PROFILE);
     const fields = { app_architecture: 'spa' };
-    const first = await card(r, fields);
+    await card(r, fields);
     // the person reads the card while the model looks around: status, the project, the status again
     for (const [name, args] of [
       ['process_get_status', {}],
@@ -181,7 +184,7 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
       expect(read.isError, read.text).toBe(false);
     }
     await clock.advance(60_000);
-    const done = await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
+    const done = await r.call('project_set_profile', { fields });
     expect(done.isError, done.text).toBe(false);
     expect(done.text).not.toContain('straciła ważność');
     expect(storedProfile(r)['app_architecture']).toBe('spa');
@@ -192,29 +195,33 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     const r = await toolRig({
       tools: TOOLS,
       world: world('project'),
+      elicit: answering(person()),
       env: { LOADCRAFT_LOCALE: 'pl' },
       files: BOUND,
       clock,
     });
     setStoredProfile(r, STORED_PROFILE);
     const fields = { app_architecture: 'spa' };
-    const first = await card(r, fields);
+    await card(r, fields);
     await clock.advance(32 * 60_000);
-    const again = await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
+    const again = await r.call('project_set_profile', { fields });
     expect(again.isError, again.text).toBe(false);
-    expect(flat(again.text)).toContain(
-      `Nic nie zapisano: karta wydana o ${clockTime('2026-11-27T18:56:42Z')} straciła ważność (karta jest ważna 30 min).`,
-    );
+    expect(flat(again.text)).toContain('Poprzednia karta wygasła: to jest nowa.');
+    expect((again.outcome?.data as CardView).renewed).toBe('expired');
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
-    const en = await toolRig({ tools: TOOLS, world: world('project'), files: BOUND, clock });
+    const en = await toolRig({
+      tools: TOOLS,
+      world: world('project'),
+      files: BOUND,
+      clock,
+      elicit: answering(person()),
+    });
     setStoredProfile(en, STORED_PROFILE);
-    const issued = new Date(clock.now()).toISOString();
-    const enCard = await card(en, fields);
+    await card(en, fields);
     await clock.advance(45 * 60_000);
-    const enAgain = await en.call('project_set_profile', { fields, confirm: tokenOf(enCard) });
-    expect(flat(enAgain.text)).toContain(
-      `Nothing was written: the card issued at ${clockTime(issued)} has expired (a card is valid for 30 min).`,
-    );
+    const enAgain = await en.call('project_set_profile', { fields });
+    expect(flat(enAgain.text)).toContain('The earlier card expired: this is a new one.');
+    expect(storedProfile(en)['app_architecture']).toBe('mobile');
   });
 
   it('the first call is a card with the current and the new values and writes nothing', async () => {
@@ -223,25 +230,24 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     const result = await card(r, { app_architecture: 'spa', has_pagination: true });
     const data = result.outcome?.data as CardView;
 
-    expect(data.needsConfirmation).toBe(true);
-    expect(data.scope).toBe('project:profile');
-    expect(data.changes).toEqual([{ field: 'app_architecture', current: 'mobile', value: 'spa' }]);
-    expect(data.unchanged).toEqual(['has_pagination']);
-    expect(data.confirm).toMatch(/^[0-9a-f]{16}$/u);
+    expect(data.consent).toBe('needed');
+    expect(data.level).toBe(2);
+    expect(data.card.changes).toEqual([
+      { field: 'app_architecture', current: 'mobile', value: 'spa' },
+    ]);
+    expect(data.card.unchanged).toEqual(['has_pagination']);
     expect(result.text).toContain('app_architecture: mobile → spa');
-    expect(result.text).toContain('project:profile');
-    expect(result.text).toContain(`confirm: "${data.confirm}"`);
+    expect(result.text).not.toMatch(/token|confirm:/iu);
     expect(writes(r.fake.calls.slice(before))).toEqual([]);
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
   });
 
   it('the repeat with the token writes the fields once and keeps every other field', async () => {
     const r = await boundRig();
-    const first = await card(r, { app_architecture: 'spa', auth_method: 'session_cookie' });
+    await card(r, { app_architecture: 'spa', auth_method: 'session_cookie' });
     const before = r.fake.calls.length;
     const done = await r.call('project_set_profile', {
       fields: { app_architecture: 'spa', auth_method: 'session_cookie' },
-      confirm: tokenOf(first),
     });
     expect(done.isError, done.text).toBe(false);
 
@@ -275,34 +281,31 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
 
   it('a profile changed after the card gets a new card and nothing is written', async () => {
     const r = await boundRig();
-    const first = await card(r, { app_architecture: 'spa' });
+    await card(r, { app_architecture: 'spa' });
     setStoredProfile(r, { ...STORED_PROFILE, has_pagination: false });
     const before = r.fake.calls.length;
     const result = await r.call('project_set_profile', {
       fields: { app_architecture: 'spa' },
-      confirm: tokenOf(first),
     });
     expect(result.isError, result.text).toBe(false);
     const renewed = result.outcome?.data as CardView & { renewed?: string };
-    expect(renewed.needsConfirmation).toBe(true);
+    expect(renewed.consent).toBe('needed');
     expect(renewed.renewed).toBe('changed');
-    expect(renewed.confirm).not.toBe(tokenOf(first));
-    expect(result.text).toContain('Nothing was written: the profile or the fields differ');
+    expect(result.text).toContain('this is a new one');
     expect(writes(r.fake.calls.slice(before))).toEqual([]);
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
   });
 
   it('a token of a card for other fields gets a new card and nothing is written', async () => {
     const r = await boundRig();
-    const first = await card(r, { app_architecture: 'spa' });
+    await card(r, { app_architecture: 'spa' });
     const result = await r.call('project_set_profile', {
       fields: { app_architecture: 'ssr' },
-      confirm: tokenOf(first),
     });
     expect(result.isError, result.text).toBe(false);
     const renewed = result.outcome?.data as CardView & { renewed?: string };
     expect(renewed.renewed).toBe('changed');
-    expect(renewed.changes).toEqual([
+    expect(renewed.card.changes).toEqual([
       { field: 'app_architecture', current: 'mobile', value: 'ssr' },
     ]);
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
@@ -323,8 +326,8 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
   it('the log entry keeps the previous values, and the undo restores them through a new card', async () => {
     const r = await boundRig();
     const fields = { app_architecture: 'spa', idp_domains: [] };
-    const first = await card(r, fields);
-    await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
+    await card(r, fields);
+    await r.call('project_set_profile', { fields });
 
     const entry = processOf(r).log.find(
       (item) => item.tool === 'project_set_profile' && item.undo !== undefined,
@@ -337,13 +340,12 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     });
     // the card of the undo shows the way back; its repeat writes the previous values
     const undo = await card(r, entry?.undo?.args['fields'] as Record<string, unknown>);
-    expect((undo.outcome?.data as CardView).changes).toEqual([
+    expect((undo.outcome?.data as CardView).card.changes).toEqual([
       { field: 'app_architecture', current: 'spa', value: 'mobile' },
       { field: 'idp_domains', current: [], value: ['login.example.com'] },
     ]);
     await r.call('project_set_profile', {
       fields: entry?.undo?.args['fields'],
-      confirm: tokenOf(undo),
     });
     expect(storedProfile(r)).toMatchObject({
       app_architecture: 'mobile',
@@ -352,32 +354,65 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     });
   });
 
-  it('a token serves one write: after the write and its undo the old token only gets a new card', async () => {
+  it('a yes serves one write: the same call after it, and again after its undo, is a card again', async () => {
     const r = await boundRig();
     const fields = { app_architecture: 'spa' };
-    const first = await card(r, fields);
-    const done = await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
+    await card(r, fields);
+    const done = await r.call('project_set_profile', { fields });
     expect(done.isError, done.text).toBe(false);
     // the same call again finds the value set: nothing is sent
     const sent = r.fake.calls.length;
-    const twice = await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
+    const twice = await r.call('project_set_profile', { fields });
     expect(twice.text).toContain('nothing to change');
     expect(writes(r.fake.calls.slice(sent))).toEqual([]);
 
     const back = { app_architecture: 'mobile' };
-    const undo = await card(r, back);
-    await r.call('project_set_profile', { fields: back, confirm: tokenOf(undo) });
+    await card(r, back);
+    await r.call('project_set_profile', { fields: back });
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
 
-    // the profile is again what the first card showed, yet its token no longer writes
+    // the profile is again what the first card showed, yet the yes of that card is used up
     const before = r.fake.calls.length;
-    const stale = await r.call('project_set_profile', { fields, confirm: tokenOf(first) });
-    expect(stale.isError, stale.text).toBe(false);
-    expect((stale.outcome?.data as CardView & { renewed?: string }).renewed).toBe('missing');
+    const again = await r.call('project_set_profile', { fields });
+    expect(again.isError, again.text).toBe(false);
+    expect((again.outcome?.data as CardView).consent).toBe('needed');
     expect(writes(r.fake.calls.slice(before))).toEqual([]);
     expect(storedProfile(r)['app_architecture']).toBe('mobile');
-    // a new card for the same change gives another token
-    expect(tokenOf(await card(r, fields))).not.toBe(tokenOf(first));
+  });
+
+  it('the model has no confirm: any value is an unknown argument and writes nothing', async () => {
+    const r = await boundRig();
+    const fields = { app_architecture: 'spa' };
+    await card(r, fields);
+    const before = r.fake.calls.length;
+    for (const confirm of ['0123456789abcdef', 'yes', true]) {
+      const result = await r.call('project_set_profile', { fields, confirm });
+      expect(result.isError, String(confirm)).toBe(true);
+    }
+    expect(writes(r.fake.calls.slice(before))).toEqual([]);
+    expect(storedProfile(r)['app_architecture']).toBe('mobile');
+  });
+
+  it('no, a closed dialog and no person write nothing', async () => {
+    const fields = { app_architecture: 'spa' };
+    for (const answer of ['unticked', 'declined', 'cancelled'] as const) {
+      const r = await toolRig({
+        tools: TOOLS,
+        world: world('project'),
+        files: BOUND,
+        elicit: answering(person(answer)),
+      });
+      setStoredProfile(r, STORED_PROFILE);
+      await card(r, fields);
+      const result = await r.call('project_set_profile', { fields });
+      expect(result.text, answer).toMatch(/consent_missing/u);
+      expect(storedProfile(r)['app_architecture']).toBe('mobile');
+    }
+    const mute = await toolRig({ tools: TOOLS, world: world('project'), files: BOUND });
+    setStoredProfile(mute, STORED_PROFILE);
+    await mute.call('project_set_profile', { fields }).catch(() => undefined);
+    expect((await mute.call('project_set_profile', { fields })).text).toMatch(/consent_missing/u);
+    expect(storedProfile(mute)['app_architecture']).toBe('mobile');
   });
 
   it('only the confirmed write leaves an undo; the card leaves none', async () => {
@@ -407,20 +442,6 @@ describe('project_get: the profile under the names project_set_profile takes', (
       const expected = declared?.default ?? (Array.isArray(value) ? [] : null);
       expect(value, field).toEqual(expected);
     }
-  });
-
-  it('lists the fields and, on request, the statistics, the setup and the log server', async () => {
-    const r = await boundRig();
-    const result = await r.call('project_get', { include: ['stats', 'setup', 'telemetry'] });
-    expect(result.isError, result.text).toBe(false);
-    expect(result.text).toContain('profile of project "sklep":');
-    expect(result.text).toContain('app_architecture: mobile');
-    expect(result.text).toContain('auth_token_endpoint: POST /auth/login');
-    expect(result.text).toMatch(/on: [^\n]*has_pagination/u);
-    expect(result.text).toMatch(/flows \d+ · runs \d+/u);
-    expect(result.text).toContain('setup complete');
-    expect(result.text).toMatch(/log server: /u);
-    expect(writes(r.fake.calls)).toEqual([]);
   });
 });
 
@@ -455,6 +476,7 @@ async function analysedRig(
   const r = await toolRig({
     tools: TOOLS,
     world: world('empty'),
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: { 'loadcraft/openapi.json': openapiDocument() },
   });
@@ -538,11 +560,10 @@ describe('profile_fields_uncertain: opened by the analysis, closed by apply or b
     expect(uncertainOf(r, id)).toEqual(['app_architecture']);
     expect(flat(confirmed.text)).toContain('still unsure after the analysis: app_architecture');
 
-    const first = await card(r, { app_architecture: 'ssr' });
+    await card(r, { app_architecture: 'ssr' });
     expect(uncertainOf(r, id)).toEqual(['app_architecture']);
     await r.call('project_set_profile', {
       fields: { app_architecture: 'ssr' },
-      confirm: tokenOf(first),
     });
     expect(uncertainOf(r, id)).toBeUndefined();
     expect(storedProfile(r, id)['app_architecture']).toBe('ssr');
@@ -552,23 +573,10 @@ describe('profile_fields_uncertain: opened by the analysis, closed by apply or b
 // ---- an architecture nobody determined and the provenance of the applied profile -------------
 
 describe('app_architecture unknown: read, shown and settable', () => {
-  it('a stored unknown architecture is read without an error and shown with what it means', async () => {
-    const r = await boundRig();
-    setStoredProfile(r, { ...STORED_PROFILE, app_architecture: 'unknown' });
-    const result = await r.call('project_get', {});
-    expect(result.isError, result.text).toBe(false);
-    expect(result.text).toMatch(/app_architecture: unknown \(not determined[^)\n]*\)/u);
-    const pl = await boundRig('pl');
-    setStoredProfile(pl, { ...STORED_PROFILE, app_architecture: 'unknown' });
-    expect((await pl.call('project_get', {})).text).toMatch(
-      /app_architecture: unknown \(nieustalona[^)\n]*\)/u,
-    );
-  });
-
   it('project_set_profile takes unknown as a value of the contract', async () => {
     const r = await boundRig();
     const result = await card(r, { app_architecture: 'unknown' });
-    expect((result.outcome?.data as CardView).changes).toEqual([
+    expect((result.outcome?.data as CardView).card.changes).toEqual([
       { field: 'app_architecture', current: 'mobile', value: 'unknown' },
     ]);
   });
@@ -657,11 +665,10 @@ describe('suggestions that need a confirmation', () => {
     const { r, id, analyze } = await analysedRig(NEEDS_CONFIRMATION);
     await settleClock(r, r.call('project_apply_setup', { analysis: analysisHandle(analyze) }));
     expect(uncertainOf(r, id)).toEqual(['has_async_operations']);
-    const first = await card(r, { has_async_operations: true });
+    await card(r, { has_async_operations: true });
     expect(storedProfile(r, id)['has_async_operations']).toBe(false);
     await r.call('project_set_profile', {
       fields: { has_async_operations: true },
-      confirm: tokenOf(first),
     });
     expect(storedProfile(r, id)['has_async_operations']).toBe(true);
     expect(uncertainOf(r, id)).toBeUndefined();

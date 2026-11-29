@@ -14,23 +14,8 @@ export const profileEn = {
   'projectProfile.setup.complete': 'setup complete',
   'projectProfile.telemetry.on': 'log server: {label}',
   'projectProfile.telemetry.off': 'log server: none',
-  'projectProfile.card.title': {
-    one: 'consent needed: set {count} profile field of project "{name}" (scope {scope}):',
-    other: 'consent needed: set {count} profile fields of project "{name}" (scope {scope}):',
-  },
-  'projectProfile.card.renewed.missing':
-    'Nothing was written: there is no card for this token any more (it was used or replaced).',
-  'projectProfile.card.renewed.expired': 'Nothing was written: the card has expired.',
-  'projectProfile.card.renewed.expired_at':
-    'Nothing was written: the card issued at {time} has expired (a card is valid for {minutes} min).',
-  'projectProfile.card.renewed.token':
-    'Nothing was written: the token is not the one of the current card.',
-  'projectProfile.card.renewed.changed':
-    'Nothing was written: the profile or the fields differ from the card the user agreed to.',
   'projectProfile.change': '{field}: {current} → {value}',
   'projectProfile.unchanged': 'already set: {fields}',
-  'projectProfile.card.next':
-    'Nothing was written. Show this card to the user; only after a yes repeat the call with the same fields and confirm: "{confirm}".',
   'projectProfile.set.title': {
     one: '{count} profile field set in project "{name}":',
     other: '{count} profile fields set in project "{name}":',
@@ -53,6 +38,12 @@ export const profileEn = {
     'a field that needs a confirmation is not applied: ask the user, then set it with project_set_profile, whose card the user agrees to',
   'projectProfile.architecture.unknown': 'not determined: ask the user how the client is built',
   'projectProfile.provenance.heading': 'where the applied values came from:',
+  'project_set_profile.card.title': {
+    one: 'Set {count} profile field of project "{name}"',
+    other: 'Set {count} profile fields of project "{name}"',
+  },
+  'project_set_profile.card.undo':
+    'project_set_profile with the previous values (kept in the log entry)',
 };
 
 export const profilePl = {
@@ -68,24 +59,8 @@ export const profilePl = {
   'projectProfile.setup.complete': 'ustawienia kompletne',
   'projectProfile.telemetry.on': 'serwer logów: {label}',
   'projectProfile.telemetry.off': 'serwer logów: brak',
-  'projectProfile.card.title': {
-    one: 'potrzebna zgoda: ustawić {count} pole profilu projektu „{name}” (zakres {scope}):',
-    few: 'potrzebna zgoda: ustawić {count} pola profilu projektu „{name}” (zakres {scope}):',
-    many: 'potrzebna zgoda: ustawić {count} pól profilu projektu „{name}” (zakres {scope}):',
-    other: 'potrzebna zgoda: ustawić {count} pola profilu projektu „{name}” (zakres {scope}):',
-  },
-  'projectProfile.card.renewed.missing':
-    'Nic nie zapisano: karty z tym tokenem już nie ma (została użyta albo zastąpiona).',
-  'projectProfile.card.renewed.expired': 'Nic nie zapisano: karta straciła ważność.',
-  'projectProfile.card.renewed.expired_at':
-    'Nic nie zapisano: karta wydana o {time} straciła ważność (karta jest ważna {minutes} min).',
-  'projectProfile.card.renewed.token': 'Nic nie zapisano: token nie należy do bieżącej karty.',
-  'projectProfile.card.renewed.changed':
-    'Nic nie zapisano: profil albo pola różnią się od karty, na którą użytkownik się zgodził.',
   'projectProfile.change': '{field}: {current} → {value}',
   'projectProfile.unchanged': 'już ustawione: {fields}',
-  'projectProfile.card.next':
-    'Nic nie zapisano. Pokaż tę kartę użytkownikowi; dopiero po „tak” powtórz wywołanie z tymi samymi polami i confirm: "{confirm}".',
   'projectProfile.set.title': {
     one: 'ustawiono {count} pole profilu projektu „{name}”:',
     few: 'ustawiono {count} pola profilu projektu „{name}”:',
@@ -114,4 +89,12 @@ export const profilePl = {
   'projectProfile.architecture.unknown':
     'nieustalona: zapytaj użytkownika, jak zbudowany jest klient',
   'projectProfile.provenance.heading': 'skąd pochodzą zastosowane wartości:',
+  'project_set_profile.card.title': {
+    one: 'Ustawienie {count} pola profilu projektu „{name}”',
+    few: 'Ustawienie {count} pól profilu projektu „{name}”',
+    many: 'Ustawienie {count} pól profilu projektu „{name}”',
+    other: 'Ustawienie {count} pola profilu projektu „{name}”',
+  },
+  'project_set_profile.card.undo':
+    'project_set_profile z poprzednimi wartościami (są w wpisie dziennika)',
 };

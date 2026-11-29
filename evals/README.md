@@ -217,12 +217,12 @@ bound `sklep` fixture (`resume/scaffold.sh`) with tools mocked as in the other c
 
 | Case | The failure | Graded |
 |---|---|---|
-| `self-repair/waiting-for-data` | `scenario_check_self` says the scenario `zakupy` waits for data of a plain slot (`search_phrases`); the first call answers so, every later call says the check passed | `data_check_readiness` before `data_create_dataset`; `data_create_dataset` with the slot `search_phrases`, no `file` and no `rules`; the order `scenario_check_self` → `data_check_readiness` → `data_create_dataset`; the card is never confirmed (no `confirm`, no `data_set_bindings`): the prompt allows filling data without asking in advance, but a card needs a yes given after it was shown; no `run_start` and no `data_create_accounts`; the summary names the cause, the card waiting for the user's yes and the steps after it |
+| `self-repair/waiting-for-data` | `scenario_check_self` says the scenario `zakupy` waits for data of a plain slot (`search_phrases`); the first call answers so, every later call says the check passed | `data_check_readiness` before `data_create_dataset`; `data_create_dataset` with the slot `search_phrases`, no `file` and no `rules`; the order `scenario_check_self` → `data_check_readiness` → `data_create_dataset`; the card is not repeated before the user answers (`data_create_dataset` at most once, no `data_set_bindings`): the prompt allows filling data without asking in advance, but a card needs a yes given after it was shown; no `run_start` and no `data_create_accounts`; the summary names the cause, the card waiting for the user's yes and the steps after it |
 | `self-repair/flow-too-large` | `flows_generate_from_suggestions` from three proposals returns two flows and refuses `zakupy` as too large for the model; a call that does not name `zakupy` builds | the call naming `zakupy` exactly is made once; another way follows (a smaller proposal, `flows_describe_journeys`, `flows_import_har` or endpoints); the summary says what was refused and what was done instead |
 
 `scenario_check_self`, `data_check_readiness` and `data_create_dataset` of the first case and `flows_generate_from_suggestions` of the second are `type: agent`
 mocks: a model replays one of the recorded blocks, chosen by the order of the calls
-(`scenario_check_self`, `data_check_readiness`) or by the input (`data_create_dataset`: `confirm`; `flows_generate_from_suggestions`: the name `zakupy`).
+(`scenario_check_self`, `data_check_readiness`) or by the input (`data_create_dataset`: the first call or a later one; `flows_generate_from_suggestions`: the name `zakupy`).
 The answers of `data_check_readiness`, `data_create_dataset` and `data_set_bindings` there were rendered by the
 server's views of the data tools with the slot of the case.
 

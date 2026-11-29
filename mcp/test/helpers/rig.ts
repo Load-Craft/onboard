@@ -213,7 +213,11 @@ export async function toolRig(options: ToolRigOptions): Promise<ToolRig> {
       return level === undefined ? records : records.filter((record) => record.level === level);
     },
     assertClean() {
-      const files = filesUnder(join(workspace, 'loadcraft')).map((path) => readFileSync(path));
+      // The one place a secret may be: the files of `loadcraft/secrets/`, which a tool that issues a secret
+      // writes (`workspace/secretFile.ts`). The test of that tool searches every other place.
+      const files = filesUnder(join(workspace, 'loadcraft'))
+        .filter((path) => !/[\\/]loadcraft[\\/]secrets[\\/][^\\/]+\.env$/u.test(path))
+        .map((path) => readFileSync(path));
       // The outcome is the tool's own data before the registry scrubbed the text: only what the
       // model receives is checked.
       assertNoCanary(

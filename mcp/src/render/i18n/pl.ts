@@ -94,6 +94,12 @@ export const pl: Dictionary = {
     'Podaj run_id: run_list wypisuje przebiegi projektu od najnowszego z ich uchwytami (e-xxxxxxxx), potem wywołaj narzędzie jeszcze raz.',
   'error.missing_argument.hint.compare_to':
     'Podaj compare_to: uchwyt albo UUID przebiegu z run_list, albo „baseline” dla przypiętego odniesienia; potem wywołaj narzędzie jeszcze raz.',
+  'error.missing_argument.hint.flow_ids':
+    'Podaj flow_ids, id flow funkcjonalnych rozdzielone przecinkami: functional_get_flows je wylicza; ten katalog roboczy nic nie wybrał, potem wywołaj narzędzie ponownie.',
+  'error.missing_argument.hint.test_type_ids':
+    'Podaj test_type_ids, id typów testów rozdzielone przecinkami: functional_get_test_types wylicza typy testów projektu; ten katalog roboczy nic nie wybrał, potem wywołaj narzędzie ponownie.',
+  'error.missing_argument.hint.env':
+    'Podaj env, id środowiska: project_get_envs je wylicza; ten katalog roboczy nic nie wybrał, potem wywołaj narzędzie ponownie.',
   'error.missing_argument.hint.flow_id':
     'Podaj flow_id: flows_list wypisuje flowy projektu z ich id, potem wywołaj narzędzie jeszcze raz.',
   'error.missing_argument.hint.dataset_id':
@@ -358,10 +364,7 @@ export const pl: Dictionary = {
   'data.skip.not_applied': '{kind}: żadne narzędzie danych tego nie stosuje',
   'data.skip.over_limit':
     'kolejne akcje huba danych: {count}; wywołaniami staje się najwyżej 40, po ich wykonaniu wywołaj ponownie data_suggest_actions',
-  'data.card.suggest': 'karta zgody · propozycja danych testowych dla {target}',
-  'data.card.create': 'karta zgody · utworzenie zbioru „{name}”',
   'data.card.for': 'Dla: {target}',
-  'data.card.cost': 'Koszt: do 3 wywołań LLM huba danych · nic nie jest zapisywane',
   'data.card.source.file': 'Źródło: plik {file} · bajtów: {size} · sha256 {sha}',
   'data.card.source.rules': 'Źródło: reguły kolumn {handle}',
   'data.card.source.slot': 'Źródło: kolumny slotu {slot}',
@@ -372,17 +375,8 @@ export const pl: Dictionary = {
     'Zbiór istnieje: jego wiersze powstaną od nowa, z nowymi wartościami (nowy rachunek zużycia).',
   'data.card.cost.fresh':
     'Koszt: LoadCraft może użyć swojego modelu i dziennego budżetu projektu na zbiory danych; nic nie idzie do celu · nowe tożsamości do rejestracji, każda użyta raz: po biegu, który dotarł do celu, zrób je od nowa',
-  'data.card.next':
-    '→ zapytaj użytkownika; dopiero po jego zgodzie wywołaj {tool} ponownie z tymi samymi argumentami i confirm: "{confirm}"',
   'data.card.cost.slot':
     'Koszt: LoadCraft może użyć swojego modelu do wierszy i budżetu projektu na zbiory danych',
-  'data.card.renewed.missing':
-    'Nic nie zrobiono: dla tego confirm nie ma karty. To jest nowa karta.',
-  'data.card.renewed.expired': 'Nic nie zrobiono: karta wygasła (30 minut). To jest nowa karta.',
-  'data.card.renewed.token':
-    'Nic nie zrobiono: token nie należy do bieżącej karty. To jest nowa karta.',
-  'data.card.renewed.changed':
-    'Nic nie zrobiono: wywołanie niosło inne argumenty niż karta albo plik się zmienił. To jest nowa karta dla nich.',
   'data.created.rules': 'zbiór „{name}” z reguł · wierszy: {rows}',
   'data.created.slot': 'slot {slot}: zbiór „{name}” z jego kolumn · wierszy: {rows}',
   'data.bindings.title': {
@@ -615,6 +609,8 @@ export const pl: Dictionary = {
     'name dotyczy kopii na wersję dokumentacji: podaj z nim docs_id',
   'error.invalid_arguments.rule.walk_note_remember_new':
     'remember dotyczy nowej notatki: nie podawaj go z note_id',
+  'error.invalid_arguments.rule.retry_walk_from_step':
+    'from_step dotyczy tylko part „path”: flow buduje się od nowa z zapisanego przejścia',
   'error.invalid_arguments.rule.composition_save_at_least_one':
     'podaj nazwę, członków albo profil do zmiany',
   'error.invalid_arguments.rule.composition_save_create_needs_members':
@@ -732,6 +728,52 @@ export const pl: Dictionary = {
     'mode=expand wymaga rows, liczby wierszy, do której rozszerzyć',
   'error.invalid_arguments.rule.regenerate_expand_above_current':
     'dla mode=expand rows musi być większe niż obecna liczba wierszy zbioru',
+  'error.invalid_arguments.rule.regenerate_column_config_key':
+    'config.{key} nie jest ustawieniem źródła {source}; to źródło przyjmuje: {allowed}',
+  'error.invalid_arguments.rule.regenerate_column_config_none':
+    'config.{key} nie jest ustawieniem źródła {source}; to źródło nie przyjmuje żadnych',
+  'error.invalid_arguments.rule.regenerate_column_hint':
+    'config.hint musi być tekstem o długości od 1 do 200 znaków',
+  'error.invalid_arguments.rule.regenerate_column_values':
+    'config.values musi być listą od 1 do 100 tekstów o długości od 1 do 200 znaków',
+  'error.invalid_arguments.rule.regenerate_column_number': 'config.{key} musi być liczbą',
+  'error.invalid_arguments.rule.regenerate_column_decimals':
+    'config.decimals musi być liczbą całkowitą od 0 do 6',
+  'error.invalid_arguments.rule.regenerate_column_prompt':
+    'config.prompt musi być tekstem o długości od 1 do 2000 znaków',
+  'error.invalid_arguments.rule.regenerate_column_enum_needs_values':
+    'source=enum wymaga config.values: listy wartości do wyboru',
+  'error.invalid_arguments.rule.regenerate_column_range_order':
+    'config.min nie może być większe niż config.max',
+  'error.invalid_arguments.rule.traffic_import_meta_needed':
+    'plik .csv wymaga meta: bucket_seconds, timezone, unit, window i source (entry_route jest opcjonalne)',
+  'error.invalid_arguments.rule.traffic_import_meta_json':
+    'meta dotyczy tylko plików .csv: pakiet .json niesie własne ustawienia',
+  'error.invalid_arguments.rule.traffic_import_meta_key':
+    'meta.{key} nie jest ustawieniem pakietu CSV; przyjmuje: bucket_seconds, timezone, unit, window, source, entry_route',
+  'error.invalid_arguments.rule.traffic_import_meta_missing': 'brakuje meta.{key}',
+  'error.invalid_arguments.rule.traffic_import_meta_bucket':
+    'meta.bucket_seconds musi być liczbą większą od 0 i najwyżej 3600',
+  'error.invalid_arguments.rule.traffic_import_meta_timezone':
+    'meta.timezone musi być tekstem o długości od 1 do 64 znaków',
+  'error.invalid_arguments.rule.traffic_import_meta_unit':
+    'meta.unit musi mieć wartość sessions albo requests',
+  'error.invalid_arguments.rule.traffic_import_meta_window':
+    'meta.window musi mieć postać {start, end}: dwa momenty ISO, start przed końcem',
+  'error.invalid_arguments.rule.traffic_import_meta_source':
+    'meta.source musi mieć postać {kind, query?}: kind to tekst od 1 do 64 znaków, query to opcjonalny tekst',
+  'error.invalid_arguments.rule.traffic_import_meta_entry_route':
+    'meta.entry_route musi być tekstem od 1 do 200 znaków albo null',
+  'error.invalid_arguments.rule.schedule_nothing': 'podaj cron, paused albo oba',
+  'error.invalid_arguments.rule.schedule_clear_alone':
+    'cron równy "" czyści harmonogram: nie podawaj z nim paused',
+  'error.invalid_arguments.rule.schedule_cron':
+    'cron musi mieć 5 pól (minuta godzina dzień-miesiąca miesiąc dzień-tygodnia), np. "0 3 * * *"; pusty cron czyści harmonogram',
+  'error.invalid_arguments.rule.start_run_ids':
+    '{name} musi być listą id (UUID) rozdzielonych przecinkami, co najmniej jedno',
+  'error.invalid_arguments.rule.start_run_too_many': '{name} może mieć najwyżej 50 id',
+  'error.invalid_arguments.rule.start_run_retry_args':
+    'z retry_of przebieg powtarza własne flow, typy testów i środowisko: nie podawaj flow_ids, test_type_ids, env ani stop_on_first_failure',
   'error.invalid_arguments.rule.update_dataset_at_least_one':
     'podaj co najmniej jeden z: name, description, file',
   'error.invalid_arguments.rule.http_settings_at_least_one':
@@ -1695,14 +1737,6 @@ export const pl: Dictionary = {
   'migrateDocs.dropped': 'endpointy usunięte z flowu: {endpoints}',
   'migrateDocs.staleIf': 'scenariusze, które staną się nieaktualne: {names}',
   'migrateDocs.stale': 'scenariusze teraz nieaktualne: {names}',
-  'migrateDocs.card.renewed.missing':
-    'Nic nie zmigrowano: dla tego potwierdzenia nie ma karty. To jest nowa karta.',
-  'migrateDocs.card.renewed.expired':
-    'Nic nie zmigrowano: karta wygasła (30 minut). To jest nowa karta.',
-  'migrateDocs.card.renewed.token':
-    'Nic nie zmigrowano: token nie należy do bieżącej karty. To jest nowa karta.',
-  'migrateDocs.card.renewed.changed':
-    'Nic nie zmigrowano: potwierdzenie niosło inne argumenty niż jego karta. To jest nowa karta dla nich.',
   'migrateDocs.migrated.notRefreshed':
     'Po migracji nie udało się odczytać listy flowów; ostrzeżenie o starszej dokumentacji wynika z wyników powyżej.',
   'migrateDocs.card.title': {
@@ -1728,8 +1762,8 @@ export const pl: Dictionary = {
   'migrateDocs.card.docs': 'Bieżąca wersja',
   'migrateDocs.card.outdated': 'Flowy na starszej wersji',
   'migrateDocs.card.effect':
-    'Nic jeszcze nie zmigrowano; zapytaj użytkownika. Każdy flow zachowa id i dostanie nową wersję; jego scenariusze zostaną podpięte i staną się nieaktualne.',
-  'migrateDocs.card.next': 'Dopiero po „tak”: to samo wywołanie z confirm: "{token}".',
+    'Każdy flow zachowa id i dostanie nową wersję; jego scenariusze zostaną podpięte i staną się nieaktualne.',
+  'migrateDocs.card.undo': 'poprzednia wersja każdego flowu (przywrócenie)',
   'migrateDocs.migrated.head':
     'Zmigrowano {count} z {flows} na wersję dokumentacji {target}: {matched} zgodnych, {changed} zmienionych, {unmatched} bez odpowiednika',
   'migrateDocs.adopted': {
@@ -1985,6 +2019,20 @@ export const pl: Dictionary = {
   'record.obstacle.payment': 'płatność z 3-D Secure',
   'record.partialHelp':
     'Zanim ponowisz częściową ścieżkę, otwórz podgląd na żywo: agent prosi tam o pomoc przy przeszkodzie tylko wtedy, gdy ktoś patrzy.',
+  'record.card.title': {
+    one: 'Przejście {count} ścieżki w przeglądarce backendu',
+    few: 'Przejście {count} ścieżek w przeglądarce backendu',
+    many: 'Przejście {count} ścieżek w przeglądarce backendu',
+    other: 'Przejście {count} ścieżki w przeglądarce backendu',
+  },
+  'record.card.what':
+    'Przeglądarka LoadCraft przechodzi te ścieżki jedna po drugiej z agentem LLM: prawdziwe działania w systemie celu. To „tak” zatwierdza plan.',
+  'record.card.walk': 'Przejście: [{handle}] w {origin}',
+  'record.card.walk.noTarget': 'Przejście: [{handle}]',
+  'record.card.path': 'Ścieżka „{name}” ({steps} kroków)',
+  'record.card.cost': 'agent LLM na każdą ścieżkę; prawdziwe działania w systemie celu',
+  'record.card.undo':
+    'flows_delete usuwa nowe flowy; to, co przejście zrobiło w systemie celu, zostaje',
   'record.ended': 'przebieg zakończony ({status}): {detail}',
   'record.saved': {
     one: '{count} flow zapisany',

@@ -10,6 +10,8 @@ import { runGetUsage } from './getUsage.js';
 import { runList } from './list.js';
 import { runSave } from './save.js';
 import { runSaveProfile } from './saveProfile.js';
+import { runSetSchedule } from './setSchedule.js';
+import { runStartSaved } from './startSaved.js';
 
 export const tools: readonly ModuleTool[] = [
   runDelete,
@@ -20,4 +22,6 @@ export const tools: readonly ModuleTool[] = [
   runList,
   runSave,
   runSaveProfile,
+  runSetSchedule,
+  runStartSaved,
 ];

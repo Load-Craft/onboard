@@ -13,7 +13,7 @@ import { projectCheckEnv } from '../../src/tools/projectCheckEnv.js';
 import { projectCreate } from '../../src/tools/projectCreate.js';
 import { projectDelete } from '../../src/tools/projectDelete.js';
 import { projectConnectTelemetry } from '../../src/tools/projectConnectTelemetry.js';
-import { projectGet } from '../../src/tools/projectGet.js';
+import { projectGet } from '../../src/tools/project/get.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import { OFFERED_TOOLS, registerTelemetryRoutes } from '../fake-backend/routes/telemetry.js';

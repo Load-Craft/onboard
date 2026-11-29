@@ -30,6 +30,11 @@ import { defineTool, type Tool, type ToolAnnotationHints } from '../registry.js'
 import {
   asksConditionally,
   asksOnACard,
+  asksForRun,
+  asksForSecret,
+  asksForProbe,
+  asksUnlessLowered,
+  lowersByArgument,
   runOnACard,
   type Card,
   type CardView,
@@ -280,6 +285,8 @@ export interface ModuleToolSpec<S extends Shape, D> extends ScaffoldSpec<S> {
  * would do, `cardView` words it, `run` does it after the person's yes to exactly that card.
  */
 export interface ConsentToolSpec<S extends Shape, C, D> extends ScaffoldSpec<S> {
+  /** POSTs `card` may send because they only read (see `CardSpec.readsByPost`). */
+  readonly readsByPost?: readonly string[];
   /** Reads only (a write is refused). Throws to refuse before any question. */
   card(ctx: ToolContext, args: ModuleArgs<S>): Promise<Card<C> | Unchanged<D>>;
   /** The card in words: what will happen, on what, the cost when the tool has one, the undo. */
@@ -296,6 +303,103 @@ export interface ConsentToolSpec<S extends Shape, C, D> extends ScaffoldSpec<S> 
  */
 export interface ConditionalToolSpec<S extends Shape, C, D> extends ScaffoldSpec<S> {
   card(ctx: ToolContext, args: ModuleArgs<S>): Promise<Card<C> | Unchanged<D> | Proceed>;
+  cardView(facts: C, t: Translator, volatile: Volatile): CardView;
+  run(ctx: ToolContext, args: ModuleArgs<S>, facts: C | null): Promise<ToolOutcome<D>>;
+  render(data: D, t: Translator, args: ModuleArgs<S>): string;
+}
+
+/**
+ * The type of a catalog entry of a tool that sends the load of a run to the target (`asksForRun`):
+ * level 3 for the reason `traffic`, fixed, no secret, the marker of a person's approval set.
+ */
+export type RunMeta = ToolMeta & {
+  readonly secret: false;
+  readonly install_allow: false | null;
+  readonly requires_user_interaction: true;
+  readonly consent: {
+    readonly level: 3;
+    readonly by_argument: null;
+    readonly escalate_to_3: readonly [];
+    readonly target_traffic: 'run';
+    readonly level3_reason: 'traffic';
+  };
+};
+
+/**
+ * The type of a catalog entry of a tool that issues a secret (`asksForSecret`): level 3 for the reason
+ * `secret`, fixed, the marker of a person's approval set, no traffic to the target.
+ */
+export type SecretMeta = ToolMeta & {
+  readonly secret: true;
+  readonly install_allow: false | null;
+  readonly requires_user_interaction: true;
+  readonly consent: {
+    readonly level: 3;
+    readonly by_argument: null;
+    readonly escalate_to_3: readonly [];
+    readonly target_traffic: null;
+    readonly level3_reason: 'secret';
+  };
+};
+
+/**
+ * The type of a catalog entry of a tool that probes the target with a credential of its own
+ * (`asksForProbe`): level 2, level 3 on a protected environment, `target_traffic` `probe`, a secret in the entry.
+ */
+export type ProbeMeta = ToolMeta & {
+  readonly secret: true;
+  readonly install_allow: false | null;
+  readonly requires_user_interaction: true;
+  readonly consent: {
+    readonly level: 2;
+    readonly by_argument: null;
+    readonly escalate_to_3: readonly ['protected_env'];
+    readonly target_traffic: 'probe';
+    readonly level3_reason: null;
+  };
+};
+
+/** `RunMeta` of an entry that lowers some calls to level 1 by argument (a clear or a pause of a schedule). */
+export type LoweredRunMeta = ToolMeta & {
+  readonly secret: false;
+  readonly install_allow: false | null;
+  readonly requires_user_interaction: true;
+  readonly consent: {
+    readonly level: 3;
+    readonly by_argument: { readonly level: 1 };
+    readonly escalate_to_3: readonly [];
+    readonly target_traffic: 'run';
+    readonly level3_reason: 'traffic';
+  };
+};
+
+/**
+ * The type of a catalog entry of a tool of level 2 that a level 1 lowers for some calls
+ * (`asksUnlessLowered`): another level by argument (1), no escalation, no secret, no traffic to the target.
+ */
+export type LoweredMeta = ToolMeta & {
+  readonly secret: false;
+  readonly install_allow: false | null;
+  readonly consent: {
+    readonly level: 2;
+    readonly by_argument: { readonly level: 1 };
+    readonly escalate_to_3: readonly [];
+    readonly target_traffic: null;
+    readonly level3_reason: null;
+  };
+};
+
+/**
+ * A tool of level 2 that asks for every call but the lowered ones: `lowered` says, from the validated
+ * arguments alone, which call the catalog entry lowers to level 1. Such a call runs at once, `run` gets
+ * `null` facts and checks again what it must; `card` is not called for it and may not answer `proceed`.
+ * Every other call is a card, a yes and a run as any tool of level 2.
+ */
+export interface LoweredToolSpec<S extends Shape, C, D> extends ScaffoldSpec<S> {
+  lowered(args: ModuleArgs<S>): boolean;
+  /** POSTs `card` may send because they only read (see `CardSpec.readsByPost`). */
+  readonly readsByPost?: readonly string[];
+  card(ctx: ToolContext, args: ModuleArgs<S>): Promise<Card<C> | Unchanged<D>>;
   cardView(facts: C, t: Translator, volatile: Volatile): CardView;
   run(ctx: ToolContext, args: ModuleArgs<S>, facts: C | null): Promise<ToolOutcome<D>>;
   render(data: D, t: Translator, args: ModuleArgs<S>): string;
@@ -330,10 +434,35 @@ export function moduleTool<S extends Shape, C, D>(
   meta: ConsentMeta,
   spec: ConsentToolSpec<S, C, D>,
 ): ModuleTool;
+/** A tool that probes the target with a credential and escalates on a protected environment, see `asksForProbe`. */
+export function moduleTool<S extends Shape, C, D>(
+  meta: ProbeMeta,
+  spec: ConsentToolSpec<S, C, D>,
+): ModuleTool;
+/** A tool that issues a secret: the card of a tool of level 3 and the reason `secret`, see `asksForSecret`. */
+export function moduleTool<S extends Shape, C, D>(
+  meta: SecretMeta,
+  spec: ConsentToolSpec<S, C, D>,
+): ModuleTool;
+/** A tool that sends the load of a run to the target: the card of any tool of level 3, see `asksForRun`. */
+export function moduleTool<S extends Shape, C, D>(
+  meta: RunMeta,
+  spec: ConsentToolSpec<S, C, D>,
+): ModuleTool;
 /** A tool of level 1 that asks only for the calls that meet its escalation: see `ConditionalToolSpec`. */
 export function moduleTool<S extends Shape, C, D>(
   meta: ConditionalMeta,
   spec: ConditionalToolSpec<S, C, D>,
+): ModuleTool;
+/** A tool that sends the load of a run and lowers some calls to level 1: see `LoweredToolSpec`. */
+export function moduleTool<S extends Shape, C, D>(
+  meta: LoweredRunMeta,
+  spec: LoweredToolSpec<S, C, D>,
+): ModuleTool;
+/** A tool of level 2 that a level 1 lowers for some calls: see `LoweredToolSpec`. */
+export function moduleTool<S extends Shape, C, D>(
+  meta: LoweredMeta,
+  spec: LoweredToolSpec<S, C, D>,
 ): ModuleTool;
 /** Any tool as a scaffold: registered, answering `not_implemented`, not offered. */
 export function moduleTool<S extends Shape>(meta: ToolMeta, spec: ScaffoldOnly<S>): ModuleTool;
@@ -343,13 +472,23 @@ export function moduleTool<S extends Shape, C, D>(
     | ScaffoldSpec<S>
     | ModuleToolSpec<S, D>
     | ConsentToolSpec<S, C, D>
-    | ConditionalToolSpec<S, C, D>,
+    | ConditionalToolSpec<S, C, D>
+    | LoweredToolSpec<S, C, D>,
 ): ModuleTool {
   const input: InputOf<S> = z.strictObject({ ...spec.input, format: formatInput });
   // The types keep `run` from a tool that asks and `card` from a tool the card does not cover; a
   // cast round them still leaves the tool a scaffold. A tool that asks runs only through its card.
   const carded =
-    'run' in spec && 'card' in spec && (asksOnACard(meta) || asksConditionally(meta))
+    'run' in spec &&
+    'card' in spec &&
+    (asksOnACard(meta) ||
+      asksConditionally(meta) ||
+      asksForSecret(meta) ||
+      asksForProbe(meta) ||
+      (asksForRun(meta) &&
+        (!lowersByArgument(meta) || ('lowered' in spec && typeof spec.lowered === 'function'))) ||
+      // a tool lowered by argument is written only with the predicate that says which call it is
+      (asksUnlessLowered(meta) && 'lowered' in spec && typeof spec.lowered === 'function'))
       ? spec
       : undefined;
   const quiet = 'run' in spec && !('card' in spec) && asksNothing(meta) ? spec : undefined;

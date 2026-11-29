@@ -15,6 +15,7 @@ import { scenarioGetCopilotHistory } from './getCopilotHistory.js';
 import { scenarioGetTemplates } from './getTemplates.js';
 import { scenarioGetVersions } from './getVersions.js';
 import { scenarioList } from './list.js';
+import { scenarioRegenerate } from './regenerate.js';
 import { scenarioRestoreVersion } from './restoreVersion.js';
 import { scenarioSave } from './save.js';
 import { scenarioSaveComposition } from './saveComposition.js';
@@ -24,10 +25,10 @@ import { scenarioListCompositions } from './listCompositions.js';
 
 export const tools: readonly ModuleTool[] = [
   scenarioAskCopilot,
-  scenarioCompileComposition,
-  scenarioCheckDrift,
-  scenarioDelete,
   scenarioCheckComposition,
+  scenarioCheckDrift,
+  scenarioCompileComposition,
+  scenarioDelete,
   scenarioExport,
   scenarioGet,
   scenarioGetComposition,
@@ -37,6 +38,7 @@ export const tools: readonly ModuleTool[] = [
   scenarioGetVersions,
   scenarioList,
   scenarioListCompositions,
+  scenarioRegenerate,
   scenarioRestoreVersion,
   scenarioSave,
   scenarioSaveComposition,

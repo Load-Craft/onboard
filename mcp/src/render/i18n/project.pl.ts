@@ -338,4 +338,8 @@ export const projectPl: { readonly [K in keyof typeof projectEn]: Entry } = {
   'project_disconnect_telemetry.done': 'Rozłączono serwer logów „{label}” ({host}).',
   'project_disconnect_telemetry.again':
     'Żeby podłączyć go znów: project_connect_telemetry (potrzebne są jego poświadczenia; żadne nie są zachowane).',
+  'error.project_profile_changed.message':
+    'Profil projektu „{name}” albo pola różnią się od karty, na którą zgodziła się osoba, więc nic nie zapisano.',
+  'error.project_profile_changed.hint':
+    'Nic nie zapisano. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
 };

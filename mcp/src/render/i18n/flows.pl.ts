@@ -247,4 +247,63 @@ export const flowsPl: { readonly [K in keyof typeof flowsEn]: Entry } = {
     'Ponowne wygenerowanie flowu „{name}” się nie udało: {detail}',
   'error.flows_regenerate_failed.hint':
     'Flow jest, jaki był. Przebieg kończy źródło, którego LoadCraft nie umie odwzorować, brak specyfikacji albo nieudana kontrola: popraw to i wywołaj ponownie.',
+  // flows_retry_walk
+  'flows_retry_walk.card.title': 'Ponowne przejście ścieżki {path_index} przeglądu',
+  'flows_retry_walk.card.what.path':
+    'To znów steruje przeglądarką: prawdziwe działania w systemie celu.',
+  'flows_retry_walk.card.what.flow':
+    'Buduje flow tej ścieżki jeszcze raz z zapisanego przejścia: jedno wywołanie modelu, nic nie jest przechodzone w systemie celu.',
+  'flows_retry_walk.card.walk': 'Przegląd: [{handle}] ({status}) na {origin}',
+  'flows_retry_walk.card.walk.noTarget': 'Przegląd: [{handle}] ({status})',
+  'flows_retry_walk.card.path':
+    'Ścieżka {index}: „{name}” ({status}, kroków: {steps}, dotychczasowych prób: {attempts})',
+  'flows_retry_walk.card.notes': 'Notatki przy tej ścieżce: {count}',
+  'flows_retry_walk.card.from':
+    'Przechodzi od kroku {from} (odtwarza wcześniejszych kroków: {replayed}, pomija {skipped}; ścieżka ma {last} kroków).',
+  'flows_retry_walk.card.warning': 'Ostrzeżenie: {warning}',
+  'flows_retry_walk.card.cost': 'agent LLM; prawdziwe działania w systemie celu przy part=path',
+  'flows_retry_walk.card.undo':
+    'flows_delete usuwa nowy flow; to, co przegląd zrobił w systemie celu, zostaje',
+  'flows_retry_walk.started':
+    'Ścieżka {path}: ponowne przejście ruszyło (próba {attempt}, od kroku {from}).',
+  'flows_retry_walk.started.noStep': 'Ścieżka {path}: ponowne przejście ruszyło (próba {attempt}).',
+  'flows_retry_walk.stopping': 'Ścieżka {path}: zatrzymuję ponowne przejście (próba {attempt})…',
+  'flows_retry_walk.saved': 'Ścieżka {path}: nowy flow „{name}” v{version}.',
+  'flows_retry_walk.saved.noFlow':
+    'Ścieżka {path}: ponowne przejście zapisało flow, ale nie udało się go odczytać.',
+  'flows_retry_walk.partial': 'Flow urywa się przed końcem ścieżki.',
+  'flows_retry_walk.failed': 'Ścieżka {path}: ponowne przejście nie powiodło się: {reason}.',
+  'flows_retry_walk.stopped': 'Ścieżka {path}: ponowne przejście zatrzymano, zanim zapisało flow.',
+  'flows_retry_walk.cancelled':
+    'Ścieżka {path}: ponowne przejście anulowano; flow zostaje w poprzedniej wersji.',
+  'flows_retry_walk.note': 'Uwaga: {note}',
+  'flows_retry_walk.undo':
+    'Cofnięcie: flows_delete usuwa flow [{id}] (wszystkie jego wersje); to, co przegląd zrobił w systemie celu, zostaje.',
+  'error.flows_walk_running.message':
+    'Przegląd jeszcze trwa (stan {status}): ścieżkę można ponowić, gdy się skończy.',
+  'error.flows_walk_running.hint':
+    'Nic nie uruchomiono. Poczekaj na przegląd (process_wait) i wywołaj ponownie.',
+  'error.flows_walk_path_unknown.message': 'Przegląd nie ma ścieżki {index} (ma ich {count}).',
+  'error.flows_walk_path_unknown.hint':
+    'Nic nie uruchomiono. flows_get_walks wymienia ścieżki przeglądu z numerami.',
+  'error.flows_walk_cannot_retry.message':
+    'Tej ścieżki nie da się ponowić tak, jak podano: {reason}',
+  'error.flows_walk_cannot_retry.hint':
+    'Nic nie uruchomiono. Zmień from_step albo go pomiń, albo wybierz inną ścieżkę.',
+  'error.flows_retry_changed.message':
+    'Przegląd albo jego ścieżka {path} zmieniły się po pokazaniu karty, więc nic nie uruchomiono.',
+  'error.flows_retry_changed.hint':
+    'Nic nie uruchomiono. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
+  'error.flows_redrive_lost.message':
+    'Nie widać, żeby ponowne przejście ścieżki {path} ruszyło albo się skończyło: przegląd nie pokazuje po nim śladu.',
+  'error.flows_redrive_lost.hint':
+    'Sprawdź przegląd w aplikacji ({link}) albo przez flows_get_walks, zanim przejdziesz ścieżkę jeszcze raz; drugie przejście, gdy pierwsze trwa, LoadCraft odrzuca.',
+  'error.flows_record_changed.message':
+    'Plan {plan} albo wybrane ścieżki różnią się od karty, na którą zgodziła się osoba, więc nic nie wysłano.',
+  'error.flows_record_changed.hint':
+    'Nic nie wysłano. Wywołaj ponownie, żeby dostać kartę aktualnego planu.',
+  'error.flows_record_already_walking.message':
+    'Przejście planu {plan} zostało już zatwierdzone i trwa albo się skończyło.',
+  'error.flows_record_already_walking.hint':
+    'Śledź je przez process_wait na {operation}; zatwierdzenie nie jest dawane dwa razy.',
 };

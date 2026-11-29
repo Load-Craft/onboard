@@ -132,6 +132,42 @@ export function cancelGeneration(
   });
 }
 
+/** Stops a running regeneration of a scenario; `false` when it is unknown or has already ended. */
+export function cancelRegeneration(
+  api: ApiContext,
+  projectId: string,
+  scenarioId: string,
+  runId: string,
+): Promise<boolean> {
+  return stopRequest(async () => {
+    await must(
+      api.services.http.POST(
+        '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/regenerate-async/{run_id}/cancel',
+        {
+          params: { path: { project_id: projectId, scenario_id: scenarioId, run_id: runId } },
+          signal: api.signal,
+        },
+      ),
+    );
+    return true;
+  });
+}
+
+/** The version a scenario is at: a regeneration that saved a new one has ended. */
+export async function readScenarioVersion(
+  api: ApiContext,
+  projectId: string,
+  scenarioId: string,
+): Promise<{ readonly name: string; readonly version: number }> {
+  const data = await must(
+    api.services.http.GET('/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}', {
+      params: { path: { project_id: projectId, scenario_id: scenarioId } },
+      signal: api.signal,
+    }),
+  );
+  return { name: data.name, version: data.current_version };
+}
+
 /** The enabled test types of the project, in the backend's order. */
 export async function listEnabledTestTypes(
   api: ApiContext,

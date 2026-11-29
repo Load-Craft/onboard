@@ -540,4 +540,38 @@ export const functionalEn = {
     'The file {file} cannot be used: it must be a relative path inside the project directory, end in .zip, and not go through a hidden folder or "..".',
   'error.functional_payloads_file.hint':
     'Pass another path, or none: the ZIP then goes under loadcraft/payloads/.',
+  // functional_start_run
+  'functional_start_run.card.title': 'Start a functional run of {n} flows on {env}',
+  'functional_start_run.card.protected':
+    'PROTECTED environment "{env}": these tests send real requests that may change data.',
+  'functional_start_run.card.env': 'Environment: "{env}" at {origin}',
+  'functional_start_run.card.env_unknown_origin': 'Environment: "{env}"',
+  'functional_start_run.card.flows': 'Flows ({n}): {names}',
+  'functional_start_run.card.types': 'Test types ({n}): {names}',
+  'functional_start_run.card.more': '(+{count} more)',
+  'functional_start_run.card.stop.yes': 'Stop on the first failure: yes',
+  'functional_start_run.card.stop.no': 'Stop on the first failure: no',
+  'functional_start_run.card.retry': 'Rerun of: [{id}] ({status}), {n} flows',
+  'functional_start_run.card.cost': 'real requests: {n} flows x {types} test types',
+  'functional_start_run.card.undo': 'process_cancel stops it; requests already sent stay',
+  'functional_start_run.started':
+    'Functional run [{id}] started on {env}: {flows} flows × {types} test types.',
+  'functional_start_run.started.retry':
+    'Functional run [{id}] started on {env}, a rerun of [{old}]: {flows} flows × {types} test types.',
+  'functional_start_run.finished':
+    'Finished: {status}. Flows: {passed} passed, {failed} failed of {total}. Checks: {vpassed} passed, {vfailed} failed of {vtotal}.',
+  'functional_start_run.reason': 'Reason: {error}',
+  'functional_start_run.progress': 'Functional run {status}: {done} of {total} flows.',
+  'error.functional_run_unknown.message':
+    'LoadCraft has no {kind} with the id {ids} in this project, so nothing was started.',
+  'error.functional_run_unknown.hint':
+    'Nothing was started. Read the ids again (functional_get_flows, functional_get_test_types, functional_get_runs) and call again.',
+  'error.functional_run_not_finished.message':
+    'Run [{run}] is {status}: only a finished run can be run again.',
+  'error.functional_run_not_finished.hint':
+    'Nothing was started. Wait for it with process_wait, or start a new run with flow_ids and test_type_ids.',
+  'error.functional_run_changed.message':
+    'A flow, a test type, the environment or the run to repeat changed after the card was shown, so nothing was started.',
+  'error.functional_run_changed.hint':
+    'Nothing was started. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

@@ -350,3 +350,6 @@ its module is one change: delete it from `LEGACY_TOOLS`, write it as `moduleTool
 cases to `test/tools/<module>/canary.ts`. Its description and annotations become the catalog's and
 its input becomes strict, with `format`; its argument names stay as they are unless the catalog
 names them. The contract test then holds it to the catalog like any other tool of the module.
+
+A step-by-step version for the simple reads, with the lists of tests to change and the cases to stop at, is
+`docs/recipe/legacy-to-module.md`.

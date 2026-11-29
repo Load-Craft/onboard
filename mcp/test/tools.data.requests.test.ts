@@ -35,6 +35,7 @@ import {
   MORE_ACCOUNTS_CSV,
   type DataWorldOptions,
 } from './helpers/dataWorlds.js';
+import { answering, person } from './helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
 
 interface Request {
@@ -89,8 +90,7 @@ interface Step {
 }
 
 interface StepsData {
-  readonly needsConfirmation?: true;
-  readonly confirm?: string;
+  readonly consent?: 'needed';
   readonly steps?: readonly Step[];
   readonly next?: Step;
 }
@@ -98,16 +98,15 @@ interface StepsData {
 const dataOf = (result: RigCallResult): StepsData =>
   (result.outcome as { data?: StepsData } | undefined)?.data ?? {};
 
-/** One call; a consent card is answered yes by repeating the call with its token. */
+/** One call; a consent card is answered yes by the person in the client's dialog, on the repeat of the call. */
 async function confirmed(r: ToolRig, step: Step): Promise<RigCallResult> {
   const first = await r.call(step.tool, step.args);
   expect(first.isError, `${step.tool}: ${first.text}`).toBe(false);
   const card = dataOf(first);
-  if (card.needsConfirmation !== true) return first;
-  expect(card.confirm).toEqual(expect.any(String));
-  const done = await r.call(step.tool, { ...step.args, confirm: card.confirm });
+  if (card.consent !== 'needed') return first;
+  const done = await r.call(step.tool, step.args);
   expect(done.isError, `${step.tool}: ${done.text}`).toBe(false);
-  expect(dataOf(done).needsConfirmation).toBeUndefined();
+  expect(dataOf(done).consent).toBeUndefined();
   return done;
 }
 
@@ -241,6 +240,7 @@ describe('test data in four tools: the requests of the single data call', () => 
     if (spec === undefined) throw new Error(way);
     const r = await toolRig({
       tools: TOOLS,
+      elicit: answering(person()),
       world: dataWorld(spec.world),
       fake: { meta: { capabilities: ['meta', 'provision_environment'] } },
       clock: createTestClock(DATA_NOW),

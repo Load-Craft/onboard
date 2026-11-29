@@ -18,6 +18,8 @@ import {
 } from '../../api/compositions.js';
 import {
   cancelGeneration,
+  cancelRegeneration,
+  readScenarioVersion,
   listEnabledTestTypes,
   listScenarioSources,
   startScenarioGeneration,
@@ -262,6 +264,12 @@ const saved = z.object({
   startedAt: z.number(),
   /** The data mix the scenario was asked for (`mixKey`): another mix is another scenario. */
   mix: z.string().default(''),
+  /**
+   * Set by `scenario_regenerate`: the run makes a new version of this scenario instead of a new
+   * scenario. Its result is the scenario at a version above `versionBefore`, and it is stopped on
+   * the regeneration's own endpoint.
+   */
+  regenerate: z.object({ scenarioId: z.string(), versionBefore: z.number().int() }).optional(),
 });
 type Saved = z.infer<typeof saved>;
 
@@ -374,6 +382,20 @@ export const scenarioGenerationOperation = defineOperationKind({
   },
   async recover(ctx, _id, start): Promise<GenerationState> {
     const base = initialState(start);
+    if (start.regenerate !== undefined) {
+      const now = await readScenarioVersion(ctx, start.projectId, start.regenerate.scenarioId);
+      if (now.version > start.regenerate.versionBefore) {
+        return {
+          ...base,
+          phase: 'completed',
+          progress: 100,
+          scenarioId: start.regenerate.scenarioId,
+        };
+      }
+      if (ctx.clock.now() - start.startedAt >= GIVE_UP_MS)
+        return { ...base, phase: 'not_produced' };
+      return base;
+    }
     const made = (await listScenarioSources(ctx, start.projectId)).find(
       (scenario) => scenario.sourceFlowId === start.flowId && !start.known.includes(scenario.id),
     );
@@ -383,7 +405,10 @@ export const scenarioGenerationOperation = defineOperationKind({
     if (ctx.clock.now() - start.startedAt >= GIVE_UP_MS) return { ...base, phase: 'not_produced' };
     return base;
   },
-  cancel: (ctx, id, start) => cancelGeneration(ctx, start.projectId, id),
+  cancel: (ctx, id, start) =>
+    start.regenerate === undefined
+      ? cancelGeneration(ctx, start.projectId, id)
+      : cancelRegeneration(ctx, start.projectId, start.regenerate.scenarioId, id),
   isTerminal: (state) => state.phase !== 'running',
   // `finish` reports a generation that failed or produced nothing as a result of the flow, not as an error
   ended: (state) =>

@@ -130,20 +130,20 @@ describe.concurrent('the gate against a backend whose project has the probes off
     );
     expect(report).toMatch(/accounts created: 30/u);
     // The slot of plain data without rows is filled from its columns by the data_create_dataset
-    // call the data plan names (card, then its token) and pinned by the data_set_bindings call its
-    // result names; data_create_accounts is called only for the slot of accounts.
+    // call the data plan names (card, then the same call, which the dialog answers) and pinned by the
+    // data_set_bindings call its result names; data_create_accounts is called only for the slot of accounts.
     expect(report).toMatch(
-      /`data_create_dataset` \{"scenario":"[^"]+","slot":"scenario_auto_data","confirm":"[^"]+"\}/u,
+      /`data_create_dataset` \{"scenario":"[^"]+","slot":"scenario_auto_data"\}/u,
     );
     expect(report).toContain(
       'data_create_dataset says: slot scenario_auto_data: dataset "scenario_auto_data data" made from its columns · rows: 100',
     );
-    // Every call of data_create_dataset shows its own card: each one without a token is followed
-    // by its repeat with a token (the gate exits 0 only when the check that the card came first passed).
+    // Every call of data_create_dataset shows its own card and is repeated once, with the same arguments and no
+    // token (the gate exits 0 only when the check that the card came first passed).
     const calls = [...report.matchAll(/`data_create_dataset` \{[^\n]*\}/gu)].map(([call]) => call);
-    const cards = calls.filter((call) => !call.includes('"confirm"'));
-    expect(cards.length).toBeGreaterThan(0);
-    expect(calls.filter((call) => call.includes('"confirm"'))).toHaveLength(cards.length);
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.length % 2).toBe(0);
+    expect(calls.some((call) => call.includes('confirm'))).toBe(false);
     expect(report).toMatch(
       /`data_set_bindings` \{[^\n]*"scenario_auto_data":"scenario_auto_data data"/u,
     );

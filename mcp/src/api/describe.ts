@@ -138,6 +138,10 @@ export interface RunPath {
   readonly failureReason: string | null;
   readonly stopCause: string | null;
   readonly flowId: string | null;
+  /** Version of its flow the run saved last; null before any. */
+  readonly flowVersion: number | null;
+  /** The newest attempt: its number, 0 for a path never driven. */
+  readonly lastAttempt: number;
   /** The path continues an earlier one, and no path before it reached its goal. */
   readonly notDriven: boolean;
 }
@@ -164,6 +168,8 @@ export interface DescribeRun {
   readonly targetHost: string | null;
   readonly paths: readonly RunPath[];
   readonly flowsSaved: readonly RunFlow[];
+  /** The re-drive of a path that is under way (the row of a finished run carries it meanwhile); null when none. */
+  readonly redrive: { readonly pathIndex: number; readonly attempt: number } | null;
 }
 
 /** `GET …/scenario-from-description/runs/{run_id}`. */
@@ -196,6 +202,8 @@ export async function getDescribeRun(
       failureReason: path.failure_reason ?? null,
       stopCause: path.stop_cause ?? null,
       flowId: path.flow_id ?? null,
+      flowVersion: path.flow_version ?? null,
+      lastAttempt: Math.max(0, ...(path.attempts ?? [])),
       notDriven: path.not_driven,
     })),
     flowsSaved: (data.flows_saved ?? []).map((flow) => ({
@@ -204,6 +212,10 @@ export async function getDescribeRun(
       pathIndex: flow.path_index ?? null,
       note: flow.note ?? null,
     })),
+    redrive:
+      data.redrive == null
+        ? null
+        : { pathIndex: data.redrive.path_index, attempt: data.redrive.attempt },
   };
 }
 

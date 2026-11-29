@@ -78,13 +78,13 @@ const NAME_LIMIT = 80;
 const SENTENCE_LIMIT = 300;
 
 /** `2 000` for a number of users, `4 nowych/s` for an arrival rate. */
-function amount(profile: Profile, t: Translator): string {
+export function amount(profile: Profile, t: Translator): string {
   const value = num(profile.vusers, t.locale);
   return RATE_TYPES.has(profile.type) ? t('profiles.cap.rate', { value }) : value;
 }
 
 /** `100 użytkowników / 20 nowych/s`: the limits the environment sets. */
-function capsText(caps: EnvironmentCaps, t: Translator): string {
+export function capsText(caps: EnvironmentCaps, t: Translator): string {
   return [
     ...(caps.maxVu === undefined ? [] : [t.plural('profiles.cap.users', caps.maxVu)]),
     ...(caps.maxRps === undefined

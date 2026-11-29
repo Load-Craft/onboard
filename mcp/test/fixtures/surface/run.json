@@ -389,6 +389,73 @@
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }
+    },
+    {
+      "name": "run_set_schedule",
+      "title": "Set a saved run's cron schedule",
+      "description": "Set a saved run's cron schedule (an empty cron clears it; paused=true pauses, false resumes).",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "saved_run_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "The saved run to schedule (run_get_saved lists them)."
+          },
+          "cron": {
+            "description": "A 5-field cron expression (e.g. \"0 3 * * *\"); an empty text clears the schedule; without it, unchanged.",
+            "type": "string",
+            "maxLength": 100
+          },
+          "paused": {
+            "description": "true: pause the schedule; false: resume it; without it, unchanged.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["saved_run_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "run_start_saved",
+      "title": "Start a saved run now and follow it",
+      "description": "Start a saved run now and follow it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "saved_run_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "The saved run to start (run_get_saved lists them)."
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["saved_run_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
     }
   ]
 }

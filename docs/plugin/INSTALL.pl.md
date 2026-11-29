@@ -98,9 +98,7 @@ Pozwala asystentowi czytać stan pracy i wyniki, i nic więcej:
       "mcp__plugin_loadcraft_lc__process_get_status",
       "mcp__plugin_loadcraft_lc__run_plan",
       "mcp__plugin_loadcraft_lc__results_get_report",
-      "mcp__plugin_loadcraft_lc__results_get_errors",
       "mcp__plugin_loadcraft_lc__process_wait",
-      "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__data_check_readiness",
       "mcp__plugin_loadcraft_lc__data_get_copilot_history",
       "mcp__plugin_loadcraft_lc__data_get_generators",
@@ -120,6 +118,7 @@ Pozwala asystentowi czytać stan pracy i wyniki, i nic więcej:
       "mcp__plugin_loadcraft_lc__functional_get_validators",
       "mcp__plugin_loadcraft_lc__github_get_status",
       "mcp__plugin_loadcraft_lc__github_plan_push",
+      "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__project_get_activity",
       "mcp__plugin_loadcraft_lc__project_get_apimap",
       "mcp__plugin_loadcraft_lc__project_get_docs",
@@ -129,6 +128,7 @@ Pozwala asystentowi czytać stan pracy i wyniki, i nic więcej:
       "mcp__plugin_loadcraft_lc__project_list_team",
       "mcp__plugin_loadcraft_lc__results_check_production",
       "mcp__plugin_loadcraft_lc__results_compare_runs",
+      "mcp__plugin_loadcraft_lc__results_get_errors",
       "mcp__plugin_loadcraft_lc__results_get_request",
       "mcp__plugin_loadcraft_lc__run_get",
       "mcp__plugin_loadcraft_lc__run_get_profiles",
@@ -168,9 +168,7 @@ lista jest pod blokiem:
       "mcp__plugin_loadcraft_lc__process_get_status",
       "mcp__plugin_loadcraft_lc__run_plan",
       "mcp__plugin_loadcraft_lc__results_get_report",
-      "mcp__plugin_loadcraft_lc__results_get_errors",
       "mcp__plugin_loadcraft_lc__process_wait",
-      "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__data_check_readiness",
       "mcp__plugin_loadcraft_lc__data_get_copilot_history",
       "mcp__plugin_loadcraft_lc__data_get_generators",
@@ -192,6 +190,7 @@ lista jest pod blokiem:
       "mcp__plugin_loadcraft_lc__github_get_changes",
       "mcp__plugin_loadcraft_lc__github_get_status",
       "mcp__plugin_loadcraft_lc__github_plan_push",
+      "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__project_get_activity",
       "mcp__plugin_loadcraft_lc__project_get_apimap",
       "mcp__plugin_loadcraft_lc__project_get_docs",
@@ -202,6 +201,7 @@ lista jest pod blokiem:
       "mcp__plugin_loadcraft_lc__results_check_production",
       "mcp__plugin_loadcraft_lc__results_compare_runs",
       "mcp__plugin_loadcraft_lc__results_export_report",
+      "mcp__plugin_loadcraft_lc__results_get_errors",
       "mcp__plugin_loadcraft_lc__results_get_request",
       "mcp__plugin_loadcraft_lc__run_get",
       "mcp__plugin_loadcraft_lc__run_get_profiles",
@@ -222,7 +222,7 @@ lista jest pod blokiem:
 }
 ```
 <!-- allow:inside end -->
-<!-- left-out begin: npm run update:shared -->Pominięte są też, bo za każdym razem pytają o zgodę (karta zgody) albo katalog nie dopuszcza ich przy instalacji: `data_ask_copilot`, `data_delete`, `data_generate_dataset`, `data_get_dataset`, `data_list_datasets`, `data_regenerate_dataset`, `data_restore_dataset`, `data_set_slot_label`, `data_update_dataset`, `flows_apply_copilot_changes`, `flows_ask_copilot`, `flows_duplicate`, `flows_generate_from_endpoints`, `flows_generate_from_suggestions`, `flows_merge`, `flows_regenerate`, `flows_restore_version`, `flows_save`, `flows_save_walk_note`, `flows_set_poll_terminals`, `flows_suggest_journeys`, `functional_delete`, `functional_generate_payloads`, `functional_generate_test_types`, `functional_get_results`, `functional_restore_flow`, `functional_save_catalog`, `functional_save_flow`, `functional_save_template`, `functional_save_test_types`, `functional_save_validators`, `functional_suggest_test_types`, `functional_suggest_validators`, `github_disconnect`, `github_push`, `process_set_choices`, `project_analyze_setup`, `project_connect_telemetry`, `project_create`, `project_disconnect_telemetry`, `project_get_envs`, `project_get_http_settings`, `project_save_env`, `project_save_member`, `project_set_active_docs`, `project_set_apimap`, `project_set_http_settings`, `project_update`, `project_update_note`, `results_analyze_run`, `results_get_logs`, `results_set_baseline`, `run_delete`, `run_save`, `run_save_profile`, `scenario_ask_copilot`, `scenario_check_drift`, `scenario_compile_composition`, `scenario_delete`, `scenario_get`, `scenario_get_composition`, `scenario_get_composition_code`, `scenario_get_versions`, `scenario_restore_version`, `scenario_save`, `scenario_save_composition`, `scenario_set_composition_type`, `scenario_suggest_split`, `scenario_update_pins`, `traffic_delete`.<!-- left-out end -->
+<!-- left-out begin: npm run update:shared -->Pominięte są też, bo za każdym razem pytają o zgodę (karta zgody) albo katalog nie dopuszcza ich przy instalacji: `data_ask_copilot`, `data_check_dataset`, `data_delete`, `data_generate_dataset`, `data_get_dataset`, `data_list_datasets`, `data_regenerate_column`, `data_regenerate_dataset`, `data_restore_dataset`, `data_set_slot_label`, `data_update_dataset`, `flows_apply_copilot_changes`, `flows_ask_copilot`, `flows_duplicate`, `flows_generate_from_endpoints`, `flows_generate_from_suggestions`, `flows_merge`, `flows_regenerate`, `flows_restore_version`, `flows_retry_walk`, `flows_save`, `flows_save_walk_note`, `flows_set_poll_terminals`, `flows_suggest_journeys`, `functional_delete`, `functional_generate_payloads`, `functional_generate_test_types`, `functional_get_results`, `functional_restore_flow`, `functional_save_catalog`, `functional_save_flow`, `functional_save_template`, `functional_save_test_types`, `functional_save_validators`, `functional_start_run`, `functional_suggest_test_types`, `functional_suggest_validators`, `github_disconnect`, `github_push`, `process_set_choices`, `project_analyze_setup`, `project_connect_telemetry`, `project_create`, `project_disconnect_telemetry`, `project_get_envs`, `project_get_http_settings`, `project_save_env`, `project_save_member`, `project_set_active_docs`, `project_set_apimap`, `project_set_http_settings`, `project_update`, `project_update_note`, `results_analyze_run`, `results_get_logs`, `results_set_baseline`, `run_delete`, `run_save`, `run_save_profile`, `run_set_schedule`, `run_start_saved`, `scenario_ask_copilot`, `scenario_check_drift`, `scenario_compile_composition`, `scenario_delete`, `scenario_get`, `scenario_get_composition`, `scenario_get_composition_code`, `scenario_get_versions`, `scenario_regenerate`, `scenario_restore_version`, `scenario_save`, `scenario_save_composition`, `scenario_set_composition_type`, `scenario_suggest_split`, `scenario_update_pins`, `traffic_create_token`, `traffic_delete`, `traffic_import_snapshot`.<!-- left-out end -->
 
 Celowo pominięte, żeby Claude Code dalej pytał: `run_start` i `data_create_accounts` (dotykają Twojego systemu;
 Claude Code i tak pyta o nie za każdym razem), `data_create_dataset` (może wysłać do LoadCrafta plik z kontami),

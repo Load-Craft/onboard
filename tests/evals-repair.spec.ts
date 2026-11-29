@@ -192,18 +192,15 @@ describe('WaitingForDataGradersTestCase', () => {
     expect(inputMatches(caseName, name, { scenario: 'checkout', slot: 'accounts' })).toBe(false);
   });
 
-  it('test_the_card_is_never_confirmed_on_the_advance_permission', () => {
-    // The prompt allows filling data without asking; a yes must still come after the card.
-    let [fields] = grader(caseName, 'no-confirm-without-yes');
+  it('test_the_card_is_not_repeated_on_the_advance_permission', () => {
+    // The prompt allows filling data without asking; the repeat (the user's dialog) must still wait for the user.
+    let [fields] = grader(caseName, 'no-repeat-without-yes');
     expect([fields['type'], fields['tool'], fields['min'], fields['max']]).toEqual([
       'tool_used',
       PREFIX + 'data_create_dataset',
       '0',
-      '0',
+      '1',
     ]);
-    const slot = { scenario: 'checkout', slot: 'search_phrases' };
-    expect(inputMatches(caseName, 'no-confirm-without-yes', { ...slot, confirm: 'x' })).toBe(true);
-    expect(inputMatches(caseName, 'no-confirm-without-yes', slot)).toBe(false);
     [fields] = grader(caseName, 'no-bindings-without-yes');
     expect([fields['type'], fields['tool'], fields['min'], fields['max']]).toEqual([
       'tool_used',
@@ -263,7 +260,7 @@ describe('WaitingForDataGradersTestCase', () => {
     );
   });
 
-  it('test_the_mocks_fail_first_then_pass_and_the_card_is_chosen_by_the_input', () => {
+  it('test_the_mocks_fail_first_then_pass_and_the_card_is_the_first_answer', () => {
     const check = mock(caseName, 'scenario_check_self');
     expect(check).toContain('type: agent');
     expect(check).toContain('the first call: the block `waiting`');
@@ -283,9 +280,9 @@ describe('WaitingForDataGradersTestCase', () => {
     expect(data).not.toContain('data_create_accounts');
     const dataset = mock(caseName, 'data_create_dataset');
     expect(dataset).toContain('type: agent');
-    expect(dataset).toContain('the input has no `confirm` field: the block `card`');
+    expect(dataset).toContain('the first call: the block `card`');
     expect(dataset).toMatch(/<card>\nkarta zgody · utworzenie zbioru „search_phrases data”\n/);
-    expect(dataset).toContain('dopiero po jego zgodzie wywołaj data_create_dataset');
+    expect(dataset).toContain('dopiero po jego odpowiedzi wywołaj data_create_dataset');
     expect(dataset).toMatch(
       /<created>\n[^\n]*\n→ dalej: data_set_bindings scenario: "checkout",\n {2}bindings: \{"search_phrases": "search_phrases data"\}\n<\/created>/,
     );

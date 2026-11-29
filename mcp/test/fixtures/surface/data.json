@@ -50,6 +50,50 @@
       }
     },
     {
+      "name": "data_check_dataset",
+      "title": "Check a dataset against the target",
+      "description": "Check a dataset against the target: sign in with row 1, look up entities (database: test the connection). Sends requests to the target.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "description": "The dataset; default: the only one in this workspace.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "env": {
+            "description": "The environment to check against; default: the one chosen for runs.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "scenario_id": {
+            "description": "The scenario whose slot uses the dataset; needed only when the dataset is bound in more than one.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "slot": {
+            "description": "The slot of that scenario; needed only when the dataset fills more than one.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "data_delete",
       "title": "Delete a dataset",
       "description": "Delete datasets (ids). force=true also deletes ones still in use.",
@@ -298,6 +342,59 @@
             "enum": ["text", "data"]
           }
         },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_regenerate_column",
+      "title": "Regenerate one column of a dataset with a generator or AI",
+      "description": "Regenerate one column of a dataset with a generator or AI; preview=true saves nothing.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "description": "The dataset; default: the only one in this workspace.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "column": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The column to regenerate."
+          },
+          "source": {
+            "default": "faker",
+            "description": "How to fill it: faker, enum, uuid, range, or llm (AI: one paid model call).",
+            "type": "string",
+            "enum": ["faker", "enum", "uuid", "range", "llm"]
+          },
+          "config": {
+            "description": "Settings of the source (faker: hint; enum: values; range: min and max; llm: prompt).",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "preview": {
+            "default": false,
+            "description": "true: show the new values and save nothing.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["column"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

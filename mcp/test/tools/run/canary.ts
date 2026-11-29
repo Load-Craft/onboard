@@ -2,6 +2,7 @@
 // in an answer of the backend never reaches the model, the log or the state file. Names, messages,
 // cron expressions and the build output are texts a third party or a person wrote.
 
+import type { RunScript } from '../../fake-backend/routes/executions.js';
 import type { Case } from '../../security/canaryCases.js';
 import {
   seedDiagnostics,
@@ -11,6 +12,7 @@ import {
   seedSavedRuns,
   seedUsage,
 } from '../../fake-backend/routes/run.js';
+import { SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
 import { SKLEP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
@@ -57,7 +59,109 @@ const SAVED = {
   feeder_bindings: {},
 };
 
+/** A saved run of the checkout composition on perf whose texts, address and bindings carry credentials. */
+const STARTABLE = {
+  ...SAVED,
+  composite_id: SKLEP_WORLD_IDS.composition,
+  environment_id: SKLEP_WORLD_IDS.environments.perf,
+  workload: { type: 'ramp_concurrency', vusers: 2000, ramp: 600, hold: 0 },
+  feeder_bindings: { [`slot ${BACKEND_CANARY}`]: SKLEP_WORLD_IDS.feeders.konta },
+};
+
+/** A run that is over at the first read. */
+const OVER_AT_ONCE: RunScript = {
+  startsAtS: 0,
+  loadS: 0,
+  end: 'completed',
+  live: () => ({ rps: 0, p95: 0, errorRate: 0 }),
+  final: { rps: 690, p95: 1120, errorRate: 0.006 },
+  series: [10, 20, 30],
+};
+
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'run_set_schedule',
+    label: 'the card of a new cron for a saved run whose texts and address hold credentials',
+    stage: 'data',
+    personSaysYes: true,
+    args: () => ({ saved_run_id: STARTABLE.id, cron: '0 3 * * *' }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_set_schedule',
+    label: 'a new cron after the yes of the person',
+    stage: 'data',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_set_schedule', { saved_run_id: STARTABLE.id, cron: '0 3 * * *' });
+      return {};
+    },
+    args: () => ({ saved_run_id: STARTABLE.id, cron: '0 3 * * *' }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_set_schedule',
+    label: 'a clear of the schedule, with no card',
+    stage: 'data',
+    args: () => ({ saved_run_id: STARTABLE.id, cron: '' }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_set_schedule',
+    label: 'a pause of the schedule, with no card',
+    stage: 'data',
+    args: () => ({ saved_run_id: STARTABLE.id, paused: true }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_start_saved',
+    label: 'the card of a saved run whose texts, address and bindings hold credentials',
+    stage: 'data',
+    personSaysYes: true,
+    args: () => ({ saved_run_id: STARTABLE.id }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_start_saved',
+    label: 'the start after the yes of the person, a run to its end',
+    stage: 'data',
+    personSaysYes: true,
+    script: OVER_AT_ONCE,
+    before: async (drive) => {
+      await drive.once('run_start_saved', { saved_run_id: STARTABLE.id });
+      return {};
+    },
+    args: () => ({ saved_run_id: STARTABLE.id }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
+  {
+    tool: 'run_start_saved',
+    label: 'the start is refused, the refusal quotes a secret of the environment',
+    stage: 'data',
+    personSaysYes: true,
+    script: OVER_AT_ONCE,
+    failOptions: { methods: ['POST'], path: /\/execute$/u, quoteBackend: true },
+    before: async (drive) => {
+      await drive.once('run_start_saved', { saved_run_id: STARTABLE.id });
+      return {};
+    },
+    args: () => ({ saved_run_id: STARTABLE.id }),
+    setup: (fake) => {
+      seedSavedRuns(fake.store, [STARTABLE]);
+    },
+  },
   {
     tool: 'run_save_profile',
     label: 'a change of a stored profile whose texts hold credentials',

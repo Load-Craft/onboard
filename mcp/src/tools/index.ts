@@ -24,12 +24,10 @@ import { projectCheckEnv } from './projectCheckEnv.js';
 import { projectConnectTelemetry } from './projectConnectTelemetry.js';
 import { projectCreate } from './projectCreate.js';
 import { projectDelete } from './projectDelete.js';
-import { projectGet } from './projectGet.js';
 import { projectImportDocs } from './projectImportDocs.js';
 import { projectSaveEnv } from './projectSaveEnv.js';
 import { projectSetProfile } from './projectSetProfile.js';
 import { resultsAnalyzeRun } from './resultsAnalyzeRun.js';
-import { resultsGetErrors } from './resultsGetErrors.js';
 import { resultsGetReport } from './resultsGetReport.js';
 import { resultsGetTraces } from './resultsGetTraces.js';
 import { runStart } from './runStart.js';
@@ -54,7 +52,6 @@ export const LEGACY_TOOLS: readonly Tool[] = [
   projectCheckEnv,
   projectAnalyzeSetup,
   projectApplySetup,
-  projectGet,
   projectSetProfile,
   runPlan,
   dataSuggestActions,
@@ -73,7 +70,6 @@ export const LEGACY_TOOLS: readonly Tool[] = [
   processCancel,
   projectDelete,
   flowsDelete,
-  resultsGetErrors,
   resultsGetTraces,
 ];
 

@@ -427,7 +427,15 @@ async function openSession(env: Record<string, string>, files = fixtureFiles()):
   transport.stderr?.on('data', (chunk: Buffer | string) => {
     stderr += String(chunk);
   });
-  const client = new Client({ name: 'demo-test', version: '1.0.0' });
+  // the person behind the client says yes to the question a consent card asks (the dialog of the client)
+  const client = new Client(
+    { name: 'demo-test', version: '1.0.0' },
+    { capabilities: { elicitation: { form: {} } } },
+  );
+  client.setRequestHandler('elicitation/create', () => ({
+    action: 'accept' as const,
+    content: { confirm: true },
+  }));
   await client.connect(transport);
   return {
     client,
@@ -454,6 +462,11 @@ function waitHandle(text: string): string | undefined {
 }
 
 async function callToTheEnd(session: Session, name: string, args: Record<string, unknown>) {
+  // the approval of a plan is the person's: the first call is the consent card, the repeat asks them
+  if (name === 'flows_record_journeys') {
+    const card = await session.call(name, args);
+    expect(card.isError, card.text).toBe(false);
+  }
   let result = await session.call(name, args);
   for (let again = 0; again < 60 && !result.isError; again += 1) {
     const handle = waitHandle(result.text);

@@ -10,6 +10,10 @@ export const consentEn = {
   'consent.card.undo.no': 'Cannot be undone: {how}',
   'consent.card.undo.nothing': 'Nothing to undo: {how}',
   'consent.card.why.delete': 'Asked on its own: it deletes for good.',
+  'consent.card.why.traffic':
+    'Asked on its own: this sends real load to the target. It is asked every time.',
+  'consent.card.why.secret':
+    'Asked on its own: this issues a secret. It is written to one local file and shown nowhere else.',
   'consent.card.why.secret_ref':
     'Asked on its own: the call names a file that may hold secrets. LoadCraft reads it; its values are never shown.',
   'consent.card.why.protected_env': 'Asked on its own: the environment is protected.',
@@ -32,6 +36,10 @@ export const consentPl = {
   'consent.card.undo.no': 'Nie da się cofnąć: {how}',
   'consent.card.undo.nothing': 'Nie ma czego cofać: {how}',
   'consent.card.why.delete': 'Pytane osobno: usuwa na stałe.',
+  'consent.card.why.traffic':
+    'Pytane osobno: to wysyła prawdziwe obciążenie na cel. Pytamy za każdym razem.',
+  'consent.card.why.secret':
+    'Pytane osobno: wydaje sekret. Trafia do jednego pliku lokalnego i nigdzie indziej nie jest pokazywany.',
   'consent.card.why.secret_ref':
     'Pytane osobno: wywołanie wskazuje plik, który może zawierać sekrety. Czyta go LoadCraft; jego wartości nie są nigdzie pokazywane.',
   'consent.card.why.protected_env': 'Pytane osobno: środowisko jest chronione.',

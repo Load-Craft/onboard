@@ -12,9 +12,9 @@ describe('module functional: the catalog and the registry agree', () => {
     expectModuleContract('functional', FUNCTIONAL_DEBTS);
   });
 
-  it('the module has the 22 tools of the catalog: 20 written, 2 debts', () => {
+  it('the module has the 22 tools of the catalog: 21 written, 1 debt', () => {
     const entries = moduleEntries('functional');
     expect(entries).toHaveLength(22);
-    expect(Object.keys(FUNCTIONAL_DEBTS)).toHaveLength(2);
+    expect(Object.keys(FUNCTIONAL_DEBTS)).toHaveLength(1);
   });
 });

@@ -23,6 +23,36 @@
       }
     },
     {
+      "name": "project_get",
+      "title": "Get the profile of a LoadCraft project",
+      "description": "Get a project's profile; include adds statistics, setup readiness, log server.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "description": "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only.",
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["stats", "setup", "telemetry"]
+            }
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "project_get_activity",
       "title": "Get recent activity and the runs in progress across all pro…",
       "description": "Get recent activity and the runs in progress across all projects.",

@@ -119,4 +119,56 @@ export const trafficPl: { readonly [K in keyof typeof trafficEn]: Entry } = {
   'traffic_delete.stays.snapshot': 'Tokeny i przebiegi zostają. Tego nie da się cofnąć.',
   'traffic_delete.stays.token': 'Zrzuty, które wysłał, zostają. Tego nie da się cofnąć.',
   'traffic_delete.already': 'Token wysyłki „{name}” jest już unieważniony: nic do zrobienia.',
+  // traffic_import_snapshot
+  'traffic_import_snapshot.card.title': 'Import zrzutu ruchu z {file}',
+  'traffic_import_snapshot.card.file': 'Plik: {file} ({format}, {size} B)',
+  'traffic_import_snapshot.card.save': 'Zapis: tak (jako zrzut ruchu projektu)',
+  'traffic_import_snapshot.card.content': 'Zawartość pliku: {size} B, sha256 {sha}…',
+  'traffic_import_snapshot.card.packet': 'Pakiet: {packet}',
+  'traffic_import_snapshot.card.settings': 'Ustawienia: {settings}',
+  'traffic_import_snapshot.card.cost': 'wysyła plik',
+  'traffic_import_snapshot.card.undo': 'traffic_delete z kind=snapshot usuwa zrzut',
+  'traffic_import_snapshot.detail':
+    '{start} → {end}, kubełki po {bucket} s, {unit}, tras: {routes}.',
+  'traffic_import_snapshot.quality': 'Jakość: kubełków {buckets}, luk {gaps}, resetów {resets}.',
+  'traffic_import_snapshot.preview': 'Plik ruchu {file} jest poprawny (nic nie zapisano): {detail}',
+  'traffic_import_snapshot.saved': 'Zapisano jako zrzut {id}.',
+  'traffic_import_snapshot.already':
+    'Już zapisany jako zrzut {id} (ta sama zawartość), nic nowego.',
+  'traffic_import_snapshot.undo': 'Cofnięcie: traffic_delete z kind=snapshot i tym zrzutem.',
+  'traffic_import_snapshot.gaps_problem':
+    'Zrzut ruchu ma luk: {gaps}. Przebieg, który go odtwarza, będzie w tych miejscach dziurawy.',
+  'traffic_import_snapshot.where.near': 'parser zatrzymał się w okolicy bajtu {offset}',
+  'traffic_import_snapshot.where.syntax': 'tekst nie jest poprawnym JSON-em',
+  'traffic_import_snapshot.where.shape': 'na najwyższym poziomie nie ma obiektu',
+  'error.traffic_invalid_file.message': 'Plik {file} nie jest poprawnym pakietem ruchu: {where}.',
+  'error.traffic_invalid_file.hint':
+    'Nic nie wysłano. Popraw plik: obiekt JSON w formacie pakietu (traffic_list_snapshots z include format_sample go pokazuje).',
+  // traffic_create_token
+  'traffic_create_token.card.title': 'Utworzenie tokenu do wysyłania ruchu',
+  'traffic_create_token.card.name': 'Nazwa: {name}',
+  'traffic_create_token.card.file':
+    'Sekret trafi do: loadcraft/secrets/traffic-push-<id>.env (tryb 0600, ignorowany przez git)',
+  'traffic_create_token.card.active': 'Aktywne tokeny teraz: {count}',
+  'traffic_create_token.card.undo': 'traffic_delete z kind "token" go unieważnia',
+  'traffic_create_token.done':
+    'Token „{name}” utworzony. Jego sekret jest w {path}: przekaż ten plik systemowi, który wysyła ruch; nigdzie indziej go nie ma.',
+  'traffic_create_token.revoke': 'Unieważnienie: traffic_delete z kind "token" i item_id {id}.',
+  'traffic_create_token.revoked': 'Token, który właśnie wydano, został unieważniony.',
+  'traffic_create_token.not_revoked':
+    'Tokenu, który właśnie wydano, nie udało się unieważnić: unieważnij go przez traffic_delete (kind "token", item_id {id}).',
+  'error.traffic_token_name_taken.message': 'Aktywny token o nazwie „{name}” już istnieje.',
+  'error.traffic_token_name_taken.hint':
+    'Nic nie utworzono. Wybierz inną nazwę albo najpierw unieważnij stary token (traffic_delete, kind "token").',
+  'error.traffic_token_file_failed.message':
+    'Token wydano, ale jego sekretu nie udało się zapisać do pliku tutaj ({reason}). {state}',
+  'error.traffic_token_file_failed.hint':
+    'Sekretu nigdzie indziej nie ma, więc unieważnienie niczego nie zabiera. Napraw folder loadcraft/secrets (ma być folderem w projekcie, nie dowiązaniem) i poproś o nowy token nową kartą.',
+  'error.traffic_token_no_secret.message': 'LoadCraft wydał token bez sekretu. {state}',
+  'error.traffic_token_no_secret.hint':
+    'Nic nie zapisano. Spróbuj ponownie; jeśli się powtórzy, powiedz użytkownikowi.',
+  'error.traffic_token_changed.message':
+    'Tokeny zmieniły się po pokazaniu karty, więc nie utworzono tokenu „{name}”.',
+  'error.traffic_token_changed.hint':
+    'Nic nie utworzono. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
 };

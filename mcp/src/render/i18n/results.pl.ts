@@ -29,7 +29,7 @@ export const resultsPl: { readonly [K in keyof typeof resultsEn]: Entry } = {
   'results_get_request.series.ko': '  KO/s    {spark}  maks {max}',
   'results_get_request.series.none': 'brak punktów w czasie: próbki tego przebiegu są niedostępne',
   'results_get_request.next.series': '→ w czasie: results_get_request z include ["series"]',
-  'results_get_request.next.errors': '→ błędy przebiegu: results_get_errors z execution "{run}"',
+  'results_get_request.next.errors': '→ błędy przebiegu: results_get_errors z run_id "{run}"',
   'results_check_production.header': 'odtworzenie produkcji w przebiegu {run}',
   'results_check_production.load.passed':
     'obciążenie: ZALICZONE · wystartowało {actual} z {planned} sesji ({pct}%), tolerancja ±{tolerance}',

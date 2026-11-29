@@ -4,13 +4,11 @@
 // scenarios stay attached and go stale. Three ways of a call:
 //
 // - `preview: true` asks LoadCraft what would change and saves nothing there (level 1);
-// - without `preview` and without `confirm` the tool returns the consent card of the catalog entry
-//   and sends nothing that writes; the card freezes the whole write (`consent/confirmCard.ts`): the
-//   explicit flows with the versions the preview showed, the target version, the values to adopt and
-//   allow_unmatched, and gives a one-time token, valid 30 minutes;
-// - `confirm: "<token>"`, only after the user's yes, writes what the card froze, not the arguments of
-//   that call. A confirm without a valid card, or with arguments other than the card's, gets a new
-//   card and sends nothing.
+// - without `preview` the tool returns the consent card of the catalog entry and sends nothing that
+//   writes; the card's facts hold the whole write (the explicit flows with the versions the preview
+//   showed, the target version, the values to adopt and allow_unmatched); the repeat of the call opens
+//   the dialog of the client, and only the person's yes there writes what the card showed. A change of
+//   an argument or of a fact is a new card; no token passes through the model (docs/consent-card.md).
 //
 // An omitted `flow_ids` is resolved here to the flows on an older version, and the target is the card's
 // (also when another version was imported since): the server's defaults are never used. The write
@@ -20,13 +18,7 @@
 
 import * as z from 'zod';
 
-import {
-  CARD_TTL_MINUTES,
-  consumeCard,
-  discardCard,
-  issueCard,
-  sameFrozen,
-} from '../consent/confirmCard.js';
+import { CARD_TTL_MINUTES, canonical, discardCard } from '../consent/confirmCard.js';
 
 import type { ToolContext } from '../context.js';
 import { ToolError } from '../errors.js';
@@ -37,16 +29,20 @@ import { callOperation, type OpOutput, settleAll } from '../http/operation.js';
 import type { DoneOutcome } from '../outcome.js';
 import { defineTool } from '../registry.js';
 import {
+  cardViewMigrate,
   renderMigrateDocs,
   type AdoptChoice,
   type DocsVersionView,
   type FlowPlanView,
   type FlowResultView,
+  type MigrateCardFacts,
   type MigrateDocsData,
   type ValueView,
 } from '../render/views/migrateDocs.js';
 import { createResolver, type Resolver } from '../resolve/handles.js';
 import type { ProcessUpdateInput } from '../workspace/reducer.js';
+import { runOnACard, viewOfCarded } from './kit/consent.js';
+import { FLOWS_MIGRATE_DOCS } from './flows/meta.generated.js';
 import { content } from './moduleCall.js';
 
 const TOOL = 'flows_migrate_docs';
@@ -68,7 +64,7 @@ type DocsList = OpOutput<typeof LIST_DOCS>;
 type Plan = OpOutput<typeof PREVIEW>['flows'][number];
 type Result = OpOutput<typeof MIGRATE>['results'][number];
 
-const input = z.object({
+const input = z.strictObject({
   flow_ids: z
     .array(z.string().trim().min(1).max(200))
     .min(1)
@@ -101,16 +97,6 @@ const input = z.object({
     .describe(
       'Also move flows with steps whose endpoint the target version lacks; those steps keep ' +
         'their request but lose the link to the docs.',
-    ),
-  confirm: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .optional()
-    .describe(
-      'Only after the user said yes to the card: the token the card gave, with the same arguments. ' +
-        'Never on the first call.',
     ),
   project: z
     .string()
@@ -148,19 +134,15 @@ export async function discardMigrationCards(ctx: ToolContext, projectId: string)
 }
 
 /** What the card froze: the migration exactly as the write sends it, plus the names it showed. */
-const frozenSchema = z.object({
-  flow_ids: z.array(z.string()).min(1),
-  names: z.record(z.string(), z.string()),
-  target_spec_id: z.string(),
-  adopt_values: z.enum(['none', 'all']),
-  adopt_value_ids: z.array(z.string()),
-  allow_unmatched: z.boolean(),
-  expected_versions: z.record(z.string(), z.number().int()),
-});
-type Frozen = z.infer<typeof frozenSchema>;
-
-/** Why a confirm got a new card instead of the write. */
-type Renewed = 'missing' | 'expired' | 'token' | 'changed';
+interface Frozen {
+  flow_ids: string[];
+  names: Record<string, string>;
+  target_spec_id: string;
+  adopt_values: 'none' | 'all';
+  adopt_value_ids: string[];
+  allow_unmatched: boolean;
+  expected_versions: Record<string, number>;
+}
 
 async function listFlowPage(
   ctx: ToolContext,
@@ -338,32 +320,6 @@ function conflictError(
   return undefined;
 }
 
-/** Whether the arguments a confirm repeats are the card's (an argument it leaves out is the card's). */
-async function sameCall(
-  resolver: Resolver,
-  projectId: string,
-  args: Args,
-  rows: readonly FlowRow[],
-  frozen: Frozen,
-): Promise<boolean> {
-  if (args.target_spec_id !== undefined && args.target_spec_id !== frozen.target_spec_id) {
-    return false;
-  }
-  if (args.adopt_values !== undefined && args.adopt_values !== frozen.adopt_values) return false;
-  if (
-    args.adopt_value_ids !== undefined &&
-    !sameFrozen([...new Set(args.adopt_value_ids)].sort(), frozen.adopt_value_ids)
-  ) {
-    return false;
-  }
-  if (args.allow_unmatched !== undefined && args.allow_unmatched !== frozen.allow_unmatched) {
-    return false;
-  }
-  if (args.flow_ids === undefined) return true;
-  const named = await namedFlows(resolver, projectId, args.flow_ids, rows);
-  return sameFrozen(named.map((flow) => flow.id).sort(), [...frozen.flow_ids].sort());
-}
-
 /** The write of a card: exactly its frozen arguments; the card and the preview go after it or a 409. */
 async function migrate(
   ctx: ToolContext,
@@ -458,6 +414,146 @@ async function migrate(
   };
 }
 
+/** What a call reads before it decides what to do: the project, the docs versions and the flows. */
+async function readWorld(ctx: ToolContext, args: Args) {
+  await requireCapability(ctx.services.http, CAPABILITY, ctx.t('migrateDocs.capabilityAdvice'));
+  const resolver = createResolver(ctx);
+  const project = await resolver.project(args.project);
+  const [docs, listed] = await settleAll([
+    listDocs(ctx, project.id),
+    listFlowPage(ctx, project.id),
+  ]);
+  const rows = listed.flows;
+  const partial = listed.total > rows.length;
+  const current = currentOf(docs);
+  const warning = oldDocsUpdate(ctx.state.process(), outdatedFlows(rows, current), TOOL, partial);
+  const target = args.target_spec_id ?? current;
+  if (target === null) throw new ToolError('no_openapi_spec');
+  if (args.target_spec_id !== undefined && !docs.specs.some((spec) => spec.id === target)) {
+    throw new ToolError('flows_migration_target_unknown', {
+      params: { target: target.slice(0, 64) },
+    });
+  }
+  const targetView = versionOf(docs, target);
+  const shown = readPreview(ctx, project.id, target);
+  const names = new Map(rows.map((row) => [row.id, row.name]));
+  const chosen =
+    args.flow_ids !== undefined
+      ? await namedFlows(resolver, project.id, args.flow_ids, rows)
+      : shown !== undefined
+        ? Object.keys(shown.versions).map((id) => ({
+            id,
+            name: content(ctx, names.get(id) ?? id, 120),
+            version: shown.versions[id] ?? null,
+          }))
+        : onOtherDocs(rows, target, current).map((row) => ({
+            id: row.id,
+            name: content(ctx, row.name, 120),
+            version: row.current_version,
+          }));
+  return { project, docs, rows, current, warning, target, targetView, shown, chosen };
+}
+
+type World = Awaited<ReturnType<typeof readWorld>>;
+
+/** What a call without `preview` would do: nothing to move, or the card (the facts and the write it froze). */
+type MigrationPlan =
+  | { readonly kind: 'nothing'; readonly data: MigrateDocsData; readonly warning: World['warning'] }
+  | {
+      readonly kind: 'card';
+      readonly world: World;
+      readonly facts: MigrateCardFacts;
+      readonly frozen: Frozen;
+    };
+
+async function plan(ctx: ToolContext, args: Args): Promise<MigrationPlan> {
+  const world = await readWorld(ctx, args);
+  const { chosen, target, targetView, shown, rows, current } = world;
+  if (chosen.length === 0) {
+    return {
+      kind: 'nothing',
+      data: { kind: 'nothing', target: targetView },
+      warning: world.warning,
+    };
+  }
+  const flowIds = chosen.map((flow) => flow.id).slice(0, MAX_FLOWS);
+  // The card freezes the whole write: the flows with the versions of the preview the user saw (or, with
+  // no preview, as the list has them now), the target, the values and allow_unmatched.
+  const frozen: Frozen = {
+    flow_ids: flowIds,
+    // shown and frozen in the card: masked, deterministically (FIX-76)
+    names: Object.fromEntries(chosen.map((flow) => [flow.id, content(ctx, flow.name, 120)])),
+    target_spec_id: target,
+    adopt_values: args.adopt_values ?? 'none',
+    adopt_value_ids: [...new Set(args.adopt_value_ids ?? [])].sort(),
+    allow_unmatched: args.allow_unmatched === true,
+    expected_versions: Object.fromEntries(
+      chosen.flatMap((flow) => {
+        const version = shown?.versions[flow.id] ?? flow.version;
+        return version === null || version === undefined ? [] : [[flow.id, version] as const];
+      }),
+    ),
+  };
+  const facts: MigrateCardFacts = {
+    n: chosen.length,
+    flows: chosen.map((flow) => content(ctx, flow.name, 120)),
+    target: targetView,
+    current: current === null ? null : versionOf(world.docs, current),
+    adopt: adoptChoice(args),
+    allowUnmatched: frozen.allow_unmatched,
+    outdated: outdatedFlows(rows, current).length,
+    write: frozen,
+  };
+  return { kind: 'card', world, facts, frozen };
+}
+
+/** `preview: true`: what LoadCraft would change per flow; saves nothing there (the preview is kept for the card). */
+async function previewRun(ctx: ToolContext, args: Args): Promise<DoneOutcome<MigrateDocsData>> {
+  const world = await readWorld(ctx, args);
+  const { chosen, target, targetView, warning } = world;
+  const done = (data: MigrateDocsData): DoneOutcome<MigrateDocsData> => ({
+    status: 'done',
+    data,
+    ...(warning === undefined ? {} : { update: warning }),
+    inert: true,
+  });
+  if (chosen.length === 0) return done({ kind: 'nothing', target: targetView });
+  const flowIds = chosen.map((flow) => flow.id).slice(0, MAX_FLOWS);
+  const preview = await callOperation(
+    ctx.services.http,
+    PREVIEW,
+    { path: { project_id: world.project.id }, body: { flow_ids: flowIds, target_spec_id: target } },
+    { signal: ctx.signal, secrets: ctx.secrets },
+  );
+  // a preview replaces the card: the user is to agree to what they see now
+  await discardCard(ctx, TOOL, world.project.id);
+  const versions = Object.fromEntries(
+    preview.flows
+      .filter((planned) => planned.refusal === null || planned.refusal === undefined)
+      .flatMap((planned) =>
+        planned.current_version === null || planned.current_version === undefined
+          ? []
+          : [[planned.flow_id, planned.current_version] as const],
+      ),
+  );
+  await ctx.state.set('drafts', previewKey(world.project.id), {
+    target,
+    versions,
+    at: ctx.clock.now(),
+  } satisfies Preview);
+  return done({
+    kind: 'preview',
+    target: {
+      id: preview.target_spec_id,
+      version: preview.target_spec_version,
+      createdAt: preview.target_spec_created_at ?? targetView.createdAt,
+    },
+    flows: preview.flows.map(planView),
+    migratable: preview.migratable_count,
+    refused: preview.refused_count,
+  });
+}
+
 export const flowsMigrateDocs = defineTool({
   name: TOOL,
   title: 'Move flows to the current docs version',
@@ -465,10 +561,9 @@ export const flowsMigrateDocs = defineTool({
     'Migrate flows to the current docs version in place; preview=true saves nothing, ' +
     'adopt_values adopts new example values. Each flow keeps its id and gets a new version; its ' +
     'scenarios stay attached and go stale (build them again with scenario_generate). Call it with ' +
-    'preview: true first and show the result. Without preview and without confirm it returns ' +
-    "the consent card and changes nothing; only after the user's yes call it again with the " +
-    'same arguments and confirm set to the token of the card. Values change only when adopted ' +
-    '(adopt_value_ids from ' +
+    'preview: true first and show the result. Without preview it returns the consent card and ' +
+    'changes nothing; call it again with the same arguments: the user is then asked in a dialog of ' +
+    'the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from ' +
     'the preview, or adopt_values: "all"). The result names the version of each flow that undoes it.',
   input,
   annotations: {
@@ -477,141 +572,38 @@ export const flowsMigrateDocs = defineTool({
     idempotentHint: false,
     openWorldHint: true,
   },
-  async run(ctx, args) {
-    await requireCapability(ctx.services.http, CAPABILITY, ctx.t('migrateDocs.capabilityAdvice'));
-    const resolver = createResolver(ctx);
-    const project = await resolver.project(args.project);
-    const [docs, listed] = await settleAll([
-      listDocs(ctx, project.id),
-      listFlowPage(ctx, project.id),
-    ]);
-    const rows = listed.flows;
-    const partial = listed.total > rows.length;
-    const current = currentOf(docs);
-    const warning = oldDocsUpdate(ctx.state.process(), outdatedFlows(rows, current), TOOL, partial);
-    const done = <D>(data: D, inert: boolean) => ({
-      status: 'done' as const,
-      data,
-      ...(warning === undefined ? {} : { update: warning }),
-      ...(inert ? { inert: true as const } : {}),
-    });
-
-    // A confirm writes only what its card froze, and uses the card up. Anything else (no card, an expired
-    // or replaced card, arguments other than the card's) gets a new card for the call as it came, and
-    // nothing is sent. A preview never writes: with `preview: true` the confirm and its token are ignored.
-    let renewed: Renewed | undefined;
-    if (args.confirm !== undefined && args.preview !== true) {
-      const redeemed = await consumeCard(ctx, TOOL, project.id, args.confirm);
-      const frozen = redeemed.ok ? frozenSchema.safeParse(redeemed.frozen) : undefined;
-      if (frozen?.success === true) {
-        if (await sameCall(resolver, project.id, args, rows, frozen.data)) {
-          return migrate(ctx, project.id, frozen.data, current, docs);
-        }
-        renewed = 'changed';
-      } else {
-        renewed = redeemed.ok ? 'missing' : redeemed.reason;
-      }
-    }
-
-    const target = args.target_spec_id ?? current;
-    if (target === null) throw new ToolError('no_openapi_spec');
-    if (args.target_spec_id !== undefined && !docs.specs.some((spec) => spec.id === target)) {
-      throw new ToolError('flows_migration_target_unknown', {
-        params: { target: target.slice(0, 64) },
-      });
-    }
-    const targetView = versionOf(docs, target);
-    const shown = readPreview(ctx, project.id, target);
-    const names = new Map(rows.map((row) => [row.id, row.name]));
-    const chosen =
-      args.flow_ids !== undefined
-        ? await namedFlows(resolver, project.id, args.flow_ids, rows)
-        : shown !== undefined
-          ? Object.keys(shown.versions).map((id) => ({
-              id,
-              name: content(ctx, names.get(id) ?? id, 120),
-              version: shown.versions[id] ?? null,
-            }))
-          : onOtherDocs(rows, target, current).map((row) => ({
-              id: row.id,
-              name: content(ctx, row.name, 120),
-              version: row.current_version,
-            }));
-
-    if (chosen.length === 0) {
-      const data: MigrateDocsData = { kind: 'nothing', target: targetView };
-      return done(data, true);
-    }
-    const flowIds = chosen.map((flow) => flow.id).slice(0, MAX_FLOWS);
-
-    if (args.preview === true) {
-      const preview = await callOperation(
-        ctx.services.http,
-        PREVIEW,
-        { path: { project_id: project.id }, body: { flow_ids: flowIds, target_spec_id: target } },
-        { signal: ctx.signal, secrets: ctx.secrets },
-      );
-      // a preview replaces the card: the user is to agree to what they see now
-      await discardCard(ctx, TOOL, project.id);
-      const versions = Object.fromEntries(
-        preview.flows
-          .filter((plan) => plan.refusal === null || plan.refusal === undefined)
-          .flatMap((plan) =>
-            plan.current_version === null || plan.current_version === undefined
-              ? []
-              : [[plan.flow_id, plan.current_version] as const],
-          ),
-      );
-      await ctx.state.set('drafts', previewKey(project.id), {
-        target,
-        versions,
-        at: ctx.clock.now(),
-      } satisfies Preview);
-      const data: MigrateDocsData = {
-        kind: 'preview',
-        target: {
-          id: preview.target_spec_id,
-          version: preview.target_spec_version,
-          createdAt: preview.target_spec_created_at ?? targetView.createdAt,
+  run: (ctx, args) =>
+    runOnACard(
+      FLOWS_MIGRATE_DOCS,
+      {
+        lowered: (loweredArgs) => loweredArgs.preview === true,
+        async card(cardCtx, cardArgs) {
+          const planned = await plan(cardCtx, cardArgs);
+          if (planned.kind === 'nothing') {
+            return {
+              unchanged: planned.data,
+              ...(planned.warning === undefined ? {} : { update: planned.warning }),
+            };
+          }
+          return { facts: planned.facts };
         },
-        flows: preview.flows.map(planView),
-        migratable: preview.migratable_count,
-        refused: preview.refused_count,
-      };
-      return done(data, true);
-    }
-
-    // The card freezes the whole write: the flows with the versions of the preview the user saw (or, with
-    // no preview, as the list has them now), the target, the values and allow_unmatched.
-    const frozen: Frozen = {
-      flow_ids: flowIds,
-      // shown and frozen in the card: masked, deterministically (FIX-76)
-      names: Object.fromEntries(chosen.map((flow) => [flow.id, content(ctx, flow.name, 120)])),
-      target_spec_id: target,
-      adopt_values: args.adopt_values ?? 'none',
-      adopt_value_ids: [...new Set(args.adopt_value_ids ?? [])].sort(),
-      allow_unmatched: args.allow_unmatched === true,
-      expected_versions: Object.fromEntries(
-        chosen.flatMap((flow) => {
-          const version = shown?.versions[flow.id] ?? flow.version;
-          return version === null || version === undefined ? [] : [[flow.id, version] as const];
-        }),
-      ),
-    };
-    const token = await issueCard(ctx, TOOL, project.id, frozen);
-    const data: MigrateDocsData = {
-      kind: 'card',
-      n: chosen.length,
-      flows: chosen.map((flow) => content(ctx, flow.name, 120)),
-      target: targetView,
-      current: current === null ? null : versionOf(docs, current),
-      adopt: adoptChoice(args),
-      allowUnmatched: frozen.allow_unmatched,
-      outdated: outdatedFlows(rows, current).length,
-      token,
-      ...(renewed === undefined ? {} : { renewed }),
-    };
-    return done(data, true);
-  },
-  render: renderMigrateDocs,
+        cardView: cardViewMigrate,
+        async run(runCtx, runArgs, facts) {
+          // a preview goes on without a card (the entry lowers it to level 1)
+          if (facts === null) return previewRun(runCtx, runArgs);
+          const planned = await plan(runCtx, runArgs);
+          // what the yes was given to is what is written: a change since the card is a new card
+          if (planned.kind !== 'card' || canonical(planned.facts) !== canonical(facts)) {
+            throw new ToolError('flows_migration_stale', {
+              params: { flows: facts.flows.slice(0, NAMED).join(', ') || '?' },
+            });
+          }
+          const { world, frozen } = planned;
+          return migrate(runCtx, world.project.id, frozen, world.current, world.docs);
+        },
+      },
+      ctx,
+      args,
+    ),
+  render: viewOfCarded<MigrateCardFacts, MigrateDocsData>(cardViewMigrate, renderMigrateDocs),
 });

@@ -40,6 +40,7 @@ import {
 } from './fake-backend/worlds/sklep.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { addSlot, BOUND_FILES, callConfirmed, dataOf } from './helpers/dataWorlds.js';
+import { answering, person } from './helpers/consentPerson.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 import { leakedPieces } from './helpers/canary.js';
 
@@ -108,6 +109,7 @@ async function rig(options: RigOptions = {}): Promise<ToolRig> {
       options.setup?.(fake);
     },
     clock,
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
     files: BOUND_FILES,
   });
@@ -326,7 +328,7 @@ describe('data_create_dataset for a slot of new identities', () => {
     const r = await rig();
     await callConfirmed(r, 'data_create_dataset', { scenario: 'checkout', slot: 'users' });
     const again = await r.call('data_create_dataset', { scenario: 'checkout', slot: 'users' });
-    expect(dataOf<{ needsConfirmation?: boolean }>(again)?.needsConfirmation).toBe(true);
+    expect(dataOf<{ consent?: string }>(again)?.consent).toBe('needed');
     expect(generations(r)).toHaveLength(1);
   });
 

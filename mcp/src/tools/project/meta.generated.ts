@@ -168,7 +168,16 @@ export const PROJECT_GET = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'include',
+      type: 'string[]',
+      enum: ['stats', 'setup', 'telemetry'],
+      max_items: 3,
+      from_state: null,
+      doc: 'Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only.',
+    },
+  ],
   shows_content: null,
   install_allow: true,
   annotations: {
@@ -457,7 +466,7 @@ export const PROJECT_SET_PROFILE = {
     override_reason: null,
   },
   known_debt:
-    'Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo ogólnych kart pending i process_answer jeszcze nie ma; po ich wdrożeniu narzędzie przechodzi na kartę z katalogu.',
+    'Karta zgody poziomu 2 działa wzorcem confirm z tokenem, bo karta z katalogu (token w wyniku, powtórzenie wywołania, okno klienta) jeszcze go nie obejmuje; po wdrożeniu narzędzie przechodzi na nią.',
 } as const satisfies ToolMeta;
 
 /** `project_delete`: Delete projects, environments, members, agent notes or own API tokens (kind + ids). Permanent. */

@@ -464,6 +464,41 @@
       }
     },
     {
+      "name": "scenario_regenerate",
+      "title": "Regenerate a scenario from its source flow",
+      "description": "Regenerate a scenario from its source flow; saved as a new version and self-checked again (sends requests to the target).",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario_id": {
+            "description": "The scenario: its id or name; default: the only one in this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "change_reason": {
+            "description": "Why the scenario is regenerated; kept in its version history.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "scenario_restore_version",
       "title": "Restore a scenario version as the newest one",
       "description": "Restore a scenario version as the newest one; its self-check is cleared.",

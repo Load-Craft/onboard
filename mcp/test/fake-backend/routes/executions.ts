@@ -8,6 +8,7 @@ import type { Clock } from '../../../src/ops/clock.js';
 import type { Fake } from '../server.js';
 import { FakeHttpError } from '../server.js';
 import { SKLEP_COLLECTIONS, type SklepComposition, type SklepScenario } from '../worlds/sklep.js';
+import { read as readRunModule, type SavedRunBody, type Seeded } from './run.js';
 
 /** Collection of the runs started through these routes (status stays `pending`). */
 export const STARTED_RUNS = 'started_runs';
@@ -122,6 +123,34 @@ export function registerExecutionRoutes(fake: Fake): void {
           message: 'Composition execution started',
           ws_url: `/ws/gatling/executions/${run.id}`,
           warnings: [],
+        },
+      };
+    },
+  );
+
+  // A saved run starts with the load and the environment it stores: the request has no body, so
+  // nothing can lower the load (the fake starts exactly what the saved run holds).
+  fake.route(
+    'POST',
+    '/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/execute',
+    (req, store) => {
+      requireProject(fake, req.params.project_id);
+      const saved = readRunModule<Seeded<readonly SavedRunBody[]>>(store, 'saved');
+      const runs = Array.isArray(saved) ? (saved as readonly SavedRunBody[]) : [];
+      const found = runs.find((run) => run.id === req.params.saved_run_id);
+      if (found === undefined) throw new FakeHttpError(404, { detail: 'Saved run not found' });
+      const kind = found.scenario_id === null ? 'composition' : 'scenario';
+      const run = start(fake, kind, found.scenario_id ?? found.composite_id ?? '', {
+        environment_id: found.environment_id,
+        workload: found.workload,
+      });
+      return {
+        status: 202,
+        body: {
+          execution_id: run.id,
+          message: 'Run started. Connect to WebSocket for live updates.' as const,
+          saved_run_id: found.id,
+          status: 'pending' as const,
         },
       };
     },

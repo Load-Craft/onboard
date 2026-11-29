@@ -284,4 +284,8 @@ export const projectEn = {
   'project_disconnect_telemetry.done': 'Disconnected the log server "{label}" ({host}).',
   'project_disconnect_telemetry.again':
     'To connect it again: project_connect_telemetry (its credentials are needed; none are kept).',
+  'error.project_profile_changed.message':
+    'The profile of project "{name}" or the fields differ from the card the user agreed to, so nothing was written.',
+  'error.project_profile_changed.hint':
+    'Nothing was written. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

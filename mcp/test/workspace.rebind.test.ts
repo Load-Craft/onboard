@@ -312,7 +312,7 @@ describe('bindProject', () => {
       ]);
     });
 
-    it('merges two live cards with the same call into one, covers joined', async () => {
+    it('merges two live cards with the same call into one; the kept card is not widened by the covers of the other (no group consent)', async () => {
       const withCovers = (id: string, tools: string[], calls_left: number) => ({
         ...card(id),
         covers: { tools, calls_left, ttl_min: 10 },
@@ -329,8 +329,8 @@ describe('bindProject', () => {
       await bindProject(store, PROJECT);
       const pending = file(root).process[PROJECT]?.pending ?? [];
       expect(pending.map((c) => c.id)).toEqual(['p-0000000b']);
-      expect(pending[0]?.covers?.tools.sort()).toEqual(['docs_save', 'env_save', 'flows_save']);
-      expect(pending[0]?.covers?.calls_left).toBe(4);
+      expect(pending[0]?.covers?.tools.sort()).toEqual(['env_save', 'flows_save']);
+      expect(pending[0]?.covers?.calls_left).toBe(2);
     });
 
     it('succeeds when the live cards of both sides exceed the limit: the oldest of _new are dropped and noted', async () => {

@@ -1,10 +1,10 @@
-Migrate 3 flows to the current docs version
-  Flows                  konto, przeglądanie, zakupy
-  Target docs version    2.16.0 (2026-11-22, f3c9ebfd)
-  Adopt example values   all
-  ALLOW UNMATCHED steps  no
-  Docs version           2.16.0 (2026-11-22, f3c9ebfd)
-  Outdated flows         3
-Nothing was migrated yet; ask the user. Each flow keeps its id and gets a new
-  version; its scenarios stay attached and go stale.
-→ Only after a yes: the same call with confirm: "<token>".
+Consent needed (level 2) · Migrate 3 flows to the current docs version
+  Flows: konto, przeglądanie, zakupy
+  Target docs version: 2.16.0 (2026-11-22, f3c9ebfd)
+  Adopt example values: all
+  ALLOW UNMATCHED steps: no
+  Docs version: 2.16.0 (2026-11-22, f3c9ebfd)
+  Outdated flows: 3
+  Each flow keeps its id and gets a new version; its scenarios stay attached and go stale.
+Can be undone: the previous version of each flow (restore it)
+Nothing was done yet. Tell the user what this card says. To go on, call flows_migrate_docs again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.

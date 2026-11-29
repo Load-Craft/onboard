@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
-import { renderCreated, type CreateCardView, type CreatedView } from '../src/render/views/data.js';
+import { renderCreated, type CreateCardFacts, type CreatedView } from '../src/render/views/data.js';
+import type { ConsentCardData } from '../src/render/consentCard.js';
+import { person } from './helpers/consentPerson.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { dataCreateAccounts } from '../src/tools/dataCreateAccounts.js';
 import { dataCreateDataset } from '../src/tools/dataCreateDataset.js';
@@ -87,6 +89,12 @@ const compositionPicks = (r: ToolRig): Readonly<Record<string, string>> =>
     .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
     .require(SKLEP_WORLD_IDS.composition).slot_bindings;
 
+/** The facts of a consent card, when the result is one. */
+const cardOf = (result: { outcome: unknown }): ConsentCardData<CreateCardFacts> | undefined => {
+  const data = dataOf<ConsentCardData<CreateCardFacts>>(result as never);
+  return data?.consent === 'needed' ? data : undefined;
+};
+
 /** The text on one line: the views wrap long lines. */
 const flat = (text: string): string => text.replace(/\s+/gu, ' ');
 
@@ -95,7 +103,7 @@ async function create(r: ToolRig, args: Record<string, unknown>) {
   return {
     ...result,
     card,
-    cardData: card === undefined ? undefined : dataOf<CreateCardView>(card),
+    cardData: card === undefined ? undefined : cardOf(card),
     data: dataOf<CreatedView>(result),
   };
 }
@@ -123,14 +131,17 @@ describe('data_create_dataset with a file of accounts', () => {
     expect(result.isError, result.text).toBe(false);
     // The card shows the file's size and digest, never a cell; nothing was written before the yes.
     expect(result.cardData).toMatchObject({
-      needsConfirmation: true,
-      name: 'konta',
-      source: { kind: 'file', file: 'data/konta.csv', rows: 2 },
-      slot: { slot: 'accounts', target: 'checkout' },
-      revision: false,
+      consent: 'needed',
+      level: 3,
+      card: {
+        name: 'konta',
+        source: { kind: 'file', file: 'data/konta.csv', rows: 2 },
+        slot: { slot: 'accounts', target: 'checkout' },
+        revision: false,
+      },
     });
-    expect(result.card?.text).toContain('karta zgody · utworzenie zbioru „konta”');
-    expect(result.card?.text).toMatch(/confirm: "[0-9a-f]{16}"/u);
+    expect(result.card?.text).toContain('Utworzenie zbioru konta');
+    expect(result.card?.text).not.toMatch(/token|confirm/iu);
     expect(result.text).toBe(
       goldenText('run1', '08a-data_create_dataset-konta-z-pliku').replace(/\n$/u, ''),
     );
@@ -166,9 +177,7 @@ describe('data_create_dataset with a file of accounts', () => {
     const r = await rig({ locale: 'en' });
     const { text, card } = await file(r);
     await expect(text).toMatchFileSnapshot('__snapshots__/dataCreateDataset.file.en.txt');
-    await expect(card?.text.replace(/"[0-9a-f]{16}"/u, '"<token>"')).toMatchFileSnapshot(
-      '__snapshots__/dataCreateDataset.card.en.txt',
-    );
+    await expect(card?.text).toMatchFileSnapshot('__snapshots__/dataCreateDataset.card.en.txt');
   });
 
   it('names the slot label when no name is given', async () => {
@@ -236,7 +245,7 @@ describe('data_create_dataset with a file of accounts', () => {
     const first = datasetNamed(r, 'konta');
     const second = await file(r, {}, 'data/more.csv');
     expect(second.isError).toBe(false);
-    expect(second.cardData).toMatchObject({ revision: true });
+    expect(second.cardData).toMatchObject({ card: { revision: true } });
     expect(second.data).toMatchObject({ rows: 1, revision: true, name: 'konta' });
     expect(feeders(r).filter((feeder) => feeder.name === 'konta')).toHaveLength(1);
     expect(datasetNamed(r, 'konta')).toMatchObject({ id: first.id, record_count: 1 });
@@ -351,48 +360,68 @@ describe('data_create_dataset with a file of accounts', () => {
 
 describe('the consent card of data_create_dataset', () => {
   const args = { scenario: 'checkout', slot: 'accounts', file: 'data/konta.csv', name: 'konta' };
-  const tokenOf = (result: { outcome: unknown }): string =>
-    dataOf<CreateCardView>(result as never)?.confirm ?? '';
 
-  it('writes nothing for the card, and a token serves one write', async () => {
-    const r = await rig();
+  it('writes nothing for the card, and a yes in the dialog serves one write', async () => {
+    const who = person();
+    const r = await rig({ who });
     const card = await r.call('data_create_dataset', args);
     expect(writesOf(r)).toEqual([]);
-    const token = tokenOf(card);
-    const done = await r.call('data_create_dataset', { ...args, confirm: token });
+    expect(who.asked).toEqual([]);
+    expect(cardOf(card)?.consent).toBe('needed');
+    const done = await r.call('data_create_dataset', args);
     expect(dataOf<CreatedView>(done)?.name).toBe('konta');
-    const again = await r.call('data_create_dataset', { ...args, confirm: token });
-    expect(dataOf<CreateCardView>(again)).toMatchObject({
-      needsConfirmation: true,
-      renewed: 'missing',
-    });
+    expect(who.asked).toHaveLength(1);
+    const again = await r.call('data_create_dataset', args);
+    expect(cardOf(again)?.consent).toBe('needed');
+    expect(who.asked).toHaveLength(1);
     expect(writesOf(r)).toEqual(['POST /api/v1/projects/:p/gatling/feeders']);
   });
 
+  it('the model has no confirm: any value is an unknown argument and nothing is written or asked', async () => {
+    const who = person();
+    const r = await rig({ who });
+    await r.call('data_create_dataset', args);
+    for (const confirm of ['0123456789abcdef', 'yes', true]) {
+      const result = await r.call('data_create_dataset', { ...args, confirm });
+      expect(result.isError, String(confirm)).toBe(true);
+    }
+    expect(who.asked).toEqual([]);
+    expect(writesOf(r)).toEqual([]);
+  });
+
+  it('no, a closed dialog and no person save nothing', async () => {
+    for (const answer of ['unticked', 'declined', 'cancelled'] as const) {
+      const r = await rig({ who: person(answer) });
+      await r.call('data_create_dataset', args);
+      const result = await r.call('data_create_dataset', args);
+      expect(result.text, answer).toMatch(/consent_missing/u);
+      expect(writesOf(r)).toEqual([]);
+    }
+    const mute = await rig({ who: null });
+    await mute.call('data_create_dataset', args).catch(() => undefined);
+    expect((await mute.call('data_create_dataset', args)).text).toMatch(/consent_missing/u);
+    expect(writesOf(mute)).toEqual([]);
+  });
+
   it('gives a new card for other arguments, and for a file changed since the card', async () => {
-    const r = await rig();
-    const token = tokenOf(await r.call('data_create_dataset', args));
-    const other = await r.call('data_create_dataset', { ...args, name: 'inne', confirm: token });
-    expect(dataOf<CreateCardView>(other)).toMatchObject({
-      needsConfirmation: true,
-      renewed: 'changed',
-    });
-    const fresh = tokenOf(other);
+    const who = person();
+    const r = await rig({ who });
+    await r.call('data_create_dataset', args);
+    const other = await r.call('data_create_dataset', { ...args, name: 'inne' });
+    expect(cardOf(other)?.consent).toBe('needed');
+    expect(who.asked).toEqual([]);
     const changed = await rig({
+      who,
       files: { 'data/konta.csv': 'email,password\nzoe@example.com,x1\n' },
     });
-    // The same token on a workspace whose file differs: the digest is part of the card.
-    expect(fresh).not.toBe('');
-    const first = tokenOf(await changed.call('data_create_dataset', args));
+    await changed.call('data_create_dataset', args);
     const { writeFileSync } = await import('node:fs');
     writeFileSync(`${changed.workspace}/data/konta.csv`, 'email,password\nzoe@example.com,x2\n');
-    const after = await changed.call('data_create_dataset', { ...args, confirm: first });
-    expect(dataOf<CreateCardView>(after)).toMatchObject({
-      needsConfirmation: true,
-      renewed: 'changed',
-    });
+    const after = await changed.call('data_create_dataset', args);
+    expect(cardOf(after)?.consent).toBe('needed');
     expect(writesOf(changed)).toEqual([]);
     expect(writesOf(r)).toEqual([]);
+    expect(who.asked).toEqual([]);
   });
 
   it('takes one source', async () => {
@@ -428,9 +457,7 @@ describe('data_create_dataset with rules of the data hub', () => {
     const result = await create(r, rules ?? {});
     expect(result.isError, result.text).toBe(false);
     expect(result.cardData).toMatchObject({
-      name: 'rozmiary',
-      rows: 300,
-      source: { kind: 'rules' },
+      card: { name: 'rozmiary', rows: 300, source: { kind: 'rules' } },
     });
     expect(r.fake.store.collection<RecordedGeneration>(RULE_GENERATIONS).list()).toEqual([
       expect.objectContaining({ name: 'rozmiary', columns: ['size'], row_count: 300 }),
@@ -660,17 +687,16 @@ describe('every call shows its own card: no yes covers another call', () => {
   it('without a yes nothing is written; after a yes the next call shows a card again', async () => {
     const r = await rig({ slots: PLAIN });
     const card = await r.call('data_create_dataset', slot);
-    expect(dataOf<CreateCardView>(card)?.needsConfirmation).toBe(true);
+    expect(cardOf(card)?.consent).toBe('needed');
     expect(card.text).toContain(
       "Cost: LoadCraft may use its model for the rows and the project's budget",
     );
     expect(card.text).not.toMatch(/covers the next calls/u);
     expect(writeCount(r)).toBe(0);
-    const token = dataOf<CreateCardView>(card)?.confirm;
-    await r.call('data_create_dataset', { ...slot, confirm: token });
+    await r.call('data_create_dataset', slot);
     expect(writeCount(r)).toBe(1);
     const again = await r.call('data_create_dataset', slot);
-    expect(dataOf<CreateCardView>(again)?.needsConfirmation).toBe(true);
+    expect(cardOf(again)?.consent).toBe('needed');
     expect(writeCount(r)).toBe(1);
   });
 
@@ -678,14 +704,14 @@ describe('every call shows its own card: no yes covers another call', () => {
     const r = await rig({ slots: PLAIN });
     await callConfirmed(r, 'data_suggest_actions', { scenario: 'checkout' });
     const after = await r.call('data_create_dataset', slot);
-    expect(dataOf<CreateCardView>(after)?.needsConfirmation).toBe(true);
+    expect(cardOf(after)?.consent).toBe('needed');
     const own = await r.call('data_create_dataset', {
       scenario: 'checkout',
       slot: 'accounts',
       file: 'data/konta.csv',
       name: 'konta',
     });
-    expect(dataOf<CreateCardView>(own)?.needsConfirmation).toBe(true);
+    expect(cardOf(own)?.consent).toBe('needed');
     expect(writesOf(r).filter((line) => line.endsWith('/gatling/feeders'))).toEqual([]);
   });
 });

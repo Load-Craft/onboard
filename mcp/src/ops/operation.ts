@@ -49,6 +49,7 @@ export const OPERATION_KINDS = [
   'account_provision',
   'drift_check',
   'test_types_generation',
+  'functional_run',
   'payload_generation',
   'dataset_generation',
 ] as const;

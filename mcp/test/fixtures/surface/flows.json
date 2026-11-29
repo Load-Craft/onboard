@@ -469,6 +469,53 @@
       }
     },
     {
+      "name": "flows_retry_walk",
+      "title": "Retry one path of a finished walk",
+      "description": "Retry one path of a finished walk: preview and re-drive it in the browser (part=path), or save its flow again as a new flow (part=flow).",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "walk_id": {
+            "description": "The walk: its handle or id; default: the walk of this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "path_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "The path of the walk to retry (flows_get_walks lists them)."
+          },
+          "part": {
+            "type": "string",
+            "enum": ["path", "flow"],
+            "description": "path: drive the path again in the browser (real actions in the target); flow: build its flow again."
+          },
+          "from_step": {
+            "description": "With part path: the step to start from; default: where the backend suggests.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["path_index", "part"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "flows_save",
       "title": "Save a flow from blocks",
       "description": "Save a flow from blocks (flow_id: new version; none: new flow). Direct edit, only on the user's request; normally use flows_ask_copilot.",

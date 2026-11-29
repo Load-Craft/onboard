@@ -1,11 +1,10 @@
-Migracja 3 flowów na bieżącą wersję dokumentacji
-  Flowy                     konto, przeglądanie, zakupy
-  Wersja docelowa           2.16.0 (2026-11-22, f3c9ebfd)
-  Przyjęcie przykładów      żadne
-  KROKI BEZ ODPOWIEDNIKA    nie
-  Bieżąca wersja            2.16.0 (2026-11-22, f3c9ebfd)
-  Flowy na starszej wersji  3
-Nic jeszcze nie zmigrowano; zapytaj użytkownika. Każdy flow zachowa id i
-  dostanie nową wersję; jego scenariusze zostaną podpięte i staną się
-  nieaktualne.
-→ Dopiero po „tak”: to samo wywołanie z confirm: "<token>".
+Potrzebna zgoda (poziom 2) · Migracja 3 flowów na bieżącą wersję dokumentacji
+  Flowy: konto, przeglądanie, zakupy
+  Wersja docelowa: 2.16.0 (2026-11-22, f3c9ebfd)
+  Przyjęcie przykładów: żadne
+  KROKI BEZ ODPOWIEDNIKA: nie
+  Bieżąca wersja: 2.16.0 (2026-11-22, f3c9ebfd)
+  Flowy na starszej wersji: 3
+  Każdy flow zachowa id i dostanie nową wersję; jego scenariusze zostaną podpięte i staną się nieaktualne.
+Da się cofnąć: poprzednia wersja każdego flowu (przywrócenie)
+Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj flows_migrate_docs jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.

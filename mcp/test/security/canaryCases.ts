@@ -81,6 +81,21 @@ const HAR = JSON.stringify({
   },
 });
 
+/** Production traffic files of the project, for the cases of `traffic_import_snapshot`. */
+const TRAFFIC_PACKET = JSON.stringify({
+  schema_version: 1,
+  window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T02:00:00Z' },
+  bucket_seconds: 3600,
+  unit: 'requests',
+  timezone: 'UTC',
+  source: { kind: 'access-log' },
+  rows: [
+    { bucket_start: '2026-06-01T00:00:00Z', route: 'GET /', count: 5 },
+    { bucket_start: '2026-06-01T01:00:00Z', route: 'GET /', count: 7 },
+  ],
+});
+const TRAFFIC_CSV = 'bucket_start,count,route\n2026-06-01T00:00:00Z,5,GET /\n';
+
 function workspaceFiles(): Record<string, string> {
   return {
     ...fixtureFiles(),
@@ -88,6 +103,8 @@ function workspaceFiles(): Record<string, string> {
     '.env.perf': `API_URL=https://api.perf.example.com\nTEST_USER_EMAIL=user@example.com\nTEST_USER_PASSWORD=${FILE_CANARY}\n`,
     'data/konta.csv': ACCOUNTS_CSV,
     'captures/shop.har': HAR,
+    'traffic/day.json': TRAFFIC_PACKET,
+    'traffic/june.csv': TRAFFIC_CSV,
   };
 }
 
@@ -107,15 +124,14 @@ const ACCOUNTS_FILE_ARGS = {
   name: 'konta',
 };
 
-/** The token of the consent card a call returns, carried as the handle of the step before. */
-async function cardToken(
+/** The consent card of a call: it is made first, and the repeat of the call asks the person (`personSaysYes`). */
+async function cardFirst(
   drive: Drive,
   tool: string,
   args: Record<string, unknown>,
 ): Promise<Before> {
-  const card = await drive.once(tool, args);
-  const data = card.outcome?.data as { confirm?: string } | undefined;
-  return data?.confirm === undefined ? {} : { handle: data.confirm };
+  await drive.once(tool, args);
+  return {};
 }
 
 /** Handle left by the step that ran before the call under test. */
@@ -305,33 +321,20 @@ const OWN_CASES: readonly Case[] = [
     args: (before) => (before.handle === undefined ? {} : { analysis: before.handle }),
   },
   {
-    tool: 'project_get',
-    label: 'profile with stats, setup and log server',
-    stage: 'project',
-    args: () => ({ include: ['stats', 'setup', 'telemetry'] }),
-  },
-  {
     tool: 'project_set_profile',
     label: 'consent card',
     stage: 'project',
+    personSaysYes: true,
     args: () => ({ fields: { app_architecture: 'ssr' } }),
   },
   {
     tool: 'project_set_profile',
     label: 'write after the card',
     stage: 'project',
-    // the token of the card rides in `handle`
-    before: async (drive) => {
-      const result = await drive.once('project_set_profile', {
-        fields: { app_architecture: 'ssr' },
-      });
-      const data = result.outcome?.data as { confirm?: string } | undefined;
-      return data?.confirm === undefined ? {} : { handle: data.confirm };
-    },
-    args: (before) => ({
-      fields: { app_architecture: 'ssr' },
-      ...(before.handle === undefined ? {} : { confirm: before.handle }),
-    }),
+    personSaysYes: true,
+    before: (drive) =>
+      cardFirst(drive, 'project_set_profile', { fields: { app_architecture: 'ssr' } }),
+    args: () => ({ fields: { app_architecture: 'ssr' } }),
   },
   {
     tool: 'project_connect_telemetry',
@@ -391,27 +394,31 @@ const OWN_CASES: readonly Case[] = [
     tool: 'data_suggest_actions',
     label: 'consent card',
     stage: 'scenario',
+    personSaysYes: true,
     args: () => ({ scenario: 'checkout' }),
   },
   {
     tool: 'data_suggest_actions',
     label: 'suggestion after the card',
     stage: 'scenario',
-    before: (drive) => cardToken(drive, 'data_suggest_actions', { scenario: 'checkout' }),
-    args: (before) => ({ scenario: 'checkout', confirm: before.handle ?? '' }),
+    personSaysYes: true,
+    before: (drive) => cardFirst(drive, 'data_suggest_actions', { scenario: 'checkout' }),
+    args: () => ({ scenario: 'checkout' }),
   },
   {
     tool: 'data_create_dataset',
     label: 'accounts file, consent card',
     stage: 'scenario',
+    personSaysYes: true,
     args: () => ACCOUNTS_FILE_ARGS,
   },
   {
     tool: 'data_create_dataset',
     label: 'accounts file after the card',
     stage: 'scenario',
-    before: (drive) => cardToken(drive, 'data_create_dataset', ACCOUNTS_FILE_ARGS),
-    args: (before) => ({ ...ACCOUNTS_FILE_ARGS, confirm: before.handle ?? '' }),
+    personSaysYes: true,
+    before: (drive) => cardFirst(drive, 'data_create_dataset', ACCOUNTS_FILE_ARGS),
+    args: () => ACCOUNTS_FILE_ARGS,
   },
   {
     tool: 'data_set_bindings',
@@ -438,8 +445,9 @@ const OWN_CASES: readonly Case[] = [
     stage: 'scenario',
     failOptions: { methods: ['POST', 'PUT', 'PATCH'], path: /\/gatling\/feeders/u },
     quotes: true,
-    before: (drive) => cardToken(drive, 'data_create_dataset', ACCOUNTS_FILE_ARGS),
-    args: (before) => ({ ...ACCOUNTS_FILE_ARGS, confirm: before.handle ?? '' }),
+    personSaysYes: true,
+    before: (drive) => cardFirst(drive, 'data_create_dataset', ACCOUNTS_FILE_ARGS),
+    args: () => ACCOUNTS_FILE_ARGS,
   },
   {
     tool: 'data_check_readiness',
@@ -545,12 +553,6 @@ const OWN_CASES: readonly Case[] = [
     args: () => ({ execution: PERF }),
   },
   {
-    tool: 'results_get_errors',
-    label: 'error groups',
-    stage: 'executed',
-    args: () => ({ execution: PERF }),
-  },
-  {
     tool: 'results_get_traces',
     label: 'failed requests with a password in the body and a token in a header',
     stage: 'executed',
@@ -607,7 +609,13 @@ const OWN_CASES: readonly Case[] = [
     label: 'the plan of a description, approved and walked',
     stage: 'project',
     capabilities: ['meta', 'api_token_sockets'],
-    before: describedPlan,
+    personSaysYes: true,
+    // the card first (it opens no socket); the repeat asks the person, and only then the plan is sent
+    before: async (drive) => {
+      const plan = await describedPlan(drive);
+      await drive.once('flows_record_journeys', { plan: plan.handle ?? '', paths: 'all' });
+      return plan;
+    },
     args: (before) => ({ plan: before.handle ?? '', paths: 'all' }),
   },
   {
@@ -630,12 +638,10 @@ const OWN_CASES: readonly Case[] = [
     stage: 'flows',
     capabilities: MIGRATION_CAPABILITIES,
     setup: newerDocs,
-    // the consent card first: its token is what the confirm of the same call carries
-    before: async (drive) => {
-      const card = await drive.once('flows_migrate_docs', { allow_unmatched: true });
-      return { handle: /confirm: "([0-9a-f]+)"/u.exec(card.text)?.[1] ?? '' };
-    },
-    args: (before) => ({ confirm: before.handle ?? '', allow_unmatched: true }),
+    // the consent card first; the repeat asks the person in the dialog of the client
+    personSaysYes: true,
+    before: (drive) => cardFirst(drive, 'flows_migrate_docs', { allow_unmatched: true }),
+    args: () => ({ allow_unmatched: true }),
   },
   {
     tool: 'project_delete',

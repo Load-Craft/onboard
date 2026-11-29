@@ -106,6 +106,8 @@ describe('module project: the tests call every operation of the written tools', 
       .list()
       .find((item) => item.method === 'POST' && item.path === '/auth/login');
     const calls: [string, Record<string, unknown>][] = [
+      ['project_get', {}],
+      ['project_get', { include: ['stats', 'setup', 'telemetry'] }],
       ['project_get_envs', {}],
       ['project_get_envs', { env: 'default' }],
       ['project_get_envs', { env: ENV }],

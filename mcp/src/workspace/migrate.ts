@@ -49,6 +49,7 @@ export const OPERATION_MODULE = {
   account_provision: 'data',
   drift_check: 'scenario',
   test_types_generation: 'functional',
+  functional_run: 'functional',
   payload_generation: 'functional',
   dataset_generation: 'data',
 } as const satisfies Record<string, (typeof MODULES)[number]>;

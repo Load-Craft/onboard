@@ -19,6 +19,7 @@ const PREVIOUS = 'data_write_previous_feeders';
 const USERS = 'data_write_feeder_users';
 const HUB_ANSWERS = 'data_write_hub_answers';
 const HUB_TURNS = 'data_write_hub_turns';
+const COLUMN_PLANS = 'data_write_column_plans';
 
 type HubAnswer = components['schemas']['DataHubMessageResponse'];
 
@@ -32,6 +33,19 @@ export function dataHubTurns(store: Store, projectId: string): number {
   return store
     .collection<{ id: string; project_id: string }>(HUB_TURNS)
     .list((turn) => turn.project_id === projectId).length;
+}
+
+/** What the next regeneration of a dataset's column answers: the new values, or a failure. */
+export interface ColumnPlan {
+  /** The values the preview shows (the first rows of the column); default: made from the source. */
+  readonly values?: readonly string[];
+  /** The answer instead of a regeneration: a status and the `detail` text. */
+  readonly failure?: { readonly status: number; readonly detail: string };
+}
+
+/** The next regeneration of a column of the dataset answers as planned (any source, preview or not). */
+export function seedColumnPlan(store: Store, feederId: string, plan: ColumnPlan): void {
+  put(store, COLUMN_PLANS, feederId, plan);
 }
 
 interface Stored<T> {
@@ -333,6 +347,78 @@ export function registerDataWriteRoutes(fake: Fake): void {
         status: 200,
         body: { ...generate(store, feeder, body.rows ?? feeder.record_count) },
       };
+    },
+  );
+
+  // One column of the rows made again from a source. `preview_only` answers the first 20 rows and
+  // saves nothing; otherwise the rows that were become the previous content and the dataset answers.
+  // A column the dataset marks as a credential is refused, an unknown column too (the backend's 400).
+  fake.route(
+    'POST',
+    '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/regenerate-column',
+    (req, store) => {
+      requireProject(store, req.params.project_id);
+      const feeder = store
+        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .require(req.params.feeder_id, 'Feeder not found');
+      const body = req.body as components['schemas']['RegenerateFeederColumnBody'];
+      const plan = read<ColumnPlan>(store, COLUMN_PLANS, feeder.id);
+      if (plan?.failure !== undefined) {
+        throw new FakeHttpError(plan.failure.status, { detail: plan.failure.detail });
+      }
+      if (!feeder.columns.includes(body.column_name)) {
+        throw new FakeHttpError(400, { detail: `Unknown feeder column: ${body.column_name}` });
+      }
+      if (feeder.column_semantics[body.column_name] === 'credential') {
+        throw new FakeHttpError(400, {
+          detail: `Column '${body.column_name}' carries a secret and cannot be regenerated`,
+        });
+      }
+      const config = (body.config ?? {}) as Record<string, unknown>;
+      if (body.source === 'enum' && !Array.isArray(config['values'])) {
+        throw new FakeHttpError(400, { detail: 'enum regeneration requires config.values' });
+      }
+      const value = (index: number): string => {
+        const planned = plan?.values?.[index];
+        if (planned !== undefined) return planned;
+        if (body.source === 'enum') {
+          const values = config['values'] as string[];
+          return String(values[index % values.length]);
+        }
+        return `${body.source}-${String(index)}`;
+      };
+      if (body.preview_only) {
+        const shown = Math.min(20, plan?.values?.length ?? feeder.record_count);
+        return {
+          status: 200,
+          body: {
+            feeder_id: feeder.id,
+            column_name: body.column_name,
+            preview_rows: Array.from({ length: shown }, (_, index) => ({
+              [body.column_name]: value(index),
+            })),
+            warnings: [],
+          },
+        };
+      }
+      put(store, PREVIOUS, feeder.id, {
+        content: feeder.content,
+        record_count: feeder.record_count,
+        content_hash: feeder.content_hash,
+        columns: feeder.columns,
+      } satisfies PreviousContent);
+      const header = feeder.columns.join(',');
+      const lines = Array.from({ length: feeder.record_count }, (_, index) =>
+        feeder.columns
+          .map((column) => (column === body.column_name ? value(index) : 'kept'))
+          .join(','),
+      );
+      const updated = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(feeder.id, {
+        content: [header, ...lines].join('\n'),
+        content_hash: `column-${body.column_name}-${body.source}`,
+        manually_edited: true,
+      });
+      return { status: 200, body: { ...updated } };
     },
   );
 }

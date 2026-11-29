@@ -55,6 +55,56 @@
       }
     },
     {
+      "name": "data_check_dataset",
+      "title": "Check a dataset against the target",
+      "description": "Check a dataset against the target: sign in with row 1, look up entities (database: test the connection). Sends requests to the target.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "description": "The dataset; default: the only one in this workspace.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "env": {
+            "description": "The environment to check against; default: the one chosen for runs.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "scenario_id": {
+            "description": "The scenario whose slot uses the dataset; needed only when the dataset is bound in more than one.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "slot": {
+            "description": "The slot of that scenario; needed only when the dataset fills more than one.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
       "name": "data_check_readiness",
       "title": "Check the test data of a scenario",
       "description": "Check whether the datasets cover a run of a scenario or composition on an environment. Creates nothing. One row per data slot (auto, missing, pinned, wrong columns, stale binding), what to fix before the test, and the exact calls that fill a slot of plain data; read-only, no model is called and no password is shown. The data hub proposes more with data_suggest_actions.",
@@ -155,7 +205,7 @@
     {
       "name": "data_create_dataset",
       "title": "Create a dataset",
-      "description": "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; after the user says yes, repeat the call with confirm set to its token; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
+      "description": "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -193,12 +243,6 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
-          },
-          "confirm": {
-            "description": "Leave it out in the first call: the answer is the consent card for the user. Only after the user said yes to that card, repeat the call with the same arguments and the token the card printed.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -501,6 +545,70 @@
       }
     },
     {
+      "name": "data_regenerate_column",
+      "title": "Regenerate one column of a dataset with a generator or AI",
+      "description": "Regenerate one column of a dataset with a generator or AI; preview=true saves nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "description": "The dataset; default: the only one in this workspace.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "column": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The column to regenerate."
+          },
+          "source": {
+            "default": "faker",
+            "description": "How to fill it: faker, enum, uuid, range, or llm (AI: one paid model call).",
+            "type": "string",
+            "enum": [
+              "faker",
+              "enum",
+              "uuid",
+              "range",
+              "llm"
+            ]
+          },
+          "config": {
+            "description": "Settings of the source (faker: hint; enum: values; range: min and max; llm: prompt).",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "preview": {
+            "default": false,
+            "description": "true: show the new values and save nothing.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      }
+    },
+    {
       "name": "data_regenerate_dataset",
       "title": "Regenerate a dataset's rows from its recipe",
       "description": "Regenerate a dataset's rows from its recipe: mode=expand adds rows, mode=reroll replaces all.",
@@ -667,7 +775,7 @@
     {
       "name": "data_suggest_actions",
       "title": "Suggest the test data of a scenario",
-      "description": "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; after the user says yes, repeat the call with confirm set to the token of that card.",
+      "description": "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes asks the hub.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -682,12 +790,6 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
-          },
-          "confirm": {
-            "description": "Leave it out in the first call: when a slot is missing the answer is a consent card for the user. Only after the user said yes to that card, repeat the call with the same arguments and the token the card printed.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
           }
         },
         "required": [
@@ -1493,7 +1595,7 @@
     {
       "name": "flows_migrate_docs",
       "title": "Move flows to the current docs version",
-      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview and without confirm it returns the consent card and changes nothing; only after the user's yes call it again with the same arguments and confirm set to the token of the card. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
+      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1540,18 +1642,13 @@
             "description": "Also move flows with steps whose endpoint the target version lacks; those steps keep their request but lose the link to the docs.",
             "type": "boolean"
           },
-          "confirm": {
-            "description": "Only after the user said yes to the card: the token the card gave, with the same arguments. Never on the first call.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
           }
         },
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": false,
@@ -1695,6 +1792,65 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false
+      }
+    },
+    {
+      "name": "flows_retry_walk",
+      "title": "Retry one path of a finished walk",
+      "description": "Retry one path of a finished walk: preview and re-drive it in the browser (part=path), or save its flow again as a new flow (part=flow).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "walk_id": {
+            "description": "The walk: its handle or id; default: the walk of this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "path_index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "The path of the walk to retry (flows_get_walks lists them)."
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "path",
+              "flow"
+            ],
+            "description": "path: drive the path again in the browser (real actions in the target); flow: build its flow again."
+          },
+          "from_step": {
+            "description": "With part path: the step to start from; default: where the backend suggests.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "path_index",
+          "part"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
       }
     },
     {
@@ -3296,6 +3452,62 @@
       }
     },
     {
+      "name": "functional_start_run",
+      "title": "Start a functional run of flows with chosen test types on an environment",
+      "description": "Start a functional run of flows with chosen test types on an environment (or rerun with retry_of); returns a handle on timeout.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flow_ids": {
+            "description": "The flows to run, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "test_type_ids": {
+            "description": "The test types to use, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "env": {
+            "description": "The environment; default: the choice of this workspace, else the current environment.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "retry_of": {
+            "description": "A finished functional run to run again with the same flows and test types.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "stop_on_first_failure": {
+            "default": false,
+            "description": "true: stop the run at the first failed test.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
       "name": "functional_suggest_test_types",
       "title": "Suggest custom test types from the project's API docs",
       "description": "Suggest custom test types from the project's API docs (LLM); nothing is saved until accepted.",
@@ -4354,12 +4566,12 @@
     {
       "name": "project_get",
       "title": "Get the profile of a LoadCraft project",
-      "description": "Get a project's profile; include adds statistics, setup readiness, log server. The fields are listed under the names project_set_profile takes; the fields the setup analysis was unsure of are marked, ask the user about them. Read-only.",
+      "description": "Get a project's profile; include adds statistics, setup readiness, log server.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "include": {
-            "description": "Also show: stats (flows, runs, pass rate, last run), setup (what the setup gate still misses), telemetry (the log server). Default: the profile only.",
+            "description": "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only.",
             "maxItems": 3,
             "type": "array",
             "items": {
@@ -4370,14 +4582,22 @@
                 "telemetry"
               ]
             }
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": true,
-        "openWorldHint": true
+        "readOnlyHint": true
       }
     },
     {
@@ -5080,7 +5300,7 @@
     {
       "name": "project_set_profile",
       "title": "Set fields of the profile of a LoadCraft project",
-      "description": "Set fields of the project profile (architecture, auth, protocol, flags); other fields are kept. Changes how flows are generated. The first call writes nothing: it returns a card with the current and the new values for the user; after their yes repeat the call with confirm set to the token of that card. A token serves one write: a repeat with an old token, other fields or a profile changed since gets a new card and writes nothing. Use it to correct the fields the setup analysis was unsure of.",
+      "description": "Set fields of the project profile (architecture, auth, protocol, flags); other fields are kept. Changes how flows are generated. The first call writes nothing: it returns a card with the current and the new values for the user; call it again with the same fields: the user is then asked in a dialog of the client, and only their yes writes. Other fields or a profile changed since is a new card. Use it to correct the fields the setup analysis was unsure of.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5211,12 +5431,6 @@
             },
             "additionalProperties": false,
             "description": "The profile fields to set, with their new values."
-          },
-          "confirm": {
-            "description": "Leave it out in the first call: the answer is the consent card for the user. Only after the user said yes to that card, repeat the call with the same fields and the token the card printed.",
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
           }
         },
         "required": [
@@ -5482,24 +5696,20 @@
     {
       "name": "results_get_errors",
       "title": "Get the errors of a run",
-      "description": "Reads the error groups of a test run or a self-check run: the HTTP status or the kind of failure (no response, a check not met), how many requests failed that way, their share and the endpoints; with hash, one group with its message, first and last time and the console lines folded into it. Read-only. For the requests behind the errors, with their responses, call results_get_traces.",
+      "description": "Get the error groups of a run, or one group by hash.",
       "inputSchema": {
         "type": "object",
         "properties": {
-          "execution": {
+          "run_id": {
+            "description": "The run: its handle (e-1a2b3c4d) from run_test or process_get_status, or its UUID; default: the last run of this workspace.",
             "type": "string",
-            "minLength": 1,
-            "description": "The run (a test or a self-check): its handle (e-1a2b3c4d) from run_start, process_get_status or scenario_check_self, or its UUID."
+            "pattern": "^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|e-[0-9a-f]{8})$"
           },
           "hash": {
             "description": "One error group by its hash from an earlier list (http-400, unmet_check); without it, every group.",
             "type": "string",
             "minLength": 1,
             "maxLength": 120
-          },
-          "project": {
-            "description": "Project name or UUID; default: the project this repository is bound to.",
-            "type": "string"
           },
           "format": {
             "default": "text",
@@ -5511,10 +5721,8 @@
             ]
           }
         },
-        "required": [
-          "execution"
-        ],
-        "$schema": "https://json-schema.org/draft/2020-12/schema"
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
       },
       "annotations": {
         "readOnlyHint": true
@@ -6207,6 +6415,52 @@
       }
     },
     {
+      "name": "run_set_schedule",
+      "title": "Set a saved run's cron schedule",
+      "description": "Set a saved run's cron schedule (an empty cron clears it; paused=true pauses, false resumes).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "saved_run_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "The saved run to schedule (run_get_saved lists them)."
+          },
+          "cron": {
+            "description": "A 5-field cron expression (e.g. \"0 3 * * *\"); an empty text clears the schedule; without it, unchanged.",
+            "type": "string",
+            "maxLength": 100
+          },
+          "paused": {
+            "description": "true: pause the schedule; false: resume it; without it, unchanged.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "saved_run_id"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
       "name": "run_start",
       "title": "Run a load test",
       "description": "Step 06: run_start starts a load test (sends real traffic) of a composition or scenario on the environment the user named, with a profile from run_plan. It clamps every phase to the environment's limits before start, checks the data for exactly that load, then waits for the end of the test (at most max_wait_s per call). A finished test returns its times, final numbers and chart, with the run handle for results_get_report; a test still running returns the test_run handle: call process_wait with it until the test ends. Stopping the wait never stops the test. A protected environment or a clamped profile needs the user's consent: the first call starts nothing and asks for it with the numbers; ask the user, then repeat with confirm_capped: true. It never picks an environment and never prepares data (the data_* tools do). A clamped test says nothing about the full load.",
@@ -6306,6 +6560,43 @@
       },
       "annotations": {
         "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
+      "name": "run_start_saved",
+      "title": "Start a saved run now and follow it",
+      "description": "Start a saved run now and follow it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "saved_run_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "The saved run to start (run_get_saved lists them)."
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "saved_run_id"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
         "openWorldHint": true
       },
       "_meta": {
@@ -6940,6 +7231,47 @@
       }
     },
     {
+      "name": "scenario_regenerate",
+      "title": "Regenerate a scenario from its source flow",
+      "description": "Regenerate a scenario from its source flow; saved as a new version and self-checked again (sends requests to the target).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario_id": {
+            "description": "The scenario: its id or name; default: the only one in this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "change_reason": {
+            "description": "Why the scenario is regenerated; kept in its version history.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
       "name": "scenario_restore_version",
       "title": "Restore a scenario version as the newest one",
       "description": "Restore a scenario version as the newest one; its self-check is cleared.",
@@ -7226,6 +7558,43 @@
       }
     },
     {
+      "name": "traffic_create_token",
+      "title": "Create a traffic push token",
+      "description": "Create a push token; its secret is written to a local file and never returned.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "A name for the token (shown in the token list), e.g. the system that will push traffic."
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "_meta": {
+        "anthropic/requiresUserInteraction": true
+      }
+    },
+    {
       "name": "traffic_delete",
       "title": "Delete traffic snapshots or revoke push tokens",
       "description": "Delete traffic snapshots or revoke push tokens (kind + ids). Runs using a snapshot are not checked.",
@@ -7330,6 +7699,53 @@
       },
       "annotations": {
         "readOnlyHint": true
+      }
+    },
+    {
+      "name": "traffic_import_snapshot",
+      "title": "Import a production traffic file (JSON or CSV)",
+      "description": "Import a production traffic file (JSON or CSV): validate it and, with save=true, store it as a snapshot.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260,
+            "description": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
+          },
+          "meta": {
+            "description": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "save": {
+            "default": true,
+            "description": "false: only validate the file and show the result, save nothing.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": [
+              "text",
+              "data"
+            ]
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
       }
     },
     {

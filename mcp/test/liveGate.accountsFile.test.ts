@@ -205,7 +205,7 @@ describe.concurrent('the gate against the fake backend with an accounts file', (
     expect(run.code, out).toBe(0);
 
     // The data step calls data_create_dataset with the copy inside the workspace, not the original
-    // path: first for the card, then with its token; the result's pin is made.
+    // path: first for the card, then the same call, which the dialog of the client answers; the result's pin is made.
     const fileCall = (confirmed: string): RegExp =>
       new RegExp(
         '`data_create_dataset` \\{[^\\n]*"slot":"accounts","file":"' +
@@ -215,7 +215,8 @@ describe.concurrent('the gate against the fake backend with an accounts file', (
         'u',
       );
     expect(run.report).toMatch(fileCall('\\}'));
-    expect(run.report).toMatch(fileCall(',"confirm":"[^"]+"\\}'));
+    expect(run.report).not.toMatch(fileCall(',"confirm"'));
+    expect(run.report.match(new RegExp(fileCall('\\}'), 'gu'))).toHaveLength(2);
     expect(run.report).toMatch(/`data_set_bindings` \{[^\n]*"bindings":\{[^\n]*"accounts":/u);
     expect(run.report).not.toContain(file);
     expect(run.report).not.toMatch(/`data_create_accounts` \{/u);

@@ -453,4 +453,44 @@ export const scenarioEn = {
   'scenario.slot_collision.columns': 'other columns',
   'scenario.slot_collision.role': 'other role',
   'scenario.slot_collision.identity': 'new accounts against existing ones',
+  // scenario_regenerate
+  'scenario_regenerate.card.title': 'Regenerate scenario {name} and self-check it',
+  'scenario_regenerate.card.protected':
+    'PROTECTED environment "{env}": the self-check sends real requests to it.',
+  'scenario_regenerate.card.scenario':
+    'Scenario: "{name}" v{version}, from the flow "{flow}" (v{flow_version})',
+  'scenario_regenerate.card.rewrites':
+    'A run of the model writes it again from the flow as v{next}; the version it has now stays in its history.',
+  'scenario_regenerate.card.reason': 'Reason: {reason}',
+  'scenario_regenerate.card.check': 'Self-check afterwards: 1 user, 1 pass on "{env}" at {origin}',
+  'scenario_regenerate.card.check.noOrigin': 'Self-check afterwards: 1 user, 1 pass on "{env}"',
+  'scenario_regenerate.card.cost': 'about one LLM generation; self-check: 1 user, 1 pass',
+  'scenario_regenerate.card.undo': 'scenario_restore_version puts v{version} back',
+  'scenario_regenerate.done': 'Scenario "{name}" regenerated: v{before} → v{version}.',
+  'scenario_regenerate.check.line': 'Self-check: {check}.',
+  'scenario_regenerate.check.line.pending': 'Self-check: {check}.',
+  'scenario_regenerate.check.pending': 'not finished yet',
+  'scenario_regenerate.check.done': '{status} ({ok}/{total} requests)',
+  'scenario_regenerate.check.failed_request': 'Failed request: {request}',
+  'scenario_regenerate.check.message': 'It said: {message}',
+  'scenario_regenerate.undo': 'To undo: scenario_restore_version with version {version}.',
+  'scenario_regenerate.noFlow.none': 'it has no source flow',
+  'scenario_regenerate.noFlow.gone': 'its source flow no longer exists',
+  'scenario_regenerate.failed.cancelled': 'the regeneration was cancelled',
+  'scenario_regenerate.failed.unknown': 'LoadCraft gave no reason',
+  'error.scenario_regenerate_no_flow.message': 'Scenario "{name}" cannot be regenerated: {reason}.',
+  'error.scenario_regenerate_no_flow.hint':
+    'Nothing was started. A scenario is regenerated from its flow: build a new scenario from a flow with scenario_generate.',
+  'error.scenario_regenerate_no_env.message':
+    'The project has no default environment, so the self-check after a regeneration has nowhere to go.',
+  'error.scenario_regenerate_no_env.hint':
+    'Nothing was started. Set a default environment (project_save_env), then call again.',
+  'error.scenario_regenerate_changed.message':
+    'Scenario "{name}", its flow or the environment changed after the card was shown, so nothing was started.',
+  'error.scenario_regenerate_changed.hint':
+    'Nothing was started. Call again for a card of the current state.',
+  'error.scenario_regenerate_failed.message':
+    'The regeneration of scenario "{name}" failed: {reason}.',
+  'error.scenario_regenerate_failed.hint':
+    'The scenario is as it was (no new version). Fix the cause or tell the user; a new call is a new card.',
 } as const satisfies Readonly<Record<string, Entry>>;

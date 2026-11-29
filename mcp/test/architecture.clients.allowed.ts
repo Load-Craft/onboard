@@ -57,6 +57,7 @@ export const LEGACY_API_READERS: readonly string[] = [
   'tools/dataCreateAccounts/operation.ts',
   'tools/dataCreateAccounts/provision.ts',
   'tools/dataCreateAccounts.ts',
+  'tools/recordRedrive.ts',
   'tools/recordWalk.ts',
   'tools/run/dryRun.ts',
   'tools/run/start.ts',
@@ -72,5 +73,6 @@ export const LEGACY_WS_MODULES: readonly string[] = [
   'ops/operation.ts',
   'tools/flows/fromHar.ts',
   'tools/flowsDescribeJourneys.ts',
+  'tools/recordRedrive.ts',
   'tools/recordWalk.ts',
 ];

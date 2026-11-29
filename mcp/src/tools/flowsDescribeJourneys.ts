@@ -75,6 +75,18 @@ import {
   type WalkState,
 } from './recordWalk.js';
 import { content } from './moduleCall.js';
+import {
+  acceptRedriveFrame,
+  describeRedrive,
+  finishRedrive,
+  recoverRedrive,
+  redriveEnded,
+  redriveInitial,
+  redriveIsTerminal,
+  redriveSavedSchema,
+  reduceRedrive,
+  type RedriveState,
+} from './recordRedrive.js';
 
 /** How long the plan may take to arrive on the channel once the run waits for the approval. */
 export const PLAN_FRAME_TIMEOUT_MS = 15_000;
@@ -306,6 +318,8 @@ const savedSchema = z.object({
     .optional(),
   /** Set by `flows_record_journeys`: the walk the handle follows once it is approved. */
   walk: walkSavedSchema.optional(),
+  /** Set by `flows_retry_walk`: the re-drive of one path of a finished walk the handle follows. */
+  redrive: redriveSavedSchema.optional(),
 });
 /** What a `record_run` operation keeps in the state file. */
 export type RecordRunSaved = z.infer<typeof savedSchema>;
@@ -319,7 +333,7 @@ interface PlanState {
   readonly shown: boolean;
 }
 
-type RunState = PlanState | WalkState;
+type RunState = PlanState | WalkState | RedriveState;
 
 /** The channel of a run: the plan is read there, and the walk followed. */
 const RUN_CHANNEL = 'describe' as const;
@@ -595,6 +609,7 @@ async function finishRun(
   state: RunState,
   saved: Saved,
 ): Promise<DoneOutcome<RecordRunData>> {
+  if (state.phase === 'redrive') return finishRedrive(ctx, id, state, saved.projectId);
   if (state.phase === 'plan') return finishPlan(ctx, id, state, saved);
   // A refused approval leaves the run waiting for one: the plan stays, `flows_record_journeys` can try again.
   if (state.refusal !== undefined) await keep(ctx, id, saved);
@@ -605,9 +620,11 @@ export const recordRunOperation = defineOperationKind({
   kind: 'record_run',
   saved: savedSchema,
   initial: (_ctx, _id, saved): RunState =>
-    saved.walk === undefined
-      ? { phase: 'plan', shown: saved.plan !== undefined }
-      : walkInitial(saved.walk),
+    saved.redrive !== undefined
+      ? redriveInitial(saved.redrive)
+      : saved.walk === undefined
+        ? { phase: 'plan', shown: saved.plan !== undefined }
+        : walkInitial(saved.walk),
   secrets: accountSecret,
   // The walk is approved once the socket took the approval or the walk was seen under way.
   advance: (state, saved) =>
@@ -621,29 +638,44 @@ export const recordRunOperation = defineOperationKind({
   channel: {
     name: RUN_CHANNEL,
     params: (id, saved) => ({ project_id: saved.projectId, run_id: id }),
-    enabled: (saved) => saved.walk !== undefined,
-    accept: (ctx, frame) => acceptWalkFrame(ctx, frame),
-    reduce: (state, frame) => (state.phase === 'walk' ? reduceWalk(state, frame) : state),
+    enabled: (saved) => saved.walk !== undefined || saved.redrive !== undefined,
+    accept: (ctx, frame) => acceptRedriveFrame(ctx, acceptWalkFrame(ctx, frame)),
+    reduce: (state, frame) =>
+      state.phase === 'walk'
+        ? reduceWalk(state, frame)
+        : state.phase === 'redrive'
+          ? reduceRedrive(state, frame)
+          : state,
     sent: (state, message) => (state.phase === 'walk' ? sentWalk(state, message) : state),
   },
   recover: async (ctx, id, saved): Promise<RunState> =>
-    saved.walk === undefined
-      ? {
-          phase: 'plan',
-          run: await getDescribeRun(ctx, saved.projectId, id),
-          shown: saved.plan !== undefined,
-        }
-      : recoverWalk(ctx, id, saved.projectId, saved.walk),
+    saved.redrive !== undefined
+      ? recoverRedrive(ctx, id, saved.projectId, saved.redrive)
+      : saved.walk === undefined
+        ? {
+            phase: 'plan',
+            run: await getDescribeRun(ctx, saved.projectId, id),
+            shown: saved.plan !== undefined,
+          }
+        : recoverWalk(ctx, id, saved.projectId, saved.walk),
   recoverIsRead: true,
-  isTerminal: (state) => (state.phase === 'walk' ? walkIsTerminal(state) : planIsTerminal(state)),
+  isTerminal: (state) =>
+    state.phase === 'redrive'
+      ? redriveIsTerminal(state)
+      : state.phase === 'walk'
+        ? walkIsTerminal(state)
+        : planIsTerminal(state),
   // a plan shown, or a refused approval, keeps the run (`finish` records it again); a walk ends as it ended
-  ended: (state) =>
-    state.phase !== 'walk' || state.end === undefined || state.end.kind === 'complete'
+  ended: (state) => {
+    if (state.phase === 'redrive') return redriveEnded(state);
+    return state.phase !== 'walk' || state.end === undefined || state.end.kind === 'complete'
       ? undefined
       : state.end.kind === 'cancelled'
         ? 'cancelled'
-        : 'failed',
+        : 'failed';
+  },
   needsUser: (ctx, id, state, saved) => {
+    if (state.phase === 'redrive') return undefined;
     if (state.phase === 'walk') {
       return walkNeedsUser(ctx, id, state, saved.projectId, planOf(id, saved));
     }
@@ -663,6 +695,7 @@ export const recordRunOperation = defineOperationKind({
     }
   },
   describe: (state, t) => {
+    if (state.phase === 'redrive') return describeRedrive(state, t);
     if (state.phase === 'walk') return describeWalk(state, t);
     return {
       message: t(
@@ -675,7 +708,13 @@ export const recordRunOperation = defineOperationKind({
   finish: finishRun,
   view: renderRecordRun,
   // The walk stops gently on the channel; a run that waits for the approval is cancelled.
-  cancel: (ctx, id, saved) => cancelRecordRun(ctx, id, saved.projectId, saved.walk !== undefined),
+  cancel: (ctx, id, saved) =>
+    cancelRecordRun(
+      ctx,
+      id,
+      saved.projectId,
+      saved.walk !== undefined || saved.redrive !== undefined,
+    ),
 });
 
 // ---- the tool ---------------------------------------------------------------------------------

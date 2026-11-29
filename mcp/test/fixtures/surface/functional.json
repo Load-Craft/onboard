@@ -1251,6 +1251,56 @@
       }
     },
     {
+      "name": "functional_start_run",
+      "title": "Start a functional run of flows with chosen test types on an environment",
+      "description": "Start a functional run of flows with chosen test types on an environment (or rerun with retry_of); returns a handle on timeout.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "flow_ids": {
+            "description": "The flows to run, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "test_type_ids": {
+            "description": "The test types to use, ids comma-separated (1-50); default: the choice of this workspace. Not with retry_of.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "env": {
+            "description": "The environment; default: the choice of this workspace, else the current environment.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "retry_of": {
+            "description": "A finished functional run to run again with the same flows and test types.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "stop_on_first_failure": {
+            "default": false,
+            "description": "true: stop the run at the first failed test.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "functional_suggest_test_types",
       "title": "Suggest custom test types from the project's API docs",
       "description": "Suggest custom test types from the project's API docs (LLM); nothing is saved until accepted.",

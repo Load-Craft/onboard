@@ -6,6 +6,7 @@
 // undoes it, or the refusal). Text of the backend (names, paths, messages, values) passes `inline()`.
 
 import type { Translator } from '../../context.js';
+import type { CardView } from '../consentCard.js';
 import { inline, VIEW_WIDTH, wrap } from '../primitives.js';
 
 /** A docs version as a person tells two uploads apart: the version, the day of the upload, the id. */
@@ -81,24 +82,31 @@ export type AdoptChoice =
   | { readonly kind: 'all' }
   | { readonly kind: 'picked'; readonly count: number };
 
+/** The facts of the consent card of the migration: the fields of the catalog card, and the write the yes covers. */
+export interface MigrateCardFacts {
+  /** Flows the migration would move (the `{n}` of the card title). */
+  readonly n: number;
+  readonly flows: readonly string[];
+  readonly target: DocsVersionView;
+  readonly current: DocsVersionView | null;
+  readonly adopt: AdoptChoice;
+  readonly allowUnmatched: boolean;
+  /** Flows of the project on an older docs version. */
+  readonly outdated: number;
+  /** The write exactly as it will be sent: the flows with their versions, the target, the values to adopt. */
+  readonly write: {
+    readonly flow_ids: readonly string[];
+    readonly names: Readonly<Record<string, string>>;
+    readonly target_spec_id: string;
+    readonly adopt_values: 'none' | 'all';
+    readonly adopt_value_ids: readonly string[];
+    readonly allow_unmatched: boolean;
+    readonly expected_versions: Readonly<Record<string, number>>;
+  };
+}
+
 export type MigrateDocsData =
   | { readonly kind: 'nothing'; readonly target: DocsVersionView }
-  | {
-      readonly kind: 'card';
-      /** Flows the migration would move (the `{n}` of the card title). */
-      readonly n: number;
-      readonly flows: readonly string[];
-      readonly target: DocsVersionView;
-      readonly current: DocsVersionView | null;
-      readonly adopt: AdoptChoice;
-      readonly allowUnmatched: boolean;
-      /** Flows of the project on an older docs version. */
-      readonly outdated: number;
-      /** What `confirm` takes after the yes: the token of exactly this card. */
-      readonly token: string;
-      /** Why a confirm got this card instead of the write: no card, an expired or replaced one, other arguments. */
-      readonly renewed?: 'missing' | 'expired' | 'token' | 'changed';
-    }
   | {
       readonly kind: 'preview';
       readonly target: DocsVersionView;
@@ -274,7 +282,8 @@ function adoptText(adopt: AdoptChoice, t: Translator): string {
     : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 
-function cardText(data: Extract<MigrateDocsData, { kind: 'card' }>, t: Translator): string {
+/** The card of the migration in words: the fields of the catalog card, in its order, and what the yes does. */
+export function cardViewMigrate(data: MigrateCardFacts, t: Translator): CardView {
   const names = data.flows.map((name) => inline(name, NAME_LIMIT)).join(', ');
   const rows: [string, string][] = [
     [t('migrateDocs.card.flows'), names],
@@ -287,21 +296,11 @@ function cardText(data: Extract<MigrateDocsData, { kind: 'card' }>, t: Translato
     [t('migrateDocs.card.docs'), data.current === null ? '—' : docsVersionText(data.current)],
     [t('migrateDocs.card.outdated'), String(data.outdated)],
   ];
-  const width = Math.max(...rows.map(([label]) => label.length));
-  const body = rows.flatMap(([label, value]) => {
-    const lead = `${INDENT}${label.padEnd(width)}${INDENT}`;
-    const [first = '', ...rest] = wrap(value, VIEW_WIDTH - lead.length);
-    return [lead + first, ...rest.map((line) => ' '.repeat(lead.length) + line)];
-  });
-  return [
-    ...(data.renewed === undefined
-      ? []
-      : wrap(t(`migrateDocs.card.renewed.${data.renewed}`), VIEW_WIDTH, 2)),
-    t.plural('migrateDocs.card.title', data.n),
-    ...body,
-    ...wrap(t('migrateDocs.card.effect'), VIEW_WIDTH, 2),
-    ...wrap(`→ ${t('migrateDocs.card.next', { token: inline(data.token, 64) })}`, VIEW_WIDTH, 2),
-  ].join('\n');
+  return {
+    title: t.plural('migrateDocs.card.title', data.n),
+    lines: [...rows.map(([label, value]) => `${label}: ${value}`), t('migrateDocs.card.effect')],
+    undo: t('migrateDocs.card.undo'),
+  };
 }
 
 function resultLines(flow: FlowResultView, t: Translator): string[] {
@@ -361,8 +360,6 @@ export function renderMigrateDocs(data: MigrateDocsData, t: Translator): string 
         VIEW_WIDTH,
         2,
       ).join('\n');
-    case 'card':
-      return cardText(data, t);
     case 'preview':
       return previewText(data, t);
     case 'migrated':

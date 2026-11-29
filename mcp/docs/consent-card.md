@@ -51,21 +51,26 @@ The block adds no second mechanism. It joins the two files today's tools use, th
 | ask the person, read the answer | `confirmOnce`, `QuestionForUser` (`src/consent/ask.ts`)         |
 | refuse                          | `consent_missing` (its text now speaks of any call)             |
 
-Differences from the legacy tools, on purpose: no `confirm` argument (the legacy level-2 card,
-`cardGate`, takes its token from the model, so the model can confirm itself; here the token never
-leaves the server and only keys the question); no group grant (`GateOptions.group`); the card keeps
-two hashes (arguments, facts) and no value, so the state file holds no text of the card.
+Differences from the first level-2 cards, on purpose: no `confirm` argument (those cards took a token back from the
+model, so the model could confirm itself; they are gone: `flows_migrate_docs`, `project_set_profile`,
+`data_create_dataset`, `data_suggest_actions` and the approval of the split of `flows_record_journeys` all ask in the
+dialog of the client now, and `cardGate` and `consumeCard` were removed); here the token never leaves the server and
+only keys the question. The deletions keep a token the model repeats, but the yes is the dialog's alone. No group grant (a
+yes covers one write); the card keeps two hashes (arguments, facts) and no value, so the state file holds no text
+of the card.
 
 ## The seam: where the decision comes from
 
 `personSaysYes(ctx, token, question, refusal)` in `consent.ts` is the only function that knows the
 channel. Today it calls `confirmOnce`. Another channel changes that function and no tool.
 
-Debt, for the owner to decide: `pending[]`, `Decision`, `DecisionInput` (`catalog/stan-procesu.ts`)
-and the catalog tools `process_set_decision` and `process_answer` describe an earlier design (a card
-in the process state, a decision written by a panel). Nothing writes or reads them; they stay in the
-schema, unused. A decision kept in the state file can be written by anything that writes the file;
-an answer of the dialog is kept nowhere.
+Retired (the owner's decision): the tools `process_set_decision` and `process_answer` and the group consent
+(`coverDecision`, `covers`, the grants of the legacy gate) described an earlier design (a card in the process
+state, a decision written by a panel, one yes for several calls). They are gone from the catalog and the code.
+`pending[]`, `Decision`, `DecisionInput` and `covers` stay in the schema (`catalog/stan-procesu.ts`) only so that
+an old state file still parses; nothing writes, reads or runs them, and `coverDecision` stays as a dead export of
+that frozen file until the next catalog drops it. A decision kept in the state file can be written by anything
+that writes the file; an answer of the dialog is kept nowhere, and a yes covers exactly one call.
 
 ## API
 
@@ -125,16 +130,97 @@ Both take the two calls and the dialog. Level 3 adds:
 - the reasons of a card now include `schedule` and `external` (one sentence each, EN and PL, in the question
   and on the card); `scheduled_run`, `secret_ref` and `protected_env` stay escalations.
 
+## A level-2 tool that a level 1 lowers for some calls
+
+`LoweredMeta` (`asksUnlessLowered` at run time): level 2, `by_argument` at level 1, no escalation, no
+secret, no traffic to the target, no reason of level 3, never pre-allowed at install. The tool is written
+with the overload for it (`moduleTool(meta, { lowered, card, cardView, run, render })`, spec
+`LoweredToolSpec`), and it is the opposite of the conditional tool above: it asks, except for the calls
+the catalog lowers.
+
+- `lowered(args)` is a pure predicate over the validated arguments, the same words as the catalog's
+  `by_argument.when`. It is called first: a lowered call goes straight to `run` with `null` facts (no card,
+  no question, no consent in the log, and `card` is not called), and `run` checks again what it must.
+- The backend never lowers a call: `lowered` sees the arguments and nothing else, and `card` may not
+  answer `proceed` (a `TypeError` at run time, like a tool that always asks). A call that is not lowered is
+  a card, a yes and a run at level 2 as any other tool of level 2.
+- A lowered call must write nothing to LoadCraft's backend that a person could want undone, and `run`
+  says so with `inert: true`; the tool's contract names what the lowered call sends.
+- A tool whose entry is lowered but has no `lowered` stays a scaffold (not offered), and a tool given `lowered` for an entry
+  that is not lowered by argument fails at run time (`TypeError`): the predicate and the entry say the same thing, or nothing runs.
+
+## A tool that sends the load of a run to the target
+
+`RunMeta` (`asksForRun` at run time): level 3, `level3_reason` `traffic`, `target_traffic` `run`, nothing by
+argument, no escalation, no secret, `requires_user_interaction` true, never pre-allowed at install. It is
+written with the ordinary overload of a tool on a card (`moduleTool(meta, { card, cardView, run, render })`,
+spec `ConsentToolSpec`); the card says why it is asked on its own: it sends real load to the target, every time.
+
+- The decision is the person's alone, in the dialog of the client, as for any card. The model has no
+  argument that confirms, lowers or changes the call. The client's own permission prompt (the marker of the
+  entry) stays on top: two confirmations. A client that cannot ask, or a session with no person, is refused
+  (`consent_missing`) and gets no card.
+- Whatever is unsafe is refused in `card`, before any question and before any request that loads the target:
+  the tool reads what the start depends on and throws. `run` reads and checks it all again after the yes, under
+  the lock of the environment, and starts only when the facts of the card still hold (a mismatch is refused,
+  fail closed). A tool whose start request carries no body cannot lower the load, so it refuses a load above
+  the limits of its environment instead of clamping it.
+- `card` gets a client that refuses every write. A request that only reads although it is a POST (a
+  pre-flight that weighs data against a load) is named in `readsByPost` of the spec, by its exact path
+  template; any other write is still refused.
+- An entry of this kind may also lower some calls to level 1 by argument (`by_argument.level` 1: a clear or a
+  pause of a schedule). It is written with `lowered`, the same pairing and fail-closed rules as for a level-2
+  tool (`lowersByArgument`: an entry that lowers needs the predicate, a predicate needs an entry that lowers;
+  without it the tool stays a scaffold). A lowered call runs at once, with no card, no question and no check
+  of limits, so it must only be a call that cannot start a run.
+- The run is followed by the block of a long operation (`startOperation` with the kind `test_run`), so it is
+  recorded and followed as `run_start` does it. `run_start` itself is not on the kit yet.
+
+## A tool that issues a secret
+
+`asksForSecret` (`SecretMeta`): level 3 for the reason `secret`, `by_argument: null`, no escalation, `target_traffic:
+null`, the marker of a person's approval, `secret` set and `secret` in the class, never pre-allowed at install. It is the
+only gate that serves a secret entry; every other gate refuses one. The card is the only door and the person answers in
+the dialog of the client every time (a session with no person is refused). The card says why it is asked on its own
+(`consent.card.why.secret`: this issues a secret, written to one local file and shown nowhere else). The kit enforces three
+rules for it, each tested in `test/tools/kit/consentSecret.test.ts`:
+
+- the card never holds a secret: a fact that holds a value the secret scope of the call knows is refused before any question
+  (the hash binds the arguments and the facts, never a secret);
+- the answer of the run (data, links, state update) must hold none of the secrets the call knows, and an error of the run
+  must not quote one: a tool that lets one through is refused with a text that has nothing of it;
+- the secret of a response is registered in the secret scope before anything renders: the tool reads it only through
+  `callBackend`, whose operation the contract marks (`SECRET_PATHS`, covered by `architecture.secretReads`).
+
+Where the secret goes is the tool's: `workspace/secretFile.ts` writes it to `loadcraft/secrets/<name>` (mode 0600, `wx`, never
+overwritten, the folder `.gitignore`d, every folder resolved inside the project). A run that fails after the backend issued the
+secret revokes what it issued (best effort) and says whether that worked.
+
+## A tool that probes the target with a credential
+
+`asksForProbe` (`ProbeMeta`): level 2 with the one escalation `protected_env` in `consent.escalate_to_3`, `by_argument: null`,
+no reason of level 3, `target_traffic: 'probe'`, the marker of a person's approval, `secret` set and `secret` in the class, never
+pre-allowed at install. It is the second gate of a secret entry, for a tool that does not issue or take a secret but makes the
+backend sign in with one (`data_check_dataset`: row 1 of a dataset). The level is the call's, as in a tool that asks by argument:
+`card` reads the environment and answers `escalation: 'protected_env'` when it is protected, which makes the card level 3 with the
+text "the environment is protected"; otherwise it is a level-2 card. The rules of `asksForSecret` hold (the card, the answer, the
+state update and the error of the run hold no secret of the call, and the cells of the secret columns the tool reads are registered
+with the secret scope before the card is made). The gate does not know what a protected environment is: the tool must (1) say it
+in the facts of the card and in the escalation, (2) read the environment again in `run` and refuse when its protection differs
+from the card's, (3) send the confirmation the backend asks for (`confirm_protected`) only from facts that say protected, never
+from an argument, and (4) answer a backend that asks for it anyway as a changed environment, with no retry. Tested in
+`test/tools/kit/consentProbe.test.ts` (the gate, the level both ways, the secret rules) and in the tool's own test.
+
 ## Out of scope
 
 `ConsentMeta` (`asksOnACard` at run time) is what is in scope: level 2 or 3, `by_argument: null`,
 `secret: false`, `target_traffic: null`, `level3_reason` null, `delete`, `schedule` or `external`; and the
-conditional tools above.
+conditional, the lowered and the run tools above.
 
-| Tools                                                              | Why not                                                                                    |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| secret tools (`traffic_create_token`, `github_connect`, `+secret`) | the secret must bypass the model: a channel of its own, not a card                         |
-| traffic to the target (`target_traffic`, reason `traffic`)         | need the checks of a run (protected environment, clamped load)                             |
-| level by argument other than 1 -> 3 (`consent.by_argument`)        | the block, not the tool, must decide which arguments ask                                   |
-| reason `stop`                                                      | not piloted                                                                                |
-| long operations (`kind: process`)                                  | no module block for an operation with a handle yet (the card itself does not exclude them) |
+| Tools                                                       | Why not                                                                                               |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| other secret tools (`github_connect`, `+secret`)            | a secret that enters from the model needs a channel of its own; only an issued one has the gate above |
+| traffic to the target (`target_traffic`, reason `traffic`)  | need the checks of a run (protected environment, clamped load)                                        |
+| level by argument other than 1 -> 3 (`consent.by_argument`) | the block, not the tool, must decide which arguments ask                                              |
+| reason `stop`                                               | not piloted                                                                                           |
+| long operations (`kind: process`)                           | no module block for an operation with a handle yet (the card itself does not exclude them)            |

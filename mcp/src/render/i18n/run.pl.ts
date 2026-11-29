@@ -236,4 +236,82 @@ export const runPl: { readonly [K in keyof typeof runEn]: Entry } = {
   'run_save.undo.withheld':
     'Cofnięcie nie jest zachowane: środowiska, adresu ani obciążenia, które nie miały wartości, nie da się przywrócić, albo poprzednia wartość niosłaby sekret.',
   'run_save.undo.none': 'Nie ma czego cofać.',
+  // run_start_saved
+  'run_start_saved.card.title': 'Start zapisanego przebiegu {name}',
+  'run_start_saved.card.saved': 'Zapisany przebieg: „{name}” [{id}]',
+  'run_start_saved.card.target': 'Cel: {kind} „{target}” pod {origin}',
+  'run_start_saved.card.target_unknown_origin': 'Cel: {kind} „{target}”',
+  'run_start_saved.card.environment.open':
+    'Środowisko: „{environment}”, {protection}, bez ustawionych limitów',
+  'run_start_saved.card.environment.limits':
+    'Środowisko: „{environment}”, {protection}, limity {limits}',
+  'run_start_saved.card.protection.yes': 'chronione',
+  'run_start_saved.card.protection.no': 'niechronione',
+  'run_start_saved.card.load': 'Obciążenie: {label}, {shape}',
+  'run_start_saved.card.within':
+    'Zapisane obciążenie mieści się w limitach środowiska. Idzie tak, jak je zapisano.',
+  'run_start_saved.card.schedule.on':
+    'Ten zapisany przebieg działa też według harmonogramu: {cron} (harmonogram się nie zmienia)',
+  'run_start_saved.card.schedule.paused':
+    'Ten zapisany przebieg działa też według harmonogramu: {cron} (wstrzymany; harmonogram się nie zmienia)',
+  'run_start_saved.card.schedule.off':
+    'Ten zapisany przebieg działa też według harmonogramu: {cron} (wyłączony; harmonogram się nie zmienia)',
+  'run_start_saved.card.running':
+    'Ten zapisany przebieg już trwa ({handle}): zgoda dołącza do niego i nie startuje drugiego.',
+  'run_start_saved.card.cost': 'obciążenie zapisanego przebiegu',
+  'run_start_saved.card.undo': 'process_cancel go zatrzymuje; wysłany ruch zostaje',
+  'run_start_saved.result': 'Zapisany przebieg „{name}” wystartował teraz.',
+  'run_start_saved.limits.none': 'nie ustawia limitów',
+  'run_start_saved.limits.some': 'limity {limits}',
+  'error.run_saved_over_limits.message':
+    'Zapisany przebieg „{name}” wysłałby {load} na środowisko „{environment}” ({limit}). Zapisany przebieg startuje z zapisanym obciążeniem, a wtyczka nie może go obniżyć, więc nie wystartował.',
+  'error.run_saved_over_limits.hint':
+    'Nic nie wystartowało. Uruchom przebieg przez run_start z profilem w granicach limitów (run_start obniża obciążenie) albo obniż zapisane obciążenie przez run_save.',
+  'error.run_saved_unreadable.message':
+    'Zapisany przebieg „{name}” nie ma celu, środowiska i obciążenia, które wtyczka może sprawdzić z limitami środowiska, więc nie wystartował.',
+  'error.run_saved_unreadable.hint':
+    'Nic nie wystartowało. Uruchom przebieg przez run_start (podaj środowisko i obciążenie) albo uzupełnij zapisany przebieg przez run_save.',
+  'error.run_saved_changed.message':
+    'Zapisany przebieg „{name}”, jego środowisko, dane albo trwające przebiegi zmieniły się po wystawieniu karty, więc nic nie wystartowało.',
+  'error.run_saved_changed.hint':
+    'Nic nie wystartowało. Wywołaj ponownie, by dostać kartę aktualnego stanu.',
+  // run_set_schedule
+  'run_set_schedule.card.title': 'Harmonogram zapisanego przebiegu {name}: {cron}',
+  'run_set_schedule.card.cron.replaces': 'Cron: {cron} (zastępuje {previous})',
+  'run_set_schedule.card.cron.first': 'Cron: {cron} (wcześniej bez harmonogramu)',
+  'run_set_schedule.card.cron.kept': 'Cron: {cron} (bez zmian)',
+  'run_set_schedule.card.cron.none': 'Cron: brak (nic nie ruszy, dopóki nie ustawisz crona)',
+  'run_set_schedule.card.enables':
+    'Ustawienie crona włącza też harmonogram i zdejmuje wstrzymanie.',
+  'run_set_schedule.card.paused.no': 'Wstrzymany: nie (wznawia harmonogram)',
+  'run_set_schedule.card.paused.yes':
+    'Wstrzymany: tak (harmonogram zostanie ustawiony, potem wstrzymany)',
+  'run_set_schedule.card.next': 'Dotychczasowy następny start: {at}',
+  'run_set_schedule.card.cost': 'jeden przebieg z obciążeniem przy każdym uderzeniu crona',
+  'run_set_schedule.card.undo':
+    'run_set_schedule z cron "" czyści harmonogram, a z poprzednim cronem go przywraca',
+  'run_set_schedule.scheduled':
+    'Zapisany przebieg „{name}” działa teraz według {cron} (następny start {next}).',
+  'run_set_schedule.scheduled_unknown':
+    'Zapisany przebieg „{name}” działa teraz według {cron} (następny start nie jest jeszcze znany).',
+  'run_set_schedule.paused': 'Zapisany przebieg „{name}”: harmonogram wstrzymany ({cron}).',
+  'run_set_schedule.cleared': 'Zapisany przebieg „{name}”: harmonogram wyczyszczony.',
+  'run_set_schedule.undo.asks': 'Cofnięcie: run_set_schedule z {values} (znów pyta o zgodę).',
+  'run_set_schedule.undo.plain': 'Cofnięcie: run_set_schedule z {values}.',
+  'error.run_schedule_too_often.message':
+    'Cron {cron} uruchamia przebieg co {every} min. Harmonogram może uruchamiać przebieg najwyżej co 5 minut: każde uderzenie to pełny przebieg z obciążeniem celu.',
+  'error.run_schedule_too_often.hint':
+    'Nic nie zmieniono. Użyj rzadszego crona (na przykład "*/15 * * * *").',
+  'error.run_schedule_over_limits.message':
+    'Zapisany przebieg „{name}” uruchamiałby według harmonogramu {load} na środowisku „{environment}” ({limit}). Harmonogram puszcza zapisane obciążenie bez zmian, a wtyczka nie może go obniżyć, więc harmonogramu nie ustawiono.',
+  'error.run_schedule_over_limits.hint':
+    'Nic nie zmieniono. Najpierw obniż zapisane obciążenie przez run_save albo uruchom ręcznie przez run_start z profilem w granicach limitów.',
+  'error.run_schedule_unreadable.message':
+    'Zapisany przebieg „{name}” nie ma celu, środowiska i obciążenia, które wtyczka może sprawdzić z limitami środowiska, więc nie ustawiono harmonogramu, który uruchamia przebiegi.',
+  'error.run_schedule_unreadable.hint':
+    'Nic nie zmieniono. Najpierw uzupełnij zapisany przebieg przez run_save. Wyczyszczenie i wstrzymanie harmonogramu nadal działają.',
+  'error.run_schedule_changed.message':
+    'Zapisany przebieg „{name}”, jego środowisko albo dane zmieniły się po wystawieniu karty, więc nic nie zmieniono.',
+  'error.run_schedule_changed.hint':
+    'Nic nie zmieniono. Wywołaj ponownie, by dostać kartę aktualnego stanu.',
 };

@@ -75,6 +75,20 @@ Token działa jako Ty, z Twoją rolą. W LoadCrafcie, w **Konto → Tokeny API**
 Jeśli sądzisz, że token wyciekł (wklejony do rozmowy, scommitowany, zgubiony razem z laptopem): najpierw go
 odwołaj, potem utwórz nowy i wpisz przez ustawienia loadcraft w `/plugin`.
 
+## Co plugin trzyma na Twoim komputerze
+
+Plugin trzyma swój stan roboczy w pliku `loadcraft/.cache/state.json` w Twoim projekcie. Katalog ma własny
+`.gitignore`, więc git go nie dodaje. W stanie są:
+
+- **dziennik wywołań**: ostatnie 300 wywołań narzędzi jako krótkie podsumowania (narzędzie, argumenty, wynik);
+- **szczegóły żądań i odpowiedzi** tych wywołań, zamaskowane tak samo jak wszystko, co widzi asystent (sekrety,
+  pola poświadczeń i nagłówki autoryzacji są zastępowane). Jeden szczegół ma najwyżej 8 KB, żyje 24 godziny, a
+  wszystkie razem zajmują najwyżej 2 MB;
+- identyfikatory i wybory z pracy (projekt, dokumentacja, zbiory danych, przebiegi), trwające zgody i ich termin.
+
+Nie ma tam tokenu, haseł ani wartości sekretów. Żeby go wyczyścić, usuń katalog `loadcraft/.cache`; projekty i
+przebiegi zostają w LoadCrafcie, a plugin zapyta ponownie, z którymi pracuje ten katalog.
+
 ## Usuwanie projektów i flowów
 
 Usunięcie (`project_delete`, `flows_delete`) następuje dopiero po „tak” w oknie Claude Code: asystent nie

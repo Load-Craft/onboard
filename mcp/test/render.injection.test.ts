@@ -71,7 +71,9 @@ import {
   renderProjectGet,
   renderSetProfile,
   type ProjectGetData,
-  type SetProfileData,
+  type ProfileCardFacts,
+  type ProfileSetData,
+  cardViewSetProfile,
 } from '../src/render/views/projectProfile.js';
 import {
   renderDelete,
@@ -94,20 +96,20 @@ import {
 } from '../src/render/views/run.js';
 import {
   renderBindings,
-  renderCreateCard,
+  cardViewCreate,
   renderCreated,
   renderDataPlan,
   renderProvision,
   renderProvisionConfirm,
-  renderSuggestCard,
+  cardViewSuggest,
   renderSuggestion,
   type BindingsView,
-  type CreateCardView,
+  type CreateCardFacts,
   type CreatedView,
   type DataPlanView,
   type ProvisionConfirmView,
   type ProvisionView,
-  type SuggestCardView,
+  type SuggestCardFacts,
   type SuggestionView,
 } from '../src/render/views/data.js';
 import {
@@ -130,7 +132,12 @@ import {
   type TelemetryData,
 } from '../src/render/views/setTelemetrySource.js';
 import { renderUpdateOpenapi, type UpdateOpenapiData } from '../src/render/views/updateOpenapi.js';
-import { renderMigrateDocs, type MigrateDocsData } from '../src/render/views/migrateDocs.js';
+import {
+  cardViewMigrate,
+  renderMigrateDocs,
+  type MigrateCardFacts,
+  type MigrateDocsData,
+} from '../src/render/views/migrateDocs.js';
 import {
   needsInputLines,
   needsInputRunLine,
@@ -826,7 +833,6 @@ const CASES: readonly ViewCase[] = [
     view: 'migrateDocs',
     name: 'consent card of a migration',
     data: {
-      kind: 'card',
       n: 2,
       flows: ['zakupy', 'konto'],
       target: { id: '3e766196-0000-4000-8000-000000000001', version: '2.16.0', createdAt: null },
@@ -834,10 +840,21 @@ const CASES: readonly ViewCase[] = [
       adopt: { kind: 'picked', count: 2 },
       allowUnmatched: true,
       outdated: 2,
-      token: '3f9a12c4d5e6f708',
-    } satisfies MigrateDocsData,
-    render: renderMigrateDocs,
-    notText: ['kind', 'adopt.kind'],
+      write: {
+        flow_ids: ['f1', 'f2'],
+        names: { f1: 'zakupy', f2: 'konto' },
+        target_spec_id: '3e766196-0000-4000-8000-000000000001',
+        adopt_values: 'none',
+        adopt_value_ids: [],
+        allow_unmatched: true,
+        expected_versions: { f1: 1, f2: 1 },
+      },
+    } satisfies MigrateCardFacts,
+    render: (data: MigrateCardFacts, t: Translator) => {
+      const card = cardViewMigrate(data, t);
+      return [card.title, ...card.lines, card.undo].join('\n');
+    },
+    notText: ['adopt.kind'],
   },
   {
     view: 'migrateDocs',
@@ -1524,28 +1541,19 @@ const CASES: readonly ViewCase[] = [
     view: 'data',
     name: 'consent card of the suggestion',
     data: {
-      needsConfirmation: true,
-      confirm: '0123456789abcdef',
-      renewed: 'changed',
-      target: { kind: 'composition', name: 'checkout' },
+      target: 'checkout',
       plan: json<DataPlanView>('./golden/run1/07-data_check_readiness-plan.view.json'),
-    } satisfies SuggestCardView,
-    render: renderSuggestCard,
-    notText: [
-      'renewed',
-      'target.kind',
-      'plan.target.kind',
-      'plan.slots.*.state',
-      'plan.fixes.*.kind',
-    ],
+    } satisfies SuggestCardFacts,
+    render: (data: SuggestCardFacts, t: Translator) => {
+      const card = cardViewSuggest(data, t);
+      return [card.title, ...card.lines, card.cost ?? '', card.undo].join('\n');
+    },
+    notText: ['plan.target.kind', 'plan.slots.*.state', 'plan.fixes.*.kind'],
   },
   {
     view: 'data',
     name: 'consent card of a file',
     data: {
-      needsConfirmation: true,
-      confirm: '0123456789abcdef',
-      renewed: 'expired',
       name: 'konta',
       source: {
         kind: 'file',
@@ -1557,23 +1565,27 @@ const CASES: readonly ViewCase[] = [
       slot: { slot: 'accounts', target: 'checkout' },
       rows: null,
       revision: true,
-    } satisfies CreateCardView,
-    render: renderCreateCard,
-    notText: ['renewed', 'source.kind'],
+    } satisfies CreateCardFacts,
+    render: (data: CreateCardFacts, t: Translator) => {
+      const card = cardViewCreate(data, t);
+      return [card.title, ...card.lines, card.cost ?? '', card.undo].join('\n');
+    },
+    notText: ['source.kind'],
   },
   {
     view: 'data',
     name: 'consent card of rules',
     data: {
-      needsConfirmation: true,
-      confirm: '0123456789abcdef',
       name: 'rozmiary',
       source: { kind: 'rules', handle: 'data_suggestion:0f5d72f6/2' },
       slot: null,
       rows: 300,
       revision: false,
-    } satisfies CreateCardView,
-    render: renderCreateCard,
+    } satisfies CreateCardFacts,
+    render: (data: CreateCardFacts, t: Translator) => {
+      const card = cardViewCreate(data, t);
+      return [card.title, ...card.lines, card.cost ?? '', card.undo].join('\n');
+    },
     notText: ['source.kind'],
   },
   {
@@ -1984,15 +1996,17 @@ const CASES: readonly ViewCase[] = [
     view: 'projectProfile',
     name: 'project_set_profile: the consent card',
     data: {
-      needsConfirmation: true,
+      n: 1,
       project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
-      scope: 'project:profile',
       changes: [{ field: 'app_architecture', current: 'mobile', value: 'spa' }],
       unchanged: ['has_pagination'],
       stillUncertain: ['auth_method'],
-      confirm: '3f9a12c4b7e1d0a5',
-    } satisfies SetProfileData,
-    render: renderSetProfile,
+      profile: '0123456789abcdef',
+    } satisfies ProfileCardFacts,
+    render: (data: ProfileCardFacts, t: Translator) => {
+      const card = cardViewSetProfile(data, t);
+      return [card.title, ...card.lines, card.undo].join('\n');
+    },
     notText: [],
   },
   {
@@ -2005,7 +2019,7 @@ const CASES: readonly ViewCase[] = [
       changes: [{ field: 'app_architecture', current: 'mobile', value: 'spa' }],
       unchanged: [],
       stillUncertain: [],
-    } satisfies SetProfileData,
+    } satisfies ProfileSetData,
     render: renderSetProfile,
     notText: [],
   },

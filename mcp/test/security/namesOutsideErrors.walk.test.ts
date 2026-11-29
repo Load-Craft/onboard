@@ -2,6 +2,7 @@
 // the paths, what the browser agent says at each step, its request for help) is a third party's text:
 // a credential in it never reaches the progress, the text, the data or the state of the workspace.
 
+import { answering, person } from '../helpers/consentPerson.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -40,6 +41,7 @@ async function rig(): Promise<{ r: ToolRig; handles: DescribeHandles }> {
     tools: [flowsDescribeJourneys, flowsRecordJourneys, processWait],
     clock: createTestClock(Date.parse('2026-11-22T10:00:00Z')),
     fake: { meta: { capabilities: ['meta', 'api_token_sockets'] } },
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: {
       'loadcraft/project.json': JSON.stringify({
@@ -87,6 +89,8 @@ describe('a credential in the name of a path of the walk (FIX-77)', () => {
       account: { from_env: '.env.perf' },
     });
     expect(plan.isError, plan.text).toBe(false);
+    // the card first; the repeat asks the person in the dialog, and only their yes sends the plan
+    await call(r, 'flows_record_journeys', { plan: PLAN, paths: 'all' });
     const results = [await call(r, 'flows_record_journeys', { plan: PLAN, paths: 'all' })];
     for (let again = 0; again < 8; again += 1) {
       const last = results[results.length - 1];

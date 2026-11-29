@@ -5,6 +5,7 @@
 import { ToolError } from '../errors.js';
 import type { TranslationParams, Translator } from '../context.js';
 import { inline } from '../render/primitives.js';
+import { maskText } from '../security/traceMask.js';
 import {
   codeForStatus,
   cutForLog,
@@ -255,13 +256,45 @@ export function withheldJobText(
   return ctx.t('error.jobText.withheld');
 }
 
+// The text is LoadCraft's own (a validation message, `documentation: true`): a plain word after a keyword
+// ("column 'password' carries a secret") is a word, a value with a digit, a sign or a capital inside is not.
+const shapeMasked = (text: string): string => maskText(text, { documentation: true }).text;
+
+/** `value` with every string in it passed through the shape mask (the text a 4xx answer quotes, and its details). */
+function maskShapes(value: unknown, depth = 0): unknown {
+  if (typeof value === 'string') return shapeMasked(value);
+  if (depth > 12 || typeof value !== 'object' || value === null) return value;
+  if (Array.isArray(value)) return value.map((item) => maskShapes(item, depth + 1));
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, maskShapes(item, depth + 1)]),
+  );
+}
+
+/**
+ * The text of a 4xx answer reaches the model: after the scope of the call hid the secrets it knows (the registry
+ * scrubs the error before it is translated, so a shape mask never cuts a known secret in two), the secrets only a
+ * shape gives away (a Bearer header, a JWT, `key=value`, a cookie, `user:pass@`, a long token) are hidden too, in the
+ * message and in every string of the details.
+ */
+function shapesHidden(error: LoadcraftApiError): LoadcraftApiError {
+  return new LoadcraftApiError({
+    status: error.status,
+    code: error.code,
+    message: shapeMasked(error.message),
+    retryable: error.retryable,
+    ...(error.hint === undefined ? {} : { hint: error.hint }),
+    ...(error.details === undefined ? {} : { details: maskShapes(error.details) }),
+    cause: error,
+  });
+}
+
 /**
  * The error the translation works from. For a status whose text is not shown (5xx, 401) it has no
  * `details` (so no catalog entry can read a field of the body into a sentence), and its code is one
  * the catalog knows or else the code of the status: a body cannot name its own code in the text.
  */
 function forModel(error: LoadcraftApiError): LoadcraftApiError {
-  if (quotesBackendText(error.status)) return error;
+  if (quotesBackendText(error.status)) return shapesHidden(error);
   return new LoadcraftApiError({
     status: error.status,
     code: Object.hasOwn(CATALOG, error.code) ? error.code : codeForStatus(error.status),

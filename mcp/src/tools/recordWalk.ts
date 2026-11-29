@@ -269,6 +269,11 @@ export function reduceWalk(state: WalkState, frame: ParsedFrame<'describe'>): Wa
       return { ...state, stopping: true };
     case 'stop_refused':
       return state;
+    // the re-drive of a path (`recordRedrive.ts`) is not part of a first walk
+    case 'redrive_started':
+    case 'redrive_cancelled':
+    case 'redrive_result':
+      return state;
     case 'split_resume_refused':
       return { ...state, refusal: { kind: 'busy' } };
     case 'message_denied':

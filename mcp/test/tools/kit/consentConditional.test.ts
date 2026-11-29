@@ -17,6 +17,7 @@ import { LIMITS, projectIdOf, thirdParty } from '../../../src/tools/kit/transiti
 import { exposedTools, moduleTool, type ConsentMeta } from '../../../src/tools/moduleTool.js';
 import { getProject, updateProject } from '../../../src/tools/project/update.js';
 import { RUN_SAVE, RUN_START } from '../../../src/tools/run/meta.generated.js';
+import { DATA_CREATE_ACCOUNTS } from '../../../src/tools/data/meta.generated.js';
 import { SCENARIO_DELETE } from '../../../src/tools/scenario/meta.generated.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
@@ -161,7 +162,7 @@ describe('conditional card: which tools it may serve', () => {
     expect(scaffold.implemented).toBe(false);
     expect(scaffold.onCard).toBe(false);
     expect(exposedTools([scaffold])).toEqual([]);
-    const cast = moduleTool(RUN_START as unknown as ConsentMeta, {
+    const cast = moduleTool(DATA_CREATE_ACCOUNTS as unknown as ConsentMeta, {
       title: 'Cast',
       input: {},
       card: () => Promise.resolve({ facts: {} }),

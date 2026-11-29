@@ -1,4 +1,8 @@
 // `flows_record_journeys`: the approval of the plan `flows_describe_journeys` returned, and the walk that follows.
+// The approval is the person's: the call is level 3 (the walk acts in the target), so it answers with a consent
+// card (the walk, the paths, the environment) and, on its repeat, asks the person in the dialog of the client; the
+// plan is sent on the run's channel only after their yes, and the channel replays the proposal to a socket that
+// opens late. A different set of paths, or a changed plan, is a new card. The model never approves a split.
 // LoadCraft's browser walks the approved paths one after another and records the API calls of
 // each; the flows are saved once, when the last path ends. The approval goes on the run's channel
 // (REST has no way to send it), with the chosen paths exactly as the planner proposed them; a run
@@ -11,6 +15,7 @@ import * as z from 'zod';
 
 import type { ToolContext } from '../context.js';
 import { ToolError } from '../errors.js';
+import type { ToolOutcome } from '../outcome.js';
 import { LoadcraftApiError } from '../http/apiError.js';
 import { requireCapability } from '../http/compat.js';
 import {
@@ -20,9 +25,18 @@ import {
   maxWaitInput,
   parseHandle,
 } from '../ops/operation.js';
+import { canonical } from '../consent/confirmCard.js';
 import { defineTool } from '../registry.js';
 import { inline } from '../render/primitives.js';
-import { renderRecordRun } from '../render/views/recordFlows.js';
+import {
+  cardViewRecordJourneys,
+  renderRecordRun,
+  type RecordJourneysFacts,
+  type RecordRunData,
+} from '../render/views/recordFlows.js';
+import { getScenarioRun } from './flows/getWalks.js';
+import { FLOWS_RECORD_JOURNEYS } from './flows/meta.generated.js';
+import { runOnACard, viewOfCarded } from './kit/consent.js';
 import { planHandle, recordRunOperation, type RecordRunSaved } from './flowsDescribeJourneys.js';
 import { respondWalk, type WalkSaved } from './recordWalk.js';
 import { content } from './moduleCall.js';
@@ -133,6 +147,103 @@ function channelRefusal(error: unknown, link: string, ctx: ToolContext): ToolErr
   return new ToolError('describe_channel_refused', { params: { reason, link }, cause: error });
 }
 
+type Args = z.infer<typeof input>;
+
+interface Assessed {
+  readonly id: string;
+  readonly plan: string;
+  readonly saved: RecordRunSaved;
+  readonly chosen: readonly Readonly<Record<string, unknown>>[];
+  readonly proposed: readonly Readonly<Record<string, unknown>>[];
+  readonly facts: RecordJourneysFacts;
+}
+
+/** The origin of the address the walk opens: no credentials, path, query or fragment. */
+function originOf(ctx: ToolContext, raw: string | null | undefined): string | null {
+  if (raw === null || raw === undefined || raw === '') return null;
+  try {
+    return content(ctx, new URL(raw).origin, 120);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads the plan of the call (its state, no request that writes), the paths it chose and the target of the walk;
+ * the facts are what the card is bound to. The same function runs again after the yes.
+ */
+async function assess(ctx: ToolContext, args: Args): Promise<Assessed> {
+  await requireCapability(ctx.services.http, 'api_token_sockets', ADVICE);
+  const { id, saved } = findPlan(ctx, args.plan);
+  const plan = planHandle(id);
+  if (saved.plan === undefined) {
+    throw new ToolError('plan_not_ready', {
+      params: { plan, operation: encodeHandle('record_run', id) },
+    });
+  }
+  if (saved.walk?.approved === true) {
+    throw new ToolError('flows_record_already_walking', {
+      params: { plan, operation: encodeHandle('record_run', id) },
+    });
+  }
+  const { proposed } = saved.plan;
+  const chosen = choosePaths(ctx, plan, proposed, args.paths);
+  let origin: string | null = null;
+  try {
+    const run = await getScenarioRun(ctx, { project_id: saved.projectId, run_id: id });
+    origin = originOf(ctx, run.target_url);
+  } catch (error) {
+    // the target is a fact of the card, not a condition of it: the backend decides at the approval
+    if (!(error instanceof LoadcraftApiError)) throw error;
+  }
+  return {
+    id,
+    plan,
+    saved,
+    chosen,
+    proposed,
+    facts: {
+      n: chosen.length,
+      walk: plan,
+      origin,
+      paths: chosen.map((path) => ({
+        name: content(ctx, nameOf(path), 200),
+        steps: stepCount(path),
+      })),
+    },
+  };
+}
+
+/** The walk of the approved paths, after the person's yes: the approval goes on the channel, then the walk is followed. */
+async function walk(
+  ctx: ToolContext,
+  args: Args,
+  seen: Assessed,
+): Promise<ToolOutcome<RecordRunData>> {
+  const { id, saved, chosen, proposed } = seen;
+  // the names as the live view shows them: masked like the frames of the walk (FIX-77); the
+  // approval below sends the paths as the planner wrote them
+  const shown = (path: Readonly<Record<string, unknown>>): string =>
+    content(ctx, nameOf(path), 200);
+  const walked: WalkSaved = {
+    names: chosen.map(shown),
+    steps: Object.fromEntries(proposed.map((path) => [shown(path), stepCount(path)])),
+  };
+  // The approval is this call's alone: it is never saved, so no later call can send it.
+  const approval = chosen.map((path) => ({ ...path }));
+  try {
+    return await awaitOperation(ctx, recordRunOperation, id, {
+      maxWaitS: args.max_wait_s,
+      saved: { ...saved, walk: walked },
+      respond: (state, frame) =>
+        state.phase === 'walk' ? respondWalk(frame, approval) : undefined,
+    });
+  } catch (error) {
+    const link = ctx.services.links.describeRun(saved.projectId, id).url;
+    throw channelRefusal(error, link, ctx) ?? error;
+  }
+}
+
 export const flowsRecordJourneys = defineTool({
   name: 'flows_record_journeys',
   title: 'Approve and record flows from a description',
@@ -147,38 +258,26 @@ export const flowsRecordJourneys = defineTool({
     '(flows_describe_journeys does), and the approval needs the WebSocket channel to LoadCraft.',
   input,
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-  async run(ctx, args) {
-    await requireCapability(ctx.services.http, 'api_token_sockets', ADVICE);
-    const { id, saved } = findPlan(ctx, args.plan);
-    const plan = planHandle(id);
-    if (saved.plan === undefined) {
-      throw new ToolError('plan_not_ready', {
-        params: { plan, operation: encodeHandle('record_run', id) },
-      });
-    }
-    const { proposed } = saved.plan;
-    const chosen = choosePaths(ctx, plan, proposed, args.paths);
-    // the names as the live view shows them: masked like the frames of the walk (FIX-77); the
-    // approval below sends the paths as the planner wrote them
-    const shown = (path: Readonly<Record<string, unknown>>): string =>
-      content(ctx, nameOf(path), 200);
-    const walk: WalkSaved = {
-      names: chosen.map(shown),
-      steps: Object.fromEntries(proposed.map((path) => [shown(path), stepCount(path)])),
-    };
-    // The approval is this call's alone: it is never saved, so no later call can send it.
-    const approval = chosen.map((path) => ({ ...path }));
-    try {
-      return await awaitOperation(ctx, recordRunOperation, id, {
-        maxWaitS: args.max_wait_s,
-        saved: { ...saved, walk },
-        respond: (state, frame) =>
-          state.phase === 'walk' ? respondWalk(frame, approval) : undefined,
-      });
-    } catch (error) {
-      const link = ctx.services.links.describeRun(saved.projectId, id).url;
-      throw channelRefusal(error, link, ctx) ?? error;
-    }
-  },
-  render: renderRecordRun,
+  run: (ctx, args) =>
+    runOnACard<typeof args, RecordJourneysFacts, RecordRunData>(
+      FLOWS_RECORD_JOURNEYS,
+      {
+        async card(cardCtx, cardArgs) {
+          const seen = await assess(cardCtx, cardArgs);
+          return { facts: seen.facts };
+        },
+        cardView: cardViewRecordJourneys,
+        async run(runCtx, runArgs, facts) {
+          const seen = await assess(runCtx, runArgs);
+          // what the yes was given to is what is sent: another plan or other paths is a new card
+          if (facts === null || canonical(seen.facts) !== canonical(facts)) {
+            throw new ToolError('flows_record_changed', { params: { plan: seen.plan } });
+          }
+          return walk(runCtx, runArgs, seen);
+        },
+      },
+      ctx,
+      args,
+    ),
+  render: viewOfCarded<RecordJourneysFacts, RecordRunData>(cardViewRecordJourneys, renderRecordRun),
 });

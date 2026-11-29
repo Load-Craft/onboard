@@ -106,6 +106,12 @@ export const en = {
     "Pass run_id: run_list lists the project's runs, newest first, with their handles (e-xxxxxxxx), then call the tool again.",
   'error.missing_argument.hint.compare_to':
     'Pass compare_to: a run handle or UUID from run_list, or "baseline" for the pinned reference; then call the tool again.',
+  'error.missing_argument.hint.flow_ids':
+    'Pass flow_ids, the ids of the functional flows comma-separated: functional_get_flows lists them; this workspace has chosen none, then call the tool again.',
+  'error.missing_argument.hint.test_type_ids':
+    "Pass test_type_ids, the ids of the test types comma-separated: functional_get_test_types lists the project's test types; this workspace has chosen none, then call the tool again.",
+  'error.missing_argument.hint.env':
+    'Pass env, the id of the environment: project_get_envs lists them; this workspace has chosen none, then call the tool again.',
   'error.missing_argument.hint.flow_id':
     "Pass flow_id: flows_list lists the project's flows with their ids, then call the tool again.",
   'error.missing_argument.hint.dataset_id':
@@ -304,10 +310,7 @@ export const en = {
   'data.skip.not_applied': '{kind}: no data tool applies it',
   'data.skip.over_limit':
     '{count} more actions of the data hub: at most 40 become calls; call data_suggest_actions again once these are done',
-  'data.card.suggest': 'consent card · suggest the test data for {target}',
-  'data.card.create': 'consent card · create dataset "{name}"',
   'data.card.for': 'For: {target}',
-  'data.card.cost': 'Cost: up to 3 LLM calls of the data hub · nothing is saved',
   'data.card.source.file': 'Source: the file {file} · {size} bytes · sha256 {sha}',
   'data.card.source.rules': 'Source: the column rules {handle}',
   'data.card.source.slot': 'Source: the columns of slot {slot}',
@@ -318,18 +321,8 @@ export const en = {
     'The dataset exists: its rows are made again, with new values (a new count of used values).',
   'data.card.cost.fresh':
     "Cost: LoadCraft may use its model and the project's daily dataset budget for the rows; nothing is sent to the target · new identities for sign-up, each used once: after a run that reached the target, make them again",
-  'data.card.next':
-    '→ ask the user; only after their yes call {tool} again with the same arguments and confirm: "{confirm}"',
   'data.card.cost.slot':
     "Cost: LoadCraft may use its model for the rows and the project's budget for datasets",
-  'data.card.renewed.missing':
-    'Nothing was done: there is no card for this confirm. This is a new card.',
-  'data.card.renewed.expired':
-    'Nothing was done: the card had expired (30 minutes). This is a new card.',
-  'data.card.renewed.token':
-    'Nothing was done: the token is not the one of the current card. This is a new card.',
-  'data.card.renewed.changed':
-    'Nothing was done: the call carried other arguments than its card, or the file changed. This is a new card for them.',
   'data.created.rules': 'dataset "{name}" made from rules · rows: {rows}',
   'data.created.slot': 'slot {slot}: dataset "{name}" made from its columns · rows: {rows}',
   'data.bindings.title': {
@@ -558,6 +551,8 @@ export const en = {
     'name is for the copy onto a docs version: pass docs_id with it',
   'error.invalid_arguments.rule.walk_note_remember_new':
     'remember applies to a new note: do not pass it with note_id',
+  'error.invalid_arguments.rule.retry_walk_from_step':
+    'from_step goes with part "path" only: a flow is built again from the saved drive',
   'error.invalid_arguments.rule.composition_save_at_least_one':
     'send a name, members or a profile to change',
   'error.invalid_arguments.rule.composition_save_create_needs_members':
@@ -672,6 +667,51 @@ export const en = {
     'mode=expand needs rows, the row count to expand to',
   'error.invalid_arguments.rule.regenerate_expand_above_current':
     'for mode=expand, rows must be above the current row count of the dataset',
+  'error.invalid_arguments.rule.regenerate_column_config_key':
+    'config.{key} is not a setting of source {source}; it takes: {allowed}',
+  'error.invalid_arguments.rule.regenerate_column_config_none':
+    'config.{key} is not a setting of source {source}; it takes none',
+  'error.invalid_arguments.rule.regenerate_column_hint':
+    'config.hint must be a text of 1 to 200 characters',
+  'error.invalid_arguments.rule.regenerate_column_values':
+    'config.values must be a list of 1 to 100 texts of 1 to 200 characters',
+  'error.invalid_arguments.rule.regenerate_column_number': 'config.{key} must be a number',
+  'error.invalid_arguments.rule.regenerate_column_decimals':
+    'config.decimals must be a whole number from 0 to 6',
+  'error.invalid_arguments.rule.regenerate_column_prompt':
+    'config.prompt must be a text of 1 to 2000 characters',
+  'error.invalid_arguments.rule.regenerate_column_enum_needs_values':
+    'source=enum needs config.values: the list of values to pick from',
+  'error.invalid_arguments.rule.regenerate_column_range_order':
+    'config.min must not be above config.max',
+  'error.invalid_arguments.rule.traffic_import_meta_needed':
+    'a .csv file needs meta: bucket_seconds, timezone, unit, window and source (entry_route is optional)',
+  'error.invalid_arguments.rule.traffic_import_meta_json':
+    'meta is for .csv files only: a .json packet carries its own settings',
+  'error.invalid_arguments.rule.traffic_import_meta_key':
+    'meta.{key} is not a setting of a CSV packet; it takes: bucket_seconds, timezone, unit, window, source, entry_route',
+  'error.invalid_arguments.rule.traffic_import_meta_missing': 'meta.{key} is missing',
+  'error.invalid_arguments.rule.traffic_import_meta_bucket':
+    'meta.bucket_seconds must be a number above 0 and at most 3600',
+  'error.invalid_arguments.rule.traffic_import_meta_timezone':
+    'meta.timezone must be a text of 1 to 64 characters',
+  'error.invalid_arguments.rule.traffic_import_meta_unit': 'meta.unit must be sessions or requests',
+  'error.invalid_arguments.rule.traffic_import_meta_window':
+    'meta.window must be {start, end}: two ISO instants, start before end',
+  'error.invalid_arguments.rule.traffic_import_meta_source':
+    'meta.source must be {kind, query?}: kind a text of 1 to 64 characters, query an optional text',
+  'error.invalid_arguments.rule.traffic_import_meta_entry_route':
+    'meta.entry_route must be a text of 1 to 200 characters, or null',
+  'error.invalid_arguments.rule.schedule_nothing': 'pass cron, paused, or both',
+  'error.invalid_arguments.rule.schedule_clear_alone':
+    'a cron of "" clears the schedule: do not pass paused with it',
+  'error.invalid_arguments.rule.schedule_cron':
+    'cron must have 5 fields (minute hour day-of-month month day-of-week), e.g. "0 3 * * *"; an empty cron clears the schedule',
+  'error.invalid_arguments.rule.start_run_ids':
+    '{name} must be ids (UUIDs) separated by commas, at least one',
+  'error.invalid_arguments.rule.start_run_too_many': '{name} may hold at most 50 ids',
+  'error.invalid_arguments.rule.start_run_retry_args':
+    'with retry_of the run repeats its own flows, test types and environment: do not pass flow_ids, test_type_ids, env or stop_on_first_failure',
   'error.invalid_arguments.rule.update_dataset_at_least_one':
     'pass at least one of: name, description, file',
   'error.invalid_arguments.rule.http_settings_at_least_one':
@@ -1555,14 +1595,6 @@ export const en = {
   'migrateDocs.dropped': 'endpoints dropped from the flow: {endpoints}',
   'migrateDocs.staleIf': 'scenarios that go stale: {names}',
   'migrateDocs.stale': 'scenarios now stale: {names}',
-  'migrateDocs.card.renewed.missing':
-    'Nothing was migrated: there is no card for this confirm. This is a new card.',
-  'migrateDocs.card.renewed.expired':
-    'Nothing was migrated: the card had expired (30 minutes). This is a new card.',
-  'migrateDocs.card.renewed.token':
-    'Nothing was migrated: the token is not the one of the current card. This is a new card.',
-  'migrateDocs.card.renewed.changed':
-    'Nothing was migrated: the confirm carried other arguments than its card. This is a new card for them.',
   'migrateDocs.migrated.notRefreshed':
     'The list of flows could not be read after the migration; the warning about older docs follows the results above.',
   'migrateDocs.card.title': {
@@ -1581,8 +1613,8 @@ export const en = {
   'migrateDocs.card.docs': 'Docs version',
   'migrateDocs.card.outdated': 'Outdated flows',
   'migrateDocs.card.effect':
-    'Nothing was migrated yet; ask the user. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale.',
-  'migrateDocs.card.next': 'Only after a yes: the same call with confirm: "{token}".',
+    'Each flow keeps its id and gets a new version; its scenarios stay attached and go stale.',
+  'migrateDocs.card.undo': 'the previous version of each flow (restore it)',
   'migrateDocs.migrated.head':
     'Migrated {count} of {flows} to docs version {target}: {matched} matched, {changed} changed, {unmatched} unmatched',
   'migrateDocs.adopted': { one: '{count} value adopted', other: '{count} values adopted' },
@@ -1805,6 +1837,17 @@ export const en = {
   'record.obstacle.payment': 'payment with 3-D Secure',
   'record.partialHelp':
     'Before trying a partial path again, open the live preview: the agent asks there for help with an obstacle only while someone watches.',
+  'record.card.title': {
+    one: 'Walk {count} path in the backend browser',
+    other: 'Walk {count} paths in the backend browser',
+  },
+  'record.card.what':
+    'The browser of LoadCraft walks these paths one after another with an LLM agent: real actions in the target. The plan is approved by this yes.',
+  'record.card.walk': 'Walk: [{handle}] at {origin}',
+  'record.card.walk.noTarget': 'Walk: [{handle}]',
+  'record.card.path': 'Path "{name}" ({steps} steps)',
+  'record.card.cost': 'LLM agent per path; real actions in the target',
+  'record.card.undo': 'flows_delete removes the new flows; what the walk did in the target stays',
   'record.ended': 'the run ended ({status}): {detail}',
   'record.saved': { one: '{count} flow saved', other: '{count} flows saved' },
   'record.savedNone': 'no flow was saved',

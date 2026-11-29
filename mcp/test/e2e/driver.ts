@@ -3,6 +3,7 @@
 // each result with the golden text. The model sees only that text, so the long steps are continued
 // the way a model would: the handle is read from the text and given to the real `process_wait` tool.
 
+import { answering, person } from '../helpers/consentPerson.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -605,7 +606,9 @@ async function restartedCaller(rig: ToolRig): Promise<ToolRig['call']> {
       return result;
     },
   }));
-  const session = await connect(() => createServer({ config, log, tools, clock: rig.clock }));
+  const session = await connect(() => createServer({ config, log, tools, clock: rig.clock }), {
+    elicit: answering(person()),
+  });
   onTestFinished(async () => {
     await session.close();
     assertNoCanary(results, lines);
@@ -675,6 +678,7 @@ export async function runScript(
       },
     },
     ...(options.processServices === true ? { processServices: true } : {}),
+    elicit: answering(person()),
     clock,
     env: { LOADCRAFT_LOCALE: options.locale ?? 'pl' },
     files: options.files ?? fixtureFiles(options.openapi),
@@ -688,6 +692,12 @@ export async function runScript(
     const calls: RigCallResult[] = [];
     const pace = { ...FAST, stepMs: step.stepMs ?? FAST.stepMs };
     const args = typeof step.args === 'function' ? step.args(results) : step.args;
+    // The approval of a plan is the person's: the first call is the consent card (it opens no socket), the
+    // repeat asks the person in the dialog of the client, which this person answers with a yes.
+    if (step.tool === 'flows_record_journeys') {
+      const card = await settleClock(rig, call(step.tool, args), pace);
+      expect(card.isError, `${step.expect}: ${card.text}`).toBe(false);
+    }
     let last = await settleClock(rig, call(step.tool, args), pace);
     calls.push(last);
     for (let again = 0; again < MAX_CONTINUATIONS; again += 1) {

@@ -206,4 +206,80 @@ export const runEn = {
   'run_save.undo.withheld':
     'No undo is kept: an environment, an address or a load that had no value cannot be set back, or a previous value would carry a secret.',
   'run_save.undo.none': 'Nothing to undo.',
+  // run_start_saved
+  'run_start_saved.card.title': 'Start saved run {name}',
+  'run_start_saved.card.saved': 'Saved run: "{name}" [{id}]',
+  'run_start_saved.card.target': 'Target: {kind} "{target}" at {origin}',
+  'run_start_saved.card.target_unknown_origin': 'Target: {kind} "{target}"',
+  'run_start_saved.card.environment.open':
+    'Environment: "{environment}", {protection}, no limits set',
+  'run_start_saved.card.environment.limits':
+    'Environment: "{environment}", {protection}, limits {limits}',
+  'run_start_saved.card.protection.yes': 'protected',
+  'run_start_saved.card.protection.no': 'not protected',
+  'run_start_saved.card.load': 'Load: {label}, {shape}',
+  'run_start_saved.card.within':
+    'The saved load is within the limits of the environment. It is sent as stored.',
+  'run_start_saved.card.schedule.on':
+    'This saved run also runs on a schedule: {cron} (the schedule is not changed)',
+  'run_start_saved.card.schedule.paused':
+    'This saved run also runs on a schedule: {cron} (paused; the schedule is not changed)',
+  'run_start_saved.card.schedule.off':
+    'This saved run also runs on a schedule: {cron} (switched off; the schedule is not changed)',
+  'run_start_saved.card.running':
+    'This saved run is already running ({handle}): the yes joins it and starts no second run.',
+  'run_start_saved.card.cost': 'the load of the saved run',
+  'run_start_saved.card.undo': 'process_cancel stops it; sent traffic stays',
+  'run_start_saved.result': 'Saved run "{name}" started now.',
+  'run_start_saved.limits.none': 'it sets no limits',
+  'run_start_saved.limits.some': 'limits {limits}',
+  'error.run_saved_over_limits.message':
+    'Saved run "{name}" would send {load} to environment "{environment}" ({limit}). A saved run starts with the load it stores and the plugin cannot lower it, so it is not started.',
+  'error.run_saved_over_limits.hint':
+    'Nothing was started. Start the run with run_start and a profile within the limits (run_start lowers the load), or lower the stored load with run_save.',
+  'error.run_saved_unreadable.message':
+    'Saved run "{name}" does not hold a target, an environment and a load the plugin can check against the limits of the environment, so it is not started.',
+  'error.run_saved_unreadable.hint':
+    'Nothing was started. Start the run with run_start (name the environment and the load), or complete the saved run with run_save.',
+  'error.run_saved_changed.message':
+    'Saved run "{name}", its environment, its data or the runs under way changed after the card was shown, so nothing was started.',
+  'error.run_saved_changed.hint':
+    'Nothing was started. Call again for a card of the current state.',
+  // run_set_schedule
+  'run_set_schedule.card.title': 'Schedule saved run {name}: {cron}',
+  'run_set_schedule.card.cron.replaces': 'Cron: {cron} (replaces {previous})',
+  'run_set_schedule.card.cron.first': 'Cron: {cron} (no schedule before)',
+  'run_set_schedule.card.cron.kept': 'Cron: {cron} (unchanged)',
+  'run_set_schedule.card.cron.none': 'Cron: none (nothing runs until a cron is set)',
+  'run_set_schedule.card.enables': 'Setting a cron also switches the schedule on and unpauses it.',
+  'run_set_schedule.card.paused.no': 'Paused: no (resumes the schedule)',
+  'run_set_schedule.card.paused.yes': 'Paused: yes (the schedule is set, then paused)',
+  'run_set_schedule.card.next': 'Next start so far: {at}',
+  'run_set_schedule.card.cost': 'one load run at every cron tick',
+  'run_set_schedule.card.undo':
+    'run_set_schedule with cron "" clears the schedule, or with the previous cron restores it',
+  'run_set_schedule.scheduled': 'Saved run "{name}" now runs on {cron} (next start {next}).',
+  'run_set_schedule.scheduled_unknown':
+    'Saved run "{name}" now runs on {cron} (the next start is not known yet).',
+  'run_set_schedule.paused': 'Saved run "{name}": schedule paused ({cron}).',
+  'run_set_schedule.cleared': 'Saved run "{name}": schedule cleared.',
+  'run_set_schedule.undo.asks':
+    'To undo: run_set_schedule with {values} (it asks for consent again).',
+  'run_set_schedule.undo.plain': 'To undo: run_set_schedule with {values}.',
+  'error.run_schedule_too_often.message':
+    'The cron {cron} starts a load run every {every} minutes. A schedule may start a run at most every 5 minutes: each tick is a full load run on the target.',
+  'error.run_schedule_too_often.hint':
+    'Nothing was changed. Use a less frequent cron (for example "*/15 * * * *").',
+  'error.run_schedule_over_limits.message':
+    'Saved run "{name}" would run {load} on schedule on environment "{environment}" ({limit}). A schedule runs the saved load as it is stored and the plugin cannot lower it, so no schedule was set.',
+  'error.run_schedule_over_limits.hint':
+    'Nothing was changed. Lower the stored load with run_save first, or run it by hand with run_start and a profile within the limits.',
+  'error.run_schedule_unreadable.message':
+    'Saved run "{name}" does not hold a target, an environment and a load the plugin can check against the limits of the environment, so no schedule that starts runs was set.',
+  'error.run_schedule_unreadable.hint':
+    'Nothing was changed. Complete the saved run with run_save first. A clear or a pause of the schedule still works.',
+  'error.run_schedule_changed.message':
+    'Saved run "{name}", its environment or its data changed after the card was shown, so nothing was changed.',
+  'error.run_schedule_changed.hint':
+    'Nothing was changed. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

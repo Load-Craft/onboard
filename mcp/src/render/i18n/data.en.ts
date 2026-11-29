@@ -159,6 +159,40 @@ export const dataEn = {
     'Dataset "{name}" rerolled: {rows} fresh rows instead of {before} ({columns} columns).',
   'data_regenerate_dataset.undo':
     'To undo: data_restore_dataset with the dataset. A second call of it switches back.',
+  // data_regenerate_column
+  'data_regenerate_column.card.title': 'Regenerate column {column} of {name}',
+  'data_regenerate_column.card.dataset': 'Dataset: "{name}" [{id}] ({rows} rows)',
+  'data_regenerate_column.card.column': 'Column: {column}',
+  'data_regenerate_column.card.with.generator': 'With: generator {source}',
+  'data_regenerate_column.card.with.llm': 'With: AI (llm)',
+  'data_regenerate_column.card.settings': 'Settings: {settings}',
+  'data_regenerate_column.card.preview.yes': 'Preview only: yes (nothing is saved)',
+  'data_regenerate_column.card.preview.no':
+    'Preview only: no (the column is replaced in every row)',
+  'data_regenerate_column.card.cost.generator': 'a generator is free',
+  'data_regenerate_column.card.cost.llm': 'AI is about one LLM call',
+  'data_regenerate_column.card.undo': 'data_restore_dataset puts the previous content back',
+  'data_regenerate_column.card.undo.preview': 'a preview saves nothing',
+  'data_regenerate_column.done':
+    'Column {column} of "{name}" regenerated with {source}: {rows} rows.',
+  'data_regenerate_column.preview':
+    'Preview of column {column} of "{name}" with {source} (nothing saved):',
+  'data_regenerate_column.sample': '- {value}',
+  'data_regenerate_column.hidden': 'The values are not shown: the column looks like a secret.',
+  'data_regenerate_column.warning': 'Warning: {warning}',
+  'data_regenerate_column.hint.guessed': 'Hint: {kind} (guessed from the column name)',
+  'data_regenerate_column.hint.given': 'Hint: {kind}',
+  'data_regenerate_column.hint.none':
+    'No hint was found for this column, so the generator guesses by itself: give config.hint (for example "locale") for the kind you want.',
+  'error.data_column_is_secret.message':
+    'Column "{column}" looks like a secret, so it is not regenerated here.',
+  'error.data_column_is_secret.hint':
+    "Nothing was sent. Credentials are made by data_create_accounts or loaded from the user's file with data_create_dataset, never generated into a column.",
+  'data_regenerate_column.undo':
+    'To undo: data_restore_dataset with the dataset. A second call of it switches back.',
+  'error.data_unknown_column.message':
+    'Dataset "{name}" has no column "{column}". Its columns: {columns}.',
+  'error.data_unknown_column.hint': 'Nothing was sent. Call again with one of these columns.',
   'error.data_update_kind.message':
     'Dataset "{name}" is of type {type}: only datasets made of rows (csv, tsv, ssv, json) can be edited here.',
   'error.data_update_kind.hint': 'Nothing was changed. The user edits this dataset in the app.',
@@ -243,4 +277,56 @@ export const dataEn = {
   'error.data_generate_failed.message': 'LoadCraft could not generate the dataset: {cause}',
   'error.data_generate_failed.hint':
     'Nothing was saved. Run it again when the user wants to, or generate for a scenario or a slot instead.',
+  // data_check_dataset
+  'data_check_dataset.card.title': 'Check dataset {name} against {env}',
+  'data_check_dataset.card.protected':
+    'PROTECTED environment "{env}": the check signs in there with a real account of the dataset.',
+  'data_check_dataset.card.dataset': 'Dataset: "{name}", columns: {columns}',
+  'data_check_dataset.card.env': 'Environment: "{env}" at {origin}',
+  'data_check_dataset.card.env.noOrigin': 'Environment: "{env}"',
+  'data_check_dataset.card.signs':
+    'Signs in as: slot "{slot}" of the scenario "{scenario}" (row 1 of the dataset; no value is shown)',
+  'data_check_dataset.card.requests': 'Requests: one sign-in plus up to 3 lookups per id column',
+  'data_check_dataset.card.cost': 'traffic: one sign-in and a few lookups',
+  'data_check_dataset.card.undo': 'the probes only read; nothing to undo',
+  'data_check_dataset.kind.auth': 'sign-in',
+  'data_check_dataset.ok': '{what} ok{numbers}',
+  'data_check_dataset.failed': '{what} failed{numbers}',
+  'data_check_dataset.done': 'Dataset "{name}" on {env}: {results}.',
+  'data_check_dataset.used': 'Used: {sampled}',
+  'error.data_check_binding_none.message':
+    'Dataset "{name}" is bound to no slot of any scenario, so there is nothing to sign in to.',
+  'error.data_check_binding_none.hint':
+    'Nothing was sent. Bind it with data_set_bindings, then check it.',
+  'error.data_check_binding_unknown.message':
+    'The scenario and slot asked for do not use this dataset. It is used in: {used}.',
+  'error.data_check_binding_unknown.hint':
+    'Nothing was sent. Pass scenario_id and slot of one of those, or neither when there is one.',
+  'error.data_check_binding_ambiguous.message':
+    'Dataset "{name}" is used in more than one place: {used}.',
+  'error.data_check_binding_ambiguous.hint':
+    'Nothing was sent. Call again with scenario_id and slot of the one to check.',
+  'error.data_check_unsupported_source.message':
+    'Dataset "{name}" is not a file dataset: this tool signs in with row 1 of a file dataset only.',
+  'error.data_check_unsupported_source.hint':
+    'Nothing was sent. A database dataset is tested in the application.',
+  'error.data_check_env_changed.message':
+    'Environment "{env}" is protected now, and the card the person agreed to did not say so: nothing was probed.',
+  'error.data_check_env_changed.hint':
+    'Nothing was sent. Call again: the card for a protected environment is a separate question.',
+  'error.data_check_changed.message':
+    'Dataset "{name}", its use or the environment changed after the card was shown, so nothing was probed.',
+  'error.data_check_changed.hint': 'Nothing was sent. Call again for a card of the current state.',
+  // data_suggest_actions (card)
+  'data.suggestCard.title': 'Suggest the test data for {target}',
+  'data.suggestCard.cost': 'up to 3 LLM calls (none when the data is ready)',
+  'data.suggestCard.undo': 'it applies nothing: the suggestion is only read',
+  // data_create_dataset (card)
+  'data.createCard.title': 'Create dataset {name}',
+  'data.createCard.cost': 'uploads the file when the source is a file',
+  'data.createCard.undo': 'data_delete removes the new dataset',
+  'error.data_create_changed.message':
+    'What dataset "{name}" would be made from changed after the card was shown, so nothing was saved.',
+  'error.data_create_changed.hint':
+    'Nothing was saved. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

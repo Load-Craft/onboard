@@ -4,7 +4,9 @@
 // the file as a new revision). `rules` makes a dataset from the column rules of a data hub's
 // suggestion, without a model. `scenario` and `slot` alone make the rows of a slot of plain data from
 // its columns. Nothing is sent to the target system. The first call returns a consent card and saves
-// nothing; the repeat with the card's token saves the dataset. The pin to the slot is a call of its
+// nothing; the repeat opens the dialog of the client, and only the person's yes there saves the dataset.
+// A file of accounts is a file with secrets: its card is level 3 (`secret_ref`). The catalog also lowers
+// a preview to level 1, but this tool has no preview argument, so every call asks. The pin to the slot is a call of its
 // own (`data_set_bindings`), which the result names with its exact map.
 
 import * as z from 'zod/v4';
@@ -16,37 +18,29 @@ import {
   type SavedDataset,
 } from '../api/data.js';
 import { getCompat } from '../api/status.js';
-import { CATALOG } from '../catalog.generated.js';
-import { cardGate, type CardGate } from '../consent/confirmCard.js';
 import type { ToolContext } from '../context.js';
 import { ToolError } from '../errors.js';
+import { canonical } from '../consent/confirmCard.js';
 import type { DoneOutcome } from '../outcome.js';
+import type { ConsentCardData } from '../render/consentCard.js';
 import { defineTool } from '../registry.js';
 import {
-  renderCreateCard,
+  cardViewCreate,
   renderCreated,
-  type CreateCardView,
+  type CreateCardFacts,
   type CreatedView,
   type DatasetSource,
 } from '../render/views/data.js';
 import { createResolver } from '../resolve/handles.js';
+import { DATA_CREATE_DATASET } from './data/meta.generated.js';
+import { runOnACard, viewOfCarded } from './kit/consent.js';
 import { prepareAccountsFile, saveAccountsFile } from './data/accountsFile.js';
-import { readTarget } from './data/readPlan.js';
+import { DATA_PREFLIGHTS, readTarget } from './data/readPlan.js';
 import { makeSlotData, planSlotData } from './data/slotData.js';
 import { namedPicks, pinStep, readsSlot, type StepBase } from './data/steps.js';
 import { rulesProblem, suggestedRules } from './data/suggestion.js';
 import { projectArgs, projectField, resolveTarget } from './data/target.js';
 
-/** The card of this tool. */
-const SCOPE = 'data_create_dataset';
-const CONSENT = CATALOG.data_create_dataset.consent;
-/**
- * No yes covers another call yet: the consent of the catalog's group (`consent.scope.group`) waits
- * for the consent channel of the server, so every call shows its own card.
- */
-const GROUP = {};
-/** A file of accounts is a file with secrets: the catalog asks for its own card every time. */
-const FILE_GATE = { own: CONSENT.escalate_to_3.includes('secret_ref') };
 const ROWS_MAX = 20_000;
 
 const input = z.strictObject({
@@ -99,38 +93,21 @@ const input = z.strictObject({
       'Rows to make from rules or from the slot; default: what the suggestion or the slot needs.',
     ),
   project: projectField,
-  confirm: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .optional()
-    .describe(
-      'Leave it out in the first call: the answer is the consent card for the user. Only after ' +
-        'the user said yes to that card, repeat the call with the same arguments and the token ' +
-        'the card printed.',
-    ),
 });
 
 type Args = z.infer<typeof input>;
-type Data = CreatedView | CreateCardView;
-const isCard = (data: Data): data is CreateCardView => 'needsConfirmation' in data;
+type Data = CreatedView | ConsentCardData<CreateCardFacts>;
 
 /** How the pin names the new dataset: by name, unless another dataset of the project has it. */
 const refOf = (datasets: readonly Dataset[], saved: SavedDataset): string =>
   datasets.some((item) => item.name === saved.name && item.id !== saved.id) ? saved.id : saved.name;
 
-function card(
-  gate: Extract<CardGate, { write: false }>,
-  view: Omit<CreateCardView, 'needsConfirmation' | 'confirm' | 'renewed'>,
-): DoneOutcome<Data> {
-  const data: CreateCardView = {
-    needsConfirmation: true,
-    confirm: gate.token,
-    ...(gate.renewed === undefined ? {} : { renewed: gate.renewed }),
-    ...view,
-  };
-  return { status: 'done', inert: true, data };
+/** What a call would do, read before anything is asked, and the write that does it after the yes. */
+interface Prepared {
+  readonly facts: CreateCardFacts;
+  /** A file of accounts is a file with secrets: its card asks at level 3. */
+  readonly escalation?: 'secret_ref';
+  write(): Promise<DoneOutcome<CreatedView>>;
 }
 
 type Source = 'file' | 'rules' | 'slot';
@@ -148,7 +125,7 @@ function sourceOf(args: Args): Source {
   throw new ToolError('dataset_source');
 }
 
-async function fromRules(ctx: ToolContext, args: Args, handle: string): Promise<DoneOutcome<Data>> {
+async function fromRules(ctx: ToolContext, args: Args, handle: string): Promise<Prepared> {
   await getCompat(ctx);
   const { id: projectId } = await createResolver(ctx).project(args.project?.trim() ?? '');
   const rules = suggestedRules(ctx, projectId, handle);
@@ -168,45 +145,39 @@ async function fromRules(ctx: ToolContext, args: Args, handle: string): Promise<
   }
   const rows = args.rows ?? rules.rows;
   const pinned = rules.slot !== null && readsSlot(read, rules.slot) ? rules.slot : null;
-  const gate = await cardGate(
-    ctx,
-    SCOPE,
-    projectId,
-    { source: 'rules', handle: rules.handle, name, rows },
-    args.confirm,
-    GROUP,
-  );
-  if (!gate.write) {
-    return card(gate, {
+  return {
+    facts: {
       name,
       source: { kind: 'rules', handle: rules.handle },
       slot: pinned === null ? null : { slot: pinned, target: rules.target.name },
       rows: rows ?? RULE_ROWS_DEFAULT,
       revision: false,
-    });
-  }
-  const created = await generateDatasetFromRules(ctx, projectId, {
-    name,
-    columns: rules.columns,
-    rows,
-  });
-  const base: StepBase = { scenario: rules.target.name, ...projectArgs(args.project) };
-  const data: CreatedView = {
-    source: 'rules',
-    name: created.name,
-    rows: created.rows ?? rows ?? RULE_ROWS_DEFAULT,
-    slot: pinned,
-    ...(pinned === null
-      ? {}
-      : { next: pinStep(base, namedPicks(read), pinned, refOf(read.datasets, created)) }),
+    },
+    async write() {
+      const created = await generateDatasetFromRules(ctx, projectId, {
+        name,
+        columns: rules.columns,
+        rows,
+      });
+      const base: StepBase = { scenario: rules.target.name, ...projectArgs(args.project) };
+      const data: CreatedView = {
+        source: 'rules',
+        name: created.name,
+        rows: created.rows ?? rows ?? RULE_ROWS_DEFAULT,
+        slot: pinned,
+        ...(pinned === null
+          ? {}
+          : { next: pinStep(base, namedPicks(read), pinned, refOf(read.datasets, created)) }),
+      };
+      return { status: 'done', data };
+    },
   };
-  return { status: 'done', data };
 }
 
 async function fromFile(
   ctx: ToolContext,
   args: Args & { scenario: string; slot: string; file: string },
-): Promise<DoneOutcome<Data>> {
+): Promise<Prepared> {
   const { projectId, target } = await resolveTarget(ctx, args);
   const prepared = await prepareAccountsFile(ctx, {
     projectId,
@@ -222,55 +193,42 @@ async function fromFile(
     sha256: prepared.sha256,
     rows: prepared.rows,
   };
-  const gate = await cardGate(
-    ctx,
-    SCOPE,
-    projectId,
-    {
-      source: 'file',
-      target: target.id,
-      slot: args.slot,
-      file: prepared.file,
-      sha256: prepared.sha256,
-      name: prepared.name,
-      revision: prepared.existing?.id ?? null,
-    },
-    args.confirm,
-    FILE_GATE,
-  );
-  if (!gate.write) {
-    return card(gate, {
+  return {
+    facts: {
       name: prepared.name,
       source,
       slot: { slot: args.slot, target: target.name },
       rows: null,
       revision: prepared.existing !== undefined,
-    });
-  }
-  const saved = await saveAccountsFile(ctx, projectId, prepared);
-  const base: StepBase = { scenario: args.scenario, ...projectArgs(args.project) };
-  const data: CreatedView = {
-    source: 'file',
-    name: saved.name,
-    rows: prepared.rows,
-    slot: args.slot,
-    file: prepared.file,
-    revision: prepared.existing !== undefined,
-    masked: true,
-    next: pinStep(
-      base,
-      namedPicks(prepared.slots),
-      args.slot,
-      refOf(prepared.slots.datasets, saved),
-    ),
+    },
+    escalation: 'secret_ref',
+    async write() {
+      const saved = await saveAccountsFile(ctx, projectId, prepared);
+      const base: StepBase = { scenario: args.scenario, ...projectArgs(args.project) };
+      const data: CreatedView = {
+        source: 'file',
+        name: saved.name,
+        rows: prepared.rows,
+        slot: args.slot,
+        file: prepared.file,
+        revision: prepared.existing !== undefined,
+        masked: true,
+        next: pinStep(
+          base,
+          namedPicks(prepared.slots),
+          args.slot,
+          refOf(prepared.slots.datasets, saved),
+        ),
+      };
+      return { status: 'done', data };
+    },
   };
-  return { status: 'done', data };
 }
 
 async function fromSlot(
   ctx: ToolContext,
   args: Args & { scenario: string; slot: string },
-): Promise<DoneOutcome<Data>> {
+): Promise<Prepared> {
   const { projectId, target } = await resolveTarget(ctx, args);
   const request = {
     projectId,
@@ -279,34 +237,48 @@ async function fromSlot(
     ...(args.rows === undefined ? {} : { rows: args.rows }),
   };
   const plan = await planSlotData(ctx, request);
-  const gate = await cardGate(
-    ctx,
-    SCOPE,
-    projectId,
-    { source: 'slot', target: target.id, slot: args.slot, rows: plan.rows },
-    args.confirm,
-    GROUP,
-  );
-  if (!gate.write) {
-    return card(gate, {
+  return {
+    facts: {
       name: plan.name,
       source: plan.fresh ? { kind: 'slot', fresh: true } : { kind: 'slot' },
       slot: { slot: args.slot, target: target.name },
       rows: plan.rows ?? RULE_ROWS_DEFAULT,
       revision: plan.slots.datasets.some((dataset) => dataset.name === plan.name),
-    });
-  }
-  const saved = await makeSlotData(ctx, request, plan);
-  const base: StepBase = { scenario: args.scenario, ...projectArgs(args.project) };
-  const data: CreatedView = {
-    source: 'slot',
-    name: saved.name,
-    rows: saved.rows ?? plan.rows ?? RULE_ROWS_DEFAULT,
-    slot: args.slot,
-    next: pinStep(base, namedPicks(plan.slots), args.slot, refOf(plan.slots.datasets, saved)),
+    },
+    async write() {
+      const saved = await makeSlotData(ctx, request, plan);
+      const base: StepBase = { scenario: args.scenario, ...projectArgs(args.project) };
+      const data: CreatedView = {
+        source: 'slot',
+        name: saved.name,
+        rows: saved.rows ?? plan.rows ?? RULE_ROWS_DEFAULT,
+        slot: args.slot,
+        next: pinStep(base, namedPicks(plan.slots), args.slot, refOf(plan.slots.datasets, saved)),
+      };
+      return { status: 'done', data };
+    },
   };
-  return { status: 'done', data };
 }
+
+/** Reads what the call would do, from the one source it names; anything else is refused before a read. */
+async function prepare(ctx: ToolContext, args: Args): Promise<Prepared> {
+  const source = sourceOf(args);
+  const { scenario, slot, file, rules } = args;
+  if (source === 'rules' && rules !== undefined) return fromRules(ctx, args, rules);
+  if (scenario === undefined || slot === undefined) throw new ToolError('dataset_source');
+  if (source === 'file' && file !== undefined)
+    return fromFile(ctx, { ...args, scenario, slot, file });
+  return fromSlot(ctx, { ...args, scenario, slot });
+}
+
+/**
+ * The catalog entry as this tool keeps it: it lowers a preview to level 1 (`by_argument`), but the tool has no
+ * preview argument, so every call asks; the kit is told so, not the other way round.
+ */
+const META = {
+  ...DATA_CREATE_DATASET,
+  consent: { ...DATA_CREATE_DATASET.consent, by_argument: null },
+};
 
 export const dataCreateDataset = defineTool<typeof input, Data>({
   name: 'data_create_dataset',
@@ -318,9 +290,9 @@ export const dataCreateDataset = defineTool<typeof input, Data>({
     'the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or ' +
     "`scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and " +
     "the project's budget for datasets). Sends nothing to the target. The first call saves " +
-    'nothing and returns a consent card; after the user says yes, repeat the call with confirm ' +
-    'set to its token; every call shows its own card. The result names the data_set_bindings ' +
-    'call that pins the dataset.',
+    'nothing and returns a consent card; call it again with the same arguments: the user is then ' +
+    'asked in a dialog of the client, and only their yes saves the dataset; every call shows its own ' +
+    'card. The result names the data_set_bindings call that pins the dataset.',
   input,
   annotations: {
     readOnlyHint: false,
@@ -330,14 +302,30 @@ export const dataCreateDataset = defineTool<typeof input, Data>({
   },
   // names and texts of LoadCraft's answers in the data are shown masked (FIX-76)
   maskNames: true,
-  async run(ctx, args) {
-    const source = sourceOf(args);
-    const { scenario, slot, file, rules } = args;
-    if (source === 'rules' && rules !== undefined) return fromRules(ctx, args, rules);
-    if (scenario === undefined || slot === undefined) throw new ToolError('dataset_source');
-    if (source === 'file' && file !== undefined)
-      return fromFile(ctx, { ...args, scenario, slot, file });
-    return fromSlot(ctx, { ...args, scenario, slot });
-  },
-  render: (data, t) => (isCard(data) ? renderCreateCard(data, t) : renderCreated(data, t)),
+  run: (ctx, args) =>
+    runOnACard(
+      META,
+      {
+        readsByPost: DATA_PREFLIGHTS,
+        async card(cardCtx, cardArgs) {
+          const prepared = await prepare(cardCtx, cardArgs);
+          return {
+            facts: prepared.facts,
+            ...(prepared.escalation === undefined ? {} : { escalation: prepared.escalation }),
+          };
+        },
+        cardView: cardViewCreate,
+        async run(runCtx, runArgs, facts) {
+          const prepared = await prepare(runCtx, runArgs);
+          // what the yes was given to is what is written: a change since the card is a new card
+          if (facts === null || canonical(prepared.facts) !== canonical(facts)) {
+            throw new ToolError('data_create_changed', { params: { name: prepared.facts.name } });
+          }
+          return prepared.write();
+        },
+      },
+      ctx,
+      args,
+    ),
+  render: viewOfCarded<CreateCardFacts, CreatedView>(cardViewCreate, renderCreated),
 });

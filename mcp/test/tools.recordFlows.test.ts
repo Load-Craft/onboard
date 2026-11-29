@@ -22,6 +22,7 @@ import { flowsDescribeJourneys } from '../src/tools/flowsDescribeJourneys.js';
 import { flowsRecordJourneys } from '../src/tools/flowsRecordJourneys.js';
 import { processWait } from '../src/tools/processWait.js';
 import { createServer } from '../src/server.js';
+import { answering, person, type Person } from './helpers/consentPerson.js';
 import { goldenText, goldenUrl, SKLEP_IDS } from './golden/index.js';
 import {
   registerDescribeRoutes,
@@ -67,6 +68,8 @@ interface Setup {
   readonly world?: DescribeWorld;
   readonly locale?: 'en' | 'pl';
   readonly capabilities?: readonly string[];
+  /** The person behind the client; `null`: a client that cannot show a dialog. */
+  readonly who?: Person | null;
 }
 
 interface Started {
@@ -81,6 +84,7 @@ async function rig(setup: Setup = {}): Promise<Started> {
     clock: createTestClock(NOW),
     fake: { meta: { capabilities: setup.capabilities ?? ['meta', 'api_token_sockets'] } },
     env: { LOADCRAFT_LOCALE: setup.locale ?? 'en' },
+    ...(setup.who === null ? {} : { elicit: answering(setup.who ?? person()) }),
     files: BOUND,
     world: (fake) => {
       registerLookupRoutes(fake);
@@ -93,8 +97,18 @@ async function rig(setup: Setup = {}): Promise<Started> {
   return { r, handles };
 }
 
+/** The call of the model: the approval of the plan is the person's, so a first call is a card and the repeat is the yes. */
+async function afterCard<T extends object>(tool: string, send: () => Promise<T>): Promise<T> {
+  const first = await send();
+  const outcome = (first as { outcome?: { data?: unknown } }).outcome?.data;
+  const asked =
+    (outcome as { consent?: string } | undefined)?.consent === 'needed' ||
+    (first as { text?: string }).text?.startsWith('Consent needed') === true;
+  return tool === 'flows_record_journeys' && asked ? send() : first;
+}
+
 const call = (r: ToolRig, tool: string, args: Record<string, unknown>): Promise<RigCallResult> =>
-  settleClock(r, r.call(tool, args), { limitMs: 400_000 });
+  afterCard(tool, () => settleClock(r, r.call(tool, args), { limitMs: 400_000 }));
 
 /** `flows_describe_journeys` of run 3: the plan waits for the approval. */
 async function planned(r: ToolRig): Promise<void> {
@@ -174,13 +188,15 @@ async function restarted(r: ToolRig): Promise<{
     r.workspace,
   );
   log.registerSecret(config.token.reveal());
-  const session = await connect(() =>
-    createServer({
-      config,
-      log,
-      tools: [flowsDescribeJourneys, flowsRecordJourneys, processWait, processCancel],
-      clock: r.clock,
-    }),
+  const session = await connect(
+    () =>
+      createServer({
+        config,
+        log,
+        tools: [flowsDescribeJourneys, flowsRecordJourneys, processWait, processCancel],
+        clock: r.clock,
+      }),
+    { elicit: answering(person()) },
   );
   const results: CallResult[] = [];
   onTestFinished(async () => {
@@ -189,7 +205,9 @@ async function restarted(r: ToolRig): Promise<{
   });
   return {
     async call(tool, args) {
-      const result = await settleClock(r, session.call(tool, args), { limitMs: 400_000 });
+      const result = await afterCard(tool, () =>
+        settleClock(r, session.call(tool, args), { limitMs: 400_000 }),
+      );
       results.push(result);
       return result;
     },
@@ -478,6 +496,8 @@ describe('flows_record_journeys: only the call that approves sends the approval'
     await planned(r);
     const opened = (): number => r.lines.filter((line) => line.includes('channel opening')).length;
     const before = opened();
+    // the card first (it opens no socket): only the repeat, after the yes, opens the channel
+    await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
     r.fake.faults.holdWebSocket();
     const controller = new AbortController();
     const pending = r.call(
@@ -502,6 +522,8 @@ describe('flows_record_journeys: only the call that approves sends the approval'
     const { r, handles } = await rig();
     await planned(r);
     // The process dies in flows_record_journeys before the proposal came: only the state file is left.
+    // the card first (it opens no socket): only the repeat, after the yes, opens the channel
+    await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
     r.fake.faults.holdWebSocket();
     const controller = new AbortController();
     const pending = r.call(
@@ -944,5 +966,91 @@ describe('flows_record_journeys: view', () => {
       'LoadCraft zatrzymuje przejście: bieżąca ścieżka się kończy, zbudowane ścieżki',
       'zostaną zapisane.',
     ]);
+  });
+});
+
+// ---- the approval is the person's ------------------------------------------------------------
+
+describe('flows_record_journeys: the split is approved in the window of the client, never by the model', () => {
+  const approvals = (h: DescribeHandles): number => h.approvals.length;
+
+  it('the first call is a card: no socket, no approval, no token to repeat', async () => {
+    const { r, handles } = await rig();
+    await planned(r);
+    const card = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(card.isError, card.text).toBe(false);
+    expect((card.outcome?.data as { consent?: string }).consent).toBe('needed');
+    expect(card.text).toMatch(/Walk 3 paths in the backend browser/u);
+    expect(card.text).not.toMatch(/token|confirm:/iu);
+    expect(approvals(handles)).toBe(0);
+    expect(sent(r, 'split_resume')).toEqual([]);
+  });
+
+  it('the yes of the person in the window sends the approval once', async () => {
+    const who = person();
+    const { r, handles } = await rig({ who });
+    await planned(r);
+    await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(who.asked).toEqual([]);
+    const walked = await call(r, 'flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(walked.isError, walked.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    expect(who.asked[0]).toContain('Walk 3 paths');
+    expect(approvals(handles)).toBe(1);
+  });
+
+  it.each(['unticked', 'declined', 'cancelled'] as const)(
+    'a %s dialog sends no approval',
+    async (answer) => {
+      const { r, handles } = await rig({ who: person(answer) });
+      await planned(r);
+      await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+      const refused = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+      expect(refused.text).toMatch(/consent_missing/u);
+      expect(approvals(handles)).toBe(0);
+      expect(sent(r, 'split_resume')).toEqual([]);
+    },
+  );
+
+  it('a client that cannot show a dialog is refused at once, with no card and no approval', async () => {
+    const { r, handles } = await rig({ who: null });
+    await planned(r);
+    const refused = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(refused.text).toMatch(/consent_missing/u);
+    expect(approvals(handles)).toBe(0);
+    expect(sent(r, 'split_resume')).toEqual([]);
+  });
+
+  it('other paths than the card showed are a new card, and nothing is sent', async () => {
+    const { r, handles } = await rig();
+    await planned(r);
+    await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    const other = await r.call('flows_record_journeys', { plan: PLAN, paths: ['konto'] });
+    const data = other.outcome?.data as { consent?: string; renewed?: string };
+    expect(data.consent).toBe('needed');
+    expect(data.renewed).toBe('changed');
+    expect(approvals(handles)).toBe(0);
+  });
+
+  it('the model has no way to approve: confirm, approve and every other extra argument are refused', async () => {
+    const { r, handles } = await rig();
+    await planned(r);
+    await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    for (const extra of [{ confirm: '0123456789abcdef' }, { approve: true }, { approved: 'yes' }]) {
+      const result = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all', ...extra });
+      expect(result.isError, JSON.stringify(extra)).toBe(true);
+    }
+    expect(approvals(handles)).toBe(0);
+    expect(sent(r, 'split_resume')).toEqual([]);
+  });
+
+  it('a yes serves one approval: the same call again is a card again, not a second approval', async () => {
+    const { r, handles } = await rig();
+    await planned(r);
+    await call(r, 'flows_record_journeys', { plan: PLAN, paths: 'all', max_wait_s: 5 });
+    expect(approvals(handles)).toBe(1);
+    const again = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(approvals(handles)).toBe(1);
+    expect(again.text).not.toMatch(/split_resume/u);
   });
 });
