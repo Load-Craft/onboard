@@ -133,18 +133,19 @@ describe('flows_get_copilot_history', () => {
     r.forgetLogs();
   });
 
-  it("reads the copilot's prose as LoadCraft prose, and a person's message by the stricter rule", async () => {
+  it("masks a plain-word password in every turn, the copilot's included", async () => {
+    // Owner ruling 2026-11-29 after the security review: no turn is read as LoadCraft's own prose.
     const r = await rig();
     plant(r, HISTORY, {
       messages: [
         turn('user', 'my password is hunter, keep it'),
-        turn('assistant', 'The token is extracted from the login response.', {
+        turn('assistant', 'I keep the password hunter in the body.', {
           message_id: 'm1',
           changes: [
             {
               id: 'c1',
               type: 'modify',
-              description: 'The password field is required',
+              description: 'Send the token sesame in the header',
               status: null,
               target_block_id: 'zakupy-2',
             },
@@ -154,10 +155,12 @@ describe('flows_get_copilot_history', () => {
     });
     const text = (await r.call('flows_get_copilot_history', { flow_id: 'zakupy' })).text;
     expect(text).toContain('user: my password is [redacted], keep it');
+    expect(text).toContain('assistant (proposal m1): I keep the password [redacted] in the body.');
     expect(text).toContain(
-      'assistant (proposal m1): The token is extracted from the login response.',
+      '  proposed: modify — Send the token [redacted] in the header (change c1)',
     );
-    expect(text).toContain('  proposed: modify — The password field is required (change c1)');
+    expect(text).not.toContain('hunter');
+    expect(text).not.toContain('sesame');
   });
 
   it('keeps the latest turns at limit and says how many there are', async () => {

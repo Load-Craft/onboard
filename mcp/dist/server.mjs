@@ -34656,7 +34656,7 @@ var en = {
   "data.card.source.slot": "Source: the columns of slot {slot}",
   "data.card.slot": "For slot: {slot} of {target}",
   "data.card.rows": "Rows: {rows}",
-  "data.card.revision": "The dataset exists: the file becomes its new revision.",
+  "data.card.revision": "The dataset exists: the file becomes its new revision. If more than one scenario or composition uses the dataset, LoadCraft keeps it as it is and saves the file as a copy named <dataset name>_edit_<time>; the result names the pin to move to the copy.",
   "data.card.regenerate": "The dataset exists: its rows are made again, with new values (a new count of used values).",
   "data.card.cost.fresh": "Cost: LoadCraft may use its model and the project's daily dataset budget for the rows; nothing is sent to the target \xB7 new identities for sign-up, each used once: after a run that reached the target, make them again",
   "data.card.cost.slot": "Cost: LoadCraft may use its model for the rows and the project's budget for datasets",
@@ -36067,7 +36067,7 @@ var pl = {
   "data.card.source.slot": "\u0179r\xF3d\u0142o: kolumny slotu {slot}",
   "data.card.slot": "Dla slotu: {slot} w {target}",
   "data.card.rows": "Wierszy: {rows}",
-  "data.card.revision": "Zbi\xF3r istnieje: plik b\u0119dzie jego now\u0105 rewizj\u0105.",
+  "data.card.revision": "Zbi\xF3r istnieje: plik b\u0119dzie jego now\u0105 rewizj\u0105. Je\u015Bli korzysta z niego wi\u0119cej ni\u017C jeden scenariusz lub kompozycja, LoadCraft zostawia go bez zmian i zapisuje plik jako kopi\u0119 o nazwie <nazwa zbioru>_edit_<czas>; wynik wska\u017Ce przypi\u0119cie do przeniesienia na kopi\u0119.",
   "data.card.regenerate": "Zbi\xF3r istnieje: jego wiersze powstan\u0105 od nowa, z nowymi warto\u015Bciami (nowy rachunek zu\u017Cycia).",
   "data.card.cost.fresh": "Koszt: LoadCraft mo\u017Ce u\u017Cy\u0107 swojego modelu i dziennego bud\u017Cetu projektu na zbiory danych; nic nie idzie do celu \xB7 nowe to\u017Csamo\u015Bci do rejestracji, ka\u017Cda u\u017Cyta raz: po biegu, kt\xF3ry dotar\u0142 do celu, zr\xF3b je od nowa",
   "data.card.cost.slot": "Koszt: LoadCraft mo\u017Ce u\u017Cy\u0107 swojego modelu do wierszy i bud\u017Cetu projektu na zbiory danych",
@@ -46971,10 +46971,21 @@ function mergeSlots(scenarios, shown5) {
     for (const slot of scenario.slots) {
       const known = merged.get(slot.slot);
       if (known === void 0) {
-        merged.set(slot.slot, { ...slot, usedBy: shown5 ? [scenario.name] : [] });
-      } else if (shown5) {
-        known.usedBy.push(scenario.name);
+        merged.set(slot.slot, {
+          ...slot,
+          columns: [...slot.columns],
+          specs: [...slot.specs],
+          usedBy: shown5 ? [scenario.name] : []
+        });
+        continue;
       }
+      for (const name4 of slot.columns) {
+        if (!known.columns.includes(name4)) known.columns.push(name4);
+      }
+      for (const spec of slot.specs) {
+        if (!known.specs.some((one) => one.name === spec.name)) known.specs.push(spec);
+      }
+      if (shown5) known.usedBy.push(scenario.name);
     }
   }
   return [...merged.values()];
@@ -57747,7 +57758,7 @@ function turnOf(ctx, turn) {
   const changes2 = (turn.changes ?? []).slice(0, CHANGES_SHOWN).map((change3) => ({
     id: thirdParty(ctx, change3.id, LIMITS2.word),
     type: content(ctx, change3.type, 20),
-    description: ownDoc(ctx, change3.description, 200),
+    description: mask2(ctx, change3.description, 200),
     status: change3.status === null || change3.status === void 0 ? null : content(ctx, change3.status, 40),
     target_block_id: change3.target_block_id === "" ? null : content(ctx, change3.target_block_id, 60)
   }));
@@ -57755,9 +57766,7 @@ function turnOf(ctx, turn) {
     message_id: turn.message_id === null || turn.message_id === void 0 || turn.message_id === "" ? null : thirdParty(ctx, turn.message_id, LIMITS2.name),
     role: content(ctx, turn.role, 20),
     kind: turn.kind === null || turn.kind === void 0 ? null : content(ctx, turn.kind, 40),
-    // The copilot's prose is read as LoadCraft's own (see flows_ask_copilot); a person's message
-    // keeps the stricter rule of a third party's text.
-    content: turn.role === "assistant" ? ownDoc(ctx, turn.content, TEXT_LIMIT7) : mask2(ctx, turn.content, TEXT_LIMIT7),
+    content: mask2(ctx, turn.content, TEXT_LIMIT7),
     changes: changes2
   };
 }
@@ -58065,16 +58074,14 @@ var flowsAskCopilot = moduleTool(FLOWS_ASK_COPILOT, {
       name: facts.name,
       review: args.message === void 0,
       message_id: answer.message_id,
-      // The copilot writes about the flow from a digest that already hides the flow's secret
-      // literals: its prose is read as LoadCraft's own (a value with a digit or a capital stays hidden).
-      reply: ownDoc(ctx, answer.reply, REPLY_LIMIT),
+      reply: thirdParty(ctx, answer.reply, REPLY_LIMIT),
       count: changes2.length,
       proposed: changes2.slice(0, CHANGES_SHOWN2).map((change3) => ({
         // The id flows_apply_copilot_changes takes in accept/reject, shown as its refusal lists them.
         id: thirdParty(ctx, change3.id, LIMITS2.word),
         type: change3.type,
         block: thirdParty(ctx, change3.target_block_id, LIMITS2.word),
-        description: ownDoc(ctx, change3.description, LIMITS2.sentence),
+        description: thirdParty(ctx, change3.description, LIMITS2.sentence),
         warnings: (change3.warnings ?? []).length
       }))
     };

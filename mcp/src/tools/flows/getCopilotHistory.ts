@@ -19,7 +19,7 @@ import {
   type TurnRow,
 } from '../../render/flows/getCopilotHistory.js';
 import { createResolver } from '../../resolve/handles.js';
-import { LIMITS, ownDoc, thirdParty } from '../kit/transitional.js';
+import { LIMITS, thirdParty } from '../kit/transitional.js';
 import { callBackend, content, type CallContext } from '../moduleCall.js';
 import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
@@ -65,7 +65,7 @@ function turnOf(ctx: CallContext, turn: Turn): TurnRow {
   const changes: ChangeRow[] = (turn.changes ?? []).slice(0, CHANGES_SHOWN).map((change) => ({
     id: thirdParty(ctx, change.id, LIMITS.word),
     type: content(ctx, change.type, 20),
-    description: ownDoc(ctx, change.description, 200),
+    description: mask(ctx, change.description, 200),
     status:
       change.status === null || change.status === undefined
         ? null
@@ -80,12 +80,7 @@ function turnOf(ctx: CallContext, turn: Turn): TurnRow {
         : thirdParty(ctx, turn.message_id, LIMITS.name),
     role: content(ctx, turn.role, 20),
     kind: turn.kind === null || turn.kind === undefined ? null : content(ctx, turn.kind, 40),
-    // The copilot's prose is read as LoadCraft's own (see flows_ask_copilot); a person's message
-    // keeps the stricter rule of a third party's text.
-    content:
-      turn.role === 'assistant'
-        ? ownDoc(ctx, turn.content, TEXT_LIMIT)
-        : mask(ctx, turn.content, TEXT_LIMIT),
+    content: mask(ctx, turn.content, TEXT_LIMIT),
     changes,
   };
 }

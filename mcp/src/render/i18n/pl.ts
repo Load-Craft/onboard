@@ -370,7 +370,8 @@ export const pl: Dictionary = {
   'data.card.source.slot': 'Źródło: kolumny slotu {slot}',
   'data.card.slot': 'Dla slotu: {slot} w {target}',
   'data.card.rows': 'Wierszy: {rows}',
-  'data.card.revision': 'Zbiór istnieje: plik będzie jego nową rewizją.',
+  'data.card.revision':
+    'Zbiór istnieje: plik będzie jego nową rewizją. Jeśli korzysta z niego więcej niż jeden scenariusz lub kompozycja, LoadCraft zostawia go bez zmian i zapisuje plik jako kopię o nazwie <nazwa zbioru>_edit_<czas>; wynik wskaże przypięcie do przeniesienia na kopię.',
   'data.card.regenerate':
     'Zbiór istnieje: jego wiersze powstaną od nowa, z nowymi wartościami (nowy rachunek zużycia).',
   'data.card.cost.fresh':

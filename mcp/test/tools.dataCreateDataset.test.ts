@@ -246,6 +246,9 @@ describe('data_create_dataset with a file of accounts', () => {
     const second = await file(r, {}, 'data/more.csv');
     expect(second.isError).toBe(false);
     expect(second.cardData).toMatchObject({ card: { revision: true } });
+    // The backend saves a dataset more than one consumer uses as a copy `<name>_edit_<time>`
+    // (clone-on-shared), never in place: the card says so before the yes.
+    expect(JSON.stringify(second.card)).toContain('saves the file as a copy named');
     expect(second.data).toMatchObject({ rows: 1, revision: true, name: 'konta' });
     expect(feeders(r).filter((feeder) => feeder.name === 'konta')).toHaveLength(1);
     expect(datasetNamed(r, 'konta')).toMatchObject({ id: first.id, record_count: 1 });

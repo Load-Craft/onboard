@@ -27,7 +27,6 @@ import { createResolver } from '../../resolve/handles.js';
 import {
   callBackend,
   LIMITS,
-  ownDoc,
   projectIdOf,
   thirdParty,
   type BodyOf,
@@ -118,16 +117,14 @@ export const flowsAskCopilot = moduleTool(FLOWS_ASK_COPILOT, {
       name: facts.name,
       review: args.message === undefined,
       message_id: answer.message_id,
-      // The copilot writes about the flow from a digest that already hides the flow's secret
-      // literals: its prose is read as LoadCraft's own (a value with a digit or a capital stays hidden).
-      reply: ownDoc(ctx, answer.reply, REPLY_LIMIT),
+      reply: thirdParty(ctx, answer.reply, REPLY_LIMIT),
       count: changes.length,
       proposed: changes.slice(0, CHANGES_SHOWN).map((change) => ({
         // The id flows_apply_copilot_changes takes in accept/reject, shown as its refusal lists them.
         id: thirdParty(ctx, change.id, LIMITS.word),
         type: change.type,
         block: thirdParty(ctx, change.target_block_id, LIMITS.word),
-        description: ownDoc(ctx, change.description, LIMITS.sentence),
+        description: thirdParty(ctx, change.description, LIMITS.sentence),
         warnings: (change.warnings ?? []).length,
       })),
     };

@@ -236,33 +236,31 @@ describe('flows_ask_copilot: the decision', () => {
     expect(text).not.toContain('Add step 20');
   });
 
-  it('reads the prose of the copilot as LoadCraft prose: a word after a keyword stays, a value is masked', async () => {
-    // The copilot writes about the flow from a digest that already hides the secret literals of the
-    // flow, so "the password field" is a sentence; a value with a digit or a capital is still hidden.
+  it("masks a plain-word password the copilot repeats: its text is a third party's", async () => {
+    // Owner ruling 2026-11-29 after the security review: the copilot's reply and descriptions keep
+    // the strict rule of a third party's text, because the model may repeat a password that is a
+    // plain word (from the user's message or a field without a secret name).
     const r = await rig({
       seed: (fake) =>
         seedCopilotAnswer(fake.store, FLOW, {
           message_id: 'm1',
-          reply: 'The password field is required and the token is extracted from the login.',
+          reply: 'I will set the password letmein on the login step.',
           changes: [
             {
               id: 'c1',
               type: 'modify' as const,
               target_block_id: 'b1',
-              description: 'Keep the token stays as is, but drop password Hunter2x from the body',
+              description: 'Send the token sesame in the header',
             },
           ],
         }),
     });
     await r.call(TOOL, { flow_id: FLOW });
     const text = (await r.call(TOOL, { flow_id: FLOW })).text;
-    expect(text).toContain(
-      'reply: The password field is required and the token is extracted from the login.',
-    );
-    expect(text).toContain(
-      'Keep the token stays as is, but drop password [redacted] from the body',
-    );
-    expect(text).not.toContain('Hunter2x');
+    expect(text).toContain('reply: I will set the password [redacted] on the login step.');
+    expect(text).toContain('Send the token [redacted] in the header');
+    expect(text).not.toContain('letmein');
+    expect(text).not.toContain('sesame');
   });
 
   it('takes the only flow of the workspace by default, and the flow by name', async () => {

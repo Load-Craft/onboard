@@ -316,7 +316,8 @@ export const en = {
   'data.card.source.slot': 'Source: the columns of slot {slot}',
   'data.card.slot': 'For slot: {slot} of {target}',
   'data.card.rows': 'Rows: {rows}',
-  'data.card.revision': 'The dataset exists: the file becomes its new revision.',
+  'data.card.revision':
+    'The dataset exists: the file becomes its new revision. If more than one scenario or composition uses the dataset, LoadCraft keeps it as it is and saves the file as a copy named <dataset name>_edit_<time>; the result names the pin to move to the copy.',
   'data.card.regenerate':
     'The dataset exists: its rows are made again, with new values (a new count of used values).',
   'data.card.cost.fresh':

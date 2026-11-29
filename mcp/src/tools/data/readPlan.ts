@@ -26,17 +26,33 @@ import type { RunTarget } from '../../resolve/handles.js';
 import { composePlan } from './plan.js';
 import { settleAll } from '../../http/operation.js';
 
-/** The slots of the scenarios, each once, with the scenarios that read it in the order given. */
+/**
+ * The slots of the scenarios, each once, with the scenarios that read it in the order given. A slot
+ * several scenarios read gets the union of their columns, in the order first read: the dataset of a
+ * composition's slot has to carry every column a member reads, as the backend's slots of a
+ * composition do (`_composition_bindable_slots`).
+ */
 export function mergeSlots(scenarios: readonly ScenarioSlots[], shown: boolean) {
   const merged = new Map<string, SlotSpec & { usedBy: string[] }>();
   for (const scenario of scenarios) {
     for (const slot of scenario.slots) {
       const known = merged.get(slot.slot);
       if (known === undefined) {
-        merged.set(slot.slot, { ...slot, usedBy: shown ? [scenario.name] : [] });
-      } else if (shown) {
-        known.usedBy.push(scenario.name);
+        merged.set(slot.slot, {
+          ...slot,
+          columns: [...slot.columns],
+          specs: [...slot.specs],
+          usedBy: shown ? [scenario.name] : [],
+        });
+        continue;
       }
+      for (const name of slot.columns) {
+        if (!known.columns.includes(name)) known.columns.push(name);
+      }
+      for (const spec of slot.specs) {
+        if (!known.specs.some((one) => one.name === spec.name)) known.specs.push(spec);
+      }
+      if (shown) known.usedBy.push(scenario.name);
     }
   }
   return [...merged.values()];
