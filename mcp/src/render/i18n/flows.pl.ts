@@ -53,6 +53,8 @@ export const flowsPl: { readonly [K in keyof typeof flowsEn]: Entry } = {
   'flows_get_copilot_history.empty': 'Copilot nie rozmawiał jeszcze o flowie „{name}”.',
   'flows_get_copilot_history.more': 'pokazano ostatnie {shown} z {count} tur',
   'flows_get_copilot_history.proposed': 'propozycja: {type} — {description}',
+  'flows_get_copilot_history.change_ref': 'zmiana {id}',
+  'flows_get_copilot_history.proposal_ref': 'propozycja {id}',
   'flows_get_copilot_history.suggestions': 'Sugestie copilota dla flowa „{name}” ({count}):',
   'flows_get_copilot_history.suggestion': '{text} (blok {block})',
   'flows_get_copilot_history.no_suggestions': 'Copilot nie ma sugestii dla flowa „{name}”.',
@@ -170,6 +172,7 @@ export const flowsPl: { readonly [K in keyof typeof flowsEn]: Entry } = {
   'flows_ask_copilot.type.add': 'dodaj',
   'flows_ask_copilot.type.modify': 'zmień',
   'flows_ask_copilot.type.remove': 'usuń',
+  'flows_ask_copilot.change_ref': 'zmiana {id}',
   'flows_ask_copilot.warnings': {
     one: '({count} ostrzeżenie)',
     few: '({count} ostrzeżenia)',

@@ -679,7 +679,16 @@ const createdDataset = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/f
   z.object({ id: z.string(), name: z.string() }),
 );
 
-/** A new, empty dataset with the given columns; the accounts are appended by the provisioning. */
+/** One CSV field: quoted when it holds a separator, a quote or a line break (RFC 4180). */
+function csvField(value: string): string {
+  return /[",\r\n]/u.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+}
+
+/**
+ * A new dataset with the given columns and no rows; the accounts are appended by the provisioning.
+ * Its content is the header line alone: the backend refuses a file-based dataset whose content is
+ * blank, and reads a header with no rows as zero rows.
+ */
 export async function createAccountsDataset(
   api: SecretApiContext,
   projectId: string,
@@ -700,7 +709,7 @@ export async function createAccountsDataset(
         strategy: 'queue',
         columns: [...dataset.columns],
         file_name: dataset.fileName,
-        content: '',
+        content: `${dataset.columns.map(csvField).join(',')}\n`,
         record_count: 0,
       },
     },

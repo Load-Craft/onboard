@@ -234,8 +234,11 @@ export function apiErrorInit(status: number, text: string): LoadcraftApiErrorIni
   try {
     body = JSON.parse(text);
   } catch {
+    // A 5xx or a 401 is named by its status: the backend's own failure answers 500 with plain text
+    // ("Internal Server Error"), so a body that is not JSON does not show that a proxy answered.
+    // A 4xx with such a body is a page of something in front of the API (a wrong address, a proxy).
     if (!quotesBackendText(status)) {
-      return withoutText(status, 'bad_gateway', statusRetryable, logTextOf(text, undefined));
+      return withoutText(status, undefined, statusRetryable, logTextOf(text, undefined));
     }
     return {
       status,

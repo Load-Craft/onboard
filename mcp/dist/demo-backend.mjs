@@ -18448,6 +18448,17 @@ function registerProvisionRoutes(fake) {
     store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
     const body = req.body;
     const content = body.content ?? "";
+    if (body.feeder_type !== "jdbc" && body.feeder_type !== "redis" && content.trim() === "") {
+      throw new FakeHttpError(422, {
+        detail: [
+          {
+            type: "value_error",
+            loc: ["body"],
+            msg: "Value error, content is required for file-based feeders"
+          }
+        ]
+      });
+    }
     const feeders = store.collection(SKLEP_COLLECTIONS.feeders);
     const created = feeders.insert(
       newFeeder(`created-feeder-${String(feeders.list().length + 1)}`, {

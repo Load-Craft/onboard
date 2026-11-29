@@ -149,7 +149,7 @@ describe('flows_ask_copilot: the card', () => {
       `Copilot flowa, standardowy przegląd „${name}”:`,
       'odpowiedź: The flow looks ready.',
       'Zaproponowana zmiana: 1 (nic nie zastosowano):',
-      '1. zmień b1: Give the first block a clearer name',
+      '1. zmień b1 (zmiana c1): Give the first block a clearer name',
     ]);
   });
 });
@@ -168,7 +168,7 @@ describe('flows_ask_copilot: the decision', () => {
       `Flow copilot on "${name}":`,
       'reply: Rename the first block.',
       '1 change proposed (nothing is applied):',
-      '1. modify b1: Give the first block a clearer name',
+      '1. modify b1 (change c1): Give the first block a clearer name',
     ]);
     expect(lines[4]).toMatch(/^Proposal [0-9a-f-]+: the backend keeps it; nothing was applied\.$/u);
     expect(who.asked).toHaveLength(1);
@@ -231,9 +231,38 @@ describe('flows_ask_copilot: the decision', () => {
     await many.call(TOOL, { flow_id: FLOW });
     const text = (await many.call(TOOL, { flow_id: FLOW })).text;
     expect(text).toContain('25 changes proposed');
-    expect(text).toContain('1. add b0: Add step 0 (2 warnings)');
+    expect(text).toContain('1. add b0 (change c0): Add step 0 (2 warnings)');
     expect(text).toContain('showing the first 20 of 25 changes');
     expect(text).not.toContain('Add step 20');
+  });
+
+  it('reads the prose of the copilot as LoadCraft prose: a word after a keyword stays, a value is masked', async () => {
+    // The copilot writes about the flow from a digest that already hides the secret literals of the
+    // flow, so "the password field" is a sentence; a value with a digit or a capital is still hidden.
+    const r = await rig({
+      seed: (fake) =>
+        seedCopilotAnswer(fake.store, FLOW, {
+          message_id: 'm1',
+          reply: 'The password field is required and the token is extracted from the login.',
+          changes: [
+            {
+              id: 'c1',
+              type: 'modify' as const,
+              target_block_id: 'b1',
+              description: 'Keep the token stays as is, but drop password Hunter2x from the body',
+            },
+          ],
+        }),
+    });
+    await r.call(TOOL, { flow_id: FLOW });
+    const text = (await r.call(TOOL, { flow_id: FLOW })).text;
+    expect(text).toContain(
+      'reply: The password field is required and the token is extracted from the login.',
+    );
+    expect(text).toContain(
+      'Keep the token stays as is, but drop password [redacted] from the body',
+    );
+    expect(text).not.toContain('Hunter2x');
   });
 
   it('takes the only flow of the workspace by default, and the flow by name', async () => {

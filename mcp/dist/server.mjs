@@ -28306,7 +28306,7 @@ function apiErrorInit(status, text13) {
     body2 = JSON.parse(text13);
   } catch {
     if (!quotesBackendText(status)) {
-      return withoutText(status, "bad_gateway", statusRetryable, logTextOf(text13, void 0));
+      return withoutText(status, void 0, statusRetryable, logTextOf(text13, void 0));
     }
     return {
       status,
@@ -37914,6 +37914,8 @@ var flowsEn = {
   "flows_get_copilot_history.empty": 'The copilot has not talked about "{name}" yet.',
   "flows_get_copilot_history.more": "showing the latest {shown} of {count} turns",
   "flows_get_copilot_history.proposed": "proposed: {type} \u2014 {description}",
+  "flows_get_copilot_history.change_ref": "change {id}",
+  "flows_get_copilot_history.proposal_ref": "proposal {id}",
   "flows_get_copilot_history.suggestions": 'Copilot suggestions for "{name}" ({count}):',
   "flows_get_copilot_history.suggestion": "{text} (block {block})",
   "flows_get_copilot_history.no_suggestions": 'The copilot has no suggestions for "{name}".',
@@ -37995,6 +37997,7 @@ var flowsEn = {
   "flows_ask_copilot.type.add": "add",
   "flows_ask_copilot.type.modify": "modify",
   "flows_ask_copilot.type.remove": "remove",
+  "flows_ask_copilot.change_ref": "change {id}",
   "flows_ask_copilot.warnings": { one: "({count} warning)", other: "({count} warnings)" },
   "flows_ask_copilot.more": "showing the first {shown} of {total} changes",
   "flows_ask_copilot.proposal": "Proposal {id}: the backend keeps it; nothing was applied.",
@@ -38125,6 +38128,8 @@ var flowsPl = {
   "flows_get_copilot_history.empty": "Copilot nie rozmawia\u0142 jeszcze o flowie \u201E{name}\u201D.",
   "flows_get_copilot_history.more": "pokazano ostatnie {shown} z {count} tur",
   "flows_get_copilot_history.proposed": "propozycja: {type} \u2014 {description}",
+  "flows_get_copilot_history.change_ref": "zmiana {id}",
+  "flows_get_copilot_history.proposal_ref": "propozycja {id}",
   "flows_get_copilot_history.suggestions": "Sugestie copilota dla flowa \u201E{name}\u201D ({count}):",
   "flows_get_copilot_history.suggestion": "{text} (blok {block})",
   "flows_get_copilot_history.no_suggestions": "Copilot nie ma sugestii dla flowa \u201E{name}\u201D.",
@@ -38232,6 +38237,7 @@ var flowsPl = {
   "flows_ask_copilot.type.add": "dodaj",
   "flows_ask_copilot.type.modify": "zmie\u0144",
   "flows_ask_copilot.type.remove": "usu\u0144",
+  "flows_ask_copilot.change_ref": "zmiana {id}",
   "flows_ask_copilot.warnings": {
     one: "({count} ostrze\u017Cenie)",
     few: "({count} ostrze\u017Cenia)",
@@ -46009,6 +46015,9 @@ async function getProbeConsent(api, projectId) {
 var createdDataset = reads()(
   object({ id: string2(), name: string2() })
 );
+function csvField(value2) {
+  return /[",\r\n]/u.test(value2) ? `"${value2.replaceAll('"', '""')}"` : value2;
+}
 async function createAccountsDataset(api, projectId, dataset) {
   const data = await callOperation(
     api.services.http,
@@ -46021,7 +46030,8 @@ async function createAccountsDataset(api, projectId, dataset) {
         strategy: "queue",
         columns: [...dataset.columns],
         file_name: dataset.fileName,
-        content: "",
+        content: `${dataset.columns.map(csvField).join(",")}
+`,
         record_count: 0
       }
     },
@@ -57681,7 +57691,7 @@ function changeLine2(change3, t) {
   return `  ${t("flows_get_copilot_history.proposed", {
     type: change3.type,
     description: change3.description
-  })}${status}`;
+  })}${status} (${t("flows_get_copilot_history.change_ref", { id: change3.id })})`;
 }
 function renderSuggestions(data, t) {
   if (data.count === 0)
@@ -57706,7 +57716,8 @@ function renderGetCopilotHistory(data, t) {
     t.plural("flows_get_copilot_history.header", data.count, { name: data.flow.name })
   ];
   for (const turn of data.messages) {
-    lines2.push(`${turn.role}: ${turn.content}`);
+    const proposal2 = turn.changes.length > 0 && turn.message_id !== null ? ` (${t("flows_get_copilot_history.proposal_ref", { id: turn.message_id })})` : "";
+    lines2.push(`${turn.role}${proposal2}: ${turn.content}`);
     for (const change3 of turn.changes) lines2.push(changeLine2(change3, t));
   }
   if (data.shown < data.count) {
@@ -57734,15 +57745,19 @@ var CHANGES_SHOWN = 10;
 var SUGGESTIONS_SHOWN = 10;
 function turnOf(ctx, turn) {
   const changes2 = (turn.changes ?? []).slice(0, CHANGES_SHOWN).map((change3) => ({
+    id: thirdParty(ctx, change3.id, LIMITS2.word),
     type: content(ctx, change3.type, 20),
-    description: mask2(ctx, change3.description, 200),
+    description: ownDoc(ctx, change3.description, 200),
     status: change3.status === null || change3.status === void 0 ? null : content(ctx, change3.status, 40),
     target_block_id: change3.target_block_id === "" ? null : content(ctx, change3.target_block_id, 60)
   }));
   return {
+    message_id: turn.message_id === null || turn.message_id === void 0 || turn.message_id === "" ? null : thirdParty(ctx, turn.message_id, LIMITS2.name),
     role: content(ctx, turn.role, 20),
     kind: turn.kind === null || turn.kind === void 0 ? null : content(ctx, turn.kind, 40),
-    content: mask2(ctx, turn.content, TEXT_LIMIT7),
+    // The copilot's prose is read as LoadCraft's own (see flows_ask_copilot); a person's message
+    // keeps the stricter rule of a third party's text.
+    content: turn.role === "assistant" ? ownDoc(ctx, turn.content, TEXT_LIMIT7) : mask2(ctx, turn.content, TEXT_LIMIT7),
     changes: changes2
   };
 }
@@ -57983,7 +57998,7 @@ function renderAskFlowCopilot(data, t) {
     data.proposed.forEach((change3, index) => {
       const warn = change3.warnings > 0 ? ` ${t.plural("flows_ask_copilot.warnings", change3.warnings)}` : "";
       lines2.push(
-        `${String(index + 1)}. ${t(`flows_ask_copilot.type.${change3.type}`)} ${change3.block}: ${change3.description}${warn}`
+        `${String(index + 1)}. ${t(`flows_ask_copilot.type.${change3.type}`)} ${change3.block} (${t("flows_ask_copilot.change_ref", { id: change3.id })}): ${change3.description}${warn}`
       );
     });
     if (data.count > data.proposed.length) {
@@ -58050,13 +58065,16 @@ var flowsAskCopilot = moduleTool(FLOWS_ASK_COPILOT, {
       name: facts.name,
       review: args.message === void 0,
       message_id: answer.message_id,
-      reply: thirdParty(ctx, answer.reply, REPLY_LIMIT),
+      // The copilot writes about the flow from a digest that already hides the flow's secret
+      // literals: its prose is read as LoadCraft's own (a value with a digit or a capital stays hidden).
+      reply: ownDoc(ctx, answer.reply, REPLY_LIMIT),
       count: changes2.length,
       proposed: changes2.slice(0, CHANGES_SHOWN2).map((change3) => ({
-        id: change3.id,
+        // The id flows_apply_copilot_changes takes in accept/reject, shown as its refusal lists them.
+        id: thirdParty(ctx, change3.id, LIMITS2.word),
         type: change3.type,
         block: thirdParty(ctx, change3.target_block_id, LIMITS2.word),
-        description: thirdParty(ctx, change3.description, LIMITS2.sentence),
+        description: ownDoc(ctx, change3.description, LIMITS2.sentence),
         warnings: (change3.warnings ?? []).length
       }))
     };

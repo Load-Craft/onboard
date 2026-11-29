@@ -250,6 +250,29 @@ describe('apiErrorInit: statuses whose text never reaches the model', () => {
   });
 
   it.each([
+    [500, 'server_error', false],
+    [502, 'bad_gateway', true],
+    [503, 'unavailable', true],
+    [504, 'gateway_timeout', true],
+  ])(
+    'a 5xx with a plain-text body is named by its status: %i is %s, not a page of a proxy',
+    (status, code, retryable) => {
+      // An unhandled exception in the backend answers 500 with the plain text "Internal Server
+      // Error": that is the server failing, not something between the plugin and the server.
+      const init = apiErrorInit(status, 'Internal Server Error');
+      expect(init).toMatchObject({ status, code, retryable });
+      expect(init.message).toBe(`LoadCraft API answered HTTP ${String(status)}.`);
+    },
+  );
+
+  it('a 4xx with a body that is not JSON stays a page instead of the API', () => {
+    expect(apiErrorInit(404, '<html>Not Found</html>')).toMatchObject({
+      status: 404,
+      code: 'bad_gateway',
+    });
+  });
+
+  it.each([
     [400, 'invalid'],
     [403, 'forbidden'],
     [404, 'not_found'],

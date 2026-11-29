@@ -19,6 +19,7 @@ import {
   type TurnRow,
 } from '../../render/flows/getCopilotHistory.js';
 import { createResolver } from '../../resolve/handles.js';
+import { LIMITS, ownDoc, thirdParty } from '../kit/transitional.js';
 import { callBackend, content, type CallContext } from '../moduleCall.js';
 import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
@@ -62,8 +63,9 @@ type Turn = NonNullable<
 
 function turnOf(ctx: CallContext, turn: Turn): TurnRow {
   const changes: ChangeRow[] = (turn.changes ?? []).slice(0, CHANGES_SHOWN).map((change) => ({
+    id: thirdParty(ctx, change.id, LIMITS.word),
     type: content(ctx, change.type, 20),
-    description: mask(ctx, change.description, 200),
+    description: ownDoc(ctx, change.description, 200),
     status:
       change.status === null || change.status === undefined
         ? null
@@ -72,9 +74,18 @@ function turnOf(ctx: CallContext, turn: Turn): TurnRow {
       change.target_block_id === '' ? null : content(ctx, change.target_block_id, 60),
   }));
   return {
+    message_id:
+      turn.message_id === null || turn.message_id === undefined || turn.message_id === ''
+        ? null
+        : thirdParty(ctx, turn.message_id, LIMITS.name),
     role: content(ctx, turn.role, 20),
     kind: turn.kind === null || turn.kind === undefined ? null : content(ctx, turn.kind, 40),
-    content: mask(ctx, turn.content, TEXT_LIMIT),
+    // The copilot's prose is read as LoadCraft's own (see flows_ask_copilot); a person's message
+    // keeps the stricter rule of a third party's text.
+    content:
+      turn.role === 'assistant'
+        ? ownDoc(ctx, turn.content, TEXT_LIMIT)
+        : mask(ctx, turn.content, TEXT_LIMIT),
     changes,
   };
 }

@@ -83,6 +83,7 @@ const copilotCalls = (r: ToolRig) => r.fake.calls.filter((call) => call.path.inc
 const CONVERSATION: Message[] = [
   turn('user', 'Add a pause after the login'),
   turn('assistant', 'I would add a pause of 3-8 seconds after the login.', {
+    message_id: 'm1',
     changes: [
       {
         id: 'c1',
@@ -122,14 +123,41 @@ describe('flows_get_copilot_history', () => {
       [
         'Copilot conversation about "zakupy" (2 turns):',
         'user: Add a pause after the login',
-        'assistant: I would add a pause of 3-8 seconds after the login.',
-        '  proposed: add — Pause after the login [applied]',
+        'assistant (proposal m1): I would add a pause of 3-8 seconds after the login.',
+        '  proposed: add — Pause after the login [applied] (change c1)',
       ].join('\n'),
     );
     expect(result.text).not.toContain(BACKEND_CANARY);
     expect(copilotCalls(r).map((call) => call.path)).toEqual([HISTORY]);
     r.forgetResults();
     r.forgetLogs();
+  });
+
+  it("reads the copilot's prose as LoadCraft prose, and a person's message by the stricter rule", async () => {
+    const r = await rig();
+    plant(r, HISTORY, {
+      messages: [
+        turn('user', 'my password is hunter, keep it'),
+        turn('assistant', 'The token is extracted from the login response.', {
+          message_id: 'm1',
+          changes: [
+            {
+              id: 'c1',
+              type: 'modify',
+              description: 'The password field is required',
+              status: null,
+              target_block_id: 'zakupy-2',
+            },
+          ],
+        }),
+      ],
+    });
+    const text = (await r.call('flows_get_copilot_history', { flow_id: 'zakupy' })).text;
+    expect(text).toContain('user: my password is [redacted], keep it');
+    expect(text).toContain(
+      'assistant (proposal m1): The token is extracted from the login response.',
+    );
+    expect(text).toContain('  proposed: modify — The password field is required (change c1)');
   });
 
   it('keeps the latest turns at limit and says how many there are', async () => {
@@ -267,12 +295,15 @@ describe('flows_get_copilot_history', () => {
       (await r.call('flows_get_copilot_history', { flow_id: 'zakupy', format: 'data' })).text,
     ) as { mode: string; count: number; shown: number; messages: Record<string, unknown>[] };
     expect([history.mode, history.count, history.shown]).toEqual(['history', 2, 2]);
+    // The ids flows_apply_copilot_changes takes: the turn as message_id, each change in accept/reject.
     expect(history.messages[1]).toEqual({
+      message_id: 'm1',
       role: 'assistant',
       kind: null,
       content: 'I would add a pause of 3-8 seconds after the login.',
       changes: [
         {
+          id: 'c1',
           type: 'add',
           description: 'Pause after the login',
           status: 'applied',

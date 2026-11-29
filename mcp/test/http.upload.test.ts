@@ -412,7 +412,9 @@ describe('uploadFile', () => {
 
   it('leaks no file descriptor after success, a 413 and an abort', async () => {
     writeFileSync(join(root, 'fd.har'), randomBytes(2 * 1024 * 1024));
-    const open = (): number => readdirSync('/proc/self/fd').length;
+    // The open descriptors of this process: /proc/self/fd on Linux, /dev/fd on macOS.
+    const fdDir = process.platform === 'linux' ? '/proc/self/fd' : '/dev/fd';
+    const open = (): number => readdirSync(fdDir).length;
     backend.handle((_req, res) => json(res, 200, {}));
     await send('fd.har'); // warms up the keep-alive socket
     const before = open();

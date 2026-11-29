@@ -67,7 +67,7 @@ export function renderAskFlowCopilot(data: AskFlowCopilotData, t: Translator): s
       const warn =
         change.warnings > 0 ? ` ${t.plural('flows_ask_copilot.warnings', change.warnings)}` : '';
       lines.push(
-        `${String(index + 1)}. ${t(`flows_ask_copilot.type.${change.type}`)} ${change.block}: ${change.description}${warn}`,
+        `${String(index + 1)}. ${t(`flows_ask_copilot.type.${change.type}`)} ${change.block} (${t('flows_ask_copilot.change_ref', { id: change.id })}): ${change.description}${warn}`,
       );
     });
     if (data.count > data.proposed.length) {

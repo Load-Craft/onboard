@@ -408,12 +408,26 @@ export function registerProvisionRoutes(fake: Fake): void {
     store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
     const body = req.body as {
       name: string;
+      feeder_type?: string;
       columns?: string[] | null;
       strategy?: SklepFeederStrategy;
       file_name?: string | null;
       content?: string;
     };
     const content = body.content ?? '';
+    // The backend's CreateFeederBody: a file-based dataset (not jdbc, not redis) needs a content
+    // that is not blank; a header line with no rows is one.
+    if (body.feeder_type !== 'jdbc' && body.feeder_type !== 'redis' && content.trim() === '') {
+      throw new FakeHttpError(422, {
+        detail: [
+          {
+            type: 'value_error',
+            loc: ['body'],
+            msg: 'Value error, content is required for file-based feeders',
+          },
+        ],
+      });
+    }
     const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
     const created = feeders.insert(
       newFeeder(`created-feeder-${String(feeders.list().length + 1)}`, {

@@ -5,6 +5,8 @@
 import type { Translator } from '../../context.js';
 
 export interface ChangeRow {
+  /** The id flows_apply_copilot_changes takes in accept/reject. */
+  readonly id: string;
   readonly type: string;
   readonly description: string;
   readonly status: string | null;
@@ -12,6 +14,8 @@ export interface ChangeRow {
 }
 
 export interface TurnRow {
+  /** The id flows_apply_copilot_changes takes as message_id; null when the backend sent none. */
+  readonly message_id: string | null;
   readonly role: string;
   readonly kind: string | null;
   readonly content: string;
@@ -39,7 +43,7 @@ function changeLine(change: ChangeRow, t: Translator): string {
   return `  ${t('flows_get_copilot_history.proposed', {
     type: change.type,
     description: change.description,
-  })}${status}`;
+  })}${status} (${t('flows_get_copilot_history.change_ref', { id: change.id })})`;
 }
 
 function renderSuggestions(data: CopilotData, t: Translator): string {
@@ -66,7 +70,11 @@ export function renderGetCopilotHistory(data: CopilotData, t: Translator): strin
     t.plural('flows_get_copilot_history.header', data.count, { name: data.flow.name }),
   ];
   for (const turn of data.messages) {
-    lines.push(`${turn.role}: ${turn.content}`);
+    const proposal =
+      turn.changes.length > 0 && turn.message_id !== null
+        ? ` (${t('flows_get_copilot_history.proposal_ref', { id: turn.message_id })})`
+        : '';
+    lines.push(`${turn.role}${proposal}: ${turn.content}`);
     for (const change of turn.changes) lines.push(changeLine(change, t));
   }
   if (data.shown < data.count) {
