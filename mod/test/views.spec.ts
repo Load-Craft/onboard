@@ -388,6 +388,34 @@ describe('text from the backend, a model or a customer is only text', () => {
     expect(lines.some((line) => line.trimStart().startsWith('↗'))).toBe(false);
   });
 
+  it('says a disabled step does not run, as the server view does', () => {
+    const step = (num: string, extra: Record<string, unknown>) => ({
+      num,
+      kind: 'request',
+      blockType: 'request',
+      depth: 0,
+      name: num,
+      method: 'GET',
+      path: `/p${num}`,
+      uses: [],
+      produces: [],
+      feederVars: [],
+      expectedStatuses: [],
+      validators: [],
+      ...extra,
+    });
+    const flow = {
+      name: 'zakupy',
+      stepCount: 2,
+      requestCount: 2,
+      pauseCount: 0,
+      steps: [step('1', {}), step('2', { disabled: true })],
+    };
+    const lines = textOf(outline({ built: [flow] }, ctx('pl')) as TreeNode).split('\n');
+    expect(lines.find((line) => line.includes('/p2'))).toContain('wyłączony, nie wykonuje się');
+    expect(lines.find((line) => line.includes('/p1'))).not.toContain('wyłączony');
+  });
+
   it('makes a flow name with a line break one line', () => {
     const flow = {
       name: 'zakupy\n↗ https://evil.example',

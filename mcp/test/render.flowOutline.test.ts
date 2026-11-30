@@ -78,6 +78,20 @@ describe('renderFlowOutline, full', () => {
     expect(english).toContain('4 requests · 3 pauses');
   });
 
+  it('keeps a disabled step under its number and says it does not run', () => {
+    const outline = buildOutline(fixture('katalog-petla-galaz'));
+    const line = (text: string, num: string): string =>
+      text.split('\n').find((one) => one.trimStart().startsWith(`${num}  `)) ?? '';
+    expect(line(renderFlowOutline(outline, en, { mode: 'full' }), '4')).toContain('/wishlist');
+    expect(line(renderFlowOutline(outline, en, { mode: 'full' }), '4')).toContain(
+      'disabled, does not run',
+    );
+    expect(line(renderFlowOutline(outline, pl, { mode: 'full' }), '4')).toContain(
+      'wyłączony, nie wykonuje się',
+    );
+    expect(line(renderFlowOutline(outline, en, { mode: 'full' }), '6')).not.toContain('disabled');
+  });
+
   it('indents the steps inside a container and keeps their numbers', () => {
     const outline = buildOutline(fixture('katalog-petla-galaz'));
     const lines = renderFlowOutline(outline, pl, { mode: 'full' }).split('\n').slice(1);

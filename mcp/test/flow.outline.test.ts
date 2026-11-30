@@ -80,7 +80,10 @@ function step(outline: FlowOutline, num: string): OutlineStep {
 
 /** `num depth kind name` of every step: the shape of the outline at a glance. */
 function shape(outline: FlowOutline): string[] {
-  return outline.steps.map((item) => `${item.num} ${String(item.depth)} ${item.kind} ${item.name}`);
+  return outline.steps.map(
+    (item) =>
+      `${item.num} ${String(item.depth)} ${item.kind} ${item.name}${item.disabled ? ' (disabled)' : ''}`,
+  );
 }
 
 // ---- the four "zakupy" flows against the golden texts ---------------------------------------
@@ -292,15 +295,16 @@ describe('buildOutline: order of steps', () => {
       '3 0 other For each product',
       '3.1 1 request Show product',
       '3.2 1 pause Pause',
-      '4 0 other Has a cart?',
-      '4.1 1 request [TRUE] Add to cart',
-      '4.2 1 pause [TRUE] Wait after add',
-      '4.3 1 other [FALSE] Pick a cart',
-      '5 0 request Check out',
-      '6 0 other Orders',
-      '6.1 1 request List my orders',
+      '4 0 request Save wishlist (disabled)',
+      '5 0 other Has a cart?',
+      '5.1 1 request [TRUE] Add to cart',
+      '5.2 1 pause [TRUE] Wait after add',
+      '5.3 1 other [FALSE] Pick a cart',
+      '6 0 request Check out',
+      '7 0 other Orders',
+      '7.1 1 request List my orders',
     ]);
-    expect([outline.stepCount, outline.requestCount, outline.pauseCount]).toEqual([12, 6, 2]);
+    expect([outline.stepCount, outline.requestCount, outline.pauseCount]).toEqual([13, 7, 2]);
   });
 
   it('variables across the loop and the branches of "katalog"', () => {
@@ -310,16 +314,17 @@ describe('buildOutline: order of steps', () => {
       path: '/products/#{item}',
       uses: ['token', 'item'],
     });
-    expect(step(outline, '4').uses).toEqual(['items']);
-    expect(step(outline, '4.3').produces).toEqual(['cartId']);
-    expect(step(outline, '5')).toMatchObject({
+    expect(step(outline, '5').uses).toEqual(['items']);
+    expect(step(outline, '5.3').produces).toEqual(['cartId']);
+    expect(step(outline, '6')).toMatchObject({
       uses: ['token', 'cartId'],
       feederVars: [],
       expectedStatuses: [201],
     });
-    // Produced only by the disabled block: nobody produces it, so it is test data.
-    expect(step(outline, '6.1')).toMatchObject({ uses: ['token'], feederVars: ['ghost'] });
-    expect(step(outline, '4.2').pause).toEqual({
+    // Produced only by the disabled block, which does not run: it is test data.
+    expect(step(outline, '4').produces).toEqual(['ghost']);
+    expect(step(outline, '7.1')).toMatchObject({ uses: ['token'], feederVars: ['ghost'] });
+    expect(step(outline, '5.2').pause).toEqual({
       minMs: 500,
       maxMs: 500,
       source: 'machine_wait',
@@ -351,12 +356,12 @@ describe('buildOutline: order of steps', () => {
       ['1 0 request a', '2 0 request b'],
     ],
     [
-      'a disabled block is skipped and the chain goes on through it',
+      'a disabled block keeps its number, as on the screen',
       flow([request('a'), request('b', {}, { enabled: false }), request('c')]),
-      ['1 0 request a', '2 0 request c'],
+      ['1 0 request a', '2 0 request b (disabled)', '3 0 request c'],
     ],
     [
-      'a disabled container hides its body',
+      'a disabled container and its body keep their numbers and do not run',
       flow(
         [
           request('a'),
@@ -369,7 +374,7 @@ describe('buildOutline: order of steps', () => {
           { id: 'e2', source: 'g', target: 'z' },
         ],
       ),
-      ['1 0 request a', '2 0 request z'],
+      ['1 0 request a', '2 0 other g (disabled)', '2.1 1 request in (disabled)', '3 0 request z'],
     ],
     [
       'retry, group and loop bodies come in body_blocks order, one level deeper',
@@ -465,9 +470,9 @@ describe('buildOutline: order of steps', () => {
       ['1 0 request POST /orders'],
     ],
     [
-      'an unbound validator stays a step',
-      flow([request('a'), block('v', 'validator', { validator_name: 'Schema' })]),
-      ['1 0 request a', '2 0 other v'],
+      'a validator bound to nothing is no step, as on the screen',
+      flow([request('a'), block('v', 'validator', { validator_name: 'Schema' }), request('b')]),
+      ['1 0 request a', '2 0 request b'],
     ],
     [
       'a block nobody reaches still shows up at the end',

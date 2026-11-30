@@ -4,7 +4,7 @@
  * beside it.
  *
  * The rows say what the server's own view says (`mcp/src/render/views/flowOutline.ts`, the copy of
- * the notes in `row`, `pauseNotes` and `requestNotes`); nothing is counted here. A flow longer
+ * the notes in `row`, `withDisabled`, `pauseNotes` and `requestNotes`); nothing is counted here. A flow longer
  * than `MAX_ROWS` rows ends in `+N` and the drawing stays inside the limits of a tree.
  */
 
@@ -141,6 +141,12 @@ function requestNotes(step: Record<string, unknown>, t: Translator): string {
   return notes.join(' · ');
 }
 
+/** A disabled step keeps its number, as on the screen, and says it does not run. */
+function withDisabled(step: Record<string, unknown>, notes: string, t: Translator): string {
+  if (step['disabled'] !== true) return notes;
+  return [t('flow.outline.disabled'), notes].filter((part) => part !== '').join(' · ');
+}
+
 function stepOf(raw: unknown, t: Translator): Step | undefined {
   if (!isDict(raw)) return undefined;
   const given = str(raw['num']);
@@ -150,7 +156,7 @@ function stepOf(raw: unknown, t: Translator): Step | undefined {
   const indent = INDENT.repeat(Math.min(finite(raw['depth']) ?? 0, 8));
   if (kind === 'pause') {
     const { where, notes } = pauseText(isDict(raw['pause']) ? raw['pause'] : {}, t);
-    return { num, method: 'PAUSE', where: indent + where, notes };
+    return { num, method: 'PAUSE', where: indent + where, notes: withDisabled(raw, notes, t) };
   }
   const method = short(
     kind === 'request' ? (str(raw['method']) ?? '') : (str(raw['blockType']) ?? '').toUpperCase(),
@@ -160,7 +166,8 @@ function stepOf(raw: unknown, t: Translator): Step | undefined {
     kind === 'request' ? (str(raw['path']) ?? '') : (str(raw['name']) ?? ''),
     WHERE_LIMIT,
   );
-  return { num, method, where: indent + where, notes: short(requestNotes(raw, t), NOTES_LIMIT) };
+  const notes = short(withDisabled(raw, requestNotes(raw, t), t), NOTES_LIMIT);
+  return { num, method, where: indent + where, notes };
 }
 
 const padEnd = (value: string, width: number): string =>

@@ -7,19 +7,21 @@
  *   - the frontend's outline screen: spine, validator bridging, containment, merge point, branch
  *     chains and labels, flattening and numbering, request/pause/transform/loop drafts, refs of
  *     bound validators; pause source states; flat + config node data
- *   - the backend's flow copilot: reference pattern, produced variables, bridging over bound
- *     validators only, the 250-node budget, a bound validator producing for its request
+ *   - the backend's flow copilot: reference pattern, produced variables, the 250-node budget, a
+ *     bound validator producing for its request
+ *   - the numbering contract the screen and the backend's outline share (its cases are copied to
+ *     `test/fixtures/outline-numbering/cases.json`): a validator, bound or not, is no step and the
+ *     chain runs through it; a disabled block keeps its number
  *   - the backend's test blocks: `action_start`, `query_params`, `expected_statuses`, pause delays
  *     and source, `bound_to_request_id`
  * `test/flow.outline.test.ts` pins every rule in tables. When those sources change, re-check both.
  *
  * Deliberate differences from the sources, each stated by the plugin's task:
- *   - a block with `enabled: false` is not a step, nor is anything inside it; the walk still passes
- *     through it, and what it would produce is not produced (the screen shows it greyed out);
+ *   - a block with `enabled: false`, and anything inside it, is a step marked `disabled`: it does not
+ *     run, so what it would produce is not produced;
  *   - `feederVars` are references no EARLIER step produced (the backend's flow digest counts a
  *     producer anywhere in the flow), so a value read before it is produced is test data, not a variable;
- *   - only validators bound to a request are folded (as the backend's block order does);
- *     an unbound validator stays a step, as in the backend's `step_count` (the screen hides it);
+ *   - a validator bound to nothing is folded into no request: what it reads and produces is not shown;
  *   - a step of a conditional branch carries its branch label in `name` (`[TRUE] …`).
  */
 
@@ -48,6 +50,8 @@ export interface OutlineStep {
   /** Nesting level: 0 on the main chain, +1 inside a container or a branch. */
   depth: number;
   name: string;
+  /** The block is disabled, or inside a disabled container: it keeps its number and does not run. */
+  disabled?: true;
   /** The block's `description`, when it has one (a pause describes the person's activity there). */
   description?: string;
   method?: string;
@@ -258,12 +262,12 @@ interface Graph {
 }
 
 /**
- * Execution edges without `binding` ones, bridged over bound validators: `a -> v -> b` becomes
- * `a -> b`, as the backend's block order does.
+ * Execution edges without `binding` ones, bridged over validators, bound or not: `a -> v -> b`
+ * becomes `a -> b`, as the screen and the backend's block order do.
  */
 function executionEdges(
   edges: Record<string, unknown>[],
-  bound: Set<string>,
+  bridged: Set<string>,
   byId: Map<string, Block>,
 ): [string, string][] {
   const pairs: [string, string][] = [];
@@ -277,18 +281,18 @@ function executionEdges(
   for (const [source, target] of pairs) rawOut.set(source, [...(rawOut.get(source) ?? []), target]);
 
   const resolve = (target: string, seen: Set<string>): string[] => {
-    if (!bound.has(target)) return byId.has(target) ? [target] : [];
+    if (!bridged.has(target)) return byId.has(target) ? [target] : [];
     if (seen.has(target)) return [];
     const next = new Set([...seen, target]);
     return (rawOut.get(target) ?? []).flatMap((item) => resolve(item, next));
   };
 
-  const bridged: [string, string][] = [];
+  const result: [string, string][] = [];
   for (const [source, target] of pairs) {
-    if (bound.has(source) || !byId.has(source)) continue;
-    for (const resolved of resolve(target, new Set())) bridged.push([source, resolved]);
+    if (bridged.has(source) || !byId.has(source)) continue;
+    for (const resolved of resolve(target, new Set())) result.push([source, resolved]);
   }
-  return bridged;
+  return result;
 }
 
 /** A loop without `body_blocks` closes its body with edges back to itself (HAR-assembled). */
@@ -383,19 +387,18 @@ function branchesOf(data: Data): { start: string; label: string }[] {
 
 function buildGraph(source: OutlineSource): { graph: Graph; validators: Map<string, Block[]> } {
   const all = source.blocks.map(readBlock).filter((block): block is Block => block !== undefined);
-  const bound = new Set<string>();
+  const validatorIds = new Set(all.filter((block) => block.type === 'validator').map((b) => b.id));
   const validators = new Map<string, Block[]>();
   for (const block of all) {
     const target = boundRequestOf(block);
-    if (target === undefined) continue;
-    bound.add(block.id);
-    if (block.enabled) validators.set(target, [...(validators.get(target) ?? []), block]);
+    if (target === undefined || !block.enabled) continue;
+    validators.set(target, [...(validators.get(target) ?? []), block]);
   }
-  const blocks = all.filter((block) => !bound.has(block.id));
+  const blocks = all.filter((block) => !validatorIds.has(block.id));
   const byId = new Map(blocks.map((block) => [block.id, block]));
   const out = new Map<string, string[]>();
   const inCount = new Map<string, number>();
-  for (const [from, to] of executionEdges(source.edges, bound, byId)) {
+  for (const [from, to] of executionEdges(source.edges, validatorIds, byId)) {
     out.set(from, [...(out.get(from) ?? []), to]);
     inCount.set(to, (inCount.get(to) ?? 0) + 1);
   }
@@ -504,39 +507,45 @@ interface Draft {
   readonly num: string;
   readonly depth: number;
   readonly branch?: string;
+  /** The block is disabled or inside a disabled container. */
+  readonly disabled: boolean;
 }
 
-function flatten(
-  ids: string[],
-  depth: number,
-  prefix: string,
-  branchOf: Map<string, string>,
-  graph: Graph,
-  emitted: Set<string>,
-  out: Draft[],
-): void {
+interface Level {
+  readonly depth: number;
+  readonly prefix: string;
+  readonly branchOf: Map<string, string>;
+  readonly disabled: boolean;
+}
+
+function flatten(ids: string[], level: Level, graph: Graph, emitted: Set<string>, out: Draft[]) {
   let index = 0;
   for (const id of ids) {
     const block = graph.byId.get(id);
-    if (block === undefined || !block.enabled || emitted.has(id)) continue;
+    if (block === undefined || emitted.has(id)) continue;
     emitted.add(id);
     index += 1;
-    const num = prefix === '' ? String(index) : `${prefix}.${String(index)}`;
-    const branch = branchOf.get(id);
-    out.push({ block, num, depth, ...(branch === undefined ? {} : { branch }) });
+    const num = level.prefix === '' ? String(index) : `${level.prefix}.${String(index)}`;
+    const branch = level.branchOf.get(id);
+    const disabled = level.disabled || !block.enabled;
+    const { depth } = level;
+    out.push({ block, num, depth, disabled, ...(branch === undefined ? {} : { branch }) });
     const info = graph.containment.get(id);
+    const inner = { depth: depth + 1, prefix: num, disabled };
     if (info?.kind === 'body') {
-      flatten(info.ids, depth + 1, num, new Map(), graph, emitted, out);
+      flatten(info.ids, { ...inner, branchOf: new Map() }, graph, emitted, out);
     } else if (info?.kind === 'switch') {
       const labels = new Map<string, string>();
       for (const branchCase of info.cases) {
         for (const child of branchCase.ids) labels.set(child, branchCase.label);
       }
       const children = info.cases.flatMap((branchCase) => branchCase.ids);
-      flatten(children, depth + 1, num, labels, graph, emitted, out);
+      flatten(children, { ...inner, branchOf: labels }, graph, emitted, out);
     }
   }
 }
+
+const TOP_LEVEL: Level = { depth: 0, prefix: '', branchOf: new Map(), disabled: false };
 
 function kindOf(type: string): OutlineStep['kind'] {
   if (type === 'request') return 'request';
@@ -574,8 +583,11 @@ function stepOf(
     .filter((name) => available.has(name))
     .sort((a, b) => (available.get(a) ?? 0) - (available.get(b) ?? 0));
   const feederVars = refs.filter((name) => !available.has(name));
-  for (const name of produces) {
-    if (!available.has(name)) available.set(name, counter.next++);
+  // A disabled step does not run: what it would produce is not there for the steps after it.
+  if (!draft.disabled) {
+    for (const name of produces) {
+      if (!available.has(name)) available.set(name, counter.next++);
+    }
   }
 
   const step: OutlineStep = {
@@ -584,6 +596,7 @@ function stepOf(
     blockType: block.type,
     depth: draft.depth,
     name: nameOf(block, draft.branch),
+    ...(draft.disabled ? { disabled: true as const } : {}),
     ...(block.description === '' ? {} : { description: block.description }),
     uses,
     produces,
@@ -625,7 +638,7 @@ export function outlineBlocks(
 ): ReadonlyMap<string, { readonly id: string; readonly type: string; readonly depth: number }> {
   const { graph } = buildGraph(flow);
   const drafts: Draft[] = [];
-  flatten(rootSequence(flow, graph), 0, '', new Map(), graph, new Set(), drafts);
+  flatten(rootSequence(flow, graph), TOP_LEVEL, graph, new Set(), drafts);
   return new Map(
     drafts.map((draft) => [
       draft.num,
@@ -638,7 +651,7 @@ export function outlineBlocks(
 export function buildOutline(flow: OutlineSource): FlowOutline {
   const { graph, validators } = buildGraph(flow);
   const drafts: Draft[] = [];
-  flatten(rootSequence(flow, graph), 0, '', new Map(), graph, new Set(), drafts);
+  flatten(rootSequence(flow, graph), TOP_LEVEL, graph, new Set(), drafts);
 
   const available = new Map<string, number>();
   const counter = { next: 0 };

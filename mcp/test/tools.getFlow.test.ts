@@ -125,7 +125,7 @@ describe('flows_get', () => {
     expect(flat).toMatch(/→ [^→]*project_save_env/u);
   });
 
-  it('counts the steps of the outline, not the blocks of the list: a disabled block is no step', async () => {
+  it('keeps a disabled block under its number, as the Outline screen does, and says it does not run', async () => {
     const r = await rig();
     const flows = r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);
     const zakupy = flows.get(SKLEP_IDS.flowZakupy);
@@ -139,8 +139,10 @@ describe('flows_get', () => {
       .get(SKLEP_IDS.flowZakupy);
     expect(listed?.blocks).toHaveLength(7);
     const { text, data } = await read(r, { flow_id: 'zakupy' });
-    expect(data.outline.stepCount).toBe(6);
-    expect(text).toContain('zakupy · 6 kroków (3 żądania · 3 pauzy)');
+    expect(data.outline.stepCount).toBe(7);
+    expect(data.outline.steps.find((step) => step.num === '5')?.disabled).toBe(true);
+    expect(text).toContain('zakupy · 7 kroków (4 żądania · 3 pauzy)');
+    expect(text).toContain('wyłączony, nie wykonuje się');
   });
 
   it('names the flows of the project when the name matches none', async () => {

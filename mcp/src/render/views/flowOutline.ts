@@ -66,16 +66,23 @@ function requestNotes(step: OutlineStep, t: Translator): string {
   return notes.join(' · ');
 }
 
+/** A disabled step keeps its number, as on the screen, and says it does not run. */
+function withDisabled(step: OutlineStep, notes: string, t: Translator): string {
+  if (step.disabled !== true) return notes;
+  return [t('flow.outline.disabled'), notes].filter((part) => part !== '').join(' · ');
+}
+
 function row(step: OutlineStep, t: Translator): string[] {
   const indent = INDENT.repeat(step.depth);
   if (step.kind === 'pause') {
-    return [step.num, 'PAUSE', indent + pauseWhere(step, t), pauseNotes(step, t)];
+    const notes = withDisabled(step, pauseNotes(step, t), t);
+    return [step.num, 'PAUSE', indent + pauseWhere(step, t), notes];
   }
   const method = inline(
     step.kind === 'request' ? (step.method ?? '') : step.blockType.toUpperCase(),
   );
   const where = inline(step.kind === 'request' ? (step.path ?? '') : step.name);
-  return [step.num, method, indent + where, requestNotes(step, t)];
+  return [step.num, method, indent + where, withDisabled(step, requestNotes(step, t), t)];
 }
 
 function header(outline: FlowOutline, t: Translator): string {
