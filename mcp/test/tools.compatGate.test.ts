@@ -14,7 +14,7 @@ import { createLogger } from '../src/log.js';
 import { defineTool, type Tool } from '../src/registry.js';
 import { createServices } from '../src/server.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { createTestClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
@@ -24,7 +24,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 

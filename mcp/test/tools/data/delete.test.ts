@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import { dataDelete } from '../../../src/tools/data/delete.js';
 import { seedFeederUsers } from '../../fake-backend/routes/dataWrites.js';
-import { SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_COLLECTIONS, type ShopFeeder } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -20,8 +20,8 @@ import { loggedCalls } from '../../helpers/undo.js';
 import { dataRig, PROJECT, stateWith } from './rig.js';
 
 const TOOL = 'data_delete';
-const FEEDER = SKLEP_WORLD_IDS.feeders.frazy;
-const OTHER = SKLEP_WORLD_IDS.feeders.konta;
+const FEEDER = SHOP_WORLD_IDS.feeders.frazy;
+const OTHER = SHOP_WORLD_IDS.feeders.konta;
 const USER = {
   id: '5c2e8a41-0001-4b00-8000-000000000001',
   kind: 'scenario',
@@ -47,7 +47,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     'loadcraft/project.json': JSON.stringify({
       schema: 1,
       url: 'https://app.loadcraft.io',
-      project: { id: PROJECT, name: 'sklep' },
+      project: { id: PROJECT, name: 'shop' },
     }),
     ...(options.state === undefined
       ? {}
@@ -61,7 +61,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     seed: (fake) => {
       if (options.users !== undefined) seedFeederUsers(fake.store, FEEDER, options.users);
       if (options.taint !== undefined) {
-        fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(FEEDER, {
+        fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(FEEDER, {
           name: options.taint,
         });
       }
@@ -69,7 +69,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   });
 }
 
-const feeders = (r: ToolRig) => r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+const feeders = (r: ToolRig) => r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;

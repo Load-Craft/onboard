@@ -54,7 +54,7 @@ import {
   type GenerationFailure,
 } from '../../render/views/buildScenario.js';
 import type { Resolver } from '../../resolve/handles.js';
-import { selfCheckOperation } from '../scenarioCheckSelf.js';
+import { selfCheckOperation } from './checkSelf.js';
 import { roundToHundred } from './propose.js';
 import { content } from '../moduleCall.js';
 

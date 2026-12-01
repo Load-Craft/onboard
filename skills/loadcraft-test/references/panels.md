@@ -11,7 +11,7 @@ Every question with fixed options is defined here, once, by id. Other files refe
 - If `AskUserQuestion` is unavailable, ask the same question as plain text with numbered options and wait for the answer.
 - Skip a panel when the user's request already answered it (for example, they named the environment). Say what you took from the request instead of asking again.
 - Never put more than two panels into one `AskUserQuestion` call, and only when the second does not depend on the first answer.
-- The LoadCraft panel of the plugin's mod has a Path tab where the user picks the method (`flow-method`) and marks journeys (`path-selection`) without waiting for your question. A pick arrives as a message of the plugin: `The user chose the flow method "<id>" in the LoadCraft Path tab` (`docs`, `describe`, `har` or `manual`) or `The user chose these journeys to build in the LoadCraft Path tab` with a JSON list of names. When such a message is in the conversation, treat it as the user's answer to that panel and do not ask the panel again; ask it only when the pick cannot be used (the method needs documentation the project does not have, or a journey name is not in the proposals) and say why. The pick is a choice only: it is never consent to a write or a cost, which stays the user's "yes" to the question the server asks.
+- The plugin's mod has a card above the prompt (in VS Code, which has no such row, the Path tab of its LoadCraft panel) where the user picks the method (`flow-method`) and marks journeys (`path-selection`) without waiting for your question. A pick arrives as a message of the plugin: `The user chose the flow method "<id>" in the LoadCraft Path tab` (`docs`, `describe`, `har` or `manual`) or `The user chose these journeys to build in the LoadCraft Path tab` with a JSON list of names. When such a message is in the conversation, treat it as the user's answer to that panel and do not ask the panel again; ask it only when the pick cannot be used (the method needs documentation the project does not have, or a journey name is not in the proposals) and say why. The pick is a choice only: it is never consent to a write or a cost, which stays the user's "yes" to the question the server asks.
 - Open questions ("anything to add or remove?", "change the proportions?", "which one to run?") are plain text, not panels.
 
 ## generate-docs
@@ -69,7 +69,7 @@ Every question with fixed options is defined here, once, by id. Other files refe
 - After the answer: read the step file for the chosen method. Without documentation offer only the description and HAR methods; leave out methods whose step file does not exist yet.
 
 ## path-selection
-- When: step 3, after `flows_suggest_journeys` and the table of all proposals, only as the fallback when the user cannot use the Path tab of the LoadCraft panel.
+- When: step 3, after `flows_suggest_journeys` and the table of all proposals, only as the fallback when the user cannot use the card or the Path tab of the LoadCraft panel.
 - Header: Paths
 - Question: Which paths should be built?
 - Options: one option per proposed journey: `<journey name>` — its main steps (at most four options per call; offer the rest in a second call)
@@ -156,4 +156,4 @@ Every question with fixed options is defined here, once, by id. Other files refe
 - Options: Yes, run on `<environment>` — the capped load shape from `run_start` | No, I will pick another environment — the full load only where there is no cap
 - Recommended: none
 - Multi-select: no
-- After the answer: Yes: call `run_start` with `confirm_capped: true` and later say the result does not describe the full load. No: return to `choose-environment`. Never set `confirm_capped` before this answer.
+- After the answer: Yes: repeat the same `run_start` call (the window of the client asks the person) and later say the result does not describe the full load. No: return to `choose-environment`.

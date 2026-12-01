@@ -10,7 +10,7 @@ import type { components } from '../src/http/generated/api.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderFlowList, renderFlowOutline } from '../src/render/views/flowOutline.js';
 import { createIdSource, createStore } from './fake-backend/store.js';
-import { SKLEP_COLLECTIONS, seedSklep } from './fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, seedShop } from './fake-backend/worlds/shop.js';
 import { goldenText, type GoldenRun } from './golden/index.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -153,10 +153,10 @@ describe('renderFlowOutline, line', () => {
 });
 
 describe('renderFlowList', () => {
-  function sklepOutlines(): FlowOutline[] {
+  function shopOutlines(): FlowOutline[] {
     const store = createStore(createIdSource(1));
-    seedSklep(store, { stage: 'flows' });
-    const flows = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).list();
+    seedShop(store, { stage: 'flows' });
+    const flows = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).list();
     return ['zakupy', 'przeglądanie', 'konto'].map((name) => {
       const found = flows.find((flow) => flow.name === name);
       if (found === undefined) throw new Error(`no flow ${name}`);
@@ -170,7 +170,7 @@ describe('renderFlowList', () => {
   ] as const)(
     '%s: the first flow in full, the others on one line, as the golden text',
     (run, file) => {
-      const [zakupy, ...others] = sklepOutlines();
+      const [zakupy, ...others] = shopOutlines();
       if (zakupy === undefined) throw new Error('no outline');
       const first = run === 'run4' ? buildOutline(fixture('zakupy-run4-har')) : zakupy;
       expect(renderFlowList([first, ...others], pl)).toBe(goldenLines(run, file).join('\n'));
@@ -178,7 +178,7 @@ describe('renderFlowList', () => {
   );
 
   it('counts the flows with the plural of the language', () => {
-    const [first] = sklepOutlines();
+    const [first] = shopOutlines();
     if (first === undefined) throw new Error('no outline');
     const many = (n: number): FlowOutline[] => Array.from({ length: n }, () => first);
     expect(renderFlowList(many(2), pl).split('\n')[0]).toBe('2 flowy gotowe');
@@ -188,7 +188,7 @@ describe('renderFlowList', () => {
   });
 
   it('wraps the one-line flows within the view width', () => {
-    const [first] = sklepOutlines();
+    const [first] = shopOutlines();
     if (first === undefined) throw new Error('no outline');
     const outlines = Array.from({ length: 9 }, (_v, i) => ({
       ...first,

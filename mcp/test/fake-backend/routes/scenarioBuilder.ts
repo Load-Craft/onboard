@@ -6,7 +6,7 @@
 
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 
 type Proposal = components['schemas']['GenerationPlanProposal'];
 
@@ -52,11 +52,11 @@ export function registerScenarioBuilderRoutes(fake: Fake): void {
     (req, store) => {
       const projectId = req.params.project_id;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       const body = (req.body ?? {}) as { message?: string; selected_flow_ids?: string[] };
       const selected = body.selected_flow_ids ?? [];
-      const flows = store.collection<FlowRow>(SKLEP_COLLECTIONS.flows);
+      const flows = store.collection<FlowRow>(SHOP_COLLECTIONS.flows);
       const owned = selected.map((id) => {
         const flow = flows.require(id, `Flow not found: ${id}`);
         if (flow.project_id !== projectId) {

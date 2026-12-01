@@ -1,6 +1,6 @@
 ---
 name: run4-har
-description: Run 4 of the session mock-up on a sklep repository without API documentation - flows from a HAR recording. Grades the project setup without documentation (project_analyze_setup without openapi), flows_import_har before flows_generate_from_har with har and split, and that the recording is never read.
+description: Run 4 of the session mock-up on a shop repository without API documentation - flows from a HAR recording. Grades the project setup without documentation (project_analyze_setup without openapi), flows_import_har before flows_generate_from_har with har and split, and that the recording is never read.
 tags: [run4]
 runs: 3
 model: claude-sonnet-5-5

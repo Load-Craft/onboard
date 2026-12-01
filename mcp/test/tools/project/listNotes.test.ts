@@ -13,8 +13,8 @@ import {
   seedProjectNotes,
 } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
@@ -23,7 +23,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -54,8 +54,8 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerProjectModuleRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
-      seedProjectNotes(fake.store, SKLEP_IDS.project, options.notes ?? NOTES);
+      seedShop(fake.store, { stage: 'project' });
+      seedProjectNotes(fake.store, SHOP_IDS.project, options.notes ?? NOTES);
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
@@ -97,7 +97,7 @@ describe('project_list_notes', () => {
       ].join('\n'),
     );
     expect(notesCalls(r).map((call) => call.path)).toEqual([
-      `/api/v1/projects/${SKLEP_IDS.project}/agent-guidance`,
+      `/api/v1/projects/${SHOP_IDS.project}/agent-guidance`,
     ]);
   });
 
@@ -175,7 +175,7 @@ describe('project_list_notes', () => {
     const r = await rig();
     const result = await r.call('project_list_notes', { format: 'data' });
     expect(JSON.parse(result.text)).toEqual({
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
       count: 2,
       shown: 2,
       notes: [
@@ -209,7 +209,7 @@ describe('project_list_notes', () => {
   it('refuses an argument the catalog does not give it', async () => {
     const r = await rig();
     const result = await r.call('project_list_notes', {
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
     });
     expect(result.isError).toBe(true);
     expect(notesCalls(r)).toEqual([]);

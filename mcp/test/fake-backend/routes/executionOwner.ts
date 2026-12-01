@@ -4,7 +4,7 @@
 
 import type { Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepExecution } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopExecution } from '../worlds/shop.js';
 import { STARTED_RUNS, type StartedRun } from './executions.js';
 
 const OWNERS = 'results_execution_owners';
@@ -23,12 +23,12 @@ export function seedExecutionOwner(store: Store, executionId: string, projectId:
  * only the run's existence is checked.
  */
 export function requireRun(store: Store, executionId: string, projectId?: string): void {
-  const recorded = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).get(executionId);
+  const recorded = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).get(executionId);
   const started = store.collection<StartedRun>(STARTED_RUNS).get(executionId);
   const owner = store.collection<{ id: string; project: string }>(OWNERS).get(executionId);
   const foreign =
     projectId !== undefined &&
-    (store.collection(SKLEP_COLLECTIONS.projects).get(projectId) === undefined ||
+    (store.collection(SHOP_COLLECTIONS.projects).get(projectId) === undefined ||
       (owner !== undefined && owner.project !== projectId));
   if ((recorded === undefined && started === undefined) || foreign) {
     throw new FakeHttpError(404, { detail: `Execution ${executionId} not found` });
@@ -40,9 +40,9 @@ export function requireExecution(
   store: Store,
   executionId: string,
   projectId?: string,
-): SklepExecution {
+): ShopExecution {
   requireRun(store, executionId, projectId);
-  const execution = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).get(executionId);
+  const execution = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).get(executionId);
   if (execution === undefined) {
     throw new FakeHttpError(404, { detail: `Execution ${executionId} not found` });
   }

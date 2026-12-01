@@ -35,9 +35,9 @@ The documentation in LoadCraft is one per project, not one per environment. When
 
 A consent request is a result, not an error: nothing was started or written.
 
-The first call of `run_start` and of `data_create_accounts` never carries `confirm_capped` or `confirm_protected`, whatever the user wrote before; a flag goes only into the repeat of that call after the yes. When the user said they will not answer questions, do not send the confirmation: end with a clear state, "waiting for your consent on <environment>: <what and how much>".
+The first call of `data_create_accounts` never carries `confirm_protected`, whatever the user wrote before; the flag goes only into the repeat of that call after the yes. `run_start` has no flag: the same call is repeated and the window decides. When the user said they will not answer questions, do not send the confirmation: end with a clear state, "waiting for your consent on <environment>: <what and how much>".
 
-- **Test run.** `run_start` returns the request when the environment is protected or the load would be capped. Ask with the panel `capped-run`, naming the environment and the capped numbers from the text. Only after a yes repeat the same call with `confirm_capped: true`; never set it before the answer. A protected environment with no limits set is refused with `[environment_needs_caps]`, not offered: ask the user for limits within the environment caps, or another environment.
+- **Test run.** `run_start` shows its card on every call; it names the environment and, when the load is capped, both numbers. Ask with the panel `capped-run`, naming them. Only after a yes repeat the same call; the window of the client asks the person. A protected environment with no limits set is refused with `[environment_needs_caps]`, not offered: ask the user for limits within the environment caps, or another environment.
 - **Accounts.** `data_create_accounts` returns the request too. Name the environment and the number of accounts, and only after a yes repeat the call with `confirm_protected: true`. After that call, never repeat it on a refusal `protected_environment_requires_confirmation`: tell the user and stop.
 - A no ends the matter: go back to `choose-environment` or to the path "I have accounts" in [step-05-data.md](step-05-data.md).
 

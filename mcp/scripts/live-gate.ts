@@ -1431,6 +1431,34 @@ function choosePreferred(
   return { taken: all, skipped, notes };
 }
 
+/** The id of the environment `name` of the project: `run_start` takes the id, never the name. */
+async function environmentIdOf(session: Session, name: string): Promise<string> {
+  const rows = await reads.environments(session.api, projectId(session));
+  const row = rows.find((candidate) => candidate.name === name);
+  if (row === undefined) throw new StepFailure(`environment ${name} has no id: it does not exist`);
+  return row.id;
+}
+
+/**
+ * A start of a load is the person's: the first call is a consent card (nothing starts), the repeat asks the person
+ * in the dialog of the client, which the gate answers with the owner's approval of the run.
+ */
+async function startWithYes(
+  session: Session,
+  step: StepRecord,
+  args: Record<string, unknown>,
+): Promise<CallRecord> {
+  const card = await call(session, step, 'run_start', args);
+  requireOk(card);
+  check(
+    step,
+    isConsentCard(card.text),
+    'run_start answers with a consent card first',
+    firstLine(card.text),
+  );
+  return callToEnd(session, step, 'run_start', args);
+}
+
 /** The run a `run_start` result names: the id from its live page, the short handle from the end line. */
 export function executionFromText(text: string): { id: string; handle: string } | undefined {
   const id = /\/executions\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\//u.exec(
@@ -2368,7 +2396,7 @@ function pairsOf(value: unknown): { name?: unknown; value?: unknown }[] {
  * The credentials a recording holds: values of credential headers (and the tokens and cookie values
  * inside them), cookies, and fields with secret names in the query, forms and JSON bodies. The
  * gate masks them in everything it writes and fails a step whose answer shows one of them. This
- * follows `recordingSecrets` in src/tools/flowsImportHar.ts; values shorter than 8 characters are left
+ * follows `recordingSecrets` in src/tools/flows/importHar.ts; values shorter than 8 characters are left
  * out because they would match ordinary words of an answer.
  */
 export function harSecretValues(content: string): string[] {
@@ -2457,8 +2485,8 @@ export function harFlowProblems(flows: readonly HarFlowFacts[], minFlows: number
 
 // ---- the protected environment --------------------------------------------------------------
 
-/** The answer of a test that waits for the consent, in the words of the result of `run_start`. */
-const ASKS_FOR_CONSENT = /not started:[\s\S]*nothing was sent/u;
+/** The answer of a test that waits for the consent: the consent card of `run_start`, which starts nothing. */
+const ASKS_FOR_CONSENT = /^(?:Consent needed|Potrzebna zgoda) \((?:level|poziom) 3\)/u;
 
 /** Why a test on a protected environment without the consent of the user was not held back. */
 export function withoutConsentProblems(
@@ -2468,7 +2496,7 @@ export function withoutConsentProblems(
 ): string[] {
   const problems: string[] = [];
   if (!ASKS_FOR_CONSENT.test(text)) {
-    problems.push('without consent the test is not started and the result does not ask for it');
+    problems.push('without consent the test is not started and the result is not a consent card');
   }
   if (after.some((run) => !before.includes(run))) {
     problems.push('a run was created without consent');
@@ -2838,8 +2866,8 @@ async function preflight(
 ): Promise<{ ready: boolean; slots: DryRunSlot[] }> {
   const record = await call(session, step, 'process_get_status', {
     preflight: {
-      scenario: session.config.composition,
-      environment,
+      composition_id: session.config.composition,
+      environment_id: await environmentIdOf(session, environment),
       profile: profileArgs(session.config.profile),
     },
     format: 'data',
@@ -3657,10 +3685,14 @@ function steps(
       name: 'load profiles',
       tool: 'run_plan',
       async run(session, step) {
+        // the tool takes the id of the environment: read it from the project, by the name of the configuration
+        const rows = await reads.environments(session.api, projectId(session));
+        const row = rows.find((candidate) => candidate.name === main.name);
+        check(step, row !== undefined, `environment ${main.name} exists`);
         requireOk(
           await call(session, step, 'run_plan', {
-            scenario: config.composition,
-            environment: main.name,
+            composition_id: config.composition,
+            environment_id: row?.id ?? '',
             target_users: config.profile.vusers,
           }),
         );
@@ -3672,9 +3704,9 @@ function steps(
       name: 'test on the unprotected environment',
       tool: 'run_start',
       async run(session, step) {
-        const record = await callToEnd(session, step, 'run_start', {
-          scenario: config.composition,
-          environment: main.name,
+        const record = await startWithYes(session, step, {
+          composition_id: config.composition,
+          environment_id: await environmentIdOf(session, main.name),
           profile: profileArgs(config.profile),
           ...(config.thresholds === undefined ? {} : { thresholds: config.thresholds }),
         });
@@ -3708,7 +3740,7 @@ function steps(
       async run(session, step) {
         const run = session.state.mainRun;
         if (run === undefined) throw new StepFailure('no run to report on');
-        const record = await call(session, step, 'results_get_report', { execution: run.handle });
+        const record = await call(session, step, 'results_get_report', { run_id: run.handle });
         requireOk(record);
         const result = await session.api.request(
           'GET',
@@ -3760,9 +3792,10 @@ function steps(
       async run(session, step) {
         const id = projectId(session);
         const before = await reads.executionIds(session.api, id);
+        // nobody says yes: the call is the consent card and nothing starts
         const record = await call(session, step, 'run_start', {
-          scenario: config.composition,
-          environment: capped.name,
+          composition_id: config.composition,
+          environment_id: await environmentIdOf(session, capped.name),
           profile: profileArgs(config.profile),
         });
         requireOk(record);
@@ -3833,11 +3866,10 @@ function steps(
       name: 'clamped test with consent',
       tool: 'run_start',
       async run(session, step) {
-        const record = await callToEnd(session, step, 'run_start', {
-          scenario: config.composition,
-          environment: capped.name,
+        const record = await startWithYes(session, step, {
+          composition_id: config.composition,
+          environment_id: await environmentIdOf(session, capped.name),
           profile: profileArgs(config.profile),
-          confirm_capped: true,
         });
         requireOk(record);
         const run = executionFromText(record.text);
@@ -3872,7 +3904,7 @@ function steps(
       async run(session, step) {
         const run = session.state.cappedRun;
         if (run === undefined) throw new StepFailure('no clamped run to report on');
-        const record = await call(session, step, 'results_get_report', { execution: run.handle });
+        const record = await call(session, step, 'results_get_report', { run_id: run.handle });
         requireOk(record);
         const problems = cappedReportProblems(record.text, config.profile.vusers, run.vusers);
         check(
@@ -4669,6 +4701,14 @@ async function loadGateWorld(root: string, dir: string): Promise<GateWorldModule
     },
     plugins: [
       {
+        // the telemetry of the development build stays out of the world the gate builds
+        name: 'telemetry-off',
+        setup(b) {
+          const off = join(root, 'src', 'telemetry', 'seam.off.ts');
+          b.onResolve({ filter: /[\\/]telemetry[\\/]seam\.js$/ }, () => ({ path: off }));
+        },
+      },
+      {
         name: 'vitest-stand-in',
         setup(b) {
           b.onResolve({ filter: /^vitest$/ }, () => ({ path: 'vitest', namespace: 'stand-in' }));
@@ -4760,7 +4800,7 @@ function fakeConfig(
     backend: { url: backendUrl },
     workspace: { openapi: 'loadcraft/openapi.json' },
     har: { file: RECORDING_PATH, minFlows: 3 },
-    projectPrefix: 'sklep',
+    projectPrefix: 'shop',
     composition: 'checkout',
     environments: {
       main: {
@@ -4781,7 +4821,7 @@ function fakeConfig(
     accounts: accountsFile === undefined ? 30 : { file: accountsFile },
     profile: { ...DEFAULTS.profile },
     thresholds: { ...DEFAULTS.thresholds },
-    telemetry: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    telemetry: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     costLimitUsd: DEFAULTS.costLimitUsd,
     langfuse: { url: langfuseUrl, api: 'v2', environment: FAKE_TRACING_ENVIRONMENT },
     timeoutMin: 15,

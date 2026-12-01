@@ -5,6 +5,7 @@
 // The registry walked here is today's (`LEGACY_TOOLS`); the test of each tool of a module checks
 // the entry of that tool.
 
+import { SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,6 +24,31 @@ import { createLogger } from '../src/log.js';
 import type { ToolOutcome } from '../src/outcome.js';
 import { registerTools, type Tool } from '../src/registry.js';
 import { createServices } from '../src/server.js';
+import { dataSuggestActions } from '../src/tools/data/suggestActions.js';
+import { flowsDescribeJourneys } from '../src/tools/flows/describeJourneys.js';
+import { flowsGenerateFromEndpoints } from '../src/tools/flows/generateFromEndpoints.js';
+import { flowsGenerateFromHar } from '../src/tools/flows/generateFromHar.js';
+import { flowsGenerateFromSuggestions } from '../src/tools/flows/generateFromSuggestions.js';
+import { flowsImportHar } from '../src/tools/flows/importHar.js';
+import { flowsMigrateDocs } from '../src/tools/flows/migrateDocs.js';
+import { flowsRecordJourneys } from '../src/tools/flows/recordJourneys.js';
+import { flowsSuggestJourneys } from '../src/tools/flows/suggestJourneys.js';
+import { processCancel } from '../src/tools/process/cancel.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
+import { projectAnalyzeSetup } from '../src/tools/project/analyzeSetup.js';
+import { projectApplySetup } from '../src/tools/project/applySetup.js';
+import { projectCheckEnv } from '../src/tools/project/checkEnv.js';
+import { projectConnectTelemetry } from '../src/tools/project/connectTelemetry.js';
+import { projectCreate } from '../src/tools/project/create.js';
+import { projectSaveEnv } from '../src/tools/project/saveEnv.js';
+import { scenarioGenerate } from '../src/tools/scenario/generateTool.js';
+import { scenarioCheckSelf } from '../src/tools/scenario/checkSelf.js';
+import { scenarioSuggestSplit } from '../src/tools/scenario/suggestSplit.js';
+import { dataCreateDataset } from '../src/tools/data/createDataset.js';
+import { projectImportDocs } from '../src/tools/project/importDocs.js';
+import { resultsAnalyzeRun } from '../src/tools/results/analyzeRun.js';
+import { runPlan } from '../src/tools/run/plan.js';
+import { runStart } from '../src/tools/run/startRun.js';
 import { LEGACY_TOOLS } from '../src/tools/index.js';
 import { fillTemplate, logToolOf } from '../src/workspace/logEntry.js';
 import { NEW_KEY } from '../src/workspace/processState.js';
@@ -36,65 +62,32 @@ const START = Date.parse('2026-11-26T10:00:00Z');
 
 /** Arguments that pass the input schema of each of today's tools. */
 const ARGS: Readonly<Record<string, Record<string, unknown>>> = {
-  process_get_status: {},
   flows_generate_from_suggestions: { suggestions: ['checkout'] },
-  flows_generate_from_endpoints: {
-    name: 'checkout',
-    description: 'browse the shop and buy one item',
-    endpoints: ['GET /api/orders'],
-  },
-  flows_generate_from_har: { har: 'loadcraft/shop.har', split: false, name: 'checkout' },
-  scenario_suggest_split: { name: 'checkout', flows: ['checkout'] },
-  scenario_generate: { name: 'checkout', flows: ['checkout'], proportions: { checkout: 100 } },
   flows_describe_journeys: { description: 'browse the shop and buy one item', environment: 'perf' },
-  results_analyze_run: { execution: 'run-1' },
-  results_get_report: { execution: 'run-1' },
-  results_get_traces: { execution: 'run-1' },
-  flows_import_har: { file: 'loadcraft/missing.har' },
   project_create: { name: 'shop', environment: { name: 'perf', api: 'api.perf.example.com' } },
   project_save_env: {
     environments: [{ name: 'perf', api: 'api.perf.example.com', default: true }],
   },
-  project_check_env: {},
-  project_analyze_setup: { description: 'a shop' },
-  project_apply_setup: {},
-  project_set_profile: { fields: { app_architecture: 'spa' } },
-  project_delete: { kind: 'project', ids: ['5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61'] },
-  flows_delete: { kind: 'flow', flow_ids: ['a7d2e914-3c5b-4e8f-b061-9f4c2d7e8a35'] },
-  run_plan: { scenario: 'checkout', environment: 'perf', target_users: 10 },
-  data_suggest_actions: { scenario: 'checkout' },
+  run_plan: {
+    composition_id: 'checkout',
+    environment_id: SHOP_WORLD_IDS.environments.perf,
+    target_users: 10,
+  },
   data_check_readiness: { scenario: 'checkout' },
   data_set_bindings: { scenario: 'checkout', bindings: {} },
-  data_create_dataset: { scenario: 'checkout', slot: 'coupons' },
   data_create_accounts: { scenario: 'checkout', slot: 'buyer', count: 2 },
-  flows_record_journeys: { plan: 'plan-1' },
   run_start: {
-    scenario: 'checkout',
-    environment: 'perf',
+    composition_id: 'checkout',
+    environment_id: SHOP_WORLD_IDS.environments.perf,
     profile: { type: 'ramp_concurrency', vusers: 10, ramp: 60 },
   },
-  project_connect_telemetry: { label: 'shop-logs', url: 'https://logs.example.com/mcp' },
-  flows_suggest_journeys: {},
-  scenario_check_self: { scenarios: ['checkout'] },
-  project_import_docs: { openapi: 'loadcraft/openapi.json' },
-  flows_migrate_docs: { preview: true },
-  process_wait: { operation: 'flow_generation:00000000-0000-4000-8000-000000000001' },
-  process_cancel: {},
 };
 
 /** Tools of the catalog that no tool of the first version became: they carry their catalog name. */
-const ADDED: readonly string[] = [
-  'flows_migrate_docs',
-  'project_set_profile',
-  'project_delete',
-  'flows_delete',
-  'results_get_traces',
-];
+const ADDED: readonly string[] = ['flows_migrate_docs'];
 
-/** Arguments of the failing call where the ones above succeed in an unbound workspace. */
-const FAIL_ARGS: Readonly<Record<string, Record<string, unknown>>> = {
-  process_get_status: { project: 'shop' },
-};
+/** A call of `process_get_status` that fails in an unbound workspace: a result of a project that is not bound. */
+const STATUS_FAIL = { result: { kind: 'flow', id: 'shop' }, format: 'data' } as const;
 
 interface Entry {
   id: string;
@@ -149,7 +142,34 @@ afterEach(async () => {
  * workspace, where each one fails; the other modes stand in for a successful run, which the log
  * reads only through the outcome.
  */
-async function bench(tools: readonly Tool[] = LEGACY_TOOLS): Promise<Bench> {
+async function bench(
+  tools: readonly Tool[] = [
+    ...LEGACY_TOOLS,
+    processCancel,
+    processGetStatus,
+    scenarioCheckSelf,
+    scenarioSuggestSplit,
+    dataCreateDataset,
+    projectImportDocs,
+    resultsAnalyzeRun,
+    scenarioGenerate,
+    projectAnalyzeSetup,
+    projectApplySetup,
+    flowsGenerateFromSuggestions,
+    projectCheckEnv,
+    flowsGenerateFromEndpoints,
+    projectSaveEnv,
+    flowsGenerateFromHar,
+    flowsDescribeJourneys,
+    flowsRecordJourneys,
+    flowsImportHar,
+    flowsMigrateDocs,
+    dataSuggestActions,
+    flowsSuggestJourneys,
+    projectConnectTelemetry,
+    projectCreate,
+  ],
+): Promise<Bench> {
   const clock = createTestClock(START);
   const fake = await startFake({ clock, scope: 'manual' });
   const workspace = realpathSync(mkdtempSync(join(tmpdir(), 'lc-registry-log-')));
@@ -268,11 +288,11 @@ function effectOf(tool: string, args: Record<string, unknown>): string {
 }
 
 const argsOf = (tool: string): Record<string, unknown> => ARGS[tool] ?? {};
-const failArgsOf = (tool: string): Record<string, unknown> => FAIL_ARGS[tool] ?? argsOf(tool);
+const failArgsOf = (tool: string): Record<string, unknown> => argsOf(tool);
 
 describe('log of calls: every tool of the registry', () => {
-  it('finds the catalog entry of each of the 35 tools of today among its ways in the migration map', () => {
-    expect(LEGACY_TOOLS).toHaveLength(34);
+  it('finds the catalog entry of each of the 3 tools of today among its ways in the migration map', () => {
+    expect(LEGACY_TOOLS).toHaveLength(3);
     const map = CURRENT_TO_TOOLS as Readonly<Record<string, readonly string[]>>;
     // A tool renamed 1:1 already carries its catalog name: the map holds it under its old name.
     const renamedTo = (name: string): boolean =>
@@ -319,7 +339,7 @@ describe('log of calls: every tool of the registry', () => {
     expect(logToolOf('helper_probe', {})).toBeUndefined();
   });
 
-  it('leaves 70 entries after a success and a failure of each of the 35 tools; no read entry has undo', async () => {
+  it('leaves 6 entries after a success and a failure of each of the 3 tools; no read entry has undo', async () => {
     const b = await bench();
     for (const tool of LEGACY_TOOLS) {
       b.control.mode = 'done';
@@ -331,8 +351,8 @@ describe('log of calls: every tool of the registry', () => {
     }
     const p = b.process();
     const entries = [...p.log, ...p.reads];
-    expect(entries).toHaveLength(68);
-    expect(p.rev).toBe(68);
+    expect(entries).toHaveLength(6);
+    expect(p.rev).toBe(6);
     for (const tool of LEGACY_TOOLS) {
       const own = entries.filter((e) => e.tool === tool.name);
       expect(own.map((e) => e.status).sort(), tool.name).toEqual(['error', 'ok']);
@@ -412,7 +432,7 @@ describe('log of calls: content of an entry', () => {
   });
 
   it('records the code and the message of a failure', async () => {
-    const b = await bench();
+    const b = await bench([...LEGACY_TOOLS, runPlan]);
     await b.session.call('run_plan', ARGS.run_plan ?? {});
     const [entry] = b.process().log;
     expect(entry?.status).toBe('error');
@@ -440,9 +460,13 @@ describe('log of calls: content of an entry', () => {
     const b = await bench();
     b.control.mode = 'hang';
     const abort = new AbortController();
-    const call = b.session.call('results_get_report', ARGS.results_get_report ?? {}, {
-      signal: abort.signal,
-    });
+    const call = b.session.call(
+      'results_analyze_run',
+      { execution: 'run-1' },
+      {
+        signal: abort.signal,
+      },
+    );
     await vi.waitFor(() => {
       expect(b.control.entered).toBe(1);
     });
@@ -461,9 +485,7 @@ describe('log of calls: content of an entry', () => {
   });
 
   it('a tool without a catalog entry is registered without a log', async () => {
-    const [first] = LEGACY_TOOLS;
-    if (first === undefined) throw new Error('no tools');
-    const helper: Tool = { ...first, name: 'helper_probe' };
+    const helper: Tool = { ...processGetStatus, name: 'helper_probe' };
     const b = await bench([helper]);
     b.control.mode = 'done';
     const result = await b.session.call('helper_probe', {});
@@ -472,7 +494,7 @@ describe('log of calls: content of an entry', () => {
   });
 
   it('a failed write of the log leaves the result of the tool as it was', async () => {
-    const b = await bench();
+    const b = await bench([...LEGACY_TOOLS, runPlan]);
     b.control.mode = 'done';
     // a state file this version does not know: the reducer refuses it
     mkdirSync(join(b.workspace, 'loadcraft', '.cache'), { recursive: true });
@@ -572,7 +594,7 @@ describe('log of calls: summary and undo from the result', () => {
   });
 
   it('a load run still running is undone by cancelling its handle', async () => {
-    const b = await bench();
+    const b = await bench([...LEGACY_TOOLS, runStart]);
     b.control.mode = 'running';
     await b.session.call('run_start', ARGS.run_start ?? {});
     const [entry] = b.process().log;
@@ -585,7 +607,7 @@ describe('log of calls: summary and undo from the result', () => {
   it('a write whose result does not name what to undo has no undo (never empty arguments)', async () => {
     const b = await bench();
     b.control.mode = 'done';
-    await b.session.call('project_import_docs', ARGS.project_import_docs ?? {});
+    await b.session.call('project_import_docs', { openapi: 'loadcraft/openapi.json' });
     await b.session.call('project_create', ARGS.project_create ?? {});
     const p = b.process();
     expect(p.log.map((e) => e.status)).toEqual(['ok', 'ok']);
@@ -632,7 +654,7 @@ describe('the detail of an entry', () => {
 
   it('a failure keeps the code and text of the error as the response', async () => {
     const b = await bench();
-    await b.session.call('process_get_status', { project: 'shop' });
+    await b.session.call('process_get_status', STATUS_FAIL);
     const [entry] = b.process().log;
     expect(entry?.status).toBe('error');
     expect(entry?.has_detail).toBe(true);

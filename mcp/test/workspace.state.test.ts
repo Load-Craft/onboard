@@ -23,7 +23,7 @@ import { createStateCache } from '../src/workspace/cache.js';
 
 const URL_A = 'https://loadcraft.example.com';
 const URL_B = 'https://other.example.com';
-const PROJECT = { id: 'p-1', name: 'Sklep' };
+const PROJECT = { id: 'p-1', name: 'Shop' };
 
 let root: string;
 let lines: string[];
@@ -118,7 +118,7 @@ describe('binding', () => {
     await Promise.all(
       Array.from({ length: 20 }, (_, i) =>
         Promise.resolve().then(() =>
-          writeBinding(root, { url: URL_A, project: { id: `p-${i}`, name: 'Sklep' } }),
+          writeBinding(root, { url: URL_A, project: { id: `p-${i}`, name: 'Shop' } }),
         ),
       ),
     );

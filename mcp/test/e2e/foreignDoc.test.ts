@@ -1,5 +1,5 @@
 // A run of the stand-alone fake backend (`npm run fake`) on API documentation that is not the
-// `sklep` world's: a small invented lending library. The fake builds its world from the uploaded
+// `shop` world's: a small invented lending library. The fake builds its world from the uploaded
 // document, so every step of the run, from the project to the diagnosis, answers with the
 // operations of that document. The tools are called through the MCP client on one state, the way
 // a model calls them: the handle of a long step is read from the text and given to `process_wait`.
@@ -12,8 +12,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ALL_TOOLS } from '../../src/tools/index.js';
 import { setupStandalone } from '../fake-backend/standalone.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
+import { answering, person } from '../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
-import { handleFromText, runSetup, sklepOpenapi, START } from './driver.js';
+import { environmentIdOf, handleFromText, runSetup, shopOpenapi, START } from './driver.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -73,6 +74,13 @@ async function step(
   args: Record<string, unknown>,
 ): Promise<RigCallResult> {
   let last = await settleClock(rig, rig.call(tool, args), PACE);
+  // the start of a load is the person's: the first call is the consent card, the repeat asks the dialog
+  if (
+    tool === 'run_start' &&
+    (last.outcome?.data as { consent?: string } | undefined)?.consent === 'needed'
+  ) {
+    last = await settleClock(rig, rig.call(tool, args), PACE);
+  }
   for (let again = 0; again < 20; again += 1) {
     if (last.isError || last.outcome === undefined || last.outcome.status === 'done') break;
     const handle = handleFromText(last.text);
@@ -89,6 +97,7 @@ async function standaloneRig(openapi: string = JSON.stringify(LIBRARY_OPENAPI)):
   const clock = createTestClock(START);
   return toolRig({
     tools: ALL_TOOLS,
+    elicit: answering(person()),
     clock,
     world: (fake) => {
       setupStandalone(fake, clock, { stage: 'empty' });
@@ -166,15 +175,15 @@ describe('the stand-alone fake on documentation of another application', () => {
 
     // Steps 6 to 8: the test, its report and its diagnosis name the operations of the document.
     const run = await step(rig, 'run_start', {
-      scenario: 'wypozyczenia',
-      environment: 'perf',
+      composition_id: 'wypozyczenia',
+      environment_id: environmentIdOf(rig, 'perf'),
       profile: { type: 'ramp_concurrency', vusers: 100, ramp: 120 },
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
     });
     const execution = /\be-[0-9a-f]{8}\b/u.exec(run.text)?.[0];
     expect(execution, run.text).toBeDefined();
 
-    const report = await step(rig, 'results_get_report', { execution });
+    const report = await step(rig, 'results_get_report', { run_id: execution });
     expect(report.text).toContain('POST /api/v1/loans');
     expect(report.text).toMatch(/2 min · planowane 0 → 100/u);
     expect(report.text).not.toContain('/checkout');
@@ -186,10 +195,10 @@ describe('the stand-alone fake on documentation of another application', () => {
     rig.assertClean();
   });
 
-  it('keeps the proposals of the sklep world for the sklep document', async () => {
-    const rig = await standaloneRig(sklepOpenapi());
+  it('keeps the proposals of the shop world for the shop document', async () => {
+    const rig = await standaloneRig(shopOpenapi());
     await runSetup((tool, args) => step(rig, tool, args), {
-      name: 'sklep',
+      name: 'shop',
       openapi: 'loadcraft/openapi.json',
       environments: ENVIRONMENTS,
     });
@@ -221,13 +230,13 @@ describe('the stand-alone fake on documentation of another application', () => {
       '..',
       'evals',
       'fixtures',
-      'sklep',
+      'shop',
       'loadcraft',
       'openapi.json',
     );
     const rig = await standaloneRig(readFileSync(fixture, 'utf8'));
     await runSetup((tool, args) => step(rig, tool, args), {
-      name: 'sklep',
+      name: 'shop',
       openapi: 'loadcraft/openapi.json',
       environments: ENVIRONMENTS,
     });

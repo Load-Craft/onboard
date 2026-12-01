@@ -58,7 +58,7 @@ The rule key, in `src/render/i18n/en.ts`, then `pl.ts`:
 
 ```ts
 const projects = (fake: Fake) =>
-  fake.store.collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects);
+  fake.store.collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects);
 const stored = (r: ToolRig) => projects(r.fake).get(PROJECT)?.name;
 const writes = (r: ToolRig) => r.fake.calls.filter((call) => call.method === 'PUT');
 

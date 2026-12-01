@@ -29,7 +29,7 @@ No project is needed. An unknown argument is refused.
 
 ```
 2 projects:
-  * sklep    API  active    3 flows, 3 test types, 5 validators  2026-11-22
+  * shop    API  active    3 flows, 3 test types, 5 validators  2026-11-22
     archive  API  inactive  0 flows, 0 test types, 0 validators  2026-01-01
 * the project this workspace is bound to
 ```

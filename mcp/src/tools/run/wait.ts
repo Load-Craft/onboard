@@ -25,6 +25,8 @@ import {
   type RunLiveNumbers,
 } from '../../render/views/run.js';
 import { createResolver } from '../../resolve/handles.js';
+import { content } from '../moduleCall.js';
+import { handleOf } from './common.js';
 import { asProfile, testRunSaved, type TestRunSaved } from './saved.js';
 
 /** The state of the run is read this often. */
@@ -36,6 +38,37 @@ const ABANDONED_AFTER_S = 600;
 const MAX_REASON = 300;
 /** The reason in a snapshot is read by a card of one short line. */
 const MAX_SNAPSHOT_REASON = 160;
+/** The longest name of the target or of the environment a snapshot shows. */
+const MAX_SNAPSHOT_NAME = 120;
+
+/**
+ * What a snapshot of a run names of it, from the data the run saved when it started (no read of the
+ * backend): the target and the environment (names a third party chose: masked first, then cut), the
+ * handle of the run and the address of its live view.
+ */
+export function describeRun(
+  ctx: Pick<ToolContext, 'secrets' | 'services'>,
+  id: string,
+  saved: TestRunSaved,
+): {
+  readonly target: { readonly kind: string; readonly name: string };
+  readonly environment: { readonly name: string; readonly protected: boolean };
+  readonly run: string;
+  readonly liveUrl: string;
+} {
+  return {
+    target: {
+      kind: saved.target.kind,
+      name: content(ctx, saved.target.name, MAX_SNAPSHOT_NAME),
+    },
+    environment: {
+      name: content(ctx, saved.environment.name, MAX_SNAPSHOT_NAME),
+      protected: saved.environment.protected,
+    },
+    run: handleOf(id),
+    liveUrl: ctx.services.links.executionLive(saved.project.id, id).url,
+  };
+}
 
 type Phase = RunStatus | 'abandoned';
 
@@ -211,6 +244,7 @@ export const testRunOperation = defineOperationKind<RunState, RunDoneData, TestR
         : '';
     return {
       phase: state.phase,
+      ...describeRun(ctx, id, saved),
       // The cause LoadCraft gave for a failed run, the same one `run_failed` quotes: masked first,
       // then cut, so that a secret cut in half is not left half readable.
       ...(reason === '' ? {} : { reason }),

@@ -430,15 +430,23 @@ export function markedFlows(panel: PanelData): readonly string[] {
   return markedKeys(panel, FLOW_LIST);
 }
 
-/** The two runs marked, the older first (the list is newest first); none unless exactly two are marked. */
+/**
+ * The two runs of `marked` that the list `keys` (newest first) holds, as the older and the newer; none
+ * unless exactly two are marked and listed. The tab and the card of the runs to compare both take their pair here.
+ */
+export function pairOf(
+  keys: readonly string[],
+  marked: readonly string[],
+): { readonly older: string; readonly newer: string } | undefined {
+  const listed = [...new Set(marked)].filter((key) => keys.includes(key));
+  if (listed.length !== MAX_MARKED_RUNS) return undefined;
+  const [first, second] = listed.sort((left, right) => keys.indexOf(left) - keys.indexOf(right));
+  return first === undefined || second === undefined ? undefined : { older: second, newer: first };
+}
+
+/** The two runs marked in the Results tab, the older first (the list is newest first); none unless exactly two are marked. */
 export function comparePair(
   panel: PanelData,
 ): { readonly older: string; readonly newer: string } | undefined {
-  const marked = markedKeys(panel, RUN_LIST);
-  if (marked.length !== MAX_MARKED_RUNS) return undefined;
-  const keys = listKeysOf(panel, RUN_LIST);
-  const [first, second] = [...marked].sort(
-    (left, right) => keys.indexOf(left) - keys.indexOf(right),
-  );
-  return first === undefined || second === undefined ? undefined : { older: second, newer: first };
+  return pairOf(listKeysOf(panel, RUN_LIST), markedKeys(panel, RUN_LIST));
 }

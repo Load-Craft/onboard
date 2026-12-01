@@ -38,7 +38,7 @@ interface Surface {
 }
 
 async function liveSurface(): Promise<Surface> {
-  const config = loadConfig({ LOADCRAFT_API_TOKEN: 'surface-token' }, '/work/sklep');
+  const config = loadConfig({ LOADCRAFT_API_TOKEN: 'surface-token' }, '/work/shop');
   const log = createLogger({ level: 'error', sink: () => undefined });
   const server = createServer({ config, log });
   const client = new Client({ name: 'surface-baseline', version: '1.0.0' });
@@ -98,8 +98,8 @@ const expected: Surface = {
 };
 
 describe('surface baseline: tools/list of the server', () => {
-  it('exposes exactly the tools of the fixtures: the 35 of today and the written ones of the modules', () => {
-    expect(live.tools.filter((tool) => !MODULE_OF.has(tool.name))).toHaveLength(34);
+  it('exposes exactly the tools of the fixtures: the 3 of today and the written ones of the modules', () => {
+    expect(live.tools.filter((tool) => !MODULE_OF.has(tool.name))).toHaveLength(3);
     expect(
       live.tools.map((tool) => tool.name),
       HOW_TO_UPDATE,

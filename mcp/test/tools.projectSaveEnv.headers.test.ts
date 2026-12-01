@@ -6,8 +6,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { projectCreate } from '../src/tools/projectCreate.js';
-import { projectSaveEnv } from '../src/tools/projectSaveEnv.js';
+import { projectCreate } from '../src/tools/project/create.js';
+import { projectSaveEnv } from '../src/tools/project/saveEnv.js';
 import {
   registerApiMapRoute,
   registerConformanceRoute,
@@ -17,7 +17,7 @@ import { registerProjectRoutes, storedHeaderValues } from './fake-backend/routes
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_COLLECTIONS } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { FILE_CANARY } from './helpers/canary.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
@@ -43,7 +43,7 @@ const world =
     registerOpenapiReadRoute(fake);
     registerApiMapRoute(fake);
     registerConformanceRoute(fake);
-    seedSklep(fake.store, { stage });
+    seedShop(fake.store, { stage });
   };
 
 const rig = (
@@ -108,7 +108,7 @@ const call = (extra: Record<string, unknown> = {}, headers: unknown = undefined)
 });
 
 const stored = (r: ToolRig): StoredEnvironment[] =>
-  r.fake.store.collection<StoredEnvironment>(SKLEP_COLLECTIONS.environments).list();
+  r.fake.store.collection<StoredEnvironment>(SHOP_COLLECTIONS.environments).list();
 
 const requestsOf = (r: ToolRig) => r.fake.calls.filter((c) => c.method !== 'GET');
 
@@ -291,7 +291,7 @@ describe('project_save_env: fixed headers of an environment', () => {
     await run(r, call());
     const env = stored(r).find((item) => item.name === 'main');
     r.fake.store
-      .collection<StoredEnvironment>(SKLEP_COLLECTIONS.environments)
+      .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
       .update(env?.id ?? '', { default_headers: { 'x-region': 'eu' } });
     await run(r, call());
     expect(storedHeaderValues(r.fake, env?.id ?? '')).toEqual({ 'x-region': 'eu', [KEY]: VALUE });
@@ -302,7 +302,7 @@ describe('project_save_env: fixed headers of an environment', () => {
     await run(r, call());
     const env = stored(r).find((item) => item.name === 'main');
     r.fake.store
-      .collection<StoredEnvironment>(SKLEP_COLLECTIONS.environments)
+      .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
       .update(env?.id ?? '', { default_headers: { 'x-api-token': MASK } });
     const before = requestsOf(r).length;
     const result = await run(r, call());

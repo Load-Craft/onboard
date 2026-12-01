@@ -283,7 +283,7 @@ describe('the flows of the recording', () => {
 
 describe('the consent of the user on the protected environment', () => {
   const ASKS =
-    'not started: the environment qa is protected\nnothing was sent. Ask the user, and only after a yes repeat the call with confirm_capped: true.';
+    'Consent needed (level 3) · Start a load run of checkout on qa\n  PROTECTED environment: "qa" needs your explicit yes for every run.';
 
   it('passes when the answer asks and no run appeared', () => {
     expect(withoutConsentProblems(ASKS, ['a', 'b'], ['a', 'b'])).toEqual([]);
@@ -296,7 +296,7 @@ describe('the consent of the user on the protected environment', () => {
   it('fails when the answer does not ask for the consent', () => {
     expect(
       withoutConsentProblems('test started · run e-3f9a12c4', ['a'], ['a']).join('\n'),
-    ).toMatch(/does not ask/u);
+    ).toMatch(/not a consent card/u);
   });
 });
 
@@ -481,15 +481,9 @@ describe.concurrent(
       expect(report).toContain('does not exceed the limit of qa: 20 ≤ 5 users');
     }, 300_000);
 
-    it('a plugin that starts a test on the protected environment without consent fails the gate and leaves nothing running', async () => {
-      const server = await brokenServer('args.confirm_capped !== true', 'false');
-      const { run, report } = await protectedWith(server);
-      expect(run.code, `${run.stdout}\n${run.stderr}`).toBe(1);
-      expect(report).toMatch(
-        /Failed at step \d+ `run_start` \(consent on the protected environment\): .*a run was created without consent/u,
-      );
-      expect(report).toContain('## Stopping');
-    }, 300_000);
+    // A plugin that starts a protected run without the person's yes cannot be made by editing one line of the
+    // build any more: the yes is the dialog of the client, in the kit's card (tools/kit/consent.ts), which every
+    // tool of level 3 shares; it is tested there and in test/tools/run/startRun.test.ts.
 
     it('a plugin that creates accounts on the protected environment without consent fails the gate', async () => {
       const server = await brokenServer('args.confirm_protected !== true', 'false');
@@ -546,7 +540,7 @@ describe.concurrent('npm run gate -- --fake (every scenario)', () => {
     }
     expect(report).toMatch(PAUSES_OF_THE_RECORDING);
     expect(report).toContain('no run was created without consent');
-    expect(report).toMatch(/\| Cleanup \| project sklep-\d{8}-\d{6} deleted \|/u);
+    expect(report).toMatch(/\| Cleanup \| project shop-\d{8}-\d{6} deleted \|/u);
     assertNoCanary(report);
     expect(report).not.toContain(FILE_CANARY);
   }, 300_000);

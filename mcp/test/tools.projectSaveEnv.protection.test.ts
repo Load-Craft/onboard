@@ -1,11 +1,13 @@
 // `project_save_env`: the environment `project_create` created together with the project gets its
 // protection and limits, a field the input does not know is an error, and what cannot be applied is
 // a named error.
+import { answering, person } from './helpers/consentPerson.js';
+import { ENV } from './helpers/runStartCall.js';
 import { describe, expect, it } from 'vitest';
 
-import { projectCreate } from '../src/tools/projectCreate.js';
-import { projectSaveEnv } from '../src/tools/projectSaveEnv.js';
-import { runStart } from '../src/tools/runStart.js';
+import { projectCreate } from '../src/tools/project/create.js';
+import { projectSaveEnv } from '../src/tools/project/saveEnv.js';
+import { runStart } from '../src/tools/run/startRun.js';
 import { registerDataRoutes } from './fake-backend/routes/data.js';
 import {
   registerApiMapRoute,
@@ -23,11 +25,11 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 
 interface StoredEnvironment {
   id: string;
@@ -53,7 +55,7 @@ const world = (fake: Fake): void => {
   registerOpenapiReadRoute(fake);
   registerApiMapRoute(fake);
   registerConformanceRoute(fake);
-  seedSklep(fake.store, { stage: 'empty' });
+  seedShop(fake.store, { stage: 'empty' });
 };
 
 const rig = (): Promise<ToolRig> =>
@@ -93,8 +95,8 @@ async function setUp(
 
 /** The call of the review: the default environment carries the limit. */
 const QA_DEFAULT = {
-  name: 'sklep',
-  description: 'Sklep API',
+  name: 'shop',
+  description: 'Shop API',
   environments: [
     { name: 'qa', api: 'api.qa.example.com', default: true, limit: [100, 20] },
     { name: 'perf', api: 'api.perf.example.com' },
@@ -102,7 +104,7 @@ const QA_DEFAULT = {
 };
 
 const stored = (r: ToolRig): StoredEnvironment[] =>
-  r.fake.store.collection<StoredEnvironment>(SKLEP_COLLECTIONS.environments).list();
+  r.fake.store.collection<StoredEnvironment>(SHOP_COLLECTIONS.environments).list();
 
 const viewOf = (result: RigCallResult, name: string): EnvironmentView => {
   const data = (result.outcome as { data: { environments: EnvironmentView[] } }).data;
@@ -163,8 +165,8 @@ describe('project_save_env: environment created together with the project', () =
   it('ends with a named error when the backend does not keep the protection', async () => {
     const r = await rig();
     const unprotected = {
-      id: SKLEP_WORLD_IDS.environments.qa,
-      project_id: SKLEP_IDS.project,
+      id: SHOP_WORLD_IDS.environments.qa,
+      project_id: SHOP_IDS.project,
       name: 'qa',
       description: null,
       base_url: 'https://api.qa.example.com',
@@ -241,7 +243,7 @@ const INSTANT: RunScript = {
 };
 const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600 } as const;
 
-/** The project tools and run_start over the sklep world; `recreate`: the project does not exist yet. */
+/** The project tools and run_start over the shop world; `recreate`: the project does not exist yet. */
 async function fullRig(
   recreate: boolean,
   setup: (fake: Fake) => void = () => undefined,
@@ -249,6 +251,7 @@ async function fullRig(
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [projectCreate, projectSaveEnv, runStart],
+    elicit: answering(person()),
     clock,
     env: { LOADCRAFT_LOCALE: 'en' },
     world: (fake) => {
@@ -262,38 +265,38 @@ async function fullRig(
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       if (recreate) {
         // The project is gone, so project_create creates it together with its first environment.
         const environments = fake.store.collection<StoredEnvironment>(
-          SKLEP_COLLECTIONS.environments,
+          SHOP_COLLECTIONS.environments,
         );
         for (const item of environments.list()) environments.delete(item.id);
-        fake.store.collection(SKLEP_COLLECTIONS.projects).delete(SKLEP_IDS.project);
+        fake.store.collection(SHOP_COLLECTIONS.projects).delete(SHOP_IDS.project);
       }
       setup(fake);
     },
   });
 }
 
-const QA = SKLEP_WORLD_IDS.environments.qa;
+const QA = SHOP_WORLD_IDS.environments.qa;
 const unprotectQa = (fake: Fake): void => {
   fake.store
-    .collection(SKLEP_COLLECTIONS.environments)
+    .collection(SHOP_COLLECTIONS.environments)
     .update(QA, { protected: false, workload_caps: null });
 };
 const setQa =
   (caps: Record<string, unknown>) =>
   (fake: Fake): void => {
     fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
+      .collection(SHOP_COLLECTIONS.environments)
       .update(QA, { protected: true, workload_caps: caps });
   };
 
 const initQa = (r: ToolRig, qa: Record<string, unknown>): Promise<RigCallResult> =>
   setUp(r, {
-    name: 'sklep',
-    description: 'Sklep API',
+    name: 'shop',
+    description: 'Shop API',
     environments: [
       { name: 'perf', api: 'api.perf.example.com', default: qa['default'] !== true },
       { name: 'qa', api: 'api.qa.example.com', ...qa },
@@ -303,18 +306,20 @@ const initQa = (r: ToolRig, qa: Record<string, unknown>): Promise<RigCallResult>
 const qaStored = (r: ToolRig): StoredEnvironment | undefined =>
   stored(r).find((item) => item.name === 'qa');
 
-/** run_start on qa without confirm_capped: asks for consent, starts nothing. */
+/** run_start on qa: a card for a protected environment with the capped numbers; it starts nothing. */
 async function expectConsentOnQa(r: ToolRig): Promise<void> {
+  const qa = r.fake.store
+    .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.environments)
+    .list()
+    .find((environment) => environment.name === 'qa');
   const result = await r.call('run_start', {
-    scenario: 'checkout',
-    environment: 'qa',
+    composition_id: 'checkout',
+    environment_id: qa?.id ?? ENV.qa,
     profile: RAMP_2000,
   });
-  expect(result.isError).toBe(false);
-  expect((result.outcome as { data: { needsConfirmation?: boolean } }).data.needsConfirmation).toBe(
-    true,
-  );
-  expect(result.text).toContain('confirm_capped: true');
+  expect(result.isError, result.text).toBe(false);
+  expect((result.outcome as { data: { consent?: string } }).data.consent).toBe('needed');
+  expect(result.text).toContain('PROTECTED environment');
   expect(startedRuns(r.fake)).toHaveLength(0);
   r.assertClean();
 }
@@ -322,12 +327,12 @@ async function expectConsentOnQa(r: ToolRig): Promise<void> {
 /** The scenarios of the world belong to the project created by project_create. */
 function moveWorldToProject(r: ToolRig, projectId: string): void {
   for (const name of [
-    SKLEP_COLLECTIONS.flows,
-    SKLEP_COLLECTIONS.scenarios,
-    SKLEP_COLLECTIONS.compositions,
+    SHOP_COLLECTIONS.flows,
+    SHOP_COLLECTIONS.scenarios,
+    SHOP_COLLECTIONS.compositions,
   ]) {
     const collection = r.fake.store.collection<{ id: string; project_id?: string }>(name);
-    for (const item of collection.list((entry) => entry.project_id === SKLEP_IDS.project)) {
+    for (const item of collection.list((entry) => entry.project_id === SHOP_IDS.project)) {
       collection.update(item.id, { project_id: projectId });
     }
   }
@@ -355,10 +360,10 @@ describe('project_save_env: protection after a failed write and on existing envi
     expect(viewOf(again, 'qa').protected).toBe(true);
 
     const projectId = r.fake.store
-      .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
       .list()
-      .find((item) => item.name === 'sklep')?.id;
-    if (projectId === undefined) throw new Error('no project sklep');
+      .find((item) => item.name === 'shop')?.id;
+    if (projectId === undefined) throw new Error('no project shop');
     moveWorldToProject(r, projectId);
     await expectConsentOnQa(r);
   });
@@ -392,7 +397,7 @@ describe('project_save_env: protection after a failed write and on existing envi
   it('does not read the stored limits of an unprotected environment', async () => {
     const r = await fullRig(false, (fake) =>
       fake.store
-        .collection(SKLEP_COLLECTIONS.environments)
+        .collection(SHOP_COLLECTIONS.environments)
         .update(QA, { protected: false, workload_caps: { max_vu: 10, max_rps: 5 } }),
     );
     const result = await initQa(r, { limit: [50, 20] });

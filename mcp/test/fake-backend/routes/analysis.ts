@@ -1,17 +1,17 @@
 // Analysis routes of the fake backend, over the `gatling_execution_analyses` collection of the
-// sklep world. `process_get_status` only asks whether a stored analysis exists; `results_analyze_run` reads the
+// shop world. `process_get_status` only asks whether a stored analysis exists; `results_analyze_run` reads the
 // same route. Registration is idempotent per fake, so every tool test that needs the route can call
 // it without knowing who registered it first.
 
 import { FakeHttpError, type Fake, type Job, type Store } from '../server.js';
 import { requireRun } from './executionOwner.js';
 import {
-  SKLEP_COLLECTIONS,
-  type SklepAnalysisDocument,
-  type SklepExecution,
-  type SklepExecutionAnalysis,
-  type SklepExecutionResult,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  type ShopAnalysisDocument,
+  type ShopExecution,
+  type ShopExecutionAnalysis,
+  type ShopExecutionResult,
+} from '../worlds/shop.js';
 
 const registered = new WeakSet<Fake>();
 const startRegistered = new WeakSet<Fake>();
@@ -35,7 +35,7 @@ export interface AnalysisRunScript {
     readonly recoverable?: boolean;
   };
   /** Fields of the stored document that differ from the seeded one. */
-  readonly document?: Partial<SklepAnalysisDocument>;
+  readonly document?: Partial<ShopAnalysisDocument>;
   /** The channel stays quiet (no observer, or a stuck run): the result is stored all the same. */
   readonly silent?: boolean;
   readonly costUsd?: number;
@@ -52,23 +52,23 @@ interface StartedRun {
   readonly executionId: string;
   readonly script: AnalysisRunScript;
   /** The row the stored one is made from, with `document` as its analysis. */
-  readonly template: SklepExecutionAnalysis;
-  readonly document: SklepAnalysisDocument;
+  readonly template: ShopExecutionAnalysis;
+  readonly document: ShopAnalysisDocument;
   persisted: boolean;
 }
 
 const started = new WeakMap<Fake, StartedRun[]>();
 
-function newestAnalysis(store: Store, executionId: string): SklepExecutionAnalysis | undefined {
+function newestAnalysis(store: Store, executionId: string): ShopExecutionAnalysis | undefined {
   return store
-    .collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses)
+    .collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses)
     .list((analysis) => analysis.execution_id === executionId)
     .sort((a, b) => b.generated_at.localeCompare(a.generated_at))[0];
 }
 
 /** Stores the document of every started run that has finished by now, as the background task does. */
 function settle(fake: Fake): void {
-  const analyses = fake.store.collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses);
+  const analyses = fake.store.collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses);
   for (const run of started.get(fake) ?? []) {
     if (run.persisted) continue;
     const job = fake.jobs.find(run.job.id);
@@ -99,13 +99,13 @@ export function registerAnalysisReadRoute(fake: Fake): void {
     (req, store) => {
       settle(fake);
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       store
-        .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
+        .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
         .require(req.params.execution_id, 'Execution not found');
       const stored = store
-        .collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses)
+        .collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses)
         .list((analysis) => analysis.execution_id === req.params.execution_id)
         .sort((a, b) => b.generated_at.localeCompare(a.generated_at))[0];
       if (stored === undefined) {
@@ -136,11 +136,11 @@ export function registerAnalysisStartRoute(fake: Fake, script: AnalysisRunScript
     (req, store, jobs) => {
       settle(fake);
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const executionId = req.params.execution_id;
       store
-        .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
+        .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
         .require(executionId, 'Execution not found');
       const stored = newestAnalysis(store, executionId);
       if (stored !== undefined && req.query['force'] !== 'true') {
@@ -164,7 +164,7 @@ export function registerAnalysisStartRoute(fake: Fake, script: AnalysisRunScript
         ],
       });
       const template =
-        stored ?? store.collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses).list()[0];
+        stored ?? store.collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses).list()[0];
       if (template === undefined) {
         throw new Error('the fake analysis route needs a seeded analysis to copy from');
       }
@@ -225,7 +225,7 @@ export function registerErrorGroupsRoute(fake: Fake): void {
     (req, store) => {
       requireRun(store, req.params.execution_id, req.params.project_id);
       const result = store
-        .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+        .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
         .require(req.params.execution_id, 'Result not found');
       return {
         status: 200,

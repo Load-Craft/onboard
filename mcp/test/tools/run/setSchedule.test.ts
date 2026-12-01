@@ -21,8 +21,8 @@ import {
 } from '../../fake-backend/routes/run.js';
 import { registerRunWriteRoutes } from '../../fake-backend/routes/runWrites.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -39,12 +39,12 @@ import { loggedCalls } from '../../helpers/undo.js';
 vi.setConfig({ testTimeout: 60_000 });
 
 const TOOL = 'run_set_schedule';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = Date.parse('2026-11-28T11:00:00Z');
 const NIGHTLY = '7b1c2d3e-0001-4b00-8000-000000000001';
 const UNKNOWN = '7b1c2d3e-0009-4b00-8000-000000000009';
-const PERF = SKLEP_WORLD_IDS.environments.perf;
-const QA = SKLEP_WORLD_IDS.environments.qa;
+const PERF = SHOP_WORLD_IDS.environments.perf;
+const QA = SHOP_WORLD_IDS.environments.qa;
 const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600, hold: 0 } as const;
 const SMOKE = { type: 'smoke', vusers: 1, ramp: 0, hold: 0 } as const;
 
@@ -53,7 +53,7 @@ const BASE: SavedRunBody = {
   name: 'Nightly checkout',
   project_id: PROJECT,
   scenario_id: null,
-  composite_id: SKLEP_WORLD_IDS.composition,
+  composite_id: SHOP_WORLD_IDS.composition,
   environment_id: PERF,
   workload: { ...RAMP_2000 },
   cron_expression: '0 2 * * *',
@@ -97,7 +97,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       registerDataRoutes(fake);
       registerRunModuleRoutes(fake);
       registerRunWriteRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       seedSavedRuns(fake.store, options.saved ?? [BASE]);
       options.setup?.(fake);
     },
@@ -107,7 +107,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     },
     ...(who === null ? {} : { elicit: answering(who) }),
@@ -122,8 +122,8 @@ const setCaps =
   ) =>
   (fake: Fake): void => {
     fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
-      .update(SKLEP_WORLD_IDS.environments[environment], {
+      .collection(SHOP_COLLECTIONS.environments)
+      .update(SHOP_WORLD_IDS.environments[environment], {
         workload_caps: caps,
         ...(isProtected === undefined ? {} : { protected: isProtected }),
       });
@@ -403,8 +403,8 @@ describe('run_set_schedule: the card and the decision', () => {
     ['its cron', { cron_expression: '0 5 * * *' }],
     ['its pause', { paused: true }],
     ['whether the schedule is on', { schedule_enabled: false }],
-    ['its feeder bindings', { feeder_bindings: { users: SKLEP_WORLD_IDS.feeders.konta } }],
-    ['its target', { composite_id: null, scenario_id: SKLEP_WORLD_IDS.scenarios.zakupy }],
+    ['its feeder bindings', { feeder_bindings: { users: SHOP_WORLD_IDS.feeders.konta } }],
+    ['its target', { composite_id: null, scenario_id: SHOP_WORLD_IDS.scenarios.zakupy }],
   ] as const)('a saved run edited (%s) after the card is a new card', async (_what, change) => {
     const who = person();
     const r = await rig({ who });
@@ -688,7 +688,7 @@ describe('run_set_schedule: the backend, secrets and texts', () => {
           name: `Nightly password: ${BACKEND_CANARY}`,
           target_base_url: `https://user:${BACKEND_CANARY}@api.perf.example.com/x?api_key=${SHAPE_CANARY}`,
           cron_expression: '0 2 * * *',
-          feeder_bindings: { [`slot ${BACKEND_CANARY}`]: SKLEP_WORLD_IDS.feeders.konta },
+          feeder_bindings: { [`slot ${BACKEND_CANARY}`]: SHOP_WORLD_IDS.feeders.konta },
           feeder_binding_states: { [`slot ${BACKEND_CANARY}`]: 'pinned' },
         }),
       ],
@@ -700,7 +700,7 @@ describe('run_set_schedule: the backend, secrets and texts', () => {
     for (const text of [card.text, cardData.text, done.text, cleared.text]) {
       expect(text).not.toContain(BACKEND_CANARY.slice(0, CANARY_PREFIX_LENGTH));
       expect(text).not.toContain(SHAPE_CANARY.slice(0, CANARY_PREFIX_LENGTH));
-      expect(text).not.toContain(SKLEP_WORLD_IDS.feeders.konta);
+      expect(text).not.toContain(SHOP_WORLD_IDS.feeders.konta);
     }
     expect(readFileSync(stateFile(r), 'utf8')).not.toContain(BACKEND_CANARY);
   });

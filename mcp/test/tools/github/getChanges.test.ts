@@ -16,15 +16,15 @@ import {
 import { registerGithubRoutes } from '../../fake-backend/routes/github.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 const TOOL = 'github_get_changes';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BASE = `/api/v1/projects/${PROJECT}/github`;
 const HEAD = '1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d';
 
@@ -46,7 +46,7 @@ function rig(
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerGithubRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedGithubStatus(fake.store, PROJECT, options.status ?? LINKED);
       seedGithubPull(fake.store, PROJECT, options.pull ?? PULL);
     },
@@ -56,7 +56,7 @@ function rig(
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     },
   });

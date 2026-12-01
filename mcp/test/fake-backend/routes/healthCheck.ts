@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { Fake } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopScenario } from '../worlds/shop.js';
 
 export interface HealthCheckNode {
   readonly afterMs: number;
@@ -103,7 +103,7 @@ export function registerHealthCheckRoutes(fake: Fake): void {
         { afterMs: Math.max(1, endMs), state: 'done' },
       ],
     });
-    const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+    const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
     const known = scenarios.get(scenarioId) !== undefined;
     store.collection<Started>(HEALTH_CHECKS).insert({
       id: sessionId,

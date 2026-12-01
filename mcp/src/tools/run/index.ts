@@ -8,9 +8,11 @@ import { runGetProfiles } from './getProfiles.js';
 import { runGetSaved } from './getSaved.js';
 import { runGetUsage } from './getUsage.js';
 import { runList } from './list.js';
+import { runPlan } from './plan.js';
 import { runSave } from './save.js';
 import { runSaveProfile } from './saveProfile.js';
 import { runSetSchedule } from './setSchedule.js';
+import { runStart } from './startRun.js';
 import { runStartSaved } from './startSaved.js';
 
 export const tools: readonly ModuleTool[] = [
@@ -20,8 +22,10 @@ export const tools: readonly ModuleTool[] = [
   runGetSaved,
   runGetUsage,
   runList,
+  runPlan,
   runSave,
   runSaveProfile,
   runSetSchedule,
+  runStart,
   runStartSaved,
 ];

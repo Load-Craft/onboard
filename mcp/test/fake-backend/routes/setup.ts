@@ -3,7 +3,7 @@
 // in memory), applying a profile and auto-provisioning validators and test types.
 //
 // The state of each project's setup lives in the `setup_state` collection. A project without a row
-// is the seeded `sklep` project (its setup is finished, as in the session after the setup of step 01) or,
+// is the seeded `shop` project (its setup is finished, as in the session after the setup of step 01) or,
 // for any other id, a project nothing has been done for. The analysis runs on the test clock
 // (`jobs.ts`), so a test moves it with `clock.advance`; `forgets` simulates a backend restart with
 // `fake.faults.restart()` (the run answers 404 afterwards, as the real run store does).
@@ -19,7 +19,7 @@ import {
   type FakeRequest,
   type Store,
 } from '../server.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS, type ShopEndpoint } from '../worlds/shop.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
 type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
@@ -181,7 +181,7 @@ export function setupStarts(fake: Fake): number {
   return registered.get(fake)?.starts ?? 0;
 }
 
-const projects = (store: Store) => store.collection<ProjectDetail>(SKLEP_COLLECTIONS.projects);
+const projects = (store: Store) => store.collection<ProjectDetail>(SHOP_COLLECTIONS.projects);
 const rows = (store: Store) => store.collection<SetupRow>(SETUP_STATE);
 
 function requireProject(store: Store, id: string): ProjectDetail {
@@ -192,7 +192,7 @@ function requireProject(store: Store, id: string): ProjectDetail {
 function rowOf(store: Store, projectId: string): SetupRow {
   const stored = rows(store).get(projectId);
   if (stored !== undefined) return stored;
-  const finished = projectId === SKLEP_WORLD_IDS.project;
+  const finished = projectId === SHOP_WORLD_IDS.project;
   return {
     id: projectId,
     analysis_completed_at: finished ? WRITTEN_AT : null,
@@ -212,13 +212,13 @@ const good = (ok: boolean): string => (ok ? 'good' : 'missing');
 
 function validatorsOf(store: Store, projectId: string): ValidatorResponse[] {
   return store
-    .collection<ValidatorResponse>(SKLEP_COLLECTIONS.validators)
+    .collection<ValidatorResponse>(SHOP_COLLECTIONS.validators)
     .list((item) => item.project_id === projectId);
 }
 
 function testTypesOf(store: Store, projectId: string): TestTypeResponse[] {
   return store
-    .collection<TestTypeResponse>(SKLEP_COLLECTIONS.testTypes)
+    .collection<TestTypeResponse>(SHOP_COLLECTIONS.testTypes)
     .list((item) => item.project_id === projectId);
 }
 
@@ -239,7 +239,7 @@ function setupStatus(store: Store, projectId: string): SetupStatusResponse {
   const project = requireProject(store, projectId);
   const row = rowOf(store, projectId);
   const environments = store
-    .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
     .list((item) => item.project_id === projectId);
   const validators = validatorsOf(store, projectId);
   const testTypes = testTypesOf(store, projectId);
@@ -419,10 +419,10 @@ function schedule(plan: SetupPlan) {
   ];
 }
 
-function endpointsOf(document: Record<string, unknown>, specId: string): SklepEndpoint[] {
+function endpointsOf(document: Record<string, unknown>, specId: string): ShopEndpoint[] {
   const paths = document['paths'];
   if (typeof paths !== 'object' || paths === null) return [];
-  const found: SklepEndpoint[] = [];
+  const found: ShopEndpoint[] = [];
   for (const [path, item] of Object.entries(paths as Record<string, unknown>)) {
     if (typeof item !== 'object' || item === null) continue;
     for (const [method, operation] of Object.entries(item as Record<string, unknown>)) {
@@ -462,7 +462,7 @@ export function saveSpecification(
 ): string {
   const info = (document['info'] ?? {}) as { title?: string; version?: string };
   const specId = store.newId();
-  const specs = store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs);
+  const specs = store.collection<StoredSpec>(SHOP_COLLECTIONS.specs);
   for (const earlier of specs.list()) specs.update(earlier.id, { is_current: false });
   specs.insert({
     id: specId,
@@ -476,7 +476,7 @@ export function saveSpecification(
     source_url: null,
     spec_content: document,
   });
-  const endpoints = store.collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints);
+  const endpoints = store.collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints);
   for (const endpoint of endpointsOf(document, specId)) endpoints.insert(endpoint);
   projects(store).update(projectId, { openapi_spec_id: specId });
   return specId;
@@ -484,15 +484,15 @@ export function saveSpecification(
 
 /** The specification the project points to (the first stored one for a project with no pointer). */
 export function currentSpec(store: Store, projectId: string): StoredSpec | undefined {
-  const specs = store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs);
+  const specs = store.collection<StoredSpec>(SHOP_COLLECTIONS.specs);
   const pointer = projects(store).get(projectId)?.openapi_spec_id;
   return (pointer == null ? undefined : specs.get(pointer)) ?? specs.list()[0];
 }
 
 /** Operations of one specification. */
-export function operationsOf(store: Store, specId: string): SklepEndpoint[] {
+export function operationsOf(store: Store, specId: string): ShopEndpoint[] {
   return store
-    .collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints)
+    .collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints)
     .list((endpoint) => endpoint.spec_id === specId);
 }
 
@@ -685,8 +685,8 @@ export function registerSetupRoutes(fake: Fake): void {
       requireProject(store, id);
       const force = (req.body as { force?: boolean } | undefined)?.force === true;
       const row = rowOf(store, id);
-      const validators = store.collection<ValidatorResponse>(SKLEP_COLLECTIONS.validators);
-      const testTypes = store.collection<TestTypeResponse>(SKLEP_COLLECTIONS.testTypes);
+      const validators = store.collection<ValidatorResponse>(SHOP_COLLECTIONS.validators);
+      const testTypes = store.collection<TestTypeResponse>(SHOP_COLLECTIONS.testTypes);
       const skipValidators = validatorsOf(store, id).length > 0 && !force;
       const skipTestTypes = testTypesOf(store, id).length > 0 && !force;
       if (!skipValidators) {

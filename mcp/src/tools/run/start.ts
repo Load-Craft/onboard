@@ -11,8 +11,6 @@ import {
   getRunEnvironment,
   listActiveRuns,
   readRun,
-  startCompositionRun,
-  startScenarioRun,
   type RunCaps,
   type SlaThreshold,
 } from '../../api/executions.js';
@@ -21,17 +19,11 @@ import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
 import { LoadcraftApiError } from '../../http/apiError.js';
 import { createLockTable, withLock } from '../../ops/lock.js';
-import { findAllRunning, recordOperation } from '../../ops/operation.js';
-import type { Link } from '../../outcome.js';
+import { findAllRunning } from '../../ops/operation.js';
 import { clampProfile, type ClampResult } from '../../profiles/caps.js';
 import { buildPresets, type Profile, type ProfileType } from '../../profiles/presets.js';
 import { num } from '../../render/primitives.js';
-import {
-  dataShortage,
-  type RunConfirmData,
-  type RunDataSlot,
-  type RunStartData,
-} from '../../render/views/run.js';
+import { dataShortage, type RunDataSlot } from '../../render/views/run.js';
 import {
   createResolver,
   type Handle,
@@ -39,13 +31,7 @@ import {
   type RunTarget,
 } from '../../resolve/handles.js';
 import { content } from '../moduleCall.js';
-import {
-  asProfile,
-  profileSchema,
-  recordRunLoad,
-  testRunSaved,
-  type TestRunSaved,
-} from './saved.js';
+import { asProfile, profileSchema, testRunSaved, type TestRunSaved } from './saved.js';
 import { testRunOperation } from './wait.js';
 import { settleAll } from '../../http/operation.js';
 
@@ -69,31 +55,14 @@ export interface StartArgs {
   readonly environment: string;
   readonly profile: z.infer<typeof profileSchema>;
   readonly thresholds?: z.infer<typeof thresholdsSchema> | undefined;
-  readonly confirm_capped?: boolean | undefined;
   readonly project?: string | undefined;
 }
 
-export interface StartedRun {
-  readonly kind: 'started';
-  readonly handle: string;
-  readonly executionId: string;
-  readonly saved: TestRunSaved;
-  readonly data: RunStartData;
-  /** Live page of the run. */
-  readonly link: Link;
-}
-
-/** A test of this target on this environment is still running: nothing was sent, the call joins it. */
+/** A test of this target on this environment is still running: nothing is sent, the call joins it. */
 export interface JoinedRun {
   readonly kind: 'joined';
   readonly executionId: string;
   readonly saved: TestRunSaved;
-}
-
-/** Nothing was sent: the user has to agree to the environment or to the clamped load first. */
-export interface ConfirmationNeeded {
-  readonly kind: 'confirm';
-  readonly data: RunConfirmData;
 }
 
 /** A run the workspace recorded, on this environment, that LoadCraft still runs; newest first. */
@@ -281,149 +250,68 @@ export async function refuseBusy(
   return undefined;
 }
 
+/** What a start reads before it asks or starts: the target, the environment, the load within its limits, the data. */
+export interface RunAssessment {
+  readonly resolver: Resolver;
+  readonly project: Handle;
+  readonly target: RunTarget;
+  readonly environment: Awaited<ReturnType<typeof getRunEnvironment>>;
+  readonly caps: RunCaps;
+  readonly requested: Profile;
+  readonly effective: Profile;
+  readonly clamped: boolean;
+  readonly note: ClampResult['note'];
+  /** A run of this target and load that is under way: the start joins it. */
+  readonly joined: JoinedRun | undefined;
+  readonly demand: DataDemand;
+}
+
 /**
- * Starts the run, asks for the user's consent, or refuses before anything starts. A refusal is a
- * `ToolError` with the numbers the user needs; the start itself is the last request sent.
+ * Reads everything a start depends on and refuses what is not safe, sending nothing that starts load: the target
+ * and the environment (the model names the environment, nothing is picked for it), the limits of the environment
+ * (a protected one with none is refused), the load within them, a test already under way on the environment, and
+ * the data for exactly the load that will be sent. The card and the start after the yes both go through it, so the
+ * yes is judged on fresh reads. The caller holds the start lock when it is going to start.
  */
-export async function startTestRun(
+export async function assessRun(
   ctx: ToolContext,
-  args: StartArgs,
-): Promise<StartedRun | ConfirmationNeeded | JoinedRun> {
+  args: {
+    readonly target: string;
+    readonly environmentId: string;
+    readonly profile: z.infer<typeof profileSchema>;
+  },
+): Promise<RunAssessment> {
   await getCompat(ctx);
   const resolver = createResolver(ctx);
-  const project: Handle = await resolver.project(args.project);
-
-  // 1. Target and environment: both named by the user, never chosen here.
+  const project: Handle = await resolver.project(undefined);
   const [target, environmentHandle] = await settleAll([
-    resolver.runScenarioTarget(project.id, args.scenario),
-    resolver.environment(project.id, args.environment),
+    resolver.runScenarioTarget(project.id, args.target),
+    resolver.environment(project.id, args.environmentId),
   ]);
   const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
-
-  // One call at a time per environment in this process, from the check for a running test to the
-  // record of the new one: two calls at once cannot both find the environment free. Between
-  // processes the list of runs of LoadCraft is the only protection.
-  return withStartLock(project.id, environment.id, async () => {
-    // 2–3. Limits, then the profile within them; the clamped profile is what is sent.
-    const requested = asProfile(args.profile);
-    const { caps, result } = clampToEnvironment(ctx, environment, requested);
-    const effective = result.profile;
-
-    const shownName = content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT);
-
-    const joined = await refuseBusy(ctx, resolver, project.id, environment, target, effective);
-    if (joined !== undefined) return joined;
-
-    // 4. A protected environment or a clamped profile runs only after the user agreed: nothing is
-    // sent, the answer asks for the consent with the numbers.
-    if ((environment.protected || result.clamped) && args.confirm_capped !== true) {
-      return {
-        kind: 'confirm',
-        data: {
-          needsConfirmation: true,
-          target: { kind: target.kind, name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT) },
-          environment: {
-            name: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
-            protected: environment.protected,
-            caps,
-          },
-          label: labelOf(requested.type),
-          requested,
-          effective,
-          clamped: result.clamped,
-          ...(result.note === undefined ? {} : { note: result.note }),
-        },
-      };
-    }
-
-    // 5. Data for exactly the load that will be sent.
-    const demand = await checkData(ctx, project.id, target, environment.id, effective);
-    if (!demand.ready) {
-      throw new ToolError('data_not_ready', {
-        params: { rows: dataShortage(demand, ctx.t), environment: shownName },
-        details: { slots: dataRows(demand) },
-      });
-    }
-
-    // 6. The start, always with the clamped load and the thresholds inside `workload`.
-    const thresholds = toThresholds(args.thresholds);
-    const workload = {
-      type: effective.type,
-      vusers: effective.vusers,
-      ramp: effective.ramp ?? 0,
-      hold: effective.hold ?? 0,
-      thresholds,
-    };
-    const request = { environmentId: environment.id, workload };
-    const executionId =
-      target.kind === 'composition'
-        ? await startCompositionRun(ctx, project.id, target.id, request)
-        : await startScenarioRun(ctx, project.id, target.id, request);
-
-    // 7. The run in the workspace, with what was asked for and what was sent.
-    const startedAt = ctx.clock.now();
-    const dataCheck = dataRows(demand);
-    const label = labelOf(effective.type);
-    const saved: TestRunSaved = {
-      project: { id: project.id, name: content(ctx, project.name, ENVIRONMENT_NAME_LIMIT) },
-      target: {
-        kind: target.kind,
-        id: target.id,
-        name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT),
-      },
-      environment: {
-        id: environment.id,
-        name: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
-        protected: environment.protected,
-        caps,
-      },
-      label,
-      requested,
-      effective,
-      clamped: result.clamped,
-      ...(result.note === undefined ? {} : { note: result.note }),
-      thresholds,
-      dataCheck,
-      startedAt,
-    };
-    const handle = await recordOperation(ctx.state, {
-      kind: 'test_run',
-      id: executionId,
-      startedAt,
-      saved,
+  const requested = asProfile(args.profile);
+  const { caps, result } = clampToEnvironment(ctx, environment, requested);
+  const effective = result.profile;
+  const shownName = content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT);
+  const joined = await refuseBusy(ctx, resolver, project.id, environment, target, effective);
+  const demand = await checkData(ctx, project.id, target, environment.id, effective);
+  if (!demand.ready) {
+    throw new ToolError('data_not_ready', {
+      params: { rows: dataShortage(demand, ctx.t), environment: shownName },
+      details: { slots: dataRows(demand) },
     });
-    if (result.clamped) {
-      await recordRunLoad(ctx.state, {
-        execution_id: executionId,
-        requested_vu: requested.vusers,
-        effective_vu: effective.vusers,
-      });
-    }
-
-    const link = ctx.services.links.executionLive(project.id, executionId);
-    return {
-      kind: 'started',
-      handle,
-      executionId,
-      saved,
-      link,
-      data: {
-        execution: { id: executionId, handle: resolver.shortExecution(executionId) },
-        target: { kind: target.kind, name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT) },
-        environment: {
-          name: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
-          protected: environment.protected,
-          caps,
-        },
-        label,
-        requested,
-        effective,
-        clamped: result.clamped,
-        ...(result.note === undefined ? {} : { note: result.note }),
-        thresholds,
-        dataCheck,
-        link: link.url,
-      },
-    };
-  });
+  }
+  return {
+    resolver,
+    project,
+    target,
+    environment,
+    caps,
+    requested,
+    effective,
+    clamped: result.clamped,
+    note: result.note,
+    joined,
+    demand,
+  };
 }

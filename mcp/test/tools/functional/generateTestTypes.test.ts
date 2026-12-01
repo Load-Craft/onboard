@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { functionalGenerateTestTypes } from '../../../src/tools/functional/generateTestTypes.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { seedCatalog, type BaseTestTypeBody } from '../../fake-backend/routes/functional.js';
 import {
@@ -19,8 +19,8 @@ import {
 } from '../../fake-backend/routes/functionalProcess.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -31,7 +31,7 @@ import { BOUND } from './rig.js';
 vi.setConfig({ testTimeout: 120_000 });
 
 const NAME = 'functional_generate_test_types';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = '2026-11-27T12:00:00.000Z';
 const stamp = { created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-01T10:00:00Z' };
 
@@ -71,11 +71,11 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [functionalGenerateTestTypes, processWait, processCancel],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       const bases = options.bases ?? BASES;
       seedCatalog.testTypes(fake.store, bases);
       const types = fake.store.collection<{ id: string; base_type_id?: string | null }>(
-        SKLEP_COLLECTIONS.testTypes,
+        SHOP_COLLECTIONS.testTypes,
       );
       for (const record of types.list()) types.update(record.id, { base_type_id: null });
       const [first] = types.list();
@@ -121,7 +121,7 @@ function saved(r: ToolRig): Saved {
   return process;
 }
 const testTypes = (r: ToolRig) =>
-  r.fake.store.collection<{ id: string; effective_name: string }>(SKLEP_COLLECTIONS.testTypes);
+  r.fake.store.collection<{ id: string; effective_name: string }>(SHOP_COLLECTIONS.testTypes);
 
 describe('functional_generate_test_types: the card', () => {
   it('carries its catalog entry and is written on the consent card', () => {

@@ -31,20 +31,20 @@ import { asksOnACard } from '../../../src/tools/kit/consent.js';
 import { CARD_TTL_MINUTES } from '../../../src/consent/confirmCard.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import type { Elicitor } from '../../helpers/mcp.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -175,7 +175,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: options.tools ?? [rename, remove],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
@@ -192,7 +192,7 @@ const writes = (r: ToolRig): string[] =>
     .map((call) => `${call.method} ${call.path.replace(`/api/v1/projects/${PROJECT}`, '~')}`);
 
 const projectName = (r: ToolRig): string | undefined =>
-  r.fake.store.collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects).get(PROJECT)
+  r.fake.store.collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects).get(PROJECT)
     ?.name;
 
 const code = (result: RigCallResult): string | undefined =>
@@ -215,8 +215,8 @@ function keptCard(r: ToolRig, tool: string): KeptCard | undefined {
 }
 
 const CARD = [
-  'Consent needed (level 2) · Rename "sklep"',
-  '  new name: "shop"',
+  'Consent needed (level 2) · Rename "shop"',
+  '  new name: "storefront"',
   'Cost: one upload',
   'Can be undone: the same tool with the previous name',
   'Nothing was done yet. Tell the user what this card says. To go on, call data_update_dataset again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
@@ -226,16 +226,16 @@ describe('consent card: the first call', () => {
   it('makes the card and does nothing: no write, the person is not asked, the log entry waits', async () => {
     const who = person();
     const r = await rig({ who });
-    const result = await r.call('data_update_dataset', { name: 'shop' });
+    const result = await r.call('data_update_dataset', { name: 'storefront' });
     expect(result.isError, result.text).toBe(false);
     expect(result.text).toBe(CARD);
     expect(writes(r)).toEqual([]);
     expect(who.asked).toEqual([]);
-    expect(projectName(r)).toBe('sklep');
+    expect(projectName(r)).toBe('shop');
     expect(loggedCalls(r).at(-1)).toMatchObject({
       tool: 'data_update_dataset',
       status: 'queued',
-      args: 'Update dataset sklep',
+      args: 'Update dataset shop',
       result: "awaiting the user's decision",
     });
     expect(loggedCalls(r).at(-1)?.undo).toBeUndefined();
@@ -243,25 +243,25 @@ describe('consent card: the first call', () => {
 
   it('keeps two hashes and a token in the state file: no argument, no fact, and the token never reaches the model', async () => {
     const r = await rig();
-    const result = await r.call('data_update_dataset', { name: 'shop' });
+    const result = await r.call('data_update_dataset', { name: 'storefront' });
     const card = keptCard(r, 'data_update_dataset');
     expect(card?.frozen).toEqual({
       args: expect.stringMatching(/^[0-9a-f]{64}$/u) as unknown,
       facts: expect.stringMatching(/^[0-9a-f]{64}$/u) as unknown,
     });
+    expect(JSON.stringify(card)).not.toContain('storefront');
     expect(JSON.stringify(card)).not.toContain('shop');
-    expect(JSON.stringify(card)).not.toContain('sklep');
     expect(result.text).not.toContain(card?.token ?? 'no card');
   });
 
   it('prints the data as it is under format data', async () => {
     const r = await rig();
-    const result = await r.call('data_update_dataset', { name: 'shop', format: 'data' });
+    const result = await r.call('data_update_dataset', { name: 'storefront', format: 'data' });
     expect(JSON.parse(result.text)).toEqual({
       consent: 'needed',
       tool: 'data_update_dataset',
       level: 2,
-      card: { name: 'sklep', to: 'shop' },
+      card: { name: 'shop', to: 'storefront' },
       costly: true,
       reversible: 'yes',
       why: null,
@@ -272,10 +272,10 @@ describe('consent card: the first call', () => {
 
   it('answers in Polish with every line of the block', async () => {
     const r = await rig({ locale: 'pl' });
-    expect((await r.call('data_update_dataset', { name: 'shop' })).text).toBe(
+    expect((await r.call('data_update_dataset', { name: 'storefront' })).text).toBe(
       [
-        'Potrzebna zgoda (poziom 2) · Rename "sklep"',
-        '  new name: "shop"',
+        'Potrzebna zgoda (poziom 2) · Rename "shop"',
+        '  new name: "storefront"',
         'Koszt: jedno wysłanie',
         'Da się cofnąć: to samo narzędzie z poprzednią nazwą',
         'Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj data_update_dataset jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.',
@@ -285,14 +285,14 @@ describe('consent card: the first call', () => {
 
   it('a level-3 card names its level and why it is asked on its own; an escalation makes a level-2 tool ask the same way', async () => {
     const r = await rig();
-    const deletion = await r.call('scenario_delete', { flow_id: SKLEP_IDS.flowZakupy });
+    const deletion = await r.call('scenario_delete', { flow_id: SHOP_IDS.flowZakupy });
     expect(deletion.text.split('\n').slice(0, 3)).toEqual([
-      `Consent needed (level 3) · Delete scenario ${SKLEP_IDS.flowZakupy}`,
+      `Consent needed (level 3) · Delete scenario ${SHOP_IDS.flowZakupy}`,
       'Cannot be undone: permanent',
       'Asked on its own: it deletes for good.',
     ]);
-    const escalated = await r.call('data_update_dataset', { name: 'shop', file: 'rows.csv' });
-    expect(escalated.text).toContain('Consent needed (level 3) · Rename "sklep"');
+    const escalated = await r.call('data_update_dataset', { name: 'storefront', file: 'rows.csv' });
+    expect(escalated.text).toContain('Consent needed (level 3) · Rename "shop"');
     expect(escalated.text).toContain(
       'Asked on its own: the call names a file that may hold secrets. LoadCraft reads it; its values are never shown.',
     );
@@ -302,8 +302,8 @@ describe('consent card: the first call', () => {
   it('values already as given need no card: the tool answers at once, nothing is asked or sent', async () => {
     const who = person();
     const r = await rig({ who });
-    const result = await r.call('data_update_dataset', { name: 'sklep' });
-    expect(result.text).toBe('already "sklep"');
+    const result = await r.call('data_update_dataset', { name: 'shop' });
+    expect(result.text).toBe('already "shop"');
     expect(who.asked).toEqual([]);
     expect(writes(r)).toEqual([]);
     expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
@@ -312,7 +312,7 @@ describe('consent card: the first call', () => {
   it('a client that cannot ask anyone gets consent_missing at once, with the link to the app, and no card', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 3; call += 1) {
-      const refused = await r.call('data_update_dataset', { name: 'shop' });
+      const refused = await r.call('data_update_dataset', { name: 'storefront' });
       expect(code(refused)).toBe('consent_missing');
       expect(refused.text).toContain('https://app.loadcraft.io');
     }
@@ -325,35 +325,35 @@ describe('consent card: the decision', () => {
   it("the person's yes runs the tool once: one write, the entry names the dialog and carries the undo", async () => {
     const who = person();
     const r = await rig({ who });
-    await r.call('data_update_dataset', { name: 'shop' });
-    const done = await r.call('data_update_dataset', { name: 'shop' });
+    await r.call('data_update_dataset', { name: 'storefront' });
+    const done = await r.call('data_update_dataset', { name: 'storefront' });
     expect(done.isError, done.text).toBe(false);
-    expect(done.text).toBe('renamed to "shop"');
+    expect(done.text).toBe('renamed to "storefront"');
     expect(who.asked).toEqual([
       [
-        'Rename "sklep"',
-        'new name: "shop"',
+        'Rename "shop"',
+        'new name: "storefront"',
         'Cost: one upload',
         'Can be undone: the same tool with the previous name',
         'Tick the box to confirm. Anything else changes nothing.',
       ].join('\n'),
     ]);
     expect(writes(r)).toEqual(['PUT ~']);
-    expect(projectName(r)).toBe('shop');
+    expect(projectName(r)).toBe('storefront');
     const entry = loggedCalls(r).at(-1) as ReturnType<typeof loggedCalls>[number] & {
       consent?: { via: string };
     };
     expect(entry).toMatchObject({
       tool: 'data_update_dataset',
       status: 'ok',
-      result: 'dataset shop updated',
+      result: 'dataset storefront updated',
       consent: { via: 'client_dialog' },
-      undo: { tool: 'data_restore_dataset', args: { name: 'sklep' } },
+      undo: { tool: 'data_restore_dataset', args: { name: 'shop' } },
     });
     // the card is used: the same call again is a new card, not a second write
     expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
-    const again = await r.call('data_update_dataset', { name: 'shop' });
-    expect(again.text).toBe('already "shop"');
+    const again = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(again.text).toBe('already "storefront"');
     expect(writes(r)).toEqual(['PUT ~']);
   });
 
@@ -362,15 +362,15 @@ describe('consent card: the decision', () => {
     async (answer) => {
       const who = person(answer);
       const r = await rig({ who });
-      await r.call('data_update_dataset', { name: 'shop' });
-      const refused = await r.call('data_update_dataset', { name: 'shop' });
+      await r.call('data_update_dataset', { name: 'storefront' });
+      const refused = await r.call('data_update_dataset', { name: 'storefront' });
       expect(code(refused)).toBe('consent_missing');
       expect(who.asked).toHaveLength(1);
       expect(writes(r)).toEqual([]);
-      expect(projectName(r)).toBe('sklep');
+      expect(projectName(r)).toBe('shop');
       expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
       // the next call starts from a card again; the person is not asked a second time by it
-      const next = await r.call('data_update_dataset', { name: 'shop' });
+      const next = await r.call('data_update_dataset', { name: 'storefront' });
       expect(next.text).toBe(CARD);
       expect(who.asked).toHaveLength(1);
     },
@@ -379,7 +379,7 @@ describe('consent card: the decision', () => {
   it('a card is bound to its arguments: other arguments get a card of their own, and the yes belongs to the card asked about', async () => {
     const who = person();
     const r = await rig({ who });
-    await r.call('data_update_dataset', { name: 'shop' });
+    await r.call('data_update_dataset', { name: 'storefront' });
     const other = await r.call('data_update_dataset', { name: 'store' });
     expect(other.text).toContain('new name: "store"');
     expect(other.text).toContain(
@@ -387,19 +387,19 @@ describe('consent card: the decision', () => {
     );
     expect(who.asked).toEqual([]);
     expect(writes(r)).toEqual([]);
-    // the card of "shop" stays next to the one of "store" (DOKTOR-12): its repeat asks about "shop"
-    const done = await r.call('data_update_dataset', { name: 'shop' });
-    expect(done.text).toBe('renamed to "shop"');
+    // the card of "storefront" stays next to the one of "store" (DOKTOR-12): its repeat asks about "storefront"
+    const done = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(done.text).toBe('renamed to "storefront"');
     expect(who.asked).toHaveLength(1);
-    expect(who.asked[0]).toContain('new name: "shop"');
+    expect(who.asked[0]).toContain('new name: "storefront"');
     expect(who.asked[0]).not.toContain('"store"');
   });
 
   it('the view argument is not part of the card: format may differ between the two calls', async () => {
     const r = await rig();
-    await r.call('data_update_dataset', { name: 'shop', format: 'data' });
-    const done = await r.call('data_update_dataset', { name: 'shop' });
-    expect(done.text).toBe('renamed to "shop"');
+    await r.call('data_update_dataset', { name: 'storefront', format: 'data' });
+    const done = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(done.text).toBe('renamed to "storefront"');
   });
 
   it('a card is bound to its facts: a change while the question is on the screen makes a new card, the yes runs nothing', async () => {
@@ -407,11 +407,11 @@ describe('consent card: the decision', () => {
     const r = await rig({ who });
     who.during = () => {
       r.fake.store
-        .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+        .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
         .update(PROJECT, { name: 'renamed meanwhile' });
     };
-    await r.call('data_update_dataset', { name: 'shop' });
-    const stale = await r.call('data_update_dataset', { name: 'shop' });
+    await r.call('data_update_dataset', { name: 'storefront' });
+    const stale = await r.call('data_update_dataset', { name: 'storefront' });
     expect(stale.isError, stale.text).toBe(false);
     expect(stale.text).toContain('Consent needed (level 2) · Rename "renamed meanwhile"');
     expect(stale.text).toContain('this is a new one');
@@ -423,25 +423,27 @@ describe('consent card: the decision', () => {
   it('a card expires: after its time the repeat is a new card, nobody is asked, nothing runs', async () => {
     const who = person();
     const r = await rig({ who });
-    await r.call('data_update_dataset', { name: 'shop' });
+    await r.call('data_update_dataset', { name: 'storefront' });
     await r.clock.advance((CARD_TTL_MINUTES + 1) * 60_000);
-    const late = await r.call('data_update_dataset', { name: 'shop' });
+    const late = await r.call('data_update_dataset', { name: 'storefront' });
     expect(late.text).toContain('The earlier card expired: this is a new one.');
     expect(who.asked).toEqual([]);
     expect(writes(r)).toEqual([]);
     // the new card is good again
-    expect((await r.call('data_update_dataset', { name: 'shop' })).text).toBe('renamed to "shop"');
+    expect((await r.call('data_update_dataset', { name: 'storefront' })).text).toBe(
+      'renamed to "storefront"',
+    );
   });
 
   it('a level-3 tool runs the same way, only after the yes', async () => {
     const who = person();
     const r = await rig({ who });
-    await r.call('scenario_delete', { flow_id: SKLEP_IDS.flowZakupy });
+    await r.call('scenario_delete', { flow_id: SHOP_IDS.flowZakupy });
     expect(writes(r)).toEqual([]);
-    const done = await r.call('scenario_delete', { flow_id: SKLEP_IDS.flowZakupy });
+    const done = await r.call('scenario_delete', { flow_id: SHOP_IDS.flowZakupy });
     expect(done.text).toBe('1 scenario deleted');
     expect(who.asked[0]).toContain('Asked on its own: it deletes for good.');
-    expect(writes(r)).toEqual([`DELETE ~/flows/${SKLEP_IDS.flowZakupy}`]);
+    expect(writes(r)).toEqual([`DELETE ~/flows/${SHOP_IDS.flowZakupy}`]);
   });
 });
 
@@ -449,7 +451,7 @@ describe('consent card: what the model cannot do', () => {
   it('no argument carries the decision: a made-up confirmation is refused as an unknown argument', async () => {
     const who = person('declined');
     const r = await rig({ who });
-    await r.call('data_update_dataset', { name: 'shop' });
+    await r.call('data_update_dataset', { name: 'storefront' });
     const token = keptCard(r, 'data_update_dataset')?.token ?? '';
     for (const extra of [
       { confirm: token },
@@ -459,7 +461,7 @@ describe('consent card: what the model cannot do', () => {
       { inputResponses: { confirm: true } },
       { from_panel: true },
     ]) {
-      const result = await r.call('data_update_dataset', { name: 'shop', ...extra });
+      const result = await r.call('data_update_dataset', { name: 'storefront', ...extra });
       expect(result.isError, JSON.stringify(extra)).toBe(true);
       expect(code(result), JSON.stringify(extra)).not.toBe('consent_missing');
     }
@@ -471,12 +473,14 @@ describe('consent card: what the model cannot do', () => {
     const who = person('declined');
     const r = await rig({ who });
     for (let round = 0; round < 3; round += 1) {
-      await r.call('data_update_dataset', { name: 'shop' });
-      expect(code(await r.call('data_update_dataset', { name: 'shop' }))).toBe('consent_missing');
+      await r.call('data_update_dataset', { name: 'storefront' });
+      expect(code(await r.call('data_update_dataset', { name: 'storefront' }))).toBe(
+        'consent_missing',
+      );
     }
     expect(who.asked).toHaveLength(3);
     expect(writes(r)).toEqual([]);
-    expect(projectName(r)).toBe('sklep');
+    expect(projectName(r)).toBe('shop');
   });
 
   it('the card of a tool only reads: a write in `card` is refused before it is sent', async () => {
@@ -484,7 +488,7 @@ describe('consent card: what the model cannot do', () => {
     const result = await r.call('scenario_delete', {});
     expect(result.isError).toBe(true);
     expect(writes(r)).toEqual([]);
-    expect(projectName(r)).toBe('sklep');
+    expect(projectName(r)).toBe('shop');
     expect(
       r
         .logRecords('error')
@@ -515,17 +519,17 @@ describe('consent card: secrets', () => {
       who,
       seed: (fake) => {
         fake.store
-          .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+          .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
           .update(PROJECT, {
             name: `shop\u001b[31m\npassword: ${BACKEND_CANARY} Authorization: Bearer ${SHAPE_CANARY}`,
           });
       },
     });
-    const card = await r.call('data_update_dataset', { name: 'shop' });
+    const card = await r.call('data_update_dataset', { name: 'storefront' });
     expect(card.text).not.toContain('\u001b');
     expect(card.text).not.toContain(SHAPE_CANARY);
-    const done = await r.call('data_update_dataset', { name: 'shop' });
-    expect(done.text).toBe('renamed to "shop"');
+    const done = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(done.text).toBe('renamed to "storefront"');
     expect(who.asked.join('\n')).not.toContain(BACKEND_CANARY);
     expect(who.asked.join('\n')).not.toContain(SHAPE_CANARY);
     // the rig checks every result, log line and file of the workspace for the canary when the test ends

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { functionalSaveValidators } from '../../../src/tools/functional/saveValidators.js';
 import { seedCatalog, type BaseValidatorBody } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -70,7 +70,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   });
 }
 
-const stored = (r: ToolRig) => r.fake.store.collection<Validator>(SKLEP_COLLECTIONS.validators);
+const stored = (r: ToolRig) => r.fake.store.collection<Validator>(SHOP_COLLECTIONS.validators);
 const first = (r: ToolRig): Validator => stored(r).list()[0] as Validator;
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>

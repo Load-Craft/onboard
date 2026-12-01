@@ -1,6 +1,225 @@
 {
   "tools": [
     {
+      "name": "project_analyze_setup",
+      "title": "Analyze the setup of a LoadCraft project",
+      "description": "Analyze the project setup with the LLM: imports the docs, then proposes profile fields with confidence. The documentation sent here becomes the project's documentation. While the analysis runs the call reports progress and, after max_wait_s, returns a handle for process_wait. Without documentation and description it skips the analysis (the recording of a HAR session fills the profile later); a project already analysed and set up is not analysed again. The result counts the proposed fields, names those the analysis was unsure of and gives the handle for project_apply_setup, which applies them.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "openapi": {
+            "description": "OpenAPI document (.json) inside the project directory, e.g. loadcraft/openapi.json.",
+            "type": "string"
+          },
+          "asyncapi": {
+            "description": "AsyncAPI document (.json) inside the project directory.",
+            "type": "string"
+          },
+          "overview": {
+            "description": "Markdown overview (.md) of the application; its text becomes the project description and is read by the analysis (at most 8000 characters).",
+            "type": "string"
+          },
+          "description": {
+            "description": "Plain description of the application, used when there is no overview file.",
+            "type": "string"
+          },
+          "max_wait_s": {
+            "default": 100,
+            "description": "Seconds the call waits for the analysis of the documentation; at most 100 (a larger value counts as 100). When it ends first, the result carries the operation handle (<kind>:<id>); pass it to process_wait to keep waiting.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_apply_setup",
+      "title": "Apply the setup of a LoadCraft project",
+      "description": "Apply the reviewed profile, seed default validators and test types, then check conformance of the default environment: applies the profile fields the analysis proposed (analysis: its handle), adds the default validators and test types the project lacks (nothing is duplicated) and reports what the generation gate still misses. The result shows the API map (title, operations, areas), whether the default environment serves the documented GET operations of the documentation the analysis imported (skipped when that environment is protected), and the profile fields the analysis was unsure of: ask the user about those.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "description": "Handle of the finished analysis whose proposals to apply (setup_analysis:<id>, from project_analyze_setup). Without it the profile is left as it is and only the default validators and test types are added.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_check_env",
+      "title": "Test the connection of LoadCraft environments",
+      "description": "Check an environment: probe its address; conformance with the docs only once they exist. Sends requests to the target. LoadCraft probes the API address and the frontend address of every environment of the bound project (or of the one named) from its servers and reports whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS error or too many redirects: the address does not answer properly). When the project has documentation, the default environment is also checked for the documented GET operations (skipped when it is protected). No test can run on an environment that does not answer.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "environment": {
+            "description": "Environment to test; default: every environment of the project.",
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_connect_telemetry",
+      "title": "Connect a log server",
+      "description": "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used.",
+      "annotations": {
+        "idempotentHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "Short name of the log server, 1-60 characters."
+          },
+          "url": {
+            "type": "string",
+            "description": "Address (https) of the log server that speaks MCP over HTTP and is reachable from the internet; no sign-in details in the address."
+          },
+          "enabled_tools": {
+            "description": "Names of the server tools the diagnosis may call; default: every tool that needs only the start and end of the test.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "required": ["label", "url"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
+      "name": "project_create",
+      "title": "Create a LoadCraft project",
+      "description": "Create a project, or adopt the one with the same name, and bind this workspace to it: finds the LoadCraft project with this exact name or creates it (owned by the user of the API token) with its default environment, and binds this repository to it (loadcraft/project.json). Safe to repeat: nothing is created twice. The description is the overview text, else the plain description. Then save every environment with project_save_env.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "Project name, unique in the whole LoadCraft instance (case matters)."
+          },
+          "overview": {
+            "description": "Markdown overview (.md) of the application; its text becomes the project description and is read by the analysis (at most 8000 characters).",
+            "type": "string"
+          },
+          "description": {
+            "description": "Plain description of the application, used when there is no overview file.",
+            "type": "string"
+          },
+          "environment": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "description": "Environment name, unique in the project."
+              },
+              "api": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500,
+                "description": "API address, http(s); a bare host such as api.perf.example.com gets https://."
+              },
+              "frontend": {
+                "description": "Address a person opens in the browser, if the application has a frontend.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": ["name", "api"],
+            "additionalProperties": false,
+            "description": "The default environment: a new project is created with it (LoadCraft needs one). Pass the same environment to project_save_env with the others."
+          }
+        },
+        "required": ["name", "environment"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_delete",
+      "title": "Delete LoadCraft projects for good",
+      "description": "Delete projects, environments, members, agent notes or own API tokens (kind + ids). Permanent.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "default": "project",
+            "description": "What to delete: project.",
+            "type": "string",
+            "enum": ["project"]
+          },
+          "ids": {
+            "description": "The projects to delete, ids comma-separated (1-5 per card).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "names": {
+            "description": "Exact names of the projects, comma-separated (1-5 per card); a name several projects share gets a list to pick from.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "project_disconnect_telemetry",
       "title": "Disconnect the project's log server",
       "description": "Disconnect the project's log server.",
@@ -250,6 +469,37 @@
       }
     },
     {
+      "name": "project_import_docs",
+      "title": "Update the API documentation",
+      "description": "Import an OpenAPI document from a file as the active version; replaces the docs of an existing project. Sends a new version of the project's OpenAPI documentation to LoadCraft: a .json file in the project directory or in another working tree of the same repository. The previous version stays in the history. A file with the same content as the current version is not sent. Reports the operation count and its change, the flows still on an older version (by name; flows_migrate_docs moves them) and, with `environment`, whether that environment serves the documented operations (GET only; a protected environment is not checked). The profile and the test types are not refreshed.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "openapi": {
+            "type": "string",
+            "minLength": 1,
+            "description": "OpenAPI document (.json): a path inside the project directory, or inside another working tree of the same repository (e.g. ../other-app/loadcraft/openapi.json)."
+          },
+          "environment": {
+            "description": "Environment to check the new documentation against (read-only requests); a protected environment is not checked.",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project name or id; default: the project this directory is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["openapi"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
       "name": "project_list",
       "title": "List projects",
       "description": "List projects, or search projects, flows, scenarios and runs by text.",
@@ -330,6 +580,98 @@
             "enum": ["text", "data"]
           }
         },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_save_env",
+      "title": "Save the environments of a LoadCraft project",
+      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection, never changes the address of an existing environment (differences are reported) and never deletes anything. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "environments": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100,
+                  "description": "Environment name, unique in the project."
+                },
+                "api": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500,
+                  "description": "API address, http(s); a bare host such as api.perf.example.com gets https://."
+                },
+                "frontend": {
+                  "description": "Address a person opens in the browser, if the application has a frontend.",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "default": {
+                  "description": "Make this the default environment; at most one may be marked (none marked: the default stays where it is).",
+                  "type": "boolean"
+                },
+                "limit": {
+                  "description": "[max virtual users, max requests per second]. Makes the environment protected: LoadCraft cuts every test on it down to these limits.",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "headers": {
+                  "description": "Fixed headers LoadCraft sends in every request to this environment, when the documentation requires one (an API key) or the connection test answers 400/401 without it. Each is { name, from_env: VARIABLE }. Ask the user for the variable name, never for the value. The call sets the headers of the environment to these (it replaces the set).",
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100,
+                        "description": "Header name, e.g. x-api-key (letters, digits, hyphens)."
+                      },
+                      "from_env": {
+                        "type": "string",
+                        "maxLength": 200,
+                        "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$",
+                        "description": "Name of the variable in the env file that holds the value. The value is read from the file, never from the call, and never shown."
+                      }
+                    },
+                    "required": ["name", "from_env"],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["name", "api"],
+              "additionalProperties": false
+            },
+            "description": "Every environment to test against, the default one (given to project_create) included; each needs a unique name and an API address. Mark the default with default: true; with none marked the default environment of the project stays as it is."
+          },
+          "env_file": {
+            "description": "Env file inside the project directory (.env, .env.<name> or <name>.env) that holds the variables named in headers[].from_env. Default: .env.",
+            "type": "string"
+          }
+        },
+        "required": ["environments"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }
@@ -548,6 +890,144 @@
             "enum": ["text", "data"]
           }
         },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "project_set_profile",
+      "title": "Set fields of the profile of a LoadCraft project",
+      "description": "Set fields of the project profile (architecture, auth, protocol, flags); other fields are kept. Changes how flows are generated.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "object",
+            "properties": {
+              "app_architecture": {
+                "description": "How the client is built.",
+                "type": "string",
+                "enum": ["spa", "mpa", "ssr", "mobile", "mixed", "unknown"]
+              },
+              "api_protocol": {
+                "type": "string",
+                "enum": ["rest", "graphql", "grpc_web", "soap", "mixed"]
+              },
+              "auth_method": {
+                "description": "How users sign in.",
+                "type": "string",
+                "enum": [
+                  "bearer_jwt",
+                  "session_cookie",
+                  "oauth2_code",
+                  "oauth2_pkce",
+                  "api_key",
+                  "basic",
+                  "saml",
+                  "none"
+                ]
+              },
+              "auth_token_endpoint": {
+                "description": "Path of the sign-in request that returns the token; null clears it.",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "graphql_endpoint": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "has_async_operations": {
+                "type": "boolean"
+              },
+              "has_file_uploads": {
+                "type": "boolean"
+              },
+              "has_mfa": {
+                "type": "boolean"
+              },
+              "has_multi_tenant": {
+                "type": "boolean"
+              },
+              "has_pagination": {
+                "type": "boolean"
+              },
+              "has_presigned_urls": {
+                "type": "boolean"
+              },
+              "has_sse": {
+                "type": "boolean"
+              },
+              "has_websockets": {
+                "type": "boolean"
+              },
+              "uses_csrf": {
+                "type": "boolean"
+              },
+              "self_check_enabled": {
+                "type": "boolean"
+              },
+              "idp_domains": {
+                "description": "Domains of the identity providers.",
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
+                }
+              },
+              "known_third_party_domains": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 253
+                }
+              },
+              "additional_notes": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false,
+            "description": "The profile fields to set, with their new values; the others stay."
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["fields"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

@@ -1,4 +1,4 @@
-// The rig of the write tools of module data: the sklep world after its runs, every route set of the
+// The rig of the write tools of module data: the shop world after its runs, every route set of the
 // fake backend (the module's own routes included), the workspace bound to the project, and the state
 // file of the workspace as the plugin writes it.
 
@@ -6,18 +6,18 @@ import { newProcess } from '../../../src/workspace/migrate.js';
 import type { Tool } from '../../../src/registry.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { createTestClock } from '../../helpers/clock.js';
 import type { Elicitor } from '../../helpers/mcp.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-export const PROJECT = SKLEP_IDS.project;
+export const PROJECT = SHOP_IDS.project;
 
 export const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 /** The state file with the ids the process of the project holds (merged into an empty process). */
@@ -43,7 +43,7 @@ export function dataRig(options: DataRigOptions): Promise<ToolRig> {
     tools: options.tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),

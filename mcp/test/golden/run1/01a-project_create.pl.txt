@@ -1,1 +1,1 @@
-Projekt „sklep”
+Projekt „shop”

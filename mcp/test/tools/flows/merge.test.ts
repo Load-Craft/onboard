@@ -16,8 +16,8 @@ import {
 } from '../../fake-backend/routes/flowWrites.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -26,16 +26,16 @@ import { expectUndoDeletes, loggedCalls } from '../../helpers/undo.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT = SKLEP_IDS.project;
-const ZAKUPY = SKLEP_IDS.flowZakupy;
-const PRZEGLADANIE = SKLEP_WORLD_IDS.flowPrzegladanie;
-const KONTO = SKLEP_WORLD_IDS.flowKonto;
+const PROJECT = SHOP_IDS.project;
+const ZAKUPY = SHOP_IDS.flowZakupy;
+const PRZEGLADANIE = SHOP_WORLD_IDS.flowPrzegladanie;
+const KONTO = SHOP_WORLD_IDS.flowKonto;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -52,7 +52,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerFlowWriteRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),

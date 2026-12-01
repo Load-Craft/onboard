@@ -7,3 +7,8 @@ mcp/dist/demo-backend.mjs linguist-generated=true -diff -merge
 mcp/dist/tools.json linguist-generated=true -merge
 mod/register.js linguist-generated=true -diff -merge
 skills/*/scripts/validate_*.mjs linguist-generated=true -diff -merge
+
+# The UI gallery is a development tool: not in an archive of the repository, and its built module is
+# never merged as text (rebuild it with `npm run build:stories` in mcp/).
+dev/** export-ignore
+dev/ui-stories/register.js linguist-generated=true -diff -merge

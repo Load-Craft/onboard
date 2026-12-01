@@ -13,13 +13,13 @@ import { dataAskCopilot } from '../../../src/tools/data/askCopilot.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { dataHubTurns, seedDataHubAnswer } from '../../fake-backend/routes/dataWrites.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepComposition,
-  type SklepFeeder,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopComposition,
+  type ShopFeeder,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -28,8 +28,8 @@ import { loggedCalls } from '../../helpers/undo.js';
 import { BOUND, dataRig, PROJECT } from './rig.js';
 
 const TOOL = 'data_ask_copilot';
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.zakupy;
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.zakupy;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
 const PROFILE = { type: 'ramp', vusers: 400, ramp: 60, hold: 300 };
 
 interface Options {
@@ -42,8 +42,7 @@ interface Options {
 function stateFile(state: NonNullable<Options['state']>): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const ids: Record<string, unknown> = { ...empty.ids };
-  if (state.scenario !== undefined)
-    ids['scenario_ids'] = { [SKLEP_IDS.flowZakupy]: state.scenario };
+  if (state.scenario !== undefined) ids['scenario_ids'] = { [SHOP_IDS.flowZakupy]: state.scenario };
   if (state.composition !== undefined) ids['composition_id'] = state.composition;
   const choices = {
     ...empty.choices,
@@ -75,9 +74,9 @@ function rig(options: Options = {}): Promise<ToolRig> {
 }
 
 const scenario = (r: ToolRig) =>
-  r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).require(SCENARIO);
+  r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).require(SCENARIO);
 const composition = (r: ToolRig) =>
-  r.fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).require(COMPOSITION);
+  r.fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).require(COMPOSITION);
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;
@@ -90,7 +89,7 @@ const kept = (r: ToolRig): string[] => {
 const posts = (r: ToolRig) =>
   r.fake.calls.filter((call) => call.path.endsWith('/data-hub/messages'));
 const feedersJson = (r: ToolRig): string =>
-  JSON.stringify(r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list());
+  JSON.stringify(r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list());
 
 describe('data_ask_copilot: the card', () => {
   it('carries its catalog entry and is written on the consent card', () => {
@@ -374,7 +373,7 @@ describe('data_ask_copilot: secrets', () => {
       state: { profile: PROFILE },
       seed: ({ fake }) => {
         fake.store
-          .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+          .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
           .update(SCENARIO, { name: `shop Authorization: Bearer ${SHAPE_CANARY}` });
         seedDataHubAnswer(fake.store, PROJECT, {
           reply: injected,

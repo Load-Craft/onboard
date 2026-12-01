@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { assertNoCanary, CANARY, FILE_CANARY } from '../helpers/canary.js';
 import { HAR_SESSIONS, registerHarRoutes, type HarJourney } from '../fake-backend/routes/har.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { SHOP_IDS } from '../golden/index.js';
 import {
   fixtureFiles,
   runScript,
@@ -144,7 +144,7 @@ function flowsOfTheRecording(): Record<string, FlowDetail> {
     return found;
   };
   return {
-    zakupy: { ...fixtureFlow('zakupy-run4-har'), id: SKLEP_IDS.flowZakupy },
+    zakupy: { ...fixtureFlow('zakupy-run4-har'), id: SHOP_IDS.flowZakupy },
     przeglądanie: named('przeglądanie'),
     konto: named('konto'),
   };
@@ -152,7 +152,7 @@ function flowsOfTheRecording(): Record<string, FlowDetail> {
 
 const STEPS: readonly Step[] = [
   ...setupSteps(
-    { name: 'sklep', environments: ENVIRONMENTS },
+    { name: 'shop', environments: ENVIRONMENTS },
     {
       ...SETUP_GOLDEN,
       analyze: '01d-project_analyze_setup-without-docs',
@@ -161,7 +161,7 @@ const STEPS: readonly Step[] = [
   ),
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     expect: '02-project_connect_telemetry',
   },
   { tool: 'flows_import_har', args: { file: RECORDING }, expect: '03-flows_import_har' },
@@ -188,7 +188,7 @@ const OPTIONS: ScriptOptions = {
   runScript: PERF,
   batch: { plans: [] },
   split: SPLIT,
-  executionIds: [SKLEP_IDS.executionPerf],
+  executionIds: [SHOP_IDS.executionPerf],
   openapi: null,
   capabilities: ['api_token_sockets'],
   processServices: true,

@@ -1,5 +1,5 @@
 // Writes behind `project_create`, `project_save_env` and `project_check_env`, over the project and
-// environment collections of the sklep world: the search box, project creation (with its first, default environment), environment creation,
+// environment collections of the shop world: the search box, project creation (with its first, default environment), environment creation,
 // the default switch and the connection test. The reads of the same records (project list and
 // detail, environment list) are `registerLookupRoutes` (`routes/lookup.ts`); a test of
 // the project setup registers both groups. Registration is idempotent per fake.
@@ -9,7 +9,7 @@ import { isIP } from 'node:net';
 
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
 type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
@@ -55,11 +55,11 @@ function writeHeaders(
 }
 
 function projects(store: Store) {
-  return store.collection<ProjectDetail>(SKLEP_COLLECTIONS.projects);
+  return store.collection<ProjectDetail>(SHOP_COLLECTIONS.projects);
 }
 
 function environments(store: Store) {
-  return store.collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments);
+  return store.collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments);
 }
 
 function requireProject(store: Store, id: string): ProjectDetail {

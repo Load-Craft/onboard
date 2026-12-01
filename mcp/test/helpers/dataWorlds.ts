@@ -12,16 +12,16 @@ import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import { registerProvisionRoutes } from '../fake-backend/routes/provision.js';
 import type { Fake } from '../fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-  type SklepScenario,
-  type SklepSlot,
-  type SklepStage,
-} from '../fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+  type ShopScenario,
+  type ShopSlot,
+  type ShopStage,
+} from '../fake-backend/worlds/shop.js';
 import type { Tool } from '../../src/registry.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createTestClock } from './clock.js';
 import { answering, person, type Person } from './consentPerson.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from './rig.js';
@@ -32,7 +32,7 @@ export const BOUND_FILES = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -52,7 +52,7 @@ export const PLAIN_SLOT = 'scenario_auto_data';
 export const PLAIN_COLUMNS = ['couponCode', 'email', 'notes'];
 
 /** A slot of plain data whose rows the generation did not make (`generated: false`). */
-export const contentlessSlot = (columns: readonly string[] = PLAIN_COLUMNS): SklepSlot => ({
+export const contentlessSlot = (columns: readonly string[] = PLAIN_COLUMNS): ShopSlot => ({
   slot: PLAIN_SLOT,
   label: 'Coupon & email & notes',
   columns: [...columns],
@@ -66,16 +66,16 @@ export const contentlessSlot = (columns: readonly string[] = PLAIN_COLUMNS): Skl
 });
 
 /** Adds the slot to a scenario of the world (the composition `checkout` runs przeglądanie first). */
-export function addSlot(fake: Fake, scenarioId: string, slot: SklepSlot): void {
-  const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+export function addSlot(fake: Fake, scenarioId: string, slot: ShopSlot): void {
+  const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
   const scenario = scenarios.require(scenarioId);
   scenarios.update(scenarioId, { feeder_slots: [...scenario.feeder_slots, slot] });
 }
 
 export interface DataWorldOptions {
-  readonly stage?: SklepStage;
+  readonly stage?: ShopStage;
   /** Slots added to scenarios of the world after it is seeded. */
-  readonly slots?: readonly { readonly scenario: string; readonly slot: SklepSlot }[];
+  readonly slots?: readonly { readonly scenario: string; readonly slot: ShopSlot }[];
 }
 
 /** The world of the data tools: lookups, slots and datasets, the writes of datasets and picks. */
@@ -85,7 +85,7 @@ export function dataWorld(options: DataWorldOptions = {}) {
     registerDataRoutes(fake);
     registerProvisionRoutes(fake);
     registerCompositionRoutes(fake);
-    seedSklep(fake.store, { stage: options.stage ?? 'scenario' });
+    seedShop(fake.store, { stage: options.stage ?? 'scenario' });
     seedAutoDatasets(fake.store);
     for (const { scenario, slot } of options.slots ?? []) addSlot(fake, scenario, slot);
   };
@@ -93,9 +93,9 @@ export function dataWorld(options: DataWorldOptions = {}) {
 
 /** The actions the data hub proposes in the recorded way `apply-composition`. */
 export function hubPlan(fake: Fake): Record<string, unknown>[] {
-  const first = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list()[0];
+  const first = fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list()[0];
   return [
-    { kind: 'bind', slot: 'search_phrases', dataset_id: SKLEP_WORLD_IDS.feeders.frazy },
+    { kind: 'bind', slot: 'search_phrases', dataset_id: SHOP_WORLD_IDS.feeders.frazy },
     {
       kind: 'create_dataset',
       name: 'rozmiary',
@@ -185,4 +185,4 @@ export const writesOf = (r: ToolRig): string[] =>
   r.fake.calls
     .filter((call) => call.method !== 'GET' && !call.path.endsWith('/preflight'))
     .filter((call) => !call.path.endsWith('/auto-plan'))
-    .map((call) => `${call.method} ${call.path.replace(SKLEP_IDS.project, ':p')}`);
+    .map((call) => `${call.method} ${call.path.replace(SHOP_IDS.project, ':p')}`);

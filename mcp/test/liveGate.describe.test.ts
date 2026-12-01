@@ -36,7 +36,7 @@ const SCRIPT = join(ROOT, 'scripts', 'live-gate.ts');
 const DESCRIPTION: GateDescription = {
   description:
     'Customers log in, search for a product, add it to the cart and pay; some only browse the catalogue.',
-  envFile: '/srv/sklep/.env',
+  envFile: '/srv/shop/.env',
 };
 
 /** The configuration of the other scenarios: no describe section. */

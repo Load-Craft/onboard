@@ -127,6 +127,22 @@ export interface StatusData {
   readonly needsInput?: NeedsInputView;
   /** Profile fields the setup analysis was unsure of (its open warning); absent when none. */
   readonly uncertainFields?: readonly string[];
+  /**
+   * What the workspace remembers of its checks, for a client that shows them (the data block only):
+   * present for a bound project (a client that finds it absent has a server that does not tell);
+   * `envChecked` is the answer of the last environment check, absent when none ran or when a change
+   * of the environments took it back.
+   */
+  readonly checks?: {
+    readonly envChecked?: {
+      /** Every environment answered (`true`), one did not (`false`), or none was settled (`null`). */
+      readonly ok: boolean | null;
+      /** When the check ran (ISO). */
+      readonly at: string;
+      /** What the check found, masked and cut to one short line. */
+      readonly note?: string;
+    };
+  };
   readonly next: NextStep;
 }
 

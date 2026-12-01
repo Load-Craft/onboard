@@ -11,9 +11,9 @@
 // request is slow and ends with 503, so it usually fails them). pass: the run meets the
 // thresholds, results_get_report reads SLA PASSED. fail: the run breaks them, results_get_report reads SLA FAILED
 // and results_analyze_run has a cause to name. Without thresholds pass and fail judge against p95 500 ms
-// and 1 % failed. Works on the sklep world and on any uploaded documentation.
+// and 1 % failed. Works on the shop world and on any uploaded documentation.
 //
-// The world is "sklep" at the given session stage (empty, project, flows, scenario, data,
+// The world is "shop" at the given session stage (empty, project, flows, scenario, data,
 // executed); from an empty instance it carries a whole session on any uploaded API documentation
 // (test/fake-backend/standalone.ts). The clock is the real one multiplied by --speed (default 60):
 // a 10-minute test takes 10 seconds. The address and the token go to stderr; stdout stays empty.
@@ -22,6 +22,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { telemetryOff } from './telemetry-off.mjs';
 
 import { build } from 'esbuild';
 
@@ -66,9 +68,9 @@ function parseArgs(argv) {
 const ENTRY = `
 import { startFake } from './test/fake-backend/server.ts';
 import { setupStandalone } from './test/fake-backend/standalone.ts';
-import { SKLEP_STAGES } from './test/fake-backend/worlds/sklep.ts';
+import { SHOP_STAGES } from './test/fake-backend/worlds/shop.ts';
 
-export { SKLEP_STAGES };
+export { SHOP_STAGES };
 
 export async function run({ stage, port, speed, token, seed, run: runMode }) {
   const started = Date.now();
@@ -117,7 +119,7 @@ async function loadRunner(dir) {
     target: 'node22',
     logLevel: 'warning',
     external: ['bufferutil', 'utf-8-validate'],
-    plugins: [VITEST_STAND_IN],
+    plugins: [telemetryOff, VITEST_STAND_IN],
     // The contract snapshot is found relative to the module, and the bundle lives in a temp dir.
     define: {
       'import.meta.url': JSON.stringify(
@@ -136,9 +138,9 @@ const options = parseArgs(process.argv.slice(2));
 const dir = mkdtempSync(join(tmpdir(), 'loadcraft-fake-'));
 let fake;
 try {
-  const { run, SKLEP_STAGES } = await loadRunner(dir);
-  if (!SKLEP_STAGES.includes(options.stage)) {
-    throw new Error(`unknown --stage "${options.stage}"; allowed: ${SKLEP_STAGES.join(', ')}`);
+  const { run, SHOP_STAGES } = await loadRunner(dir);
+  if (!SHOP_STAGES.includes(options.stage)) {
+    throw new Error(`unknown --stage "${options.stage}"; allowed: ${SHOP_STAGES.join(', ')}`);
   }
   fake = await run(options);
 } finally {
@@ -146,7 +148,7 @@ try {
 }
 
 process.stderr.write(
-  `fake LoadCraft backend (world sklep, stage ${options.stage}, clock x${String(options.speed)}, runs ${options.run})\n` +
+  `fake LoadCraft backend (world shop, stage ${options.stage}, clock x${String(options.speed)}, runs ${options.run})\n` +
     `  address: http://127.0.0.1:${String(options.port)}\n` +
     `  token:   ${options.token}\n`,
 );

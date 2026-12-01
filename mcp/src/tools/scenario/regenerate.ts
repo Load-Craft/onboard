@@ -44,7 +44,7 @@ import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
 import { withStartLock } from '../run/start.js';
-import { selfCheckOperation } from '../scenarioCheckSelf.js';
+import { selfCheckOperation } from './checkSelf.js';
 import { getScenario } from './get.js';
 import { scenarioGenerationOperation } from './generate.js';
 import { resolveScenarioId } from './scenarioId.js';

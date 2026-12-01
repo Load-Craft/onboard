@@ -20,7 +20,7 @@ const STATUS = {
   asOf: '2026-11-22T11:00:00.000Z',
   identity: { userId: 'u-1' },
   compat: { backendVersion: '2.4.0', apiRevision: 7, plugin: '1.0.0' },
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
   setup: { complete: true, missing: [] },
   environments: [
     { name: 'perf', isDefault: true, protected: false, active: true, caps: {} },
@@ -178,8 +178,9 @@ test(
     mock.clock(on, { now: 1_000 });
     await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
 
-    expect(seen.registered).toHaveLength(1);
+    expect(seen.registered).toHaveLength(2);
     expect(seen.registered[0]).toMatchObject({ name: 'loadcraft-panel', immediate: true });
+    expect(seen.registered[1]).toMatchObject({ name: 'loadcraft-compare', immediate: true });
 
     const answer = await $.command.run({ command: 'loadcraft-panel' });
 
@@ -197,7 +198,7 @@ test('a taken command name does not spoil the rest of the start', CONFIGURED, as
   await running($, clock);
 
   // The state hook still ran after the failed registration: the test is in the panel.
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
   expect(await ui.find({ type: 'Text', text: /test 6:45|test 6:40/ })).toBeDefined();
   expect(seen.cancels).toEqual([]);
   await ui.unmount();
@@ -208,7 +209,7 @@ test('the Run tab shows the numbers of the test in progress', CONFIGURED, async 
   const clock = mock.clock(on, { now: 1_000 });
   await running($, clock);
 
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
   expect(await ui.find({ type: 'Text', text: /test 6:40 \/ 10:00/ })).toBeDefined();
   expect(await ui.find({ type: 'Text', text: /690 requests\/s/ })).toBeDefined();
@@ -217,14 +218,34 @@ test('the Run tab shows the numbers of the test in progress', CONFIGURED, async 
   await ui.unmount();
 });
 
+test(
+  'with a band above the prompt the Run tab is the archive: no stop button, no numbers (the card has them)',
+  CONFIGURED,
+  async ($, on) => {
+    const seen = world(on);
+    const clock = mock.clock(on, { now: 1_000 });
+    await running($, clock);
+
+    for (const surface of ['terminal', 'desktop']) {
+      const ui = await $.ui.mount({ ...PANE, surface });
+      expect(await ui.find({ key: 'cancel' })).toBeUndefined();
+      expect(await ui.find({ type: 'Link' })).toBeUndefined();
+      expect(await ui.find({ type: 'Text', text: /690 requests\/s/ })).toBeUndefined();
+      expect(await ui.find({ type: 'Text', text: /card above the prompt/ })).toBeDefined();
+      await ui.unmount();
+    }
+    expect(seen.cancels).toEqual([]);
+  },
+);
+
 test('the tabs switch: Project, Results, and back to Run', POLISH, async ($, on) => {
   world(on);
   const clock = mock.clock(on, { now: 1_000 });
   await running($, clock);
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
   await ui.press({ key: 'tab-project' });
-  expect(await ui.find({ type: 'Text', text: /Projekt „sklep”/ })).toBeDefined();
+  expect(await ui.find({ type: 'Text', text: /Projekt „shop”/ })).toBeDefined();
   expect(
     await ui.find({ type: 'Text', text: /Flow 3 · Scenariusze 2 · Kompozycje 1/ }),
   ).toBeDefined();
@@ -242,7 +263,7 @@ test('with no test the Run tab says so and has no stop button', CONFIGURED, asyn
   world(on);
   mock.clock(on, { now: 1_000 });
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
   expect(await ui.find({ type: 'Text', text: /No test in progress/ })).toBeDefined();
   expect(await ui.find({ key: 'cancel' })).toBeUndefined();
@@ -257,7 +278,10 @@ test('every surface draws the pane', CONFIGURED, async ($, on) => {
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface });
     expect(await ui.find({ key: 'tab-project' })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: /test 6:40 \/ 10:00/ })).toBeDefined();
+    // The live numbers are the panel's only where there is no band above the prompt.
+    expect((await ui.find({ type: 'Text', text: /test 6:40 \/ 10:00/ })) !== undefined).toBe(
+      surface === 'vscode',
+    );
     await ui.unmount();
   }
 });
@@ -278,7 +302,7 @@ test(
     const seen = world(on, { answer: YES });
     const clock = mock.clock(on, { now: 1_000 });
     await running($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'cancel' });
     await clock.settle();
@@ -296,7 +320,7 @@ test('Stop test: a no sends no cancel', CONFIGURED, async ($, on) => {
   const seen = world(on, { answer: NO });
   const clock = mock.clock(on, { now: 1_000 });
   await running($, clock);
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
   await ui.press({ key: 'cancel' });
   await clock.settle();
@@ -310,7 +334,7 @@ test('Stop test: a closed dialog sends no cancel', CONFIGURED, async ($, on) => 
   const seen = world(on, { answer: undefined });
   const clock = mock.clock(on, { now: 1_000 });
   await running($, clock);
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
   await ui.press({ key: 'cancel' });
   await clock.settle();
@@ -327,7 +351,7 @@ test(
     const seen = world(on, { answer: 'sure, go ahead' });
     const clock = mock.clock(on, { now: 1_000 });
     await running($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'cancel' });
     await clock.settle();
@@ -344,7 +368,7 @@ test(
     const seen = world(on, { answer: YES, cancelFails: true });
     const clock = mock.clock(on, { now: 1_000 });
     await running($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'cancel' });
     await clock.settle();
@@ -356,87 +380,52 @@ test(
   },
 );
 
-test('a test that starts opens the pane without the keyboard', CONFIGURED, async ($, on) => {
-  const seen = world(on);
-  const clock = mock.clock(on, { now: 1_000 });
-
-  await running($, clock);
-
-  expect(seen.opened).toEqual([{ id: 'loadcraft', title: 'LoadCraft' }]);
-  expect(seen.toasts).toEqual([]);
-});
-
 test(
-  'a terminal too narrow for the pane gets one toast with the command, once',
+  'a test that starts does not open the pane by itself: the card above the prompt tells it',
   CONFIGURED,
   async ($, on) => {
-    const seen = world(on, {
-      placed: false,
-      handles: [HANDLE, 'test_run:8c2d4f17-5e9a-4b3c-9d06-7a1e3f5b2c88'],
-    });
+    const seen = world(on, { placed: false });
     const clock = mock.clock(on, { now: 1_000 });
 
     await running($, clock);
-    // A second test in the same session: the pane waited undrawn, the hint is not repeated.
-    await $.tool.call({ tool: RUN_TEST });
-    await clock.settle();
+    await clock.advance(POLL_MS * 3);
 
-    expect(seen.opened).toHaveLength(2);
-    expect(seen.toasts).toEqual(['LoadCraft panel is ready. Type /loadcraft-panel to open it.']);
+    expect(seen.opened).toEqual([]);
+    expect(seen.toasts).toEqual([]);
   },
 );
 
-test('the preference "do not open automatically" is kept and obeyed', CONFIGURED, async ($, on) => {
-  const seen = world(on, { stored: false });
-  const clock = mock.clock(on, { now: 1_000 });
-
-  await running($, clock);
-
-  expect(seen.opened).toEqual([]);
-  expect(seen.toasts).toEqual([]);
-});
-
-test('the toggle on the Run tab stores the preference', CONFIGURED, async ($, on) => {
-  const seen = world(on);
-  mock.clock(on, { now: 1_000 });
-  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
-
-  expect(await ui.find({ type: 'Button', text: /panel when a test starts: on/ })).toBeDefined();
-  await ui.press({ key: 'auto-open' });
-
-  expect(seen.stored).toEqual([false]);
-  expect(await ui.find({ type: 'Button', text: /panel when a test starts: off/ })).toBeDefined();
-  await ui.unmount();
-});
+test(
+  'the Run tab has no toggle for opening the panel, and nothing is stored when the tab is drawn',
+  CONFIGURED,
+  async ($, on) => {
+    const seen = world(on);
+    mock.clock(on, { now: 1_000 });
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    for (const surface of ['terminal', 'vscode']) {
+      const ui = await $.ui.mount({ ...PANE, surface });
+      expect(await ui.find({ key: 'auto-open' })).toBeUndefined();
+      expect(
+        await ui.find({ type: 'Button', text: /panel for new journey proposals/ }),
+      ).toBeUndefined();
+      await ui.unmount();
+    }
+    expect(seen.stored).toEqual([]);
+    expect(seen.opened).toEqual([]);
+  },
+);
 
 test('the secret never reaches the panel', CONFIGURED, async ($, on) => {
   world(on);
   const clock = mock.clock(on, { now: 1_000 });
   await running($, clock);
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
   for (const key of ['tab-project', 'tab-results', 'tab-run']) {
     await ui.press({ key });
     expect(await ui.find({ type: 'Text', text: /CANARY-SECRET/ })).toBeUndefined();
   }
   await ui.unmount();
 });
-
-test(
-  'a test that starts opens the pane once, not at every state change',
-  CONFIGURED,
-  async ($, on) => {
-    const seen = world(on);
-    const clock = mock.clock(on, { now: 1_000 });
-
-    await running($, clock);
-    await clock.advance(POLL_MS * 3);
-    await $.tool.call({ tool: RUN_TEST });
-    await clock.settle();
-
-    expect(seen.opened).toHaveLength(1);
-  },
-);
 
 test(
   'the Results tab shows the report the model read, with its link',
@@ -459,7 +448,7 @@ test(
     await clock.settle();
     await block.unmount();
 
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     await ui.press({ key: 'tab-results' });
 
     expect(await ui.find({ type: 'Text', text: /SLA FAILED/ })).toBeDefined();
@@ -479,7 +468,7 @@ test(
     seen.counting = true;
 
     await $.command.run({ command: 'loadcraft-panel' });
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     for (const key of ['tab-project', 'tab-results', 'tab-run']) await ui.press({ key });
     await ui.redraw();
     await clock.settle();

@@ -8,7 +8,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopFeeder, type ShopScenario } from '../worlds/shop.js';
 import { generatedContent, newFeeder } from './provision.js';
 
 export interface FeederGenerationScript {
@@ -74,7 +74,7 @@ export function registerDataGenerateRoutes(fake: Fake): void {
     'POST',
     '/api/v1/projects/{project_id}/gatling/feeders/generate-async',
     (req, store, jobs) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const body = req.body as {
         name: string;
         flow_id?: string | null;
@@ -94,7 +94,7 @@ export function registerDataGenerateRoutes(fake: Fake): void {
         ],
       });
       const columns = [...(script.columns ?? ['name', 'email', 'city'])];
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const feeder = feeders.insert(
         newFeeder(randomUUID(), {
           name: body.name,
@@ -154,7 +154,7 @@ export function registerDataGenerateRoutes(fake: Fake): void {
     'POST',
     '/api/v1/projects/{project_id}/gatling/feeders/generate-from-scenario',
     (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const body = req.body as {
         scenario_id: string;
         name: string;
@@ -162,7 +162,7 @@ export function registerDataGenerateRoutes(fake: Fake): void {
         row_count: number;
       };
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .get(body.scenario_id);
       if (scenario === undefined) throw new FakeHttpError(404, { detail: 'Scenario not found' });
       const columns = [
@@ -177,7 +177,7 @@ export function registerDataGenerateRoutes(fake: Fake): void {
           detail: 'The scenario has no slot of plain data to generate.',
         });
       }
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const created = feeders.insert(
         newFeeder(randomUUID(), {
           name: body.name,

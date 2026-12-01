@@ -8,10 +8,10 @@ import { resultsCompareRuns } from '../../../src/tools/results/compareRuns.js';
 import { seedComparison, type SeededComparison } from '../../fake-backend/routes/compare.js';
 import { seedBaseline, type BaselineBody, type Seeded } from '../../fake-backend/routes/results.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepExecution,
-} from '../../fake-backend/worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopExecution,
+} from '../../fake-backend/worlds/shop.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
 import {
@@ -106,7 +106,7 @@ function setManifestEnvironment(
   id: string,
   environment: { readonly id: string; readonly name: string } | null,
 ): void {
-  const executions = r.fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+  const executions = r.fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
   const run = executions.require(id);
   executions.delete(id);
   executions.insert({
@@ -115,7 +115,7 @@ function setManifestEnvironment(
       ...run.run_manifest,
       target_environment_id: environment?.id ?? null,
       target_environment_name: environment?.name ?? null,
-    } as SklepExecution['run_manifest'],
+    } as ShopExecution['run_manifest'],
   });
 }
 
@@ -350,8 +350,8 @@ describe('results_compare_runs', () => {
   // DOKTOR-07 point 2: the comparison names no environment for a run saved with none, but the run's
   // manifest does (the source `run_list` and `run_get` use), so the view uses that.
   describe('the environment of the runs', () => {
-    const PERF = { id: SKLEP_WORLD_IDS.environments.perf, name: 'perf' };
-    const QA = { id: SKLEP_WORLD_IDS.environments.qa, name: 'qa' };
+    const PERF = { id: SHOP_WORLD_IDS.environments.perf, name: 'perf' };
+    const QA = { id: SHOP_WORLD_IDS.environments.qa, name: 'qa' };
 
     interface EnvData {
       readonly sameEnvironment: boolean | null;

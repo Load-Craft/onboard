@@ -84,27 +84,13 @@ declare module 'claude-code' {
           readonly end?: 'done' | 'failed' | 'cancelled';
         }[];
       };
-      /** The cards above the prompt: the queue and the keys the user closed (`CardsState` in src/card/queue.ts). */
-      cards: {
-        readonly queue: readonly {
-          readonly key: string;
-          readonly kind: 'end' | 'docs' | 'profile' | 'check';
-          readonly priority: number;
-          readonly title: string;
-          readonly lines: readonly string[];
-          readonly actions: readonly {
-            readonly digit: '0' | '1' | '2';
-            readonly label: string;
-            readonly effect:
-              | { readonly kind: 'pane'; readonly tab: 'run' | 'project' | 'results' | 'path' }
-              | { readonly kind: 'ask'; readonly topic: 'why'; readonly handle: string }
-              | { readonly kind: 'ask'; readonly topic: 'migrate' }
-              | { readonly kind: 'close' };
-          }[];
-          readonly expiresAt?: number;
-        }[];
-        readonly closed: readonly string[];
-      };
+      /**
+       * The cards above the prompt: the deck of the card component (`Deck` in src/card/deck.ts) with
+       * the keys the user closed. Plain JSON, read back through `reviveDeck` (every text through the
+       * sieve again), so its shape is not written out here; mod/test/cardSpecs.spec.ts checks a deck
+       * survives the round trip.
+       */
+      deck: { readonly [key: string]: unknown };
       /** What the user agreed to in the consent dialog (`Ledger` in src/consent/ledger.ts). */
       consent: {
         readonly entries: readonly {

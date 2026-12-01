@@ -1994,7 +1994,32 @@ export const FLOWS_DELETE = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'kind',
+      type: 'enum',
+      enum: ['flow'],
+      default: 'flow',
+      from_state: null,
+      doc: 'What to delete: flow.',
+    },
+    {
+      name: 'flow_ids',
+      type: 'string',
+      min_length: 1,
+      max_length: 4000,
+      from_state: null,
+      doc: 'The flows to delete, ids comma-separated (1-100).',
+    },
+    {
+      name: 'names',
+      type: 'string',
+      min_length: 1,
+      max_length: 8000,
+      from_state: null,
+      doc: 'Exact names of the flows, comma-separated (1-100); a name several flows share gets a list to pick from.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {

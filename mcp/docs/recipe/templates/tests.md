@@ -12,7 +12,7 @@ For each operation step 2 printed, run `grep -rn "'<its path, with {braces}>'" t
 ```ts
 fake.route('GET', '/api/v1/projects/{project_id}/<rest of the path>', (req, store) => {
   const projectId = req.params.project_id;
-  store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).require(projectId, 'Project not found');
+  store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).require(projectId, 'Project not found');
   const items = store.collection<<Stored>>(<COLLECTION>).list((item) => item.project_id === projectId);
   return { status: 200, body: <the answer, typed components['schemas']['<Name>']> };
 });
@@ -35,7 +35,7 @@ export function seed<Thing>(store: Store, answer: <Answer>): void {
 
 // the last route of the `register...` function:
 fake.route('<METHOD>', '/api/v1/projects/{project_id}/<rest of the path>', (req, store) => {
-  store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).require(req.params.project_id, 'Project not found');
+  store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).require(req.params.project_id, 'Project not found');
   const fallback: <Answer> = <the answer of the brief for "nothing seeded">;
   const seeded = store.collection<{ id: string; answer: <Answer> }>(<FAKE_THING>).get('only');
   return { status: 200, body: seeded?.answer ?? fallback };
@@ -53,12 +53,12 @@ The rig function of a module is `<module>Rig`, its options `<Module>RigOptions`.
 `const rig = (options: Omit<<Module>RigOptions, 'tools'> = {}) => <module>Rig({ tools: [<toolCamel>], ...options });`
 
 ```ts
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -74,7 +74,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       <the register function of section 1>(fake);
-      seedSklep(fake.store, { stage: '<stage of the brief>' });
+      seedShop(fake.store, { stage: '<stage of the brief>' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
@@ -84,7 +84,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
 }
 ```
 
-Imports: `toolRig`, `ToolRig` from `../../helpers/rig.js`; `createTestClock` from `../../helpers/clock.js`; `seedSklep` from `../../fake-backend/worlds/sklep.js`; `SKLEP_IDS` from `../../golden/index.js`; `registerLookupRoutes` from `../../fake-backend/routes/lookup.js`; `SHAPE_CANARY`, `BACKEND_CANARY` from `../../helpers/canary.js`; `Fake` (type) from `../../fake-backend/server.js`.
+Imports: `toolRig`, `ToolRig` from `../../helpers/rig.js`; `createTestClock` from `../../helpers/clock.js`; `seedShop` from `../../fake-backend/worlds/shop.js`; `SHOP_IDS` from `../../golden/index.js`; `registerLookupRoutes` from `../../fake-backend/routes/lookup.js`; `SHAPE_CANARY`, `BACKEND_CANARY` from `../../helpers/canary.js`; `Fake` (type) from `../../fake-backend/server.js`.
 
 One `it` per line of your list:
 

@@ -15,7 +15,7 @@ import {
   seedThinkTime,
 } from '../../fake-backend/routes/results.js';
 import { startFake, type Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
 import { createTestClock } from '../../helpers/clock.js';
 import {
   BASELINE_CONFLICT,
@@ -52,7 +52,7 @@ import {
 
 async function fake(): Promise<Fake> {
   const f = await startFake({ clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')) });
-  seedSklep(f.store, { stage: 'executed' });
+  seedShop(f.store, { stage: 'executed' });
   registerResultRoutes(f);
   return f;
 }

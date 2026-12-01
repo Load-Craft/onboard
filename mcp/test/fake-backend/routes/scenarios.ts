@@ -15,12 +15,12 @@ import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Job, type Store } from '../server.js';
 import { createIdSource, createStore } from '../store.js';
 import {
-  SKLEP_COLLECTIONS,
-  seedSklep,
-  type SklepExecution,
-  type SklepExecutionResult,
-  type SklepScenario,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  seedShop,
+  type ShopExecution,
+  type ShopExecutionResult,
+  type ShopScenario,
+} from '../worlds/shop.js';
 import {
   documentScenario,
   passedCheck,
@@ -145,13 +145,13 @@ let templateStore: Store | undefined;
 function templates(): Store {
   if (templateStore === undefined) {
     templateStore = createStore(createIdSource(1));
-    seedSklep(templateStore, { stage: 'scenario' });
+    seedShop(templateStore, { stage: 'scenario' });
   }
   return templateStore;
 }
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 /** Weights normalised to 100, as `resolve_class_mix` stores them. */
@@ -168,7 +168,7 @@ function resolvedMix(mix: Readonly<Record<string, number>> | null): Record<strin
 function enabledTypeNames(store: Store, projectId: string): Set<string> {
   return new Set(
     store
-      .collection<TestTypeResponse & { project_id?: string }>(SKLEP_COLLECTIONS.testTypes)
+      .collection<TestTypeResponse & { project_id?: string }>(SHOP_COLLECTIONS.testTypes)
       .list((type) => type.is_enabled && (type.project_id ?? projectId) === projectId)
       .map((type) => type.effective_name),
   );
@@ -181,7 +181,7 @@ function refusal(
   flowId: string,
   mix: Readonly<Record<string, number>> | null,
 ): { error: string; recoverable: boolean; status_code: number } | undefined {
-  if (store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).get(flowId) === undefined) {
+  if (store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).get(flowId) === undefined) {
     return { error: `Flow not found: ${flowId}`, recoverable: false, status_code: 404 };
   }
   const known = enabledTypeNames(store, projectId);
@@ -194,9 +194,9 @@ function refusal(
   };
 }
 
-function templateOf(flowId: string): SklepScenario | undefined {
+function templateOf(flowId: string): ShopScenario | undefined {
   return templates()
-    .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+    .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
     .list((scenario) => scenario.source_flow_id === flowId)[0];
 }
 
@@ -205,18 +205,18 @@ function plannedId(store: Store, flowId: string, runs: readonly StartedRun[]): s
   const own = templateOf(flowId)?.id;
   const free =
     own !== undefined &&
-    store.collection(SKLEP_COLLECTIONS.scenarios).get(own) === undefined &&
+    store.collection(SHOP_COLLECTIONS.scenarios).get(own) === undefined &&
     !runs.some((run) => run.plannedId === own);
   return free ? own : store.newId();
 }
 
 /** The scenario a successful run stores: the world's one for the flow, made for this run. */
-function generatedScenario(store: Store, run: StartedRun, id: string): SklepScenario {
-  const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
-  const source = templates().collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+function generatedScenario(store: Store, run: StartedRun, id: string): ShopScenario {
+  const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
+  const source = templates().collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
   const template = structuredClone(templateOf(run.flowId) ?? source.list()[0]);
-  if (template === undefined) throw new Error('the sklep world has no scenario to copy');
-  const flow = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).require(run.flowId);
+  if (template === undefined) throw new Error('the shop world has no scenario to copy');
+  const flow = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).require(run.flowId);
   const taken = new Set(scenarios.list().map((scenario) => scenario.simulation_class_name));
   let className = template.simulation_class_name;
   for (let suffix = 2; taken.has(className); suffix += 1) {
@@ -249,7 +249,7 @@ function generatedScenario(store: Store, run: StartedRun, id: string): SklepScen
 function freeClassName(store: Store, base: string): string {
   const taken = new Set(
     store
-      .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+      .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
       .list()
       .map((scenario) => scenario.simulation_class_name),
   );
@@ -268,8 +268,8 @@ function derivedScenario(
   projectId: string,
   run: StartedRun,
   id: string,
-): SklepScenario {
-  const flow = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).require(run.flowId);
+): ShopScenario {
+  const flow = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).require(run.flowId);
   const name = run.scenarioName ?? `${flow.name} Flow`;
   const scenario = documentScenario({
     id,
@@ -287,8 +287,8 @@ function derivedScenario(
     environment: defaultEnvironment(store, projectId),
     startMs: run.endsAt,
   });
-  store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert(made.execution);
-  store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).insert(made.result);
+  store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert(made.execution);
+  store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).insert(made.result);
   return withCheck(scenario, passedCheck(scenario.current_version, made.execution.id, made.window));
 }
 
@@ -298,19 +298,19 @@ export function defaultEnvironment(
   projectId: string,
 ): EnvironmentResponse | undefined {
   const environments = store
-    .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
     .list((environment) => environment.project_id === projectId);
   return environments.find((environment) => environment.is_default) ?? environments[0];
 }
 
 /** The run of the template's self-check, so the chain of the stored scenario can be read. */
-function copySelfCheckRuns(store: Store, scenario: SklepScenario): void {
-  const executions = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
-  const results = store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results);
+function copySelfCheckRuns(store: Store, scenario: ShopScenario): void {
+  const executions = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
+  const results = store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results);
   const source = templates();
   for (const runId of scenario.self_check?.execution_ids ?? []) {
-    const execution = source.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).get(runId);
-    const result = source.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).get(runId);
+    const execution = source.collection<ShopExecution>(SHOP_COLLECTIONS.executions).get(runId);
+    const result = source.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).get(runId);
     if (execution !== undefined && executions.get(runId) === undefined) {
       executions.insert({ ...structuredClone(execution), scenario_id: scenario.id });
     }
@@ -331,7 +331,7 @@ export function registerTestTypeRoutes(fake: Fake): void {
     requireProject(store, req.params.project_id);
     const enabled = req.query['is_enabled'];
     const items = store
-      .collection<TestTypeResponse>(SKLEP_COLLECTIONS.testTypes)
+      .collection<TestTypeResponse>(SHOP_COLLECTIONS.testTypes)
       .list(
         (type) =>
           type.project_id === req.params.project_id &&
@@ -345,10 +345,7 @@ export function registerTestTypeRoutes(fake: Fake): void {
  * What a world changes in a scenario a generation stores, before it is stored (the gate's world adds
  * a slot of plain data whose rows the generation did not make); one hook per fake.
  */
-export const generatedScenarioHooks = new WeakMap<
-  Fake,
-  (scenario: SklepScenario) => SklepScenario
->();
+export const generatedScenarioHooks = new WeakMap<Fake, (scenario: ShopScenario) => ShopScenario>();
 
 /** Registers the generation route (once per fake) and returns the handle a test scripts runs with. */
 export function registerScenarioRoutes(fake: Fake): ScenarioGenerationFake {
@@ -364,7 +361,7 @@ export function registerScenarioRoutes(fake: Fake): ScenarioGenerationFake {
 
   /** Stores the scenario of every run that has ended by now, as the background task does. */
   const settle = (): void => {
-    const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+    const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
     for (const run of started) {
       if (run.plannedId === null || run.scenarioId !== null) continue;
       const job = fake.jobs.find(run.job.id);

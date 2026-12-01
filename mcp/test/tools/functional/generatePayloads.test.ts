@@ -17,8 +17,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { functionalGeneratePayloads } from '../../../src/tools/functional/generatePayloads.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { seedFlows } from '../../fake-backend/routes/functional.js';
 import {
@@ -28,8 +28,8 @@ import {
 } from '../../fake-backend/routes/functionalProcess.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -40,7 +40,7 @@ import { BOUND } from './rig.js';
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'functional_generate_payloads';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = '2026-11-27T12:00:00.000Z';
 const FLOW_A = '4c0e2d3f-0001-4d00-8000-000000000001';
 const FLOW_B = '4c0e2d3f-0002-4d00-8000-000000000002';
@@ -85,10 +85,10 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [functionalGeneratePayloads, processWait, processCancel],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       seedFlows(fake.store, [flow(FLOW_A, options.flowName ?? 'Checkout'), flow(FLOW_B, 'Login')]);
       TYPES = fake.store
-        .collection<{ id: string }>(SKLEP_COLLECTIONS.testTypes)
+        .collection<{ id: string }>(SHOP_COLLECTIONS.testTypes)
         .list()
         .map((item) => item.id);
       scriptPayloads(fake, options.script ?? { bytes: ZIP });

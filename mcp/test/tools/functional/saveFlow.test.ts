@@ -18,7 +18,7 @@ import {
 } from '../../fake-backend/routes/functional.js';
 import { flowVersionsOf } from '../../fake-backend/routes/functionalWrites.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -63,17 +63,17 @@ interface Options {
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: SKLEP_IDS.project, name: 'sklep' },
+  project: { id: SHOP_IDS.project, name: 'shop' },
 });
 
 function rig(options: Options = {}): Promise<ToolRig> {
   const files: Record<string, string> = { 'loadcraft/project.json': BOUND, ...options.files };
   if (options.docs !== undefined) {
-    const empty = newProcess(SKLEP_IDS.project, '2026-11-27T12:00:00.000Z');
+    const empty = newProcess(SHOP_IDS.project, '2026-11-27T12:00:00.000Z');
     const state = {
       schema: 3,
       process: {
-        [SKLEP_IDS.project]: { ...empty, ids: { ...empty.ids, docs_id: options.docs } },
+        [SHOP_IDS.project]: { ...empty, ids: { ...empty.ids, docs_id: options.docs } },
       },
     };
     State.parse(state);

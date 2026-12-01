@@ -2,6 +2,8 @@
 // session, before a /clear, or its record was lost. Stopping a test that loads the customer's
 // system must not depend on `state.json`, so the execution is found in LoadCraft.
 
+import { answering, person } from './helpers/consentPerson.js';
+import { callStart, ENV } from './helpers/runStartCall.js';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,10 +11,10 @@ import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderCancel, type CancelData } from '../src/render/views/cancel.js';
-import { processCancel } from '../src/tools/processCancel.js';
-import { runStart } from '../src/tools/runStart.js';
-import { processWait } from '../src/tools/processWait.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { processCancel } from '../src/tools/process/cancel.js';
+import { runStart } from '../src/tools/run/startRun.js';
+import { processWait } from '../src/tools/process/wait.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerDataRoutes } from './fake-backend/routes/data.js';
 import {
   planExecutionIds,
@@ -23,13 +25,13 @@ import {
 } from './fake-backend/routes/executions.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
 const NOW = Date.parse('2026-11-22T11:00:00Z');
-const IDS = SKLEP_WORLD_IDS;
-const RUN = SKLEP_IDS.executionPerf;
+const IDS = SHOP_WORLD_IDS;
+const RUN = SHOP_IDS.executionPerf;
 const SHORT = `e-${RUN.slice(0, 8)}`;
 const OTHER = '7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f';
 const MISSING = '0b5c77aa-1d2e-4f30-8a41-5b6c7d8e9f00';
@@ -38,7 +40,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -52,8 +54,8 @@ const PERF: RunScript = {
   series: Array<number>(60).fill(500),
 };
 const PERF_ARGS = {
-  scenario: 'checkout',
-  environment: 'perf',
+  composition_id: 'checkout',
+  environment_id: ENV.perf,
   profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
 };
 
@@ -66,12 +68,13 @@ async function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [runStart, processWait, processCancel],
+    elicit: answering(person()),
     world: (fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       scriptRuns(fake, clock, PERF);
       planExecutionIds(fake, [RUN]);
     },
@@ -83,7 +86,7 @@ async function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
 
 /** A test that is under way in LoadCraft while this workspace has no record of it. */
 async function runWithoutRecord(r: ToolRig, listed: 'running' | 'absent' = 'running') {
-  const first = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+  const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
   expect(first.isError, first.text).toBe(false);
   rmSync(join(r.workspace, 'loadcraft/.cache/state.json'));
   if (listed === 'running') {
@@ -128,7 +131,7 @@ describe('cancel: a test without a record in state.json', () => {
 
   it('with no argument stops the one running test that this workspace started', async () => {
     const r = await rig();
-    const first = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+    const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
     expect(first.isError, first.text).toBe(false);
     seedForeignRun(r.fake, { id: RUN, status: 'running', environment_id: IDS.environments.perf });
     const result = await r.call('process_cancel', {});
@@ -139,7 +142,7 @@ describe('cancel: a test without a record in state.json', () => {
 
   it('with no argument, the recorded test is not stopped when another one runs too', async () => {
     const r = await rig();
-    const first = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+    const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
     expect(first.isError, first.text).toBe(false);
     seedForeignRun(r.fake, { id: RUN, status: 'running', environment_id: IDS.environments.perf });
     seedForeignRun(r.fake, { id: OTHER, status: 'running', environment_id: null });
@@ -228,7 +231,7 @@ describe('cancel: a test without a record in state.json', () => {
 
   it('a record in state.json is still enough: a handle with a record needs no list', async () => {
     const r = await rig();
-    const first = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+    const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
     expect(first.isError, first.text).toBe(false);
     const listed = (): number =>
       r.fake.calls.filter((call) => call.method === 'GET' && /\/executions$/u.test(call.path))
@@ -249,7 +252,7 @@ describe('cancel view of a test found in LoadCraft', () => {
     ended: 'completed',
     execution: SHORT,
   };
-  const none: CancelData = { cancelled: false, note: 'none_running', project: 'sklep' };
+  const none: CancelData = { cancelled: false, note: 'none_running', project: 'shop' };
 
   it('draws the same text in en as the snapshot', () => {
     const t = createTranslator('en');
@@ -261,7 +264,7 @@ describe('cancel view of a test found in LoadCraft', () => {
     const t = createTranslator('pl');
     expect(renderCancel(ended, t)).toContain('zakończyło się');
     expect(renderCancel(ended, t)).toContain(`results_get_report z ${SHORT}`);
-    expect(renderCancel(none, t)).toContain('sklep');
+    expect(renderCancel(none, t)).toContain('shop');
     expect(renderCancel(none, t)).toContain('Żaden test');
   });
 });

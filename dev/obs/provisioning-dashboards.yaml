@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: Claude Code
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: /otel-lgtm/dev-dashboards
+      foldersFromFilesStructure: false

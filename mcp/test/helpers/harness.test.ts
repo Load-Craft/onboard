@@ -9,7 +9,7 @@ import { assertNoCanary, CANARY, HEADER_CANARY, leakedPieces, SHAPE_CANARY } fro
 import { createTestClock } from './clock.js';
 import { connect, CURRENT_REVISION, type Era } from './mcp.js';
 
-const config = loadConfig({ LOADCRAFT_API_TOKEN: CANARY }, '/work/sklep');
+const config = loadConfig({ LOADCRAFT_API_TOKEN: CANARY }, '/work/shop');
 const log = createLogger({ level: 'error', sink: () => undefined });
 
 /** Probe server: one tool that emits three progress notifications, then returns. */
@@ -76,8 +76,8 @@ describe.each<Era>(['current', 'legacy'])('connect (%s era)', (era) => {
     });
     const session = await connect({ config, log, tools: [tool] }, { era });
     try {
-      const ok = await session.call('echo_shop', { shop: 'sklep' });
-      expect(ok.text).toBe('shop sklep');
+      const ok = await session.call('echo_shop', { shop: 'shop' });
+      expect(ok.text).toBe('shop shop');
       expect(ok.structured).toBeUndefined();
       const bad = await session.call('echo_shop', {});
       expect(bad.isError).toBe(true);

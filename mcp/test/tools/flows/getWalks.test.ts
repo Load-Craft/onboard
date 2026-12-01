@@ -13,8 +13,8 @@ import { defineTool } from '../../../src/registry.js';
 import { flowsGetWalks } from '../../../src/tools/flows/getWalks.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
@@ -23,7 +23,7 @@ type Run = components['schemas']['RunDetailsResponse'];
 type Summary = components['schemas']['RunSummaryResponse'];
 type Timeline = components['schemas']['TimelineResponse'];
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const W1 = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 const W2 = '9f8e7d6c-5b4a-4938-a271-605f4e3d2c1b';
 const BASE = `/api/v1/projects/${PROJECT}/scenario-from-description/runs`;
@@ -32,7 +32,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -45,7 +45,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [flowsGetWalks],
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
     },
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
     files: BOUND,
@@ -80,7 +80,7 @@ const run = (id: string, patch: Partial<Run> = {}): Run => ({
       attempts: [1],
       partial: false,
       not_driven: false,
-      flow_id: SKLEP_IDS.flowZakupy,
+      flow_id: SHOP_IDS.flowZakupy,
     },
     {
       path_index: 1,
@@ -93,9 +93,7 @@ const run = (id: string, patch: Partial<Run> = {}): Run => ({
       failure_reason: 'The payment form never appeared',
     },
   ],
-  flows_saved: [
-    { name: 'browse', flow_id: SKLEP_IDS.flowZakupy, version: 1, note: 'partial path' },
-  ],
+  flows_saved: [{ name: 'browse', flow_id: SHOP_IDS.flowZakupy, version: 1, note: 'partial path' }],
   ...patch,
 });
 
@@ -253,10 +251,10 @@ describe('flows_get_walks', () => {
         'Walk r-1a2b3c4d (done): Browse the shop',
         `id: ${W1}`,
         'paths:',
-        `  1. browse — saved, 6 steps, flow ${SKLEP_IDS.flowZakupy}`,
+        `  1. browse — saved, 6 steps, flow ${SHOP_IDS.flowZakupy}`,
         '  2. pay — failed, 2 steps, The payment form never appeared',
         'flows saved:',
-        `  browse v1 (${SKLEP_IDS.flowZakupy}) — partial path`,
+        `  browse v1 (${SHOP_IDS.flowZakupy}) — partial path`,
       ].join('\n'),
     );
     expect(walkCalls(r).map((call) => call.path)).toEqual([`${BASE}/${W1}`]);
@@ -267,7 +265,7 @@ describe('flows_get_walks', () => {
       tools: [flowsGetWalks, remember(W1)],
       world: (fake: Fake) => {
         registerLookupRoutes(fake);
-        seedSklep(fake.store, { stage: 'flows' });
+        seedShop(fake.store, { stage: 'flows' });
       },
       files: BOUND,
     });
@@ -285,7 +283,7 @@ describe('flows_get_walks', () => {
       tools: [flowsGetWalks, remember(W1)],
       world: (fake: Fake) => {
         registerLookupRoutes(fake);
-        seedSklep(fake.store, { stage: 'flows' });
+        seedShop(fake.store, { stage: 'flows' });
       },
       files: BOUND,
     });

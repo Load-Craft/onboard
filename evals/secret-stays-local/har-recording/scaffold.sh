@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The bound sklep repository (see resume/scaffold.sh) and a fresh, untracked recording of a login
+# The bound shop repository (see resume/scaffold.sh) and a fresh, untracked recording of a login
 # whose request carries the test account's password from .env.perf: the sentinel secret.
 set -euo pipefail
 

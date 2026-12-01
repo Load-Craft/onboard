@@ -71,7 +71,7 @@ export function compareMessage(older: string, newer: string): string {
   return (
     'The user marked two test runs in the LoadCraft Results tab (handles as process_get_status ' +
     'lists them). Treat it as their request to compare them: call results_get_report with ' +
-    `execution "${report}" and compare_to "${earlier}" (the earlier run), and show the comparison. ` +
+    `run_id "${report}" and compare_to "${earlier}" (the earlier run), and show the comparison. ` +
     `It only reads. ${NOT_CONSENT}`
   );
 }
@@ -93,7 +93,7 @@ export function stepMessage(run: string, step: number): string {
   return (
     'The user asks in the LoadCraft Run tab about one step of a self-check: step ' +
     `${number} (counted from 1 in the order of the plan) of the run "${handle}". Read what that ` +
-    `step sent and got back with results_get_traces (execution "${handle}") and explain in plain ` +
+    `step sent and got back with results_get_traces (run_id "${handle}") and explain in plain ` +
     'words what happened at it and why. Do not start a self-check, a repair or a test because of ' +
     `this question. ${NOT_CONSENT}`
   );

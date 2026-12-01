@@ -26,6 +26,7 @@ import type { Tool } from '../../src/registry.js';
 import { createServer, createServices } from '../../src/server.js';
 import { startFake, type Fake, type StartFakeOptions } from '../fake-backend/server.js';
 import { assertNoCanary, CANARY } from './canary.js';
+import { createSink, type TelemetrySink } from './telemetrySink.js';
 import { createTestClock, type SteppedClock } from './clock.js';
 import {
   connect,
@@ -57,6 +58,11 @@ export interface ToolRigOptions {
    * for work a tool leaves running in the process between calls. Default: a set per request.
    */
   processServices?: boolean;
+  /**
+   * The server runs with telemetry whose spans stay in memory (`rig.telemetry`); one set of services
+   * serves every request then, as with `processServices`.
+   */
+  telemetry?: boolean | TelemetrySink;
 }
 
 /**
@@ -92,6 +98,8 @@ export interface ToolRig {
   readonly lines: readonly string[];
   /** Results of every `call`, in order (what the leak check reads). */
   readonly results: readonly RigCallResult[];
+  /** The in-memory telemetry of a rig made with `telemetry: true`. */
+  readonly telemetry: TelemetrySink | undefined;
   /** Calls a tool and remembers the result for the canary check. */
   call(name: string, args: Record<string, unknown>, opts?: CallOptions): Promise<RigCallResult>;
   /** Parsed log records, optionally only of one level (useful to see why a call failed). */
@@ -182,8 +190,16 @@ export async function toolRig(options: ToolRigOptions): Promise<ToolRig> {
     );
   }
   log.registerSecret(config.token.reveal());
+  const telemetry =
+    options.telemetry === true
+      ? createSink()
+      : options.telemetry === false || options.telemetry === undefined
+        ? undefined
+        : options.telemetry;
   const services =
-    options.processServices === true ? createServices(config, log, clock) : undefined;
+    options.processServices === true || telemetry !== undefined
+      ? createServices(config, log, clock, telemetry?.telemetry)
+      : undefined;
   const session = await connect(
     () =>
       createServer({ config, log, tools, clock, ...(services === undefined ? {} : { services }) }),
@@ -201,6 +217,7 @@ export async function toolRig(options: ToolRigOptions): Promise<ToolRig> {
     workspace,
     lines,
     results,
+    telemetry,
     async call(name, args, opts) {
       const slot: { outcome?: SeenOutcome } = {};
       const result = await seen.run(slot, () => session.call(name, args, opts));
@@ -239,6 +256,7 @@ export async function toolRig(options: ToolRigOptions): Promise<ToolRig> {
   onTestFinished(async () => {
     try {
       await session.close();
+      await telemetry?.telemetry.shutdown();
       rig.assertClean();
     } finally {
       rmSync(workspace, { recursive: true, force: true });

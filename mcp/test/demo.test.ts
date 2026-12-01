@@ -1,6 +1,6 @@
 // Demonstration mode (`LOADCRAFT_DEMO=1`): the server starts a backend of its own on the loopback
 // interface, loaded from `dist/demo-backend.mjs` only when the mode is on, and runs on the world
-// "sklep". The tests cover the switch (what turns the mode on and what refuses it), the notice in
+// "shop". The tests cover the switch (what turns the mode on and what refuses it), the notice in
 // every result, the loading of the backend file, and run 1 over stdio against the built server.
 
 import { execFile, spawnSync } from 'node:child_process';
@@ -36,8 +36,8 @@ import { fixtureFiles } from './e2e/driver.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerStatusRoutes } from './fake-backend/routes/status.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
+import { SHOP_IDS } from './golden/index.js';
 
 const run = promisify(execFile);
 const ROOT = resolve(import.meta.dirname, '..');
@@ -281,14 +281,14 @@ describe('the notice in demonstration mode', () => {
         registerLookupRoutes(fake);
         registerFlowRoutes(fake);
         registerStatusRoutes(fake);
-        seedSklep(fake.store, { stage: 'executed' });
+        seedShop(fake.store, { stage: 'executed' });
       },
       files: bound
         ? {
             'loadcraft/project.json': JSON.stringify({
               schema: 1,
               url: 'https://app.loadcraft.io',
-              project: { id: SKLEP_IDS.project, name: 'sklep' },
+              project: { id: SHOP_IDS.project, name: 'shop' },
             }),
           }
         : {},
@@ -330,13 +330,13 @@ describe('the notice in demonstration mode', () => {
 describe('dist', () => {
   it('server.mjs holds none of the backend, demo-backend.mjs holds it', async () => {
     const server = await readFile(SERVER, 'utf8');
-    for (const marker of ['startFake', 'seedSklep', 'registerAllRoutes', 'Sklep API']) {
+    for (const marker of ['startFake', 'seedShop', 'registerAllRoutes', 'Shop API']) {
       expect(server, marker).not.toContain(marker);
     }
     // Only the loader of the file is in the server.
     expect(server).toContain('demo-backend.mjs');
     const backend = await readFile(DEMO_BACKEND, 'utf8');
-    for (const marker of ['startFake', 'seedSklep', 'startDemoBackend']) {
+    for (const marker of ['startFake', 'seedShop', 'startDemoBackend']) {
       expect(backend, marker).toContain(marker);
     }
     // The contract the backend checks its answers against travels inside the file.
@@ -364,6 +364,31 @@ describe('dist', () => {
       expect((await me(backend.token)).status).toBe(200);
     } finally {
       await backend.close();
+    }
+  });
+
+  it('the sample backend mints a new token for every start and refuses the former fixed one', async () => {
+    const module = (await import(pathToFileURL(DEMO_BACKEND).href)) as {
+      startDemoBackend(options: { speed: number }): Promise<{
+        url: string;
+        token: string;
+        close(): Promise<void>;
+      }>;
+    };
+    const first = await module.startDemoBackend({ speed: 1 });
+    const second = await module.startDemoBackend({ speed: 1 });
+    try {
+      expect(first.token).not.toBe(second.token);
+      expect(first.token).not.toBe('demo-token-sample-backend');
+      expect(first.token.length).toBeGreaterThanOrEqual(32);
+      const me = (url: string, token: string) =>
+        fetch(`${url}/api/v1/auth/me`, { headers: { authorization: `Bearer ${token}` } });
+      expect((await me(first.url, 'demo-token-sample-backend')).status).toBe(401);
+      expect((await me(first.url, second.token)).status).toBe(401);
+      expect((await me(first.url, first.token)).status).toBe(200);
+    } finally {
+      await first.close();
+      await second.close();
     }
   });
 
@@ -463,7 +488,7 @@ function waitHandle(text: string): string | undefined {
 
 async function callToTheEnd(session: Session, name: string, args: Record<string, unknown>) {
   // the approval of a plan is the person's: the first call is the consent card, the repeat asks them
-  if (name === 'flows_record_journeys') {
+  if (name === 'flows_record_journeys' || name === 'run_start') {
     const card = await session.call(name, args);
     expect(card.isError, card.text).toBe(false);
   }
@@ -501,7 +526,7 @@ const SETUP: readonly DemoStep[] = [
   {
     tool: 'project_create',
     args: {
-      name: 'sklep',
+      name: 'shop',
       environment: { name: 'perf', api: 'api.perf.example.com', frontend: 'perf.example.com' },
     },
   },
@@ -516,7 +541,7 @@ const RUN1: readonly DemoStep[] = [
   ...SETUP,
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
   },
   { tool: 'flows_suggest_journeys', args: {} },
   {
@@ -540,19 +565,22 @@ const RUN1: readonly DemoStep[] = [
   { tool: 'scenario_check_self', args: { scenarios: ['zakupy', 'konto'] } },
   {
     tool: 'run_plan',
-    args: { scenario: 'checkout', environment: 'perf', target_users: 2000 },
+    // the environment is the default one of the project (ids.env_id): the demo world has its own ids
+    args: { composition_id: 'checkout', target_users: 2000 },
   },
+  // run_start takes the id of the environment (never a name): the demo world has its own ids
+  { tool: 'project_get_envs', args: { format: 'data' } },
   {
     tool: 'run_start',
-    args: {
-      scenario: 'checkout',
-      environment: 'perf',
+    args: (before) => ({
+      composition_id: 'checkout',
+      environment_id: environmentId(before, 'perf'),
       profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
-    },
+    }),
     contains: 'test zakończony · wykonanie e-3f9a12c4',
   },
-  { tool: 'results_get_report', args: { execution: 'e-3f9a12c4' }, contains: 'SLA FAILED' },
+  { tool: 'results_get_report', args: { run_id: 'e-3f9a12c4' }, contains: 'SLA FAILED' },
   { tool: 'results_analyze_run', args: { execution: 'e-3f9a12c4', force: true } },
 ];
 
@@ -568,14 +596,24 @@ const RUN3: readonly DemoStep[] = [
       environment: 'perf',
       account: { from_env: '.env.perf' },
     },
-    contains: `r-${SKLEP_IDS.recordRun.slice(0, 8)}`,
+    contains: `r-${SHOP_IDS.recordRun.slice(0, 8)}`,
   },
   {
     tool: 'flows_record_journeys',
-    args: { plan: `r-${SKLEP_IDS.recordRun.slice(0, 8)}`, paths: 'all' },
+    args: { plan: `r-${SHOP_IDS.recordRun.slice(0, 8)}`, paths: 'all' },
     contains: 'flowy zapisane',
   },
 ];
+
+/** The id of the environment `name` in the answer of `project_get_envs` with `format: "data"`. */
+function environmentId(text: string, name: string): string {
+  const data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)) as {
+    environments: { id: string; name: string }[];
+  };
+  const found = data.environments.find((environment) => environment.name === name);
+  if (found === undefined) throw new Error(`no environment ${name} in ${text}`);
+  return found.id;
+}
 
 function filesBelow(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
@@ -600,7 +638,7 @@ describe('the built server in demonstration mode', () => {
       }
       const status = await session.call('process_get_status', {});
       expect(status.text.split('\n')[0]).toBe(NOTICE_PL);
-      expect(status.text).toContain('Projekt „sklep”');
+      expect(status.text).toContain('Projekt „shop”');
       expect(status.text).toContain('3 flowy · 3 scenariusze · 1 kompozycja');
       seen.push(status.text);
     } finally {

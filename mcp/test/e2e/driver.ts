@@ -12,7 +12,7 @@ import { expect, onTestFinished } from 'vitest';
 
 import type { components } from '../../src/http/generated/api.js';
 import { ALL_TOOLS } from '../../src/tools/index.js';
-import { goldenText, SKLEP_IDS, type GoldenRun } from '../golden/index.js';
+import { goldenText, SHOP_IDS, type GoldenRun } from '../golden/index.js';
 import {
   registerApiMapRoute,
   registerConformanceRoute,
@@ -57,7 +57,7 @@ import { registerStatusRoutes } from '../fake-backend/routes/status.js';
 import {
   registerOpenapiReadRoute,
   registerSuggestionRoutes,
-  SKLEP_SUGGESTIONS,
+  SHOP_SUGGESTIONS,
   type SuggestionWorld,
 } from '../fake-backend/routes/suggestions.js';
 import { registerTelemetryRoutes } from '../fake-backend/routes/telemetry.js';
@@ -72,15 +72,15 @@ import type {
 } from '../fake-backend/server.js';
 import { createIdSource, createStore } from '../fake-backend/store.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepEndpoint,
-  type SklepEndpointRow,
-  type SklepExecution,
-  type SklepExecutionAnalysis,
-  type SklepExecutionResult,
-} from '../fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopEndpoint,
+  type ShopEndpointRow,
+  type ShopExecution,
+  type ShopExecutionAnalysis,
+  type ShopExecutionResult,
+} from '../fake-backend/worlds/shop.js';
 import { loadConfig } from '../../src/config.js';
 import { createLogger } from '../../src/log.js';
 import type { Tool } from '../../src/registry.js';
@@ -95,7 +95,7 @@ type TestClock = ReturnType<typeof createTestClock>;
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const FIXTURE = resolve(import.meta.dirname, '..', '..', '..', 'evals', 'fixtures', 'sklep');
+const FIXTURE = resolve(import.meta.dirname, '..', '..', '..', 'evals', 'fixtures', 'shop');
 
 /** The start of the test clock; the golden texts do not show the date. */
 export const START = Date.parse('2026-11-22T11:00:00Z');
@@ -126,6 +126,8 @@ export interface Step {
   readonly after?: (fake: Fake) => void;
   /** The golden text has no link line (the pattern of the mock-up has none): links are left out. */
   readonly unlinked?: boolean;
+  /** The step is the consent card of a call and goes no further (nobody says yes). */
+  readonly cardOnly?: boolean;
   /** One call only: an unfinished result is not continued with `process_wait` (the next step does it). */
   readonly once?: boolean;
   /** The server process is replaced before the call: what is left is the state file and the backend. */
@@ -165,6 +167,30 @@ export interface StepResult {
   readonly step: Step;
   readonly calls: readonly RigCallResult[];
   readonly last: RigCallResult;
+}
+
+/** The ids the fake gave to the environments of the project, by name: the tools take the id, never the name. */
+let environmentIds: Record<string, string> = {};
+
+function rememberEnvironments(fake: Fake): void {
+  for (const environment of fake.store
+    .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.environments)
+    .list()) {
+    environmentIds[environment.name] = environment.id;
+  }
+}
+
+/** The id the fake gave to the environment `name` of a rig whose project exists. */
+export function environmentIdOf(rig: ToolRig, name: string): string {
+  rememberEnvironments(rig.fake);
+  return environmentId(name);
+}
+
+/** The id of the environment `name` of the script in progress (known once it was created). */
+export function environmentId(name: string): string {
+  const id = environmentIds[name];
+  if (id === undefined) throw new Error(`the script has no environment ${name} yet`);
+  return id;
 }
 
 export interface ScriptRun {
@@ -285,17 +311,17 @@ const SUMMARIES: Readonly<Record<string, string>> = {
 };
 
 /**
- * The API description of the `sklep` world as an OpenAPI document: the 42 operations of the world,
+ * The API description of the `shop` world as an OpenAPI document: the 42 operations of the world,
  * each in the area (tag) the world gives it, so the documentation the tool reads matches the world.
  * `extra` adds one GET operation (43 in all) and `commit` names the source revision it was made from.
  */
-export function sklepOpenapi(
+export function shopOpenapi(
   options: { commit?: string; extra?: boolean; version?: string } = {},
 ): string {
   const scratch = createStore(createIdSource(1));
-  seedSklep(scratch, { stage: 'project' });
+  seedShop(scratch, { stage: 'project' });
   const paths: Record<string, Record<string, unknown>> = {};
-  for (const endpoint of scratch.collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints).list()) {
+  for (const endpoint of scratch.collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints).list()) {
     (paths[endpoint.path] ??= {})[endpoint.method.toLowerCase()] = {
       operationId: endpoint.operation_id,
       summary: SUMMARIES[endpoint.operation_id ?? ''] ?? endpoint.summary,
@@ -307,7 +333,7 @@ export function sklepOpenapi(
   return JSON.stringify({
     openapi: '3.0.3',
     info: {
-      title: 'Sklep API',
+      title: 'Shop API',
       version: options.version ?? '2.14.0',
       'x-loadcraft-source': { commit: options.commit ?? '5e8b7d1' },
     },
@@ -316,13 +342,13 @@ export function sklepOpenapi(
 }
 
 /**
- * The flows of the `sklep` world other than `zakupy`: what the generator saves for the journeys
+ * The flows of the `shop` world other than `zakupy`: what the generator saves for the journeys
  * `przeglądanie` and `konto`, with the identifiers the world's scenarios are keyed on.
  */
 export function worldFlows(): FlowDetail[] {
   const scratch = createStore(createIdSource(1));
-  seedSklep(scratch, { stage: 'flows' });
-  return scratch.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).list();
+  seedShop(scratch, { stage: 'flows' });
+  return scratch.collection<FlowDetail>(SHOP_COLLECTIONS.flows).list();
 }
 
 /** A self-check run of the world: its request rows as (name, passed, failed, mean ms). */
@@ -334,17 +360,17 @@ export type RunRows = readonly (readonly [name: string, ok: number, ko: number, 
  */
 export function nameSteps(fake: Fake, overrides: Readonly<Record<string, RunRows>> = {}): void {
   const scratch = createStore(createIdSource(1));
-  seedSklep(scratch, { stage: 'data' });
+  seedShop(scratch, { stage: 'data' });
   const runs: [string, RunRows][] = [
     [
-      SKLEP_IDS.selfCheckExecution,
+      SHOP_IDS.selfCheckExecution,
       [
         ['kategorie', 1, 0, 100],
         ['produkt', 1, 0, 200],
       ],
     ],
     [
-      SKLEP_WORLD_IDS.selfCheckZakupy,
+      SHOP_WORLD_IDS.selfCheckZakupy,
       [
         ['logowanie', 1, 0, 200],
         ['wyszukanie', 1, 0, 300],
@@ -353,7 +379,7 @@ export function nameSteps(fake: Fake, overrides: Readonly<Record<string, RunRows
       ],
     ],
     [
-      SKLEP_WORLD_IDS.selfCheckKonto,
+      SHOP_WORLD_IDS.selfCheckKonto,
       [
         ['logowanie', 1, 0, 200],
         ['zamówienia', 1, 0, 200],
@@ -370,20 +396,20 @@ export function nameSteps(fake: Fake, overrides: Readonly<Record<string, RunRows
 
 function storeRun(fake: Fake, scratch: Store, runId: string, rows: RunRows): void {
   // A run the world does not keep (the checks of `zakupy`) is a copy of the one it keeps for `konto`.
-  const source = scratch.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).get(runId)
+  const source = scratch.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).get(runId)
     ? runId
-    : SKLEP_WORLD_IDS.selfCheckKonto;
+    : SHOP_WORLD_IDS.selfCheckKonto;
   const execution = {
-    ...scratch.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).require(source),
+    ...scratch.collection<ShopExecution>(SHOP_COLLECTIONS.executions).require(source),
     id: runId,
   };
   const result = {
-    ...scratch.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).require(source),
+    ...scratch.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).require(source),
     id: runId,
   };
   const [template] = result.endpoints;
   if (template === undefined) throw new Error('the world has no endpoint row to copy');
-  const endpoints: SklepEndpointRow[] = rows.map(([name, ok, ko, ms]) => ({
+  const endpoints: ShopEndpointRow[] = rows.map(([name, ok, ko, ms]) => ({
     ...template,
     name,
     count: ok + ko,
@@ -392,9 +418,9 @@ function storeRun(fake: Fake, scratch: Store, runId: string, rows: RunRows): voi
     error_count: ko,
     mean_response_time: ms,
   }));
-  fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert(execution);
+  fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert(execution);
   fake.store
-    .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+    .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
     .insert({ ...result, endpoints });
 }
 
@@ -408,26 +434,26 @@ export function planChecks(checks: SelfCheckFake): void {
       started_at: '2026-11-22T10:19:55Z',
       finished_at: finishedAt,
     });
-  checks.plan(SKLEP_WORLD_IDS.scenarios.zakupy, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.zakupy, [
     step(0, selfCheckDocument({})),
     step(
       2000,
-      selfCheckDocument({ status: 'running', execution_ids: [SKLEP_WORLD_IDS.selfCheckZakupy] }),
+      selfCheckDocument({ status: 'running', execution_ids: [SHOP_WORLD_IDS.selfCheckZakupy] }),
     ),
-    step(5000, passed(SKLEP_WORLD_IDS.selfCheckZakupy, '2026-11-22T10:20:03Z')),
+    step(5000, passed(SHOP_WORLD_IDS.selfCheckZakupy, '2026-11-22T10:20:03Z')),
   ]);
-  checks.plan(SKLEP_WORLD_IDS.scenarios.konto, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.konto, [
     step(0, selfCheckDocument({})),
     step(
       4000,
-      selfCheckDocument({ status: 'running', execution_ids: [SKLEP_WORLD_IDS.selfCheckKonto] }),
+      selfCheckDocument({ status: 'running', execution_ids: [SHOP_WORLD_IDS.selfCheckKonto] }),
     ),
-    step(9000, passed(SKLEP_WORLD_IDS.selfCheckKonto, '2026-11-22T10:21:02Z')),
+    step(9000, passed(SHOP_WORLD_IDS.selfCheckKonto, '2026-11-22T10:21:02Z')),
   ]);
 }
 
 /** The files of the synthetic customer repository that the plugin may read. */
-export function fixtureFiles(openapi: string | null = sklepOpenapi()): Record<string, string> {
+export function fixtureFiles(openapi: string | null = shopOpenapi()): Record<string, string> {
   const read = (relative: string): string => readFileSync(join(FIXTURE, relative), 'utf8');
   return {
     ...(openapi === null ? {} : { 'loadcraft/openapi.json': openapi }),
@@ -493,13 +519,13 @@ function registerRunRoutes(
   });
 
   const scratch = createStore(createIdSource(1));
-  seedSklep(scratch, { stage: 'executed' });
+  seedShop(scratch, { stage: 'executed' });
   let ended = false;
   const endRun = (): void => {
     ended = true;
-    const executions = fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
-    const results = fake.store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results);
-    const analyses = fake.store.collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses);
+    const executions = fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
+    const results = fake.store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results);
+    const analyses = fake.store.collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses);
     for (const run of startedRuns(fake)) {
       if (executions.get(run.id) !== undefined) continue;
       if (finish !== undefined) {
@@ -507,11 +533,11 @@ function registerRunRoutes(
         continue;
       }
       executions.insert(
-        scratch.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).require(run.id),
+        scratch.collection<ShopExecution>(SHOP_COLLECTIONS.executions).require(run.id),
       );
       // The golden text lists the four requests of the mock-up, the world keeps six.
       const world = scratch
-        .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+        .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
         .require(run.id);
       results.insert({
         ...world,
@@ -520,7 +546,7 @@ function registerRunRoutes(
       // The fake runs an analysis by copying the one of the world, so that one is stored; the
       // diagnosis step asks for a new analysis (`force`), as the tests of `results_analyze_run` do.
       for (const analysis of scratch
-        .collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses)
+        .collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses)
         .list((item) => item.execution_id === run.id)) {
         analyses.insert(analysis);
       }
@@ -544,27 +570,27 @@ function registerRunRoutes(
 
 /**
  * The fake makes the identifiers of what the tools create (the project, the flows); the golden
- * texts carry the identifiers of the `sklep` world. Each created record is mapped to its world
+ * texts carry the identifiers of the `shop` world. Each created record is mapped to its world
  * counterpart by name, and the text of the result is read with the world's identifiers.
  */
 function inWorldIds(text: string, fake: Fake): string {
   const pairs: [string, string][] = [];
-  const [project] = fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).list();
-  if (project !== undefined) pairs.push([project.id, SKLEP_IDS.project]);
+  const [project] = fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).list();
+  if (project !== undefined) pairs.push([project.id, SHOP_IDS.project]);
   const flowIds: Record<string, string> = {
-    zakupy: SKLEP_WORLD_IDS.flowZakupy,
-    przeglądanie: SKLEP_WORLD_IDS.flowPrzegladanie,
-    konto: SKLEP_WORLD_IDS.flowKonto,
+    zakupy: SHOP_WORLD_IDS.flowZakupy,
+    przeglądanie: SHOP_WORLD_IDS.flowPrzegladanie,
+    konto: SHOP_WORLD_IDS.flowKonto,
   };
   for (const flow of fake.store
-    .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.flows)
+    .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.flows)
     .list()) {
     const world = flowIds[flow.name];
     if (world !== undefined) pairs.push([flow.id, world]);
   }
   return pairs
     .reduce((all, [made, world]) => all.replaceAll(made, world), text)
-    .replace(SETUP_HANDLE, `setup_analysis:${SKLEP_IDS.setupAnalysis}`);
+    .replace(SETUP_HANDLE, `setup_analysis:${SHOP_IDS.setupAnalysis}`);
 }
 
 /** The handle of a project analysis: the run id the fake made, replaced by the world's. */
@@ -645,7 +671,7 @@ export async function runScript(
       registerConformanceRoute(fake);
       registerTelemetryRoutes(fake);
       registerStatusRoutes(fake);
-      registerSuggestionRoutes(fake, options.suggestions ?? SKLEP_SUGGESTIONS);
+      registerSuggestionRoutes(fake, options.suggestions ?? SHOP_SUGGESTIONS);
       registerBatchGenerateRoute(fake, options.batch, clock);
       registerFlowRoutes(fake);
       registerScenarioBuilderRoutes(fake);
@@ -660,7 +686,7 @@ export async function runScript(
       registerErrorGroupsRoute(fake);
       registerAnalysisStartRoute(fake);
       registerAnalysisReadRoute(fake);
-      seedSklep(fake.store, { stage: 'empty' });
+      seedShop(fake.store, { stage: 'empty' });
       seedAutoDatasets(fake.store);
       nameSteps(fake, options.checkRuns);
       planExecutionIds(fake, options.executionIds);
@@ -685,6 +711,7 @@ export async function runScript(
   });
 
   const results: StepResult[] = [];
+  environmentIds = {};
   let call: ToolRig['call'] = (name, args, opts) => rig.call(name, args, opts);
   for (const step of steps) {
     if (step.advance !== undefined) await rig.clock.advance(step.advance);
@@ -692,13 +719,20 @@ export async function runScript(
     const calls: RigCallResult[] = [];
     const pace = { ...FAST, stepMs: step.stepMs ?? FAST.stepMs };
     const args = typeof step.args === 'function' ? step.args(results) : step.args;
-    // The approval of a plan is the person's: the first call is the consent card (it opens no socket), the
-    // repeat asks the person in the dialog of the client, which this person answers with a yes.
-    if (step.tool === 'flows_record_journeys') {
+    // The approval of a plan and the start of a load are the person's: the first call is the consent card (it opens
+    // no socket and starts nothing), the repeat asks the person in the dialog of the client, which this person
+    // answers with a yes. A step that is `cardOnly` stops at the card.
+    let last: RigCallResult;
+    if (step.tool === 'flows_record_journeys' || step.tool === 'run_start') {
       const card = await settleClock(rig, call(step.tool, args), pace);
-      expect(card.isError, `${step.expect}: ${card.text}`).toBe(false);
+      const asked = (card.outcome?.data as { consent?: string } | undefined)?.consent === 'needed';
+      last =
+        asked && step.cardOnly !== true
+          ? await settleClock(rig, call(step.tool, args), pace)
+          : card;
+    } else {
+      last = await settleClock(rig, call(step.tool, args), pace);
     }
-    let last = await settleClock(rig, call(step.tool, args), pace);
     calls.push(last);
     for (let again = 0; again < MAX_CONTINUATIONS; again += 1) {
       if (step.once === true) break;
@@ -716,6 +750,7 @@ export async function runScript(
     if (step.tool === 'run_start' && !last.isError && startedRuns(rig.fake).length > 0) {
       runRoutes?.endRun();
     }
+    rememberEnvironments(rig.fake);
     if (!last.isError) step.after?.(rig.fake);
     const result: StepResult = { step, calls, last };
     results.push(result);
@@ -742,4 +777,4 @@ export async function runScript(
   return { rig, results };
 }
 
-export { SKLEP_IDS };
+export { SHOP_IDS };

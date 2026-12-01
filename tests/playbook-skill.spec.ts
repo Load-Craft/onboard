@@ -435,8 +435,9 @@ describe('PlaybookSkillTestCase', () => {
       /`project_delete` or `flows_delete` only when the user asks in words to delete, never on your own/,
     );
     expect(rules).toMatch(
-      /repeat the call with the token: the user decides in the dialog Claude Code shows, and a yes in the chat is not consent/,
+      /after its card, repeat the same call \(it has no token\): the window decides[^.]*dialog Claude Code shows, and a yes in the chat is not consent/,
     );
+    expect(rules).not.toMatch(/repeat the call with the token/);
   });
 
   it('start loads tools and calls process_get_status', () => {
@@ -1264,8 +1265,8 @@ describe('ProtectedEnvironmentTestCase', () => {
   it('run consent is a result and needs the capped run panel', () => {
     for (const needle of ['`run_start`', '`capped-run`', 'result, not an error'])
       expect(text, needle).toContain(needle);
-    expect(text).toMatch(/only after a yes[^.]*`confirm_capped: true`/i);
-    expect(text).toMatch(/never set it before the answer/i);
+    expect(text).toMatch(/only after a yes repeat the same call/i);
+    expect(text).not.toContain('confirm_capped');
   });
 
   it('account consent is asked once and never retried on refusal', () => {
@@ -1956,7 +1957,7 @@ describe('StepSixSevenRunAndReportTestCase', () => {
       '`process_wait`',
       '`process_cancel`',
       '`capped-run`',
-      'confirm_capped: true',
+      'Every call of `run_start` shows a card',
       '`data_not_ready`',
     ]) {
       expect(text, needle).toContain(needle);
@@ -2015,8 +2016,8 @@ describe('StepSixSevenRunAndReportTestCase', () => {
   it('step six pins the safety sentences one by one', () => {
     const text = readReference('step-06-run.md');
     for (const pattern of [
-      /Only after a clear yes repeat the same call with `confirm_capped: true`/,
-      /never set `confirm_capped` before that answer/,
+      /Only after a clear yes repeat the same call; no argument carries consent/,
+      /On a no, go back to `choose-environment`; do not repeat the call/,
       /Ask whether to stop the test or to keep waiting/,
       /Never cancel on your own/,
       /Do not try to get around it/,
@@ -2034,14 +2035,17 @@ describe('StepSixSevenRunAndReportTestCase', () => {
 
   it('error codes named in steps six and seven exist in the server', () => {
     const known = serverErrorCodes();
-    // A tool name is no code, also one that starts like a code (`run_start`, `data_check_readiness`).
+    // A tool name is no code, also one that starts like a code (`run_start`, `data_check_readiness`); nor is the name
+    // of a tool argument (`environment_id`).
     const tools = toolParams();
+    const params = new Set([...tools.values()].flatMap((own) => [...own]));
     for (const name of ['step-06-run.md', 'step-07-report.md']) {
       const text = readText(join(REFERENCES_DIR, name));
       const mentioned = new Set(
         group1(text, /`([a-z]+(?:_[a-z]+)+)`/g).filter(
           (code) =>
             !tools.has(code) &&
+            !params.has(code) &&
             (known.has(code) ||
               ['run_', 'data_', 'environment_', 'probes_', 'spike_', 'stress_'].some((p) =>
                 code.startsWith(p),
@@ -2219,7 +2223,7 @@ describe('ToolListTestCase', () => {
 });
 
 describe('ForwardTestFindingsTestCase', () => {
-  // Rules added after forward tests of the skill on the synthetic `sklep` repository.
+  // Rules added after forward tests of the skill on the synthetic `shop` repository.
   it('a resumed session still checks the documentation and the versions', () => {
     // Observed: with a bound project the agent jumped from process_get_status to step 6, skipped the
     // documentation check and could not name the version deployed on the environment.
@@ -2893,19 +2897,18 @@ describe('ConsentOnlyAfterTheServerAsksTestCase', () => {
 
   it('the first call never carries a confirmation flag', () => {
     expect(requests).toMatch(
-      /The first call of `run_start` and of `data_create_accounts` never carries `confirm_capped` or `confirm_protected`, whatever the user wrote before; a flag goes only into the repeat of that call after the yes\./,
+      /The first call of `data_create_accounts` never carries `confirm_protected`, whatever the user wrote before; the flag goes only into the repeat of that call after the yes\. `run_start` has no flag/,
     );
     expect(data).toMatch(
       /The first call of `data_create_accounts` never carries `confirm_protected: true`[^.]*only into the repeat after the yes/,
     );
-    expect(run).toMatch(
-      /The first call of `run_start` never carries `confirm_capped: true`[^.]*only into the repeat after the yes/,
-    );
+    expect(run).toMatch(/Every call of `run_start` shows a card[^.]*nothing is started/);
+    expect(run).not.toContain('confirm_capped');
   });
 
   it('the playbook rule names the repeat and the request in advance', () => {
     expect(rules).toMatch(
-      /6\. \*\*Ask before external effects\.\*\*[^\n]*`confirm_capped: true` and `confirm_protected: true` go only into the repeat of a call after the user answered yes to the server's consent request, never into the first call; a request written in advance, even one conditional on that request, is not consent/,
+      /6\. \*\*Ask before external effects\.\*\*[^\n]*the repeat of `run_start`; the window decides. `confirm_protected: true` goes only into the repeat of a call after the user answered yes to the server's consent request, never into the first call; a request written in advance, even one conditional on that request, is not consent/,
     );
   });
 });
@@ -3111,7 +3114,7 @@ describe('TroubleshootingTestCase', () => {
 
   it('a failed self-check step is read in its trace before any repair is proposed', () => {
     expect(text).toMatch(
-      /A self-check step is ✕, also after AI repairs: before you propose any repair, call `results_get_traces` with the `execution` of that attempt[^.]*read the failed request \(step, status, response\)/,
+      /A self-check step is ✕, also after AI repairs: before you propose any repair, call `results_get_traces` with the `run_id` of that attempt[^.]*read the failed request \(step, status, response\)/,
     );
   });
 

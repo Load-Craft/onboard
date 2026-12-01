@@ -25,7 +25,7 @@ each operation in a prompt are not read.
 ## Text view
 
 ```
-API map "Sklep API" (areas detected): 6 areas, operations: 42
+API map "Shop API" (areas detected): 6 areas, operations: 42
 1. auth /auth — 6 operations: POST /auth/login, POST /auth/register, POST /auth/logout, POST /auth/refresh, POST /auth/password/reset (+1 more)
 2. catalog /catalog — 11 operations: …
 12 operations are under no area.

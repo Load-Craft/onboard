@@ -12,15 +12,15 @@ import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedCopilotHistory, type SeededMessage } from '../../fake-backend/routes/scenario.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_WORLD_IDS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_WORLD_IDS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
 const DRAFT = 'd1f0c2a4-7b35-4e68-9a01-5c3e8f2b6d97';
 const NOW = '2026-11-26T12:00:00.000Z';
 const SCENARIO_PATH = `/api/v1/projects/${PROJECT}/gatling/scenarios/${SCENARIO}/copilot/history`;
@@ -29,7 +29,7 @@ const DRAFT_PATH = `/api/v1/projects/${PROJECT}/scenario-builder/${DRAFT}/histor
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(draft: string | null): string {
@@ -65,8 +65,8 @@ const PLANNER: readonly SeededMessage[] = [
     chips: ['Accept', 'Change it'],
     proposal: {
       entries: [
-        { flow_id: SKLEP_WORLD_IDS.flowPrzegladanie, proportion: 70, variant_label: '' },
-        { flow_id: SKLEP_IDS.flowZakupy, proportion: 30, variant_label: '' },
+        { flow_id: SHOP_WORLD_IDS.flowPrzegladanie, proportion: 70, variant_label: '' },
+        { flow_id: SHOP_IDS.flowZakupy, proportion: 30, variant_label: '' },
       ],
     },
   },
@@ -83,7 +83,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioGetCopilotHistory],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       if (options.seed === undefined) {
         seedCopilotHistory(fake, SCENARIO, COPILOT);
         seedCopilotHistory(fake, DRAFT, PLANNER);

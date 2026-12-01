@@ -2,12 +2,12 @@
 // or runs, as the backend refuses it; a stored load profile; a saved run) and the create and the update
 // of a saved run (src/tools/run/save.ts): a new one is unscheduled, an update leaves out or keeps a
 // field that is omitted or null, and the target never changes. The stored profiles and saved runs are
-// the ones `run.ts` seeds; the runs are those of the sklep world. Registration is idempotent per fake.
+// the ones `run.ts` seeds; the runs are those of the shop world. Registration is idempotent per fake.
 
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepExecution } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopExecution } from '../worlds/shop.js';
 import { put, read, type ProfileBody, type SavedRunBody } from './run.js';
 
 const registered = new WeakSet<Fake>();
@@ -23,9 +23,9 @@ export function registerRunWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/executions/{execution_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
-      const runs = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+      const runs = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
       const run = runs.require(req.params.execution_id, 'Execution not found');
       if (LIVE.has(run.status)) {
         throw new FakeHttpError(409, { detail: 'Execution is building or running; cancel first' });
@@ -40,7 +40,7 @@ export function registerRunWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/configurations/{config_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const profiles = read<readonly ProfileBody[]>(store, 'profiles') ?? [];
       if (!profiles.some((item) => item.id === req.params.config_id)) {
@@ -56,7 +56,7 @@ export function registerRunWriteRoutes(fake: Fake): void {
   );
 
   const requireProject = (store: Parameters<typeof put>[0], id: string): void => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+    store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
   };
 
   fake.route('POST', '/api/v1/projects/{project_id}/gatling/saved-runs', (req, store) => {
@@ -127,7 +127,7 @@ export function registerRunWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const saved = read<readonly SavedRunBody[]>(store, 'saved') ?? [];
       if (!saved.some((item) => item.id === req.params.saved_run_id)) {

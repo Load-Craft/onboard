@@ -17,9 +17,9 @@ import {
   type StepSpec,
   type SelfCheckFake,
 } from '../fake-backend/routes/selfCheck.js';
-import { SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
 import type { JobStep } from '../fake-backend/jobs.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { SHOP_IDS } from '../golden/index.js';
 import {
   runScript,
   setupSteps,
@@ -46,10 +46,10 @@ const DESCRIPTION =
 const FIRST_PASS = '5d0c2a7e-9b13-4f68-a1d4-8e3b7c6f0a29';
 
 const STEPS: readonly Step[] = [
-  ...setupSteps({ name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
+  ...setupSteps({ name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     expect: '02-project_connect_telemetry',
   },
   {
@@ -92,7 +92,7 @@ const CHECK_RUNS: Readonly<Record<string, RunRows>> = {
     ['podgląd koszyka', 1, 0, 200],
     ['zamówienie', 0, 1, 400],
   ],
-  [SKLEP_WORLD_IDS.selfCheckZakupy]: [
+  [SHOP_WORLD_IDS.selfCheckZakupy]: [
     ['logowanie', 1, 0, 200],
     ['wyszukanie', 1, 0, 300],
     ['koszyk', 1, 0, 300],
@@ -123,12 +123,12 @@ function planChecks(checks: SelfCheckFake): void {
       ...passing,
       ['zamówienie', 'failed', 403, 'HTTP 403 Forbidden'],
     ]),
-    checkRunDocument(SKLEP_WORLD_IDS.selfCheckZakupy, 2, 'passed', [
+    checkRunDocument(SHOP_WORLD_IDS.selfCheckZakupy, 2, 'passed', [
       ...passing,
       ['zamówienie', 'ok'],
     ]),
   ];
-  checks.plan(SKLEP_WORLD_IDS.scenarios.zakupy, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.zakupy, [
     step(0, selfCheckDoc({})),
     step(2000, selfCheckDoc({ status: 'running', execution_ids: [FIRST_PASS] })),
     step(4000, selfCheckDoc({ status: 'repairing', execution_ids: [FIRST_PASS], failure })),
@@ -137,7 +137,7 @@ function planChecks(checks: SelfCheckFake): void {
       selfCheckDoc({
         status: 'passed_after_repair',
         scenario_version: 2,
-        execution_ids: [FIRST_PASS, SKLEP_WORLD_IDS.selfCheckZakupy],
+        execution_ids: [FIRST_PASS, SHOP_WORLD_IDS.selfCheckZakupy],
         repairs: [repair],
         runs,
         started_at: '2026-11-22T10:19:55Z',
@@ -145,17 +145,14 @@ function planChecks(checks: SelfCheckFake): void {
       }),
     ),
   ]);
-  checks.plan(SKLEP_WORLD_IDS.scenarios.konto, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.konto, [
     step(0, selfCheckDoc({})),
-    step(
-      4000,
-      selfCheckDoc({ status: 'running', execution_ids: [SKLEP_WORLD_IDS.selfCheckKonto] }),
-    ),
+    step(4000, selfCheckDoc({ status: 'running', execution_ids: [SHOP_WORLD_IDS.selfCheckKonto] })),
     step(
       9000,
       selfCheckDoc({
         status: 'passed',
-        execution_ids: [SKLEP_WORLD_IDS.selfCheckKonto],
+        execution_ids: [SHOP_WORLD_IDS.selfCheckKonto],
         started_at: '2026-11-22T10:19:55Z',
         finished_at: '2026-11-22T10:21:02Z',
       }),
@@ -173,14 +170,14 @@ const OPTIONS: ScriptOptions = {
       .map((flow) => ({ name: flow.name, flow })),
   },
   split: SPLIT,
-  executionIds: [SKLEP_IDS.executionPerf],
+  executionIds: [SHOP_IDS.executionPerf],
   checkRuns: CHECK_RUNS,
   checks: planChecks,
   before: (fake, clock) => {
     // The generator makes the flow of the description the tool sent: nine blocks, four pauses.
     registerFlowGenerationRoutes(
       fake,
-      { flow: { ...fixtureFlow('zakupy-run2-reczne'), id: SKLEP_IDS.flowZakupy } },
+      { flow: { ...fixtureFlow('zakupy-run2-reczne'), id: SHOP_IDS.flowZakupy } },
       clock,
     );
   },
@@ -252,7 +249,7 @@ describe('run 2 on the fake backend', () => {
     const bound = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', 'project.json'), 'utf8'),
     ) as { project: { name: string } };
-    expect(bound.project.name).toBe('sklep');
+    expect(bound.project.name).toBe('shop');
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
     ) as { opPayloads: Record<string, unknown> };

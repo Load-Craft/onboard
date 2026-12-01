@@ -1,13 +1,13 @@
 // Read routes of the module functional (src/tools/functional/) that no other set answers: one test
 // type and the expected-outcome candidates of a project. The list of the project's test types is
-// `registerTestTypeRoutes` (routes/scenarios.ts); the records are those of the sklep world. Each route
+// `registerTestTypeRoutes` (routes/scenarios.ts); the records are those of the shop world. Each route
 // reads its own collection, filled by a seeding function of this file; an error a test wants is seeded
 // as `{ error: { status, detail } }`. Registration is idempotent per fake.
 
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import { registerTestTypeRoutes } from './scenarios.js';
 
 const registered = new WeakSet<Fake>();
@@ -69,7 +69,7 @@ export function answered<T>(value: Seeded<T>): T {
 }
 
 export function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 /** The values that count as success, as the backend names them. */
@@ -221,7 +221,7 @@ export function registerFunctionalModuleRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/test-types/{test_type_id}', (req, store) => {
     requireProject(store, req.params.project_id);
     const found = store
-      .collection<TestTypeBody>(SKLEP_COLLECTIONS.testTypes)
+      .collection<TestTypeBody>(SHOP_COLLECTIONS.testTypes)
       .get(req.params.test_type_id);
     if (found === undefined) throw new FakeHttpError(404, { detail: 'Test type not found' });
     if (found.project_id !== req.params.project_id) {
@@ -234,7 +234,7 @@ export function registerFunctionalModuleRoutes(fake: Fake): void {
     requireProject(store, req.params.project_id);
     const enabled = req.query['is_enabled'];
     const items = store
-      .collection<ValidatorBody>(SKLEP_COLLECTIONS.validators)
+      .collection<ValidatorBody>(SHOP_COLLECTIONS.validators)
       .list(
         (item) =>
           item.project_id === req.params.project_id &&
@@ -273,7 +273,7 @@ export function registerFunctionalModuleRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/validators/{validator_id}', (req, store) => {
     requireProject(store, req.params.project_id);
     const found = store
-      .collection<ValidatorBody>(SKLEP_COLLECTIONS.validators)
+      .collection<ValidatorBody>(SHOP_COLLECTIONS.validators)
       .get(req.params.validator_id);
     if (found === undefined) throw new FakeHttpError(404, { detail: 'Validator not found' });
     if (found.project_id !== req.params.project_id) {

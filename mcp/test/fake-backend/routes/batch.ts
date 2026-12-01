@@ -13,7 +13,7 @@ import {
   type Store,
   type WireFrame,
 } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 
 type ApprovedBasket = components['schemas']['ApprovedBasket'];
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -33,7 +33,7 @@ export function pinOf(
 ): string | null {
   if (templatePin === null || templatePin === undefined) return null;
   const current = store
-    .collection<{ id: string; openapi_spec_id?: string | null }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string; openapi_spec_id?: string | null }>(SHOP_COLLECTIONS.projects)
     .get(projectId)?.openapi_spec_id;
   return current ?? templatePin;
 }
@@ -82,7 +82,7 @@ export function synthesize(
   store: Store,
   projectId: string,
   basket: ApprovedBasket,
-  endpoints: readonly SklepEndpoint[],
+  endpoints: readonly ShopEndpoint[],
 ): FlowDetail {
   const key = basket.basket_id ?? 'basket';
   const blocks: FlowDetail['blocks'] = [];
@@ -162,7 +162,7 @@ function isBasketList(body: unknown): body is { baskets: ApprovedBasket[] } {
 }
 
 /**
- * Registers `POST …/flow-suggestions/batch-generate` over the sklep world. With a `clock` the flows
+ * Registers `POST …/flow-suggestions/batch-generate` over the shop world. With a `clock` the flows
  * appear when their baskets are done; without one (the stand-alone fake) they exist at once.
  */
 export function registerBatchGenerateRoute(
@@ -180,7 +180,7 @@ export function registerBatchGenerateRoute(
     (req, store, jobs) => {
       const projectId = req.params.project_id;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       if (!isBasketList(req.body) || req.body.baskets.length < 1) {
         throw new FakeHttpError(422, {
@@ -207,7 +207,7 @@ export function registerBatchGenerateRoute(
       }
       world.onPost?.(baskets);
 
-      const endpoints = store.collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints);
+      const endpoints = store.collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints);
       const flows = store.collection<FlowDetail>(FLOWS);
       const emissions: JobEmission[] = [];
       let succeeded = 0;
@@ -218,7 +218,7 @@ export function registerBatchGenerateRoute(
         const basketId = basket.basket_id ?? '';
         const matched = (basket.endpoint_ids ?? [])
           .map((id) => endpoints.get(id))
-          .filter((endpoint): endpoint is SklepEndpoint => endpoint !== undefined);
+          .filter((endpoint): endpoint is ShopEndpoint => endpoint !== undefined);
         const failure =
           plan?.error ??
           (matched.length === 0

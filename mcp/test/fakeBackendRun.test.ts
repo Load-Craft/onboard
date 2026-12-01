@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 
 const SCRIPT = join(resolve(import.meta.dirname, '..'), 'scripts', 'fake-backend.mjs');
 const TOKEN = 'CANARY-SECRET-7f3a';
@@ -60,13 +60,13 @@ async function verdictOf(args: readonly string[]): Promise<string | undefined> {
   const { child, base } = await startFake(args);
   try {
     const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
-    const path = `${base}/api/v1/projects/${SKLEP_WORLD_IDS.project}/gatling/executions`;
+    const path = `${base}/api/v1/projects/${SHOP_WORLD_IDS.project}/gatling/executions`;
     const started = await fetch(path, {
       method: 'POST',
       headers,
       body: JSON.stringify({
-        scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
-        environment_id: SKLEP_WORLD_IDS.environments.perf,
+        scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         workload: {
           type: 'ramp_concurrency',
           vusers: 100,

@@ -8,7 +8,7 @@ z powodem i odwołaniem do karty narzędzia w `02-narzedzia-mcp.md`. Wszystko, c
 jest przepisane z makiety bez zmian (liczby, kolejność, słowa, wyrównanie kolumn).
 
 Kolejność plików w przebiegu i pliki wspólne dla kilku przebiegów: `index.ts` (`GOLDEN_FILES`).
-Identyfikatory świata „sklep” użyte w linkach i uchwytach: `index.ts` (`SKLEP_IDS`).
+Identyfikatory świata „shop” użyte w linkach i uchwytach: `index.ts` (`SHOP_IDS`).
 
 Zmiana wzorca wymaga wpisu w tym pliku i zgody koordynatora. Widok niezgodny ze wzorcem naprawia
 się w widoku.
@@ -117,7 +117,7 @@ i trwa do kilku sekund na konto). Odwołanie: karta 12, łańcuch `provision` i 
 ### R9. Przebieg 2: `flows_suggest_journeys` ma ten sam wynik co w przebiegu 1
 
 Makieta skraca wynik w przebiegu 2 do `4 propozycje: zakupy, przeglądanie, konto, status zamówienia`.
-Wywołanie jest to samo (`flows_suggest_journeys(project: "sklep")`), a widok nie ma trybu skróconego,
+Wywołanie jest to samo (`flows_suggest_journeys(project: "shop")`), a widok nie ma trybu skróconego,
 więc przebieg 2 wskazuje na `run1/03-flows_suggest_journeys`. Odwołanie: karta 5 (jeden format wyniku).
 
 ### R10. Separator tysięcy to wąska spacja nierozdzielająca (U+202F)
@@ -153,7 +153,7 @@ etykieta slotu. Zgoda koordynatora, 2026-11-22.
 
 ### U1. Przebieg 4: konfiguracja projektu bez dokumentacji
 
-Makieta mówi: pierwsza linia `Projekt „sklep” · bez dokumentacji API`, linia analizy
+Makieta mówi: pierwsza linia `Projekt „shop” · bez dokumentacji API`, linia analizy
 `analiza projektu: brak materiałów · profil uzupełni nagranie HAR`, bez linii zgodności. Pozostałe
 linie wzięte z przebiegu 1, z dwiema decyzjami:
 
@@ -197,7 +197,7 @@ opis pauzy to stałe zdanie po angielsku, a pauzy z nagrania
 w ogóle nie mają opisu. Zna za to klasę akcji następnego żądania
 (`config.action_start.class`). Wzorzec pokazuje ją słowem: `strona`, `akcja w stronie`, `formularz`
 (`założona · formularz`). Klasa `api_call` nie jest akcją osoby i nie ma słowa. Fixtury `zakupy-*` i
-świat „sklep” dostały opisy pauz takie jak w backendzie — atrapa nie może dawać tego, czego backend nie daje.
+świat „shop” dostały opisy pauz takie jak w backendzie — atrapa nie może dawać tego, czego backend nie daje.
 
 Pauzy z nagrania HAR backend przycina do 10 s (`THINK_TIME_MAX_MS`), więc
 `run4/04` ma `10 s` tam, gdzie makieta miała `16,8 s` i `31,5 s`. Pauzy z założenia (`3–8 s`,
@@ -307,7 +307,7 @@ Wzorce widoków nie obejmują błędów narzędzi, więc żaden wzorzec się nie
 w obu językach — model widzi tylko tekst, a skill opisuje „co dalej” po kodach. Kod spoza kształtu
 `[a-z][a-z0-9_]*` (z ciała odpowiedzi backendu) jest podawany jako `unknown`.
 
-### R22. Przebieg 1 na prawdziwych danych świata „sklep”: linie, których makieta nie pokazuje
+### R22. Przebieg 1 na prawdziwych danych świata „shop”: linie, których makieta nie pokazuje
 
 Test `test/e2e/run1.test.ts` woła narzędzia przebiegu 1 na jednym stanie atrapy i porównuje tekst każdego
 wyniku ze wzorcem w całości. Trzy wzorce mają więc linie, których makieta nie ma, a narzędzie je daje:
@@ -439,7 +439,7 @@ Wymaga zgody koordynatora (zlecenie TOOL-40).
 Model widzi tylko tekst wyniku, więc identyfikator każdego zapisanego flow musi w nim być (jak R25 dla
 nagrania). Wzorzec `run3/04-flows_record_journeys` kończy się trzema liniami `↗ https://…/flows/<id>` w kolejności
 ścieżek (zakupy, przeglądanie, konto), pod konspektem pierwszego flow. Link do podglądu na żywo zostaje w
-nagłówku, z etykietą, jak w makiecie. Identyfikatory flowów to identyfikatory świata „sklep” (te same co w
+nagłówku, z etykietą, jak w makiecie. Identyfikatory flowów to identyfikatory świata „shop” (te same co w
 `run4/04-flows_generate_from_har`).
 
 Wymaga zgody koordynatora (zlecenie TOOL-31).
@@ -508,7 +508,7 @@ Dawny krok 01 (jedno narzędzie konfiguracji) dzieli się według mapy przejści
 `run1/01-…` i `run4/01-…-bez-dokumentacji` zastępuje pięć plików `01a`–`01e` (run4 ma własne `01d` i `01e`,
 `01a`–`01c` bierze z run1). Co gdzie przeszło:
 
-- `01a-project_create`: pierwsza linia bez dokumentacji (`Projekt „sklep”`; `· istniejący` dla projektu,
+- `01a-project_create`: pierwsza linia bez dokumentacji (`Projekt „shop”`; `· istniejący` dla projektu,
   który już był). Tytuł, liczba operacji i obszarów API przeszły do `01e`.
 - `01b-project_save_env`: linie środowisk (rola, limity, nagłówki), ustawiona ochrona i ostrzeżenia o
   różnicach, bez sond i bez zgodności. Środowisko, z którym `project_create` założył projekt, `01b` liczy jako
@@ -517,7 +517,7 @@ Dawny krok 01 (jedno narzędzie konfiguracji) dzieli się według mapy przejści
 - `01d-project_analyze_setup`: pasek analizy, `proponowany profil: 9 pól, 2 do sprawdzenia` (nic jeszcze nie
   zastosowano) i linia `→ dalej: project_apply_setup z analysis "<uchwyt>"`; bez materiałów linia „brak
   materiałów” i `→ dalej: project_apply_setup bez analysis`. Uchwyt analizy we wzorcu to stały identyfikator
-  świata (`SKLEP_IDS.setupAnalysis`), bo model przepisuje go z tekstu do następnego wywołania.
+  świata (`SHOP_IDS.setupAnalysis`), bo model przepisuje go z tekstu do następnego wywołania.
 - `01e-project_apply_setup`: nagłówek z dokumentacją, linie analizy, profilu (z logowaniem) i zaopatrzenia,
   zgodność domyślnego środowiska w osobnej linii `perf ★ zgodność: …` (bez noty `domyślne`, którą ma już
   `01b`), pola do sprawdzenia i link do profilu. Link ma tylko ten wynik.
@@ -549,7 +549,7 @@ Wzorzec `run1/01d-project_analyze_setup` (wspólny dla przebiegów 1–3 i 5) ma
 po jednej linii na pole z proponowaną wartością i powodem (`has_async_operations: true (pewność 60%)`,
 `uses_csrf: false (sprzeczne źródła)`) i linię `poprawka po zastosowaniu: project_set_profile`. Pole jest
 niepewne, gdy wybrana propozycja ma pewność poniżej 0,7 albo źródła analizy się nie zgadzają (status
-`conflicted`). Świat „sklep” ma takie dwa pola: słabe `has_async_operations` (0,6) i `uses_csrf`, co do
+`conflicted`). Świat „shop” ma takie dwa pola: słabe `has_async_operations` (0,6) i `uses_csrf`, co do
 którego źródła się nie zgadzają (0,93 z dokumentacji). Wzorzec `01e` się nie zmienia: wynik apply wypisuje
 dalej pola do sprawdzenia, a `uses_csrf` do nich nie należy, więc zostaje w ostrzeżeniu
 `profile_fields_uncertain` i pokazuje je `process_get_status` także po apply.
@@ -578,7 +578,7 @@ Wzorzec `run1/01e-project_apply_setup` (wspólny dla przebiegów 1–3 i 5) ma p
 wypisuje teraz to, co zostaje w ostrzeżeniu `profile_fields_uncertain`: pola ostrzeżenia z analizy, których wynik
 nie pokazuje do sprawdzenia, pola, które backend zapisał w proweniencji jako zastosowane bez rozstrzygnięcia
 (`needs_confirmation`, `conflicted`, `defaulted`), pola wstrzymane do potwierdzenia i nieustaloną architekturę.
-Świat „sklep” ma jedno takie pole: `uses_csrf`, co do którego źródła analizy się nie zgadzają (`conflicted`, R38);
+Świat „shop” ma jedno takie pole: `uses_csrf`, co do którego źródła analizy się nie zgadzają (`conflicted`, R38);
 prawdziwy backend zapisuje je w proweniencji z tym samym statusem, bo zamienia na `accepted` tylko status
 `suggested`. To nie jest skutek braku proweniencji: brak `field_provenance` albo pusta mapa nie czyni żadnego
 pola niepewnym, a analiza pewna wszystkich pól nie zostawia ani tej linii, ani ostrzeżenia (testy

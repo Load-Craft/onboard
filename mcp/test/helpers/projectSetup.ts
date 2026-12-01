@@ -3,12 +3,12 @@
 // runs) and `project_apply_setup` with the handle of the analysis. Tests that are about the whole
 // setup call this; tests of one tool call that tool.
 
-import { projectAnalyzeSetup } from '../../src/tools/projectAnalyzeSetup.js';
-import { projectApplySetup } from '../../src/tools/projectApplySetup.js';
-import { projectCheckEnv } from '../../src/tools/projectCheckEnv.js';
-import { projectCreate } from '../../src/tools/projectCreate.js';
-import { projectSaveEnv } from '../../src/tools/projectSaveEnv.js';
-import { processWait } from '../../src/tools/processWait.js';
+import { projectAnalyzeSetup } from '../../src/tools/project/analyzeSetup.js';
+import { projectApplySetup } from '../../src/tools/project/applySetup.js';
+import { projectCheckEnv } from '../../src/tools/project/checkEnv.js';
+import { projectCreate } from '../../src/tools/project/create.js';
+import { projectSaveEnv } from '../../src/tools/project/saveEnv.js';
+import { processWait } from '../../src/tools/process/wait.js';
 import { settleClock } from './clock.js';
 import type { RigCallResult, ToolRig } from './rig.js';
 

@@ -1,4 +1,4 @@
-// The rig of the read tools of module functional: the sklep world after its runs, the workspace bound
+// The rig of the read tools of module functional: the shop world after its runs, the workspace bound
 // to its project, every route set of the fake backend (the module's own routes included).
 
 import { readFileSync } from 'node:fs';
@@ -7,18 +7,18 @@ import { join } from 'node:path';
 import type { Tool } from '../../../src/registry.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { createTestClock } from '../../helpers/clock.js';
 import type { Elicitor } from '../../helpers/mcp.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 
-export const PROJECT = SKLEP_IDS.project;
+export const PROJECT = SHOP_IDS.project;
 
 export const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 export interface FunctionalRigOptions {
@@ -36,7 +36,7 @@ export function functionalRig(options: FunctionalRigOptions): Promise<ToolRig> {
     tools: options.tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),

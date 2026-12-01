@@ -14,29 +14,58 @@ import { atom, read, update } from 'claude-code';
 
 import { createPoller, POLL_MS } from './poll.js';
 import { createGate, type Gate } from './state/reader.js';
+import { LIMIT, safe } from './card/safe.js';
 import { runStartCall, withProgress, type ProgressEvent } from './series.js';
 import { reduce } from './state/reduce.js';
 import {
   isFromThisMod,
+  isHandle,
   parseDataBlock,
   resultText,
   shortToolName,
   toolSignal,
 } from './state/signal.js';
 import { hasBars, parseBars, parseEnded, withBars, type BarEnds } from './bars.js';
-import { INITIAL_BARS, INITIAL_PROGRESS, INITIAL_STATE, type ModState } from './state/types.js';
-import { isTerminal, type Notice } from './view/status.js';
-import { supports } from './capabilities.js';
+import {
+  INITIAL_BARS,
+  INITIAL_PROGRESS,
+  INITIAL_STATE,
+  type BarRow,
+  type ModBars,
+  type ModState,
+} from './state/types.js';
+import { isTerminal, type Notice, type OperationSnapshot } from './view/status.js';
+import { hasBand, supports } from './capabilities.js';
 import { toLocale, type Locale } from './i18n.js';
 import { bandRow, bandTree, statusLine, type Tree } from './view/band.js';
 import {
-  askMessage,
+  COMPARE_CHOICE,
+  COMPARE_PREFIX,
+  JOURNEY_CHOICE,
+  OPEN_COMPARE,
+  PROJECT_ID,
+  RELOAD_RUNS,
+  SEND_BASELINE,
+  SEND_COMPARE,
+  SEND_JOURNEYS,
+  SEND_METHOD,
+  baselineMessage,
   cardOfEnd,
   cardOfSnapshot,
+  cardQuestion,
   checkCards,
-  docsCard,
-  profileCard,
-} from './card/make.js';
+  compareCard,
+  isFlowMethod,
+  journeysToBuild,
+  liveCard,
+  liveKey,
+  methodOff,
+  needsVerdict,
+  nextCards,
+  projectCards,
+  type CompareRead,
+  type VerdictRead,
+} from './card/specs.js';
 import {
   checkEntryKeys,
   isCheckList,
@@ -45,21 +74,31 @@ import {
   type SelfCheckFacts,
 } from './pane/selfCheck.js';
 import {
-  EMPTY_CARDS,
-  actionOf,
+  EMPTY_DECK,
   dismiss,
-  enqueue,
   expire,
-  head,
+  front,
+  markKeys,
+  clearMarks,
   mergeKeys,
-  syncKind,
-  waiting,
+  openCard,
+  PROJECT_ORDER,
+  replaceCard,
+  reviveDeck,
+  same,
+  syncLive,
+  syncPrefix,
+  upsert,
+  visible,
   withClosed,
-  type Card,
-  type CardsState,
-} from './card/queue.js';
+  type Deck,
+} from './card/deck.js';
+import { press, type Effects } from './card/actions.js';
+import { contextOf } from './card/context.js';
+import { componentElements } from './card/elements.js';
 import { cardTexts } from './card/texts.js';
-import { cardElements, cardTree } from './view/card.js';
+import type { CardSpec } from './card/types.js';
+import { componentTree } from './card/view.js';
 import {
   outputText,
   resultKindOfTool,
@@ -67,7 +106,7 @@ import {
   type ResultSelector,
 } from './view/resultId.js';
 import { barLine, barsBand, plainOf } from './view/bars.js';
-import { progressRow, progressTree } from './view/progress.js';
+import { progressRow } from './view/progress.js';
 import { drawResult, toolRow } from './view/results.js';
 import { toElements } from './view/tree.js';
 
@@ -77,7 +116,6 @@ import { QUESTION_HEADER } from './consent/texts.js';
 
 import { CANCEL_TOOL, cancelQuestion } from './pane/cancel.js';
 import {
-  AUTO_OPEN_KEY,
   EMPTY_PANEL,
   PANE_ID,
   runLink,
@@ -111,6 +149,9 @@ import {
   STEP_LIST,
   comparePair,
   flowsLoaded,
+  isRunHandle,
+  pairOf,
+  runsStamp,
   listKeysOf,
   markedFlows,
   markedOldDocs,
@@ -155,12 +196,12 @@ import {
 const SERVER = 'plugin:loadcraft:lc';
 
 const session = atom({ plugin: 'loadcraft', key: 'session' }, INITIAL_STATE);
-/** The live line of a running `run_start` call (series.ts): the call, its snapshot, its series. */
+/** The series and the last reading of the test the poll follows (series.ts), and the `run_start` call that waits for it, if one does. */
 const progress = atom({ plugin: 'loadcraft', key: 'progress' }, INITIAL_PROGRESS);
 /** The bars of the long operations in progress (bars.ts): what the band, the call rows and the panel draw. */
 const bars = atom({ plugin: 'loadcraft', key: 'bars' }, INITIAL_BARS);
-/** The cards above the prompt: the queue and the keys the user closed (card/queue.ts). */
-const cards = atom({ plugin: 'loadcraft', key: 'cards' }, EMPTY_CARDS);
+/** The cards above the prompt: the deck of the card component (card/deck.ts), with the keys the user closed. */
+const deck = atom({ plugin: 'loadcraft', key: 'deck' }, EMPTY_DECK);
 /** `$.store` key of the closed cards, so that a card the user closed does not come back next session. */
 const CARDS_CLOSED_KEY = 'cardsClosed';
 /** `$.store` key of the cards whose title went to a toast, so that it is not told again every session. */
@@ -303,12 +344,6 @@ interface FocusInput {
 /** What the panel remembers while the session runs: the tab shown, the preference, the last opening. */
 interface PaneView {
   tab: PaneTab;
-  /** The stored preference "open when a test starts"; `undefined` until it is read. */
-  auto: boolean | undefined;
-  /** The narrow-terminal hint was shown already. */
-  told: boolean;
-  /** The test the panel opened for last, so one test opens it once. */
-  opened: string | undefined;
   /** The element of the pane under the cursor, as `ui.focus` told it last (for `x` on a row). */
   focused?: string;
   /** The keys of each list as the last drawing held them (`x` resolves the row against these). */
@@ -317,6 +352,8 @@ interface PaneView {
   readonly reading: Set<string>;
   /** When each list was read last (epoch ms), so that a state that cannot be written is not read in a loop. */
   readonly readAt: Map<string, number>;
+  /** The run the card of the runs to compare waits to mark once its list is read (the one K2 opened it for). */
+  compareRun?: string | undefined;
 }
 
 /** What the panel keeps in `$.state` beside the session. */
@@ -519,9 +556,9 @@ async function readBars($: Mods, feed: CardFeed): Promise<void> {
 }
 
 /**
- * Puts the self-check view of a read of the bars into the panel and keeps its card in step with it: a
- * step that failed while the AI repairs, or a check that did not pass, is a card whose action shows the
- * Run tab. Never throws.
+ * Puts the self-check view of a read of the bars into the panel and keeps its card in step with it: one
+ * card for the life of the check (it runs, the AI repairs round after round, it passes or does not),
+ * changed in place by every read. Never throws.
  */
 async function storeCheck(
   $: Mods,
@@ -530,12 +567,19 @@ async function storeCheck(
 ): Promise<void> {
   try {
     await remember($, (known) => withSelfCheck(known, check));
-    const before = await read($, cards);
-    const wanted = checkCards((await read($, panel)).selfCheck, feed.locale, await $.clock.now());
-    const changed = await changeCards($, (known) => syncKind(known, 'check', wanted));
+    const before = await readDeck($);
+    const now = await $.clock.now();
+    const wanted = checkCards((await read($, panel)).selfCheck, {
+      locale: feed.locale,
+      now,
+    });
+    const changed = await changeDeck($, (known) => syncLive(known, 'check:', wanted, now));
     if (!changed || hasBand(feed.surface)) return;
-    const known = new Set(before.queue.map((card) => card.key));
-    for (const card of wanted) if (!known.has(card.key)) tellCard($, feed, card);
+    // Only a failure is told to a bar that cannot be seen; a run, a repair and a pass are not notices.
+    const known = new Set(before.cards.map((card) => card.key));
+    for (const card of wanted) {
+      if (card.role === 'failure' && !known.has(card.key)) tellCard($, feed, card);
+    }
   } catch {
     // The panel shows what it knew before.
   }
@@ -562,19 +606,26 @@ async function storeBars(
       // with it; a card of the same key made here first would hide that reason.
       const failed = (await read($, bars)).finished.flatMap(({ row, end }) =>
         end === 'failed' && row.handle !== undefined && row.kind !== 'test_run'
-          ? [cardOfEnd(row.handle, row.kind, end, feed.locale, now)]
+          ? [cardOfEnd(row.handle, row.kind, end, { locale: feed.locale, now })]
           : [],
       );
-      await addCards(
-        $,
-        feed,
-        failed.filter((card): card is Card => card !== undefined),
-        false,
-      );
+      for (const card of failed) if (card !== undefined) await addCard($, card);
     }
   } catch {
     // The bars stay as they were.
   }
+}
+
+/** The bars of every operation but a test: what the card of a running test already says. */
+function withoutTestBars(known: ModBars): ModBars {
+  const isTest = (row: BarRow): boolean =>
+    row.kind === 'test_run' ||
+    row.tool === 'run_start' ||
+    row.handle?.startsWith('test_run:') === true;
+  return {
+    rows: known.rows.filter((row) => !isTest(row)),
+    finished: known.finished.filter((item) => !isTest(item.row)),
+  };
 }
 
 /** What a read of the bars needs to remember: one at a time, the tick, and where the cards go. */
@@ -621,7 +672,10 @@ function readStatus($: Mods, gate: Gate, at: number): void {
   $.clock.after(0, async () => {
     try {
       const data = parseDataBlock(
-        await $.mcp.call(SERVER, 'process_get_status', { format: 'data', from_panel: true }),
+        await $.mcp.call(SERVER, 'process_get_status', {
+          format: 'data',
+          from_panel: true,
+        }),
       );
       // An answer of a read that stopped counting (it ran past the stale limit and another took its
       // place) has not seen the calls since, so it is dropped.
@@ -732,72 +786,191 @@ interface CardFeed {
 /** The feed of a registration, by its gate: the status read finds it there. */
 const cardFeeds = new WeakMap<Gate, CardFeed>();
 
-/** True where the card has its place above the prompt; elsewhere a toast and the panel tell it. */
-const hasBand = (surface: string | undefined): boolean =>
-  surface === undefined || supports(surface, 'AbovePrompt');
+/**
+ * The deck as the state holds it, read back through the sieve (`reviveDeck`): a card written by hand,
+ * or by an older version, is never trusted.
+ */
+async function readDeck($: Mods): Promise<Deck> {
+  return reviveDeck(await read($, deck));
+}
 
-/** Changes the cards when `change` changes them; true when it did. A failure leaves them as they were. */
-async function changeCards($: Mods, change: (known: CardsState) => CardsState): Promise<boolean> {
+/** Changes the deck when `change` changes it; true when it did. A failure leaves it as it was. */
+async function changeDeck($: Mods, change: (known: Deck) => Deck): Promise<boolean> {
   try {
-    const known = await read($, cards);
-    if (change(known) === known) return false;
-    await update($, cards, change);
+    const known = await readDeck($);
+    if (same(change(known), known)) return false;
+    await update($, deck, (current) => change(reviveDeck(current)));
     return true;
   } catch {
     return false;
   }
 }
 
+/**
+ * A card a collapsed bar does not announce: the status line carries the progress of a test that runs,
+ * a self-check that runs, is repaired or has passed is not news until it fails, and a fact of the
+ * project can wait for the panel.
+ */
+const isSilent = (card: CardSpec): boolean =>
+  card.key.startsWith('run-live:') ||
+  (card.key.startsWith('check:') && card.role !== 'failure') ||
+  PROJECT_ORDER.some((prefix) => card.key.startsWith(prefix));
+
 /** The title of a card the user cannot see on screen, once: a toast that says how to open the panel. */
-function tellCard($: Mods, feed: CardFeed, card: Card): void {
+function tellCard($: Mods, feed: CardFeed, card: CardSpec): void {
   if (feed.told.has(card.key)) return;
   feed.told.add(card.key);
   rememberKeys($, CARDS_TOLD_KEY, [card.key]).catch(() => undefined);
   $.ui.toast(
-    cardTexts(feed.locale)('card.toast', { title: card.title, command: '/loadcraft-panel' }),
+    cardTexts(feed.locale)('card.toast', {
+      title: card.title ?? '',
+      command: '/loadcraft-panel',
+    }),
   );
 }
 
 /**
- * Queues cards. With `announce`, a card that joined on a surface with no band is told in a toast
- * (the end of an operation is told by its own notice already).
+ * The card joins the deck unless a card of its key is there or was closed: an event is a card once
+ * (a later reading of the same end does not make it again). True when it joined.
  */
-async function addCards(
-  $: Mods,
-  feed: CardFeed,
-  added: readonly Card[],
-  announce: boolean,
-): Promise<void> {
-  for (const card of added) {
-    const joined = await changeCards($, (known) => enqueue(known, card));
-    if (joined && announce && !hasBand(feed.surface)) tellCard($, feed, card);
+async function addCard($: Mods, card: CardSpec): Promise<boolean> {
+  return changeDeck($, (known) =>
+    known.cards.some((item) => item.key === card.key) ? known : upsert(known, card),
+  );
+}
+
+/**
+ * K1: the card of the test the poll just read (`snapshot`) with the series gathered so far, updated in
+ * place by its key; a new one comes in front of the deck, a hidden one stays hidden. The series is the
+ * one of `progress` (series.ts), which the poll feeds for every test it follows, whether or not a
+ * `run_start` call still waits, so the card needs no read of its own.
+ */
+async function showLive($: Mods, locale: Locale, snapshot: OperationSnapshot): Promise<void> {
+  const gathered = await read($, progress);
+  const card = liveCard(
+    snapshot,
+    gathered.snapshot?.operation === snapshot.operation ? gathered.samples : [],
+    { locale, now: await $.clock.now() },
+  );
+  if (card === undefined) return;
+  await changeDeck($, (known) => upsert(known, card, { front: true }));
+}
+
+/**
+ * The card of the end of a test takes the place of K1 of the same test: K1 leaves, and the end is in
+ * front where it was. True when the end card is new (it joined), so that its verdict is read once;
+ * one that is there or was closed is not made again.
+ */
+async function joinEnd($: Mods, card: CardSpec, operation: string): Promise<boolean> {
+  const known = await readDeck($);
+  const joined =
+    !known.cards.some((item) => item.key === card.key) && !known.closed.includes(card.key);
+  const now = await $.clock.now();
+  await changeDeck($, (current) =>
+    replaceCard(
+      current,
+      liveKey(operation),
+      current.cards.find((item) => item.key === card.key) ?? card,
+      now,
+    ),
+  );
+  return joined;
+}
+
+/**
+ * Brings the cards of the server's facts (the environment, the test data, the profile fields, flows on
+ * an older documentation) in step with a status that was read: a fact that is gone takes its card away,
+ * a card that changed (the others that wait) is updated in place. No toast: a fact of the project is
+ * not urgent, the band or the list of the panel carries it.
+ */
+/** The keys of the cards of the next step: the way to build the flows, the journeys to build. */
+const NEXT_PREFIX = 'next:';
+const JOURNEYS_PREFIX = 'next:journeys:';
+
+async function syncStatusCards($: Mods, feed: CardFeed, data: unknown): Promise<void> {
+  try {
+    const wanted = projectCards(data, feed.locale);
+    const now = await $.clock.now();
+    // The way to build the flows is asked once: a way picked in the panel is an answer already.
+    const sent = (await read($, panel)).choice?.method !== undefined;
+    const next = nextCards(data, feed.locale, sent);
+    await changeDeck($, (known) => {
+      const synced = syncLive(
+        PROJECT_ORDER.reduce(
+          (deck, prefix) =>
+            syncLive(
+              deck,
+              prefix,
+              wanted.filter((card) => card.key.startsWith(prefix)),
+              now,
+            ),
+          known,
+        ),
+        NEXT_PREFIX,
+        next,
+        now,
+      );
+      return synced;
+    });
+  } catch {
+    // The cards stay as they were.
   }
 }
 
 /**
- * Brings the cards of the server's facts (flows on an older documentation, profile fields to
- * confirm) in step with a status that was read: a fact that is gone takes its card away.
+ * The one read of the verdict of a test that completed (G3): `process_get_status` with `format:
+ * "data"`, `from_panel` and `result: { kind: "report", id: <uuid of the run> }`, through the gate,
+ * so it never runs beside the poll or a status read (a busy gate is tried again shortly). The answer,
+ * or its absence, turns the card of the end of the test from "checking" to its verdict, in place.
+ * Never throws; a read that fails leaves the card with the verdict unknown.
  */
-async function syncStatusCards($: Mods, feed: CardFeed, data: unknown): Promise<void> {
-  try {
-    const before = await read($, cards);
-    const docs = docsCard(data, feed.locale);
-    const profile = profileCard(data, feed.locale);
-    const changed = await changeCards($, (known) =>
-      syncKind(
-        syncKind(known, 'docs', docs === undefined ? [] : [docs]),
-        'profile',
-        profile === undefined ? [] : [profile],
-      ),
-    );
-    if (!changed || hasBand(feed.surface)) return;
-    const known = new Set(before.queue.map((card) => card.key));
-    for (const card of (await read($, cards)).queue) {
-      if (!known.has(card.key)) tellCard($, feed, card);
+function readVerdict(
+  $: Mods,
+  gate: Gate,
+  feed: CardFeed,
+  ended: {
+    readonly snapshot: OperationSnapshot;
+    readonly id: string;
+    readonly at: number;
+  },
+  attempt: number,
+): void {
+  $.clock.after(attempt === 0 ? 0 : RESULT_RETRY_MS, async () => {
+    const ticket = gate.begin(await $.clock.now(), false);
+    if (ticket === undefined && attempt < RESULT_RETRIES) {
+      readVerdict($, gate, feed, ended, attempt + 1);
+      return;
     }
-  } catch {
-    // The cards stay as they were.
-  }
+    let verdict: VerdictRead = { state: 'failed' };
+    try {
+      if (ticket !== undefined) {
+        const data = parseDataBlock(
+          await $.mcp.call(SERVER, 'process_get_status', {
+            format: 'data',
+            from_panel: true,
+            result: { kind: 'report', id: ended.id },
+          }),
+        );
+        if (data !== undefined) verdict = { state: 'read', data };
+      }
+    } catch {
+      // The verdict stays unknown; the card says so and keeps its buttons.
+    } finally {
+      const queued = ticket !== undefined && gate.end(ticket);
+      const card = cardOfSnapshot(ended.snapshot, verdict, {
+        locale: feed.locale,
+        now: ended.at,
+      });
+      // Only a card that is still there is changed: one the user closed stays closed.
+      if (card !== undefined) {
+        await changeDeck($, (known) =>
+          known.cards.some((item) => item.key === card.key) ? upsert(known, card) : known,
+        );
+      }
+      if (queued) readStatus($, gate, await $.clock.now());
+      await $.ui.invalidate('ui.render').catch(() => undefined);
+    }
+  });
 }
 
 /** Opens the panel on `tab`, without taking the keyboard; where it cannot be placed, says how to open it. */
@@ -824,39 +997,152 @@ async function rememberKeys($: Mods, name: string, keys: readonly string[]): Pro
   await $.store.set(name, mergeKeys(stored, keys));
 }
 
-/** Closes the card with `key` for good: it leaves the queue and its key is kept, in this session and the next. */
+/** Closes the card with `key` for good: it leaves the deck and its key is kept, in this session and the next. */
 async function closeCard($: Mods, key: string): Promise<void> {
-  await changeCards($, (known) => dismiss(known, key));
-  await rememberKeys($, CARDS_CLOSED_KEY, [key]).catch(() => undefined);
+  await changeDeck($, (known) => dismiss(known, key));
+  // A card asked for on demand is no matter to remember: asking again opens it again.
+  if (!key.startsWith(COMPARE_PREFIX)) {
+    await rememberKeys($, CARDS_CLOSED_KEY, [key]).catch(() => undefined);
+  }
 }
 
 /**
- * A digit of the card `key` (the one that was drawn, not whichever is at the head by now): its action
- * runs. A question to Claude and `0` close the card; showing the panel does not, the card stays until
- * it is closed or its fact is gone. An action is a view of the panel, a question or a close, never a
- * decision of consent.
+ * A button of the card `key` (the one that was drawn, not whichever is in front by now) was pressed:
+ * the component runs its action (card/actions.ts) over the effects of the mod. A question goes to
+ * Claude only when it is one of the fixed questions of the cards (`cardQuestion`); showing the panel
+ * leaves the card; a question and "close" close it, and a closed key is kept for the next session.
+ * No action is a decision of consent; nothing else (a command, a copy, a function) is carried out.
  */
 async function pressCard(
   $: Mods,
+  gate: Gate,
   feed: CardFeed,
   view: PaneView,
   key: string,
-  digit: '0' | '1' | '2',
+  id: string,
+  width: number,
 ): Promise<void> {
   try {
-    const known = expire(await read($, cards), await $.clock.now());
-    const action = actionOf(known, key, digit);
-    if (action === undefined) return;
-    if (action.effect.kind === 'pane') {
-      await showPane($, view, feed.locale, action.effect.tab);
-      return;
-    }
-    if (action.effect.kind === 'ask') {
-      const message = askMessage(action.effect);
-      if (message === undefined) return;
-      sendChoice($, feed.locale, message);
-    }
-    await closeCard($, key);
+    const t = cardTexts(feed.locale);
+    const now = await $.clock.now();
+    const before = await readDeck($);
+    const refuse = (): never => {
+      throw new Error(t('card.ui.result.refused'));
+    };
+    const effects: Effects = {
+      ask: (text) => {
+        const question = cardQuestion(text);
+        if (question === undefined) return refuse();
+        sendChoice($, feed.locale, question);
+        return Promise.resolve(undefined);
+      },
+      pane: async (tab) => {
+        await showPane($, view, feed.locale, tab);
+        return undefined;
+      },
+      command: () => refuse(),
+      copy: () => Promise.resolve(false),
+      custom: {
+        // "Stop test" of K1: the very question of the panel (`stopTest`, the consent of the cancel
+        // call), for the test the card is about and no other.
+        'run.stop': async (params) => {
+          const operation = params['operation'];
+          const reading = (await read($, panel)).snapshot;
+          if (
+            typeof operation !== 'string' ||
+            !isHandle(operation) ||
+            !operation.startsWith('test_run:')
+          ) {
+            return refuse();
+          }
+          if (reading?.operation !== operation)
+            return { toast: safe(t('card.live.stopWait'), LIMIT.reason) };
+          await stopTest($, gate, feed.locale);
+          return undefined;
+        },
+        // K9, a way to build the flows: the message of the Path tab for that way, if the project can
+        // use it now (the status of the panel says); the card closes, the tab shows the way as chosen.
+        [SEND_METHOD]: async (params) => {
+          const method = params['method'];
+          if (!isFlowMethod(method)) return refuse();
+          const path = (await read($, panel)).project?.path;
+          const off = path === undefined ? undefined : methodOff(method, path);
+          if (off !== undefined) throw new Error(t(`card.next.off.${off}`));
+          await remember($, (known) => withMethod(known, method));
+          sendChoice($, feed.locale, methodMessage(method));
+          return undefined;
+        },
+        // K9, the journeys marked on the card: only those the last status still lists as proposed and
+        // not built, by the names of the status; nothing marked, nothing sent (the card stays).
+        [SEND_JOURNEYS]: async (_params, context) => {
+          const path = (await read($, panel)).project?.path;
+          const names = journeysToBuild(path, context.marks(JOURNEY_CHOICE));
+          if (names.length === 0) throw new Error(t('card.choice.needOne'));
+          sendChoice($, feed.locale, journeysMessage(names));
+          await remember($, withJourneysSent);
+          return undefined;
+        },
+        // K10, "Compare with another run" on the card of a test: the card of the runs to compare, in
+        // front, with this run marked. The card of the test stays.
+        [OPEN_COMPARE]: async (params) => {
+          const run = params['run'];
+          if (typeof run !== 'string' || !isRunHandle(run)) return refuse();
+          await openCompare($, gate, view, feed, run);
+          return undefined;
+        },
+        // K10, "Compare": the two runs marked, still in the list of the project, as the older and the
+        // newer; the message is the one of the Results tab. Not two listed marks, nothing is sent.
+        [SEND_COMPARE]: async (_params, context) => {
+          const runs = (await read($, panel)).runs?.items ?? [];
+          const pair = pairOf(
+            runs.map((run) => run.handle),
+            context.marks(COMPARE_CHOICE),
+          );
+          if (pair === undefined) throw new Error(t('card.compare.stale'));
+          sendChoice($, feed.locale, compareMessage(pair.older, pair.newer));
+          return undefined;
+        },
+        // K10, "With baseline": the one run marked, if the list of the project still has it, goes as the
+        // fixed question of the card of a test (a report against its baseline).
+        [SEND_BASELINE]: async (_params, context) => {
+          const runs = (await read($, panel)).runs?.items ?? [];
+          const marked = context
+            .marks(COMPARE_CHOICE)
+            .filter((handle) => runs.some((run) => run.handle === handle));
+          const [run] = marked;
+          if (marked.length !== 1 || run === undefined || !isRunHandle(run)) {
+            throw new Error(t('card.compare.stale'));
+          }
+          await effects.ask(safe(baselineMessage(run), LIMIT.ask));
+          return undefined;
+        },
+        // K10, "Try again" after a list that could not be read: one more read, the card says so meanwhile.
+        [RELOAD_RUNS]: async () => {
+          await openCompare($, gate, view, feed, view.compareRun, true);
+          return undefined;
+        },
+      },
+    };
+    await press(
+      {
+        read: () => readDeck($),
+        update: async (change) => {
+          await changeDeck($, change);
+          return readDeck($);
+        },
+        now: () => now,
+        toast: (text) => $.ui.toast(text),
+        t,
+        effects,
+        width,
+      },
+      key,
+      id,
+    );
+    const closed = (await readDeck($)).closed.filter(
+      (item) => !before.closed.includes(item) && !item.startsWith(COMPARE_PREFIX),
+    );
+    if (closed.length > 0) await rememberKeys($, CARDS_CLOSED_KEY, closed).catch(() => undefined);
   } catch {
     // The card stays; the user can press again.
   }
@@ -866,7 +1152,7 @@ async function pressCard(
 async function loadClosedCards($: Mods, feed: CardFeed): Promise<void> {
   try {
     const closed = mergeKeys(await $.store.get(CARDS_CLOSED_KEY), []);
-    await changeCards($, (known) => withClosed(known, closed));
+    await changeDeck($, (known) => withClosed(known, closed));
     for (const key of mergeKeys(await $.store.get(CARDS_TOLD_KEY), [])) feed.told.add(key);
   } catch {
     // Cards closed earlier may show again; that is all.
@@ -886,53 +1172,117 @@ async function remember($: Mods, change: (known: PanelData) => PanelData): Promi
   }
 }
 
-/** The stored preference "open the panel when a test starts"; on unless the user turned it off. */
-async function loadAuto($: Mods): Promise<boolean> {
+// ---- K10: the runs to compare -----------------------------------------------------------------------
+
+/** The id of the project when a key of a card can carry it. */
+const projectKey = (id: string | undefined): string | undefined =>
+  id !== undefined && PROJECT_ID.test(id) ? id : undefined;
+
+/** The card of the runs to compare with `run` marked, when it is a row of the list (a list that is marked from nothing). */
+function withRunMarked(deck: Deck, card: CardSpec, run: string | undefined): Deck {
+  return run === undefined
+    ? deck
+    : markKeys(clearMarks(deck, card, COMPARE_CHOICE), card, COMPARE_CHOICE, [run]).deck;
+}
+
+/**
+ * The card of the runs to compare takes the list of runs the panel holds now (read, or failed) when the
+ * card is there; one the person closed stays closed. The run K2 asked for is marked once the list is read.
+ */
+async function syncCompare($: Mods, view: PaneView, feed: CardFeed): Promise<void> {
   try {
-    return (await $.store.get(AUTO_OPEN_KEY)) !== false;
+    const known = await read($, panel);
+    const project = projectKey((await read($, session)).project?.id);
+    const runs = known.runs;
+    if (project === undefined || runs === undefined) return;
+    const state: CompareRead =
+      runs.failed === true
+        ? { state: 'failed' }
+        : { state: 'loaded', runs: runs.items, more: runs.more };
+    const card = compareCard(project, state, {
+      locale: feed.locale,
+      now: await $.clock.now(),
+    });
+    const run = view.compareRun;
+    await changeDeck($, (deck) =>
+      deck.cards.some((item) => item.key === card.key)
+        ? withRunMarked(upsert(deck, card), card, state.state === 'loaded' ? run : undefined)
+        : deck,
+    );
+    if (state.state === 'loaded') view.compareRun = undefined;
+    await $.ui.invalidate('ui.render');
   } catch {
-    return true;
+    // The card stays as it was.
   }
 }
 
 /**
- * Opens the panel for a test that started, without taking the keyboard. A terminal too narrow for
- * a pane nobody asked for leaves it waiting: the user is told once how to open it.
+ * Asked for now (`/loadcraft-compare`, or "Compare with another run" on the card of a test with `run`): the
+ * card of the runs of the project comes in front. The list the panel holds is used when it is of the state the
+ * project is in; else the card says it reads, and ONE read of the runs goes through the gate (`runListRead`
+ * hands the answer to the card). `reload`: the read is made again even though one was kept ("Try again").
+ * Where there is no band (VS Code) the Results tab is where the runs are compared.
  */
-async function openForTest($: Mods, view: PaneView, locale: Locale): Promise<void> {
+async function openCompare(
+  $: Mods,
+  gate: Gate,
+  view: PaneView,
+  feed: CardFeed,
+  run: string | undefined,
+  reload = false,
+): Promise<void> {
   try {
-    view.auto ??= await loadAuto($);
-    if (!view.auto) return;
-    const opened = await $.ui.open({ id: PANE_ID, title: 'LoadCraft' });
-    if (!opened.isPlaced && !view.told) {
-      view.told = true;
-      $.ui.toast(paneTexts(locale)('pane.hint.narrow', { command: '/loadcraft-panel' }));
-    }
-  } catch {
-    // The test goes on without the panel.
-  }
-}
-
-/**
- * Opens the panel on the Path tab when new proposals came (from `flows_suggest_journeys`, or from
- * `process_wait` on its refinement), without taking the keyboard (the user may be typing). The list
- * starts anew: an old filter or preview would hide the new proposals. The tab changes only when the
- * pane is drawn; a terminal too narrow for a pane nobody asked for, or the preference off, leaves it as
- * it was and the user is told how to open it.
- */
-async function openForJourneys($: Mods, view: PaneView, locale: Locale): Promise<void> {
-  try {
-    await remember($, (known) => withListView(known, JOURNEY_LIST, () => EMPTY_VIEW));
-    view.auto ??= await loadAuto($);
-    const opened = view.auto ? await $.ui.open({ id: PANE_ID, title: 'LoadCraft' }) : undefined;
-    if (opened?.isPlaced === true) {
-      view.tab = 'path';
-      await $.ui.invalidate('ui.render');
+    if (!hasBand(feed.surface)) {
+      await showPane($, view, feed.locale, 'results');
       return;
     }
-    $.ui.toast(paneTexts(locale)('pane.path.opened', { command: '/loadcraft-panel' }));
+    const known = await read($, panel);
+    const project = projectKey((await read($, session)).project?.id);
+    if (project === undefined) {
+      $.ui.toast(cardTexts(feed.locale)('card.compare.noProject'));
+      return;
+    }
+    const now = await $.clock.now();
+    const runs = known.runs;
+    const fresh = !reload && runs?.stamp === runsStamp(known.project) && runs.failed !== true;
+    const state: CompareRead =
+      fresh && runs !== undefined
+        ? { state: 'loaded', runs: runs.items, more: runs.more }
+        : { state: 'loading' };
+    const card = compareCard(project, state, { locale: feed.locale, now });
+    view.compareRun = fresh ? undefined : run;
+    await changeDeck($, (deck) =>
+      withRunMarked(openCard(deck, card, COMPARE_PREFIX), card, fresh ? run : undefined),
+    );
+    if (!fresh) {
+      view.readAt.delete('runs');
+      readLists($, gate, view, [{ kind: 'runs' }], now);
+    }
+    await $.ui.invalidate('ui.render');
   } catch {
-    // The proposals stay in the chat; the panel shows them when it is opened.
+    // The card stays as it was.
+  }
+}
+
+/**
+ * New proposals of journeys came (from `flows_suggest_journeys`, or from `process_wait` on its
+ * refinement): their card (made by the read of the status that told) comes to the front once, unless a
+ * test that runs holds it, and the list of the Path tab starts anew, so that an old filter or preview
+ * does not hide them. The panel does not open by itself: the card is where the person picks.
+ */
+async function showNewJourneys($: Mods): Promise<void> {
+  try {
+    await remember($, (known) => withListView(known, JOURNEY_LIST, () => EMPTY_VIEW));
+    const now = await $.clock.now();
+    await changeDeck($, (known) => {
+      const fresh = known.cards.find((card) => card.key.startsWith(JOURNEYS_PREFIX));
+      return fresh === undefined || visible(known, now).some((card) => card.pinned === true)
+        ? known
+        : { ...known, at: fresh.key };
+    });
+    await $.ui.invalidate('ui.render');
+  } catch {
+    // The card stays where it is; the person finds it in the queue.
   }
 }
 
@@ -1157,6 +1507,9 @@ async function runListRead(
     } catch {
       // The gap stays.
     }
+    // The card of the runs to compare waits for this list, whoever asked for the read.
+    const feed = cardFeeds.get(gate);
+    if (wanted.kind === 'runs' && feed !== undefined) await syncCompare($, view, feed);
     // A status read that was refused while this one ran takes its place.
     if (queued) readStatus($, gate, await $.clock.now());
     try {
@@ -1186,14 +1539,6 @@ function readLists(
   $.clock.after(0, () => runListRead($, gate, view, next, 0));
 }
 
-/** Called with every state that was written: a test that is new to the panel opens it. */
-function watchTests($: Mods, state: ModState, view: PaneView, locale: Locale): void {
-  const handle = state.operation?.kind === 'test_run' ? state.operation.handle : undefined;
-  if (handle === undefined || handle === view.opened) return;
-  view.opened = handle;
-  openForTest($, view, locale).catch(() => undefined);
-}
-
 /**
  * "Stop test": the consent of the cancel call (consent/decide.ts) with the numbers of the last
  * reading, then the one `process_cancel` call the mod makes. A no, a closed dialog and an error do
@@ -1201,6 +1546,22 @@ function watchTests($: Mods, state: ModState, view: PaneView, locale: Locale): v
  * hooks, so the question above is the only one the user gets.
  */
 async function stopTest($: Mods, gate: Gate, locale: Locale): Promise<void> {
+  const { snapshot } = await read($, panel);
+  if (snapshot === undefined) return;
+  // One question per test: a press of the card and a press of the panel while one is open do nothing.
+  if (asking.has(snapshot.operation)) return;
+  asking.add(snapshot.operation);
+  try {
+    await askToStop($, gate, locale);
+  } finally {
+    asking.delete(snapshot.operation);
+  }
+}
+
+/** The tests a question about stopping is open for. */
+const asking = new Set<string>();
+
+async function askToStop($: Mods, gate: Gate, locale: Locale): Promise<void> {
   const { snapshot } = await read($, panel);
   const question = snapshot === undefined ? undefined : cancelQuestion(snapshot, locale);
   if (snapshot === undefined || question === undefined) return;
@@ -1308,10 +1669,6 @@ async function pressPane(
       return;
     }
     if (action.kind === 'tab') view.tab = action.tab;
-    else {
-      view.auto = !(view.auto ?? true);
-      await $.store.set(AUTO_OPEN_KEY, view.auto).catch(() => undefined);
-    }
     await $.ui.invalidate('ui.render');
   } catch {
     // The panel stays as it was.
@@ -1338,9 +1695,6 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   const poller = createPoller(locale);
   const pane: PaneView = {
     tab: 'run',
-    auto: undefined,
-    told: false,
-    opened: undefined,
     drawn: {},
     reading: new Set(),
     readAt: new Map(),
@@ -1367,7 +1721,18 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
       try {
         const state = await read($, session);
         const now = await $.clock.now();
-        await changeCards($, (known) => expire(known, now));
+        await changeDeck($, (known) => expire(known, now));
+        // K1 lives while the mod follows its test: a test it let go of (lost, or no longer in the
+        // state) takes its card away; the end of a test is made K2 by the read below.
+        const followed =
+          state.operation?.kind === 'test_run' ? liveKey(state.operation.handle) : undefined;
+        await changeDeck($, (known) =>
+          syncPrefix(
+            known,
+            'run-live:',
+            known.cards.filter((card) => card.key === followed),
+          ),
+        );
         const plan = poller.tick(state.operation?.handle, gate.busy(now));
         const { call: open } = await read($, progress);
         // A `run_start` call that holds knows no operation yet (its handle comes with its result),
@@ -1397,12 +1762,25 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
             // A self-check no call follows: its snapshot carries the view read now (best effort).
             const live = parseSelfCheck(data);
             if (live !== undefined) await storeCheck($, feed, live);
-            // The end of the operation is a card too: it stays until closed, a notice does not.
-            const ended =
-              outcome.snapshot !== undefined && isTerminal(outcome.snapshot)
-                ? cardOfSnapshot(outcome.snapshot, locale, await $.clock.now())
-                : undefined;
-            if (ended !== undefined) await addCards($, feed, [ended], false);
+            // The end of the operation is a card too: it stays until closed, a notice does not. The
+            // end of a test that completed reads its verdict once, when its card joins.
+            if (outcome.snapshot !== undefined && isTerminal(outcome.snapshot)) {
+              const snapshot = outcome.snapshot;
+              const at = await $.clock.now();
+              const id = needsVerdict(snapshot);
+              const card = cardOfSnapshot(
+                snapshot,
+                id === undefined ? undefined : { state: 'checking' },
+                { locale, now: at },
+              );
+              const joined =
+                card === undefined
+                  ? false
+                  : snapshot.kind === 'test_run'
+                    ? await joinEnd($, card, snapshot.operation)
+                    : await addCard($, card);
+              if (joined && id !== undefined) readVerdict($, gate, feed, { snapshot, id, at }, 0);
+            }
             if (outcome.notice !== undefined) notices.push(outcome.notice);
             if (outcome.line !== undefined) line = outcome.line;
             const at = await $.clock.now();
@@ -1443,6 +1821,10 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
                     ? { kind: 'end' }
                     : { kind: 'snapshot', snapshot: seen },
                 );
+                // K1 of the test that runs, with the series the line above gathered.
+                if (outcome.lost === undefined && seen !== undefined && !isTerminal(seen)) {
+                  await showLive($, locale, seen).catch(() => undefined);
+                }
               }
             }
           } finally {
@@ -1485,12 +1867,20 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
     });
     // ---- end of the bars ----
     // ---- side panel (MOD-09): the command and the opening for a test ----
-    gate.onStateChange((state) => watchTests($, state, pane, locale));
     try {
       await $.command.register({
         name: 'loadcraft-panel',
         description: paneTexts(locale)('pane.command.description'),
         // The panel is for watching a test: it opens while the model waits for one too.
+        immediate: true,
+      });
+    } catch {
+      // A name that is taken does not spoil the rest of the hook.
+    }
+    try {
+      await $.command.register({
+        name: 'loadcraft-compare',
+        description: cardTexts(locale)('card.compare.command'),
         immediate: true,
       });
     } catch {
@@ -1507,12 +1897,12 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   // the result) or passes it on as it came. It changes no argument and approves nothing for Claude
   // Code, whose own permission check still runs inside `next`. Whenever the facts are missing, or
   // nobody can answer, or the hook itself fails before `next` (`.catch`), the call goes on and the
-  // server's own guard (clamping, `confirm_capped`, `confirm_protected`) holds.
+  // server's own guard (`confirm_protected`) holds. `run_start` is not guarded here: its own card asks the
+  // person in the window of the client (a second question would be a double dialog).
   on(
     'tool.call',
     {
       tool: [
-        'mcp__plugin_loadcraft_lc__run_start',
         'mcp__plugin_loadcraft_lc__data_create_accounts',
         'mcp__plugin_loadcraft_lc__flows_describe_journeys',
         'mcp__plugin_loadcraft_lc__process_cancel',
@@ -1529,7 +1919,10 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
       if (plan.read !== undefined) {
         try {
           data = parseDataBlock(
-            await $.mcp.call(SERVER, 'process_get_status', { ...plan.read, from_panel: true }),
+            await $.mcp.call(SERVER, 'process_get_status', {
+              ...plan.read,
+              from_panel: true,
+            }),
           );
         } catch {
           data = undefined;
@@ -1650,7 +2043,7 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
         journeyWatches.set(gate, {
           expect,
           open: () => {
-            openForJourneys($, pane, locale).catch(() => undefined);
+            showNewJourneys($).catch(() => undefined);
           },
         });
       }
@@ -1682,24 +2075,35 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
       tree = drawn ? bandTree(await read($, session), locale, e.props.bodyColumns) : undefined;
       // The bars of the operations in progress: one line each, under the step row.
       if (drawn) {
-        const shown = await read($, bars);
         const now = await $.clock.now();
-        lines = barsBand(shown, { locale, now, width: e.props.bodyColumns }).map(plainOf);
-        // One card at a time, the head of the queue. A collapsed band hides it: then the panel
-        // lists it and its title goes to a toast, once.
-        const queue = expire(await read($, cards), now);
-        const top = head(queue);
-        if (top !== undefined && e.props.isCollapsed) tellCard($, feed, top);
-        else if (top !== undefined) {
-          card = cardElements(
+        // One card at a time, the one in front of the deck. A collapsed band hides it: then the
+        // panel lists it and its title goes to a toast, once (the card of a test that runs says no
+        // toast: the status line carries its progress).
+        const cards = await readDeck($);
+        const top = front(cards, now);
+        // The bar of a test would say the same as the card of the test, when that is in front.
+        const shown = await read($, bars);
+        const barsShown =
+          top?.key.startsWith('run-live:') === true ? withoutTestBars(shown) : shown;
+        lines = barsBand(barsShown, {
+          locale,
+          now,
+          width: e.props.bodyColumns,
+        }).map(plainOf);
+        if (top !== undefined && e.props.isCollapsed) {
+          if (!isSilent(top)) tellCard($, feed, top);
+        } else if (top !== undefined) {
+          const base = {
+            locale,
+            width: e.props.bodyColumns,
+            surface: e.surface,
+            place: 'band',
+            now,
+          } as const;
+          card = componentElements(
             $.ui.resolve(e),
-            cardTree(top, {
-              locale,
-              width: e.props.bodyColumns,
-              surface: e.surface,
-              waiting: waiting(queue),
-            }),
-            (digit) => pressCard($, feed, pane, top.key, digit),
+            componentTree(top, contextOf(cards, top, base)),
+            (id) => pressCard($, gate, feed, pane, top.key, id, e.props.bodyColumns),
           );
         }
       }
@@ -1792,27 +2196,19 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
     }
   });
 
-  // ---- Live line of a running test (MOD-08) -----------------------------------------------------
-  // Under a `run_start` call that holds, the progress row is drawn from the progress the state keeps
-  // (series.ts): the time of the test, the numbers of the run and a small chart of the requests per
-  // second. The poll writes it; reading it here draws the row again after each write.
-  // Any other row, another surface, a call the mod did not note, no snapshot yet and any failure are
-  // Claude Code's own row.
+  // ---- The row of a call that waits ----------------------------------------------------------
+  // The row under a call of a LoadCraft tool that waits shows the bar of its operation, when the
+  // server wrote one (the state file of the plugin), with the hint of Claude Code beneath it. The row
+  // of `run_start` is Claude Code's own: the test it starts is the card above the prompt (K1).
+  // Any other row, another surface, a call the mod did not note and any failure are Claude Code's own.
   on('ui.render', { component: 'ToolProgress' }, async ($, e, next) => {
     try {
       if (!supports(e.surface, 'ToolProgress') || e.props.kind !== 'background_hint') {
         return next(e);
       }
-      const shown = await read($, progress);
       const width = Math.min(200, Math.max(40, e.viewport?.columns ?? DEFAULT_WIDTH));
-      const line =
-        shown.call === e.props.tool_use_id
-          ? progressTree(shown.snapshot, shown.samples, locale, width)
-          : undefined;
-      if (line !== undefined) return toElements($.ui.resolve(e), progressRow(line, e.props.hint));
-      // Any other LoadCraft call that waits: the bar of its operation, when the server told one.
       const tool = openCalls.get(e.props.tool_use_id);
-      if (tool === undefined) return next(e);
+      if (tool === undefined || tool === 'run_start') return next(e);
       const waiting = (await read($, bars)).rows.find((row) => row.open && row.tool === tool);
       if (waiting === undefined) return next(e);
       const now = await $.clock.now();
@@ -1826,9 +2222,10 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   });
 
   // ---- Side panel (MOD-09) ----------------------------------------------------------------------
-  // `/loadcraft-panel` opens the pane; the pane is drawn from the session state and what the panel
-  // keeps (pane/tabs.ts), so it asks the server for nothing. A test that starts opens it too (the
-  // listener in the `session.start` hook). The one button with an effect, "Stop test", asks the
+  // `/loadcraft-panel` opens the pane and nothing else does: it never opens by itself. Where a band shows
+  // the deck (terminal, desktop) the pane is the archive (history, full lists, details); where there is
+  // none (VS Code) it keeps what the cards do on the band. The pane is drawn from the session state and
+  // what the panel keeps (pane/tabs.ts). The one button with an effect on a test, "Stop test", asks the
   // user first (`stopTest`).
   on('command.run', { command: 'loadcraft-panel' }, async ($) => {
     try {
@@ -1841,6 +2238,13 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
     } catch {
       // Another plugin holds the id, or nothing can draw: the command does nothing.
     }
+    return {};
+  });
+
+  // `/loadcraft-compare` puts the card of the runs to compare in front (K10): a list of the runs of the
+  // project to mark, read once when the card opens. It opens no panel and says nothing to Claude by itself.
+  on('command.run', { command: 'loadcraft-compare' }, async ($) => {
+    await openCompare($, gate, pane, feed, undefined);
     return {};
   });
 
@@ -1859,7 +2263,6 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   on('ui.render', { component: 'Pane' }, async ($, e, next) => {
     try {
       if (e.requestId !== PANE_ID || !supports(e.surface, 'Pane')) return next(e);
-      pane.auto ??= await loadAuto($);
       const live = await read($, progress);
       const known = await read($, panel);
       pane.drawn = drawnKeys(known);
@@ -1870,10 +2273,9 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
         samples: live.snapshot?.operation === known.snapshot?.operation ? live.samples : [],
         surface: e.surface,
         width: e.props.bodyColumns,
-        autoOpen: pane.auto,
         bars: await read($, bars),
         now: await $.clock.now(),
-        cards: expire(await read($, cards), await $.clock.now()).queue,
+        cards: visible(await readDeck($), await $.clock.now()),
       });
       return paneElements($.ui.resolve(e), tree, (action) =>
         pressPane($, gate, pane, locale, action),

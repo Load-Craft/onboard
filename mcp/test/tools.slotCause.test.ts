@@ -3,14 +3,15 @@
 // readiness check that does not promise what it did not weigh, the slot's own description, and
 // the rows of such a slot made by the backend's slot generator after a consent card of their own.
 
+import { callStart, ENV } from './helpers/runStartCall.js';
 import { describe, expect, it } from 'vitest';
 
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { dataCreateAccounts } from '../src/tools/dataCreateAccounts.js';
-import { dataCreateDataset } from '../src/tools/dataCreateDataset.js';
-import { processGetStatus } from '../src/tools/processGetStatus.js';
-import { runPlan } from '../src/tools/runPlan.js';
-import { runStart } from '../src/tools/runStart.js';
+import { dataCreateDataset } from '../src/tools/data/createDataset.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
+import { runPlan } from '../src/tools/run/plan.js';
+import { runStart } from '../src/tools/run/startRun.js';
 import type { DataPlanView } from '../src/render/views/data.js';
 import {
   DATA_SENTINEL,
@@ -32,12 +33,12 @@ import {
 } from './fake-backend/routes/provision.js';
 import type { Fake } from './fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-  type SklepSlot,
-} from './fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+  type ShopSlot,
+} from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { addSlot, BOUND_FILES, callConfirmed, dataOf } from './helpers/dataWorlds.js';
 import { answering, person } from './helpers/consentPerson.js';
@@ -45,7 +46,7 @@ import { toolRig, type ToolRig } from './helpers/rig.js';
 import { leakedPieces } from './helpers/canary.js';
 
 const NOW = Date.parse('2026-11-22T11:00:00Z');
-const ZAKUPY = SKLEP_WORLD_IDS.scenarios.zakupy;
+const ZAKUPY = SHOP_WORLD_IDS.scenarios.zakupy;
 
 /** The sentence the backend gives for an exclusive pool a run already drew from. */
 const SPENT =
@@ -58,7 +59,7 @@ const EMPTY_POOL =
   'injects 1 users, so every user past the 0th re-registers an existing account.';
 
 /** A slot of new identities: the backend's `fresh` verdict, the artifact holds no rows. */
-const freshSlot = (key = 'users', columns = ['email', 'password']): SklepSlot => ({
+const freshSlot = (key = 'users', columns = ['email', 'password']): ShopSlot => ({
   slot: key,
   label: 'User accounts',
   columns,
@@ -73,7 +74,7 @@ const freshSlot = (key = 'users', columns = ['email', 'password']): SklepSlot =>
 
 interface RigOptions {
   readonly locale?: 'en' | 'pl';
-  readonly slots?: readonly SklepSlot[];
+  readonly slots?: readonly ShopSlot[];
   readonly setup?: (fake: Fake) => void;
 }
 
@@ -103,7 +104,7 @@ async function rig(options: RigOptions = {}): Promise<ToolRig> {
       registerProvisionRoutes(fake);
       registerCompositionRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       seedAutoDatasets(fake.store);
       for (const slot of options.slots ?? [freshSlot()]) addSlot(fake, ZAKUPY, slot);
       options.setup?.(fake);
@@ -152,9 +153,9 @@ const generations = (r: ToolRig): RecordedSlotGeneration[] =>
 describe('the cause the backend gives for a slot that stops a run', () => {
   it('run_start on a scenario says why a pool of 1,000 rows is not enough for 1 user', async () => {
     const r = await rig({ setup: spentPool });
-    const result = await r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    const result = await callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
     expect(result.isError).toBe(true);
@@ -170,9 +171,9 @@ describe('the cause the backend gives for a slot that stops a run', () => {
 
   it('says it in Polish', async () => {
     const r = await rig({ locale: 'pl', setup: spentPool });
-    const result = await r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    const result = await callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
     const text = flat(result.text);
@@ -189,8 +190,8 @@ describe('the cause the backend gives for a slot that stops a run', () => {
   it('run_plan names the cause of a composition check that found no pool, not "no usable dataset"', async () => {
     const r = await rig({ setup: emptyPool });
     const result = await r.call('run_plan', {
-      scenario: 'checkout',
-      environment: 'perf',
+      composition_id: 'checkout',
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       target_users: 2000,
       include_data: true,
     });
@@ -207,8 +208,8 @@ describe('the cause the backend gives for a slot that stops a run', () => {
       r,
       r.call('process_get_status', {
         preflight: {
-          scenario: 'zakupy',
-          environment: 'perf',
+          composition_id: 'zakupy',
+          environment_id: SHOP_WORLD_IDS.environments.perf,
           profile: { type: 'smoke', vusers: 1 },
         },
         format: 'data',
@@ -237,9 +238,9 @@ describe('the cause the backend gives for a slot that stops a run', () => {
           },
         }),
     });
-    const result = await r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    const result = await callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
     expect(flat(result.text)).toContain('User accounts (slot: users): 2 of 5 rows');
@@ -315,7 +316,7 @@ describe('data_create_dataset for a slot of new identities', () => {
       }),
     ]);
     const made = r.fake.store
-      .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+      .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
       .list()
       .find((feeder) => feeder.name === 'users data');
     // The backend's rows carry the passwords of the new accounts; none reaches the model.
@@ -333,7 +334,7 @@ describe('data_create_dataset for a slot of new identities', () => {
   });
 
   it('takes the kind from the backend verdict, not from the name of the slot', async () => {
-    const existing: SklepSlot = {
+    const existing: ShopSlot = {
       ...freshSlot('users__fresh'),
       identity_kind: 'existing',
     };
@@ -375,7 +376,7 @@ describe('data_create_dataset for a slot of new identities', () => {
 });
 
 describe('the columns the backend never makes up, read from the structure of its refusal', () => {
-  const PATH = `/api/v1/projects/${SKLEP_WORLD_IDS.project}/gatling/scenarios/${ZAKUPY}/slots/users/generate-feeder`;
+  const PATH = `/api/v1/projects/${SHOP_WORLD_IDS.project}/gatling/scenarios/${ZAKUPY}/slots/users/generate-feeder`;
   const refuse = (r: ToolRig, columns: unknown, message = 'The columns must not be fabricated.') =>
     r.fake.faults.next('POST', PATH, {
       status: 422,
@@ -464,9 +465,9 @@ describe('the fix the backend gives for a slot whose values earlier runs spent',
     dataset_name: 'User accounts_edit',
   };
   const start = (r: ToolRig) =>
-    r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
 
@@ -491,8 +492,8 @@ describe('the fix the backend gives for a slot whose values earlier runs spent',
       r,
       r.call('process_get_status', {
         preflight: {
-          scenario: 'zakupy',
-          environment: 'perf',
+          composition_id: 'zakupy',
+          environment_id: SHOP_WORLD_IDS.environments.perf,
           profile: { type: 'smoke', vusers: 1 },
         },
         format: 'data',
@@ -533,7 +534,7 @@ describe('the fix the backend gives for a slot whose values earlier runs spent',
       const r = await rig();
       r.fake.faults.next(
         'POST',
-        `/api/v1/projects/${SKLEP_WORLD_IDS.project}/gatling/executions/preflight`,
+        `/api/v1/projects/${SHOP_WORLD_IDS.project}/gatling/executions/preflight`,
         { status: 200, body: answer(fixes) },
         { outsideContract: true },
       );
@@ -572,8 +573,8 @@ describe('the fix the backend gives for a slot whose values earlier runs spent',
       },
     });
     const result = await r.call('run_plan', {
-      scenario: 'checkout',
-      environment: 'perf',
+      composition_id: 'checkout',
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       target_users: 2000,
       include_data: true,
     });
@@ -666,7 +667,7 @@ describe('a slot of new identities and data_create_accounts', () => {
 
 describe('a slot that one scenario signs in with and another signs up with', () => {
   const mixed = (fake: Fake): void =>
-    addSlot(fake, SKLEP_WORLD_IDS.scenarios.przegladanie, {
+    addSlot(fake, SHOP_WORLD_IDS.scenarios.przegladanie, {
       ...freshSlot(),
       identity_kind: 'existing',
     });
@@ -728,17 +729,17 @@ describe('the backend sentence is masked at its source', () => {
 
   it('keeps a token and a provider key out of the view and out of the data', async () => {
     const r = await rig({ setup: leaky });
-    const view = await r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    const view = await callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
     const data = await settleClock(
       r,
       r.call('process_get_status', {
         preflight: {
-          scenario: 'zakupy',
-          environment: 'perf',
+          composition_id: 'zakupy',
+          environment_id: SHOP_WORLD_IDS.environments.perf,
           profile: { type: 'smoke', vusers: 1 },
         },
         format: 'data',
@@ -787,9 +788,9 @@ describe('a spent exclusive pool, told from its facts (DOKTOR-02)', () => {
         },
       });
   const start = (r: ToolRig) =>
-    r.call('run_start', {
-      scenario: 'zakupy',
-      environment: 'perf',
+    callStart(r, {
+      composition_id: 'zakupy',
+      environment_id: ENV.perf,
       profile: { type: 'smoke', vusers: 1 },
     });
 
@@ -821,8 +822,8 @@ describe('a spent exclusive pool, told from its facts (DOKTOR-02)', () => {
       r,
       r.call('process_get_status', {
         preflight: {
-          scenario: 'zakupy',
-          environment: 'perf',
+          composition_id: 'zakupy',
+          environment_id: SHOP_WORLD_IDS.environments.perf,
           profile: { type: 'smoke', vusers: 1 },
         },
         format: 'data',

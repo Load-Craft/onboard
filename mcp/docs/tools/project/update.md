@@ -31,12 +31,12 @@ or both, empty when nothing differed), `previous` (`name` and `description` befo
 ## Text view
 
 ```
-Project "sklep" updated: name, description.
-name: "sklep-old" -> "sklep"
+Project "shop" updated: name, description.
+name: "shop-old" -> "shop"
 description: changed (120 characters)
 ```
 
-Nothing differed: `Project "sklep": nothing to change, the name and the description are already as given.`
+Nothing differed: `Project "shop": nothing to change, the name and the description are already as given.`
 
 ## Undo
 

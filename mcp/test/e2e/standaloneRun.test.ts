@@ -1,6 +1,6 @@
 // The verdict of a test run on the stand-alone fake backend (`npm run fake -- --run <mode>`):
 // `pass` ends every started run as SLA PASSED and `fail` as SLA FAILED against the thresholds sent
-// with run_start, on the sklep document and on documentation of another application; `none` (the
+// with run_start, on the shop document and on documentation of another application; `none` (the
 // default) leaves the verdict to the world's own numbers. The tools are called through the MCP
 // client on one state, the way a model calls them.
 
@@ -9,8 +9,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { ALL_TOOLS } from '../../src/tools/index.js';
 import { RUN_MODES, setupStandalone, type RunMode } from '../fake-backend/standalone.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
+import { answering, person } from '../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
-import { handleFromText, runSetup, sklepOpenapi, START } from './driver.js';
+import { environmentIdOf, handleFromText, runSetup, shopOpenapi, START } from './driver.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -25,6 +26,13 @@ async function step(
   args: Record<string, unknown>,
 ): Promise<RigCallResult> {
   let last = await settleClock(rig, rig.call(tool, args), PACE);
+  // the start of a load is the person's: the first call is the consent card, the repeat asks the dialog
+  if (
+    tool === 'run_start' &&
+    (last.outcome?.data as { consent?: string } | undefined)?.consent === 'needed'
+  ) {
+    last = await settleClock(rig, rig.call(tool, args), PACE);
+  }
   for (let again = 0; again < 20; again += 1) {
     if (last.isError || last.outcome === undefined || last.outcome.status === 'done') break;
     const handle = handleFromText(last.text);
@@ -40,6 +48,7 @@ async function rigOf(openapi: string | object, run: RunMode | undefined): Promis
   const clock = createTestClock(START);
   return toolRig({
     tools: ALL_TOOLS,
+    elicit: answering(person()),
     clock,
     world: (fake) => {
       setupStandalone(fake, clock, { stage: 'empty', ...(run === undefined ? {} : { run }) });
@@ -77,14 +86,14 @@ async function session(
     data_mix: 'normal',
   });
   const run = await step(rig, 'run_start', {
-    scenario: 'przeglad',
-    environment: 'perf',
+    composition_id: 'przeglad',
+    environment_id: environmentIdOf(rig, 'perf'),
     profile: { type: 'ramp_concurrency', vusers: 100, ramp: 120 },
     ...(thresholds === undefined ? {} : { thresholds }),
   });
   const execution = /\be-[0-9a-f]{8}\b/u.exec(run.text)?.[0];
   expect(execution, run.text).toBeDefined();
-  const report = await step(rig, 'results_get_report', { execution });
+  const report = await step(rig, 'results_get_report', { run_id: execution });
   const diagnosis = await step(rig, 'results_analyze_run', { execution, force: true });
   rig.assertClean();
   return { report: report.text, diagnosis: diagnosis.text };
@@ -114,7 +123,7 @@ const LIBRARY_OPENAPI = {
 };
 
 const DOCUMENTS = [
-  ['the sklep document', sklepOpenapi(), 'przeglądanie'],
+  ['the shop document', shopOpenapi(), 'przeglądanie'],
   ['documentation of another application', LIBRARY_OPENAPI, 'browse books'],
 ] as const;
 

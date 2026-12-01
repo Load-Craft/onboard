@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dataSetSlotLabel } from '../../../src/tools/data/setSlotLabel.js';
 import { seedSlotLabels, slotLabels } from '../../fake-backend/routes/dataWrites.js';
-import { SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -14,7 +14,7 @@ import { expectUndoRestores, loggedCalls } from '../../helpers/undo.js';
 import { apiCalls, BOUND, dataRig, errorCode, stateWith } from './rig.js';
 
 const TOOL = 'data_set_slot_label';
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
 
 function rig(
   options: {
@@ -129,7 +129,7 @@ describe('data_set_slot_label', () => {
     const files = {
       'loadcraft/project.json': BOUND,
       'loadcraft/.cache/state.json': stateWith({
-        scenario_ids: { [SKLEP_WORLD_IDS.flowPrzegladanie]: SCENARIO },
+        scenario_ids: { [SHOP_WORLD_IDS.flowPrzegladanie]: SCENARIO },
       }),
     };
     const known = await rig({ files });

@@ -43,6 +43,7 @@ import * as resultsMeta from '../../src/tools/results/meta.generated.js';
 import * as runMeta from '../../src/tools/run/meta.generated.js';
 import * as scenarioMeta from '../../src/tools/scenario/meta.generated.js';
 import * as trafficMeta from '../../src/tools/traffic/meta.generated.js';
+import { TRANSITIONAL_CONSENT } from '../../src/tools/kit/transitionalConsent.js';
 import { CallSecretScope } from '../../src/workspace/secrets.js';
 import {
   EXPOSED_MODULE_TOOLS,
@@ -188,6 +189,12 @@ describe('module tools: registered, implemented or not', () => {
       expect(wire, tool.name).toBeDefined();
       expect(found, tool.name).toBeDefined();
       if (wire === undefined || found === undefined) continue;
+      // a tool of the transitional consent mode keeps today's surface (test/fixtures/surface)
+      if (tool.transitional === true) {
+        expect(wire.description, tool.name).toBe(tool.description);
+        expect(wire.annotations, tool.name).toEqual(tool.annotations);
+        continue;
+      }
       const { entry } = found;
       expect(wire.description, tool.name).toBe(entry.description);
       expect(wire.annotations, tool.name).toEqual(expectedAnnotations(entry));
@@ -209,6 +216,16 @@ describe('module tools: fail-closed on consent', () => {
       if (found === undefined) continue;
       if (asksNothing(found.entry)) {
         expect(tool.onCard, `${tool.name} asks nothing: it takes no card`).toBe(false);
+        expect(tool.transitional, `${tool.name} asks nothing: it needs no transitional mode`).toBe(
+          undefined,
+        );
+        continue;
+      }
+      // until the card is redesigned, a listed tool asks as it did (kit/transitionalConsent.ts):
+      // registration refuses a name that is not on the allow-list, so only listed tools are here
+      if (tool.transitional === true) {
+        expect(tool.onCard, `${tool.name}: the mode is not the card`).toBe(false);
+        expect(TRANSITIONAL_CONSENT, tool.name).toHaveProperty(tool.name);
         continue;
       }
       // its `run` is reached only through the card and the person's yes (tools/kit/consent.ts)

@@ -12,22 +12,22 @@ import {
 } from '../../fake-backend/routes/documentation.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 import { expectUndoRestores, loggedCalls, seedVerdicts, verdictsOf } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const MAP = `/api/v1/projects/${PROJECT}/api-map`;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -44,7 +44,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerApiMapRoute(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       if (options.saved !== undefined) seedAreaPrefixes(fake.store, PROJECT, options.saved);
       options.seed?.(fake);
     },
@@ -161,10 +161,10 @@ describe('project_set_apimap', () => {
     const r = await rig({
       seed: (fake) =>
         fake.store
-          .collection(SKLEP_COLLECTIONS.specs)
+          .collection(SHOP_COLLECTIONS.specs)
           .list()
           .forEach((spec) => {
-            fake.store.collection(SKLEP_COLLECTIONS.specs).delete(spec.id);
+            fake.store.collection(SHOP_COLLECTIONS.specs).delete(spec.id);
           }),
     });
     const result = await r.call('project_set_apimap', { prefixes: '/auth' });

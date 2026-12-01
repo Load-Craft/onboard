@@ -3,6 +3,8 @@
 // checked against the source: a kind defined anywhere in `src` but missing from the registry (or
 // from the cases below) fails here, so a new kind cannot be forgotten.
 
+import { answering, person } from './helpers/consentPerson.js';
+import { callStart, ENV } from './helpers/runStartCall.js';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,13 +14,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { OPERATION_KINDS, type OperationKindName } from '../src/ops/operation.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderCancel, type CancelData } from '../src/render/views/cancel.js';
-import { processCancel } from '../src/tools/processCancel.js';
+import { processCancel } from '../src/tools/process/cancel.js';
 import { ALL_OPERATION_KINDS } from '../src/tools/operationKinds.js';
-import { runStart } from '../src/tools/runStart.js';
-import { flowsSuggestJourneys } from '../src/tools/flowsSuggestJourneys.js';
-import { scenarioGenerate } from '../src/tools/scenarioGenerate.js';
-import { processWait } from '../src/tools/processWait.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { runStart } from '../src/tools/run/startRun.js';
+import { flowsSuggestJourneys } from '../src/tools/flows/suggestJourneys.js';
+import { scenarioGenerate } from '../src/tools/scenario/generateTool.js';
+import { processWait } from '../src/tools/process/wait.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerCompositionRoutes } from './fake-backend/routes/compositions.js';
 import { registerDataRoutes } from './fake-backend/routes/data.js';
 import {
@@ -37,12 +39,12 @@ import {
 import { registerSelfCheckRoutes } from './fake-backend/routes/selfCheck.js';
 import {
   registerSuggestionRoutes,
-  SKLEP_SUGGESTIONS,
+  SHOP_SUGGESTIONS,
   type SuggestionHandles,
   type SuggestionWorld,
 } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { waitFor } from './helpers/async.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
@@ -54,12 +56,12 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
-const IDS = SKLEP_WORLD_IDS;
+const IDS = SHOP_WORLD_IDS;
 const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600 } as const;
-const PERF_ARGS = { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 };
+const PERF_ARGS = { composition_id: 'checkout', environment_id: ENV.perf, profile: RAMP_2000 };
 const UNKNOWN_ID = '0b5c77aa-1d2e-4f30-8a41-5b6c7d8e9f00';
 
 interface Structured {
@@ -161,18 +163,18 @@ describe('registry of operation kinds', () => {
   it('has a test of wait for every kind: a file that waits with a handle of that kind', () => {
     const WAIT_TESTS: Record<string, string> = {
       account_provision: 'tools.provisionAccounts.test.ts',
-      analysis: 'tools.getDiagnosis.test.ts',
-      batch_generation: 'tools.flowsGenerateFromSuggestions.test.ts',
+      analysis: 'tools/results/analyzeRun.test.ts',
+      batch_generation: 'tools/flows/generateFromSuggestions.test.ts',
       dataset_generation: 'tools/data/generateDataset.test.ts',
       drift_check: 'tools/scenario/checkDrift.test.ts',
-      flow_generation: 'tools.flowsGenerateFromEndpoints.test.ts',
-      har_generation: 'tools.flowsGenerateFromHar.test.ts',
-      har_split: 'tools.flowsGenerateFromHar.test.ts',
-      record_run: 'tools.describeFlows.test.ts',
+      flow_generation: 'tools/flows/generateFromEndpoints.test.ts',
+      har_generation: 'tools/flows/generateFromHar.test.ts',
+      har_split: 'tools/flows/generateFromHar.test.ts',
+      record_run: 'tools/flows/describeJourneys.test.ts',
       refine: 'tools.waitCancel.test.ts',
-      scenario_generation: 'tools.scenarioGenerate.test.ts',
-      self_check: 'tools.selfCheck.test.ts',
-      setup_analysis: 'tools.projectAnalyzeSetup.test.ts',
+      scenario_generation: 'tools/scenario/generateTool.test.ts',
+      self_check: 'tools/scenario/checkSelf.test.ts',
+      setup_analysis: 'tools/project/analyzeSetup.test.ts',
       test_run: 'tools.waitCancel.test.ts',
       functional_run: 'tools/functional/startRun.test.ts',
       payload_generation: 'tools/functional/generatePayloads.test.ts',
@@ -210,14 +212,15 @@ async function runRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [runStart, processWait, processCancel],
+    elicit: answering(person()),
     world: (fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       scriptRuns(fake, clock, PERF);
-      planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+      planExecutionIds(fake, [SHOP_IDS.executionPerf]);
     },
     clock,
     env: { LOADCRAFT_LOCALE: locale },
@@ -225,13 +228,13 @@ async function runRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   });
 }
 
-const CANCEL_RUN = new RegExp(`/gatling/executions/${SKLEP_IDS.executionPerf}/cancel$`, 'u');
+const CANCEL_RUN = new RegExp(`/gatling/executions/${SHOP_IDS.executionPerf}/cancel$`, 'u');
 
 async function startRun(r: ToolRig): Promise<string> {
-  const first = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+  const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
   expect(first.isError, first.text).toBe(false);
   const handle = structured(first).operation ?? '';
-  expect(handle).toBe(`test_run:${SKLEP_IDS.executionPerf}`);
+  expect(handle).toBe(`test_run:${SHOP_IDS.executionPerf}`);
   return handle;
 }
 
@@ -385,14 +388,14 @@ interface RefineRig {
   readonly handles: SuggestionHandles;
 }
 
-async function refineRig(world: SuggestionWorld = SKLEP_SUGGESTIONS): Promise<RefineRig> {
+async function refineRig(world: SuggestionWorld = SHOP_SUGGESTIONS): Promise<RefineRig> {
   let handles: SuggestionHandles | undefined;
   const r = await toolRig({
     tools: [flowsSuggestJourneys, processWait, processCancel],
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       handles = registerSuggestionRoutes(fake, world);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock: createTestClock(NOW),
     env: { LOADCRAFT_LOCALE: 'en' },
@@ -450,7 +453,7 @@ describe('refine through process_wait and process_cancel', () => {
   });
 
   it('a job that LoadCraft forgot expires with a clear message; the job a repeated POST started is stopped', async () => {
-    const rg = await refineRig({ ...SKLEP_SUGGESTIONS, forgetsJobs: true });
+    const rg = await refineRig({ ...SHOP_SUGGESTIONS, forgetsJobs: true });
     const handle = await startRefine(rg);
     rg.r.fake.faults.restart();
     const result = await settleClock(rg.r, rg.r.call('process_wait', { operation: handle }));
@@ -470,7 +473,7 @@ describe('refine through process_wait and process_cancel', () => {
 
 describe('refine expiry: whose job is stopped', () => {
   it('a job of another session that the cache read joined is left alone: expired, entry gone, no cancel', async () => {
-    const rg = await refineRig({ ...SKLEP_SUGGESTIONS, foreignJobId: 'foreign-job-1' });
+    const rg = await refineRig({ ...SHOP_SUGGESTIONS, foreignJobId: 'foreign-job-1' });
     const handle = await startRefine(rg);
     rg.r.fake.faults.restart();
     const result = await settleClock(rg.r, rg.r.call('process_wait', { operation: handle }));
@@ -485,7 +488,7 @@ describe('refine expiry: whose job is stopped', () => {
   it('an abort (Esc) while the stray job is being stopped does not abort the stop', async () => {
     const abort = new AbortController();
     const rg = await refineRig({
-      ...SKLEP_SUGGESTIONS,
+      ...SHOP_SUGGESTIONS,
       forgetsJobs: true,
       onRefineCancel: async () => {
         abort.abort();
@@ -528,7 +531,7 @@ describe('cancel: scenario_generation', () => {
         registerSelfCheckRoutes(fake);
         generation = registerScenarioRoutes(fake);
         registerCompositionRoutes(fake);
-        seedSklep(fake.store, { stage: 'flows' });
+        seedShop(fake.store, { stage: 'flows' });
       },
       clock: createTestClock(NOW),
       env: { LOADCRAFT_LOCALE: 'en' },

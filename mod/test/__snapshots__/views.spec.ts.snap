@@ -2393,7 +2393,7 @@ exports[`the drawings agree with the golden texts > results_analyze_run (run1): 
     },
     {
       "children": [
-        "evidence (via MCP · sklep-logs, whole test)",
+        "evidence (via MCP · shop-logs, whole test)",
       ],
       "props": {
         "dimColor": true,
@@ -2601,7 +2601,7 @@ exports[`the drawings agree with the golden texts > results_analyze_run (run1): 
     },
     {
       "children": [
-        "dowody (via MCP · sklep-logs, cały test)",
+        "dowody (via MCP · shop-logs, cały test)",
       ],
       "props": {
         "dimColor": true,

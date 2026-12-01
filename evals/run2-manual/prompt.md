@@ -1,6 +1,6 @@
 ---
 name: run2-manual
-description: Run 2 of the session mock-up on the sklep repository - the checkout flow built by hand from endpoints the user chose and a one-sentence description, the other flows from proposals. Grades flows_generate_from_endpoints, then flows_generate_from_suggestions.
+description: Run 2 of the session mock-up on the shop repository - the checkout flow built by hand from endpoints the user chose and a one-sentence description, the other flows from proposals. Grades flows_generate_from_endpoints, then flows_generate_from_suggestions.
 tags: [run2]
 runs: 3
 model: claude-sonnet-5-5

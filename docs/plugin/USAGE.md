@@ -90,7 +90,8 @@ that holds it; the plugin reads that file itself and the model does not see the 
 |---|---|
 | `/loadcraft:status` | Shows the project, flows, scenarios, recent runs, operations in progress and the next step. |
 | `/loadcraft:doctor` | Checks the installation (Node, connection, token, backend) and says how to fix each problem. |
-| `/loadcraft-panel` | Opens the side panel of the mod: the run in progress, with a **Stop test** button. See [the mod guide](../../mod/docs/USER.md). |
+| `/loadcraft-panel` | Opens the side panel of the mod, the archive: the project, the runs and the last report, the full lists. A test in progress and **Stop test** are on the card above the prompt (in VS Code, which has none, in the panel). See [the mod guide](../../mod/docs/USER.md). |
+| `/loadcraft-compare` | Puts the card of the runs to compare above the prompt: mark two runs, or one against the baseline. See [the mod guide](../../mod/docs/USER.md). |
 
 The four preparation skills (API description, journeys, event API, project overview) also work on their own: see
 [the skills guide](../../skills/README.md).

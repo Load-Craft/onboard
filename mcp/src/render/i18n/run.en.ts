@@ -206,6 +206,37 @@ export const runEn = {
   'run_save.undo.withheld':
     'No undo is kept: an environment, an address or a load that had no value cannot be set back, or a previous value would carry a secret.',
   'run_save.undo.none': 'Nothing to undo.',
+  // run_start
+  'run_start.card.title': 'Start a load run of {target} on {env}',
+  'run_start.card.protected':
+    'PROTECTED environment: "{environment}" needs your explicit yes for every run.',
+  'run_start.card.target': 'Target: {kind} "{target}" at {origin}',
+  'run_start.card.target_unknown_origin': 'Target: {kind} "{target}"',
+  'run_start.card.environment.open': 'Environment: "{environment}", {protection}, no limits set',
+  'run_start.card.environment.limits':
+    'Environment: "{environment}", {protection}, limits {limits}',
+  'run_start.card.protection.yes': 'protected',
+  'run_start.card.protection.no': 'not protected',
+  'run_start.card.load': 'Load: {label}, {shape}',
+  'run_start.card.load.clamped':
+    'Load: {label}, {shape}. Asked for {requested}, capped to {effective} by the limit of {environment} ({limit}).',
+  'run_start.card.thresholds': 'Thresholds: {thresholds}',
+  'run_start.card.thresholds.none': 'Thresholds: none',
+  'run_start.card.threshold.p95': 'p95 under {ms} ms',
+  'run_start.card.threshold.errors': 'errors under {percent}%',
+  'run_start.card.data': 'Data check passed: {slots}',
+  'run_start.card.data.slot': '{slot}: {have} of {need} rows',
+  'run_start.card.data.none': 'Data check passed: the target needs no rows',
+  'run_start.card.running':
+    'A run of this target with this load is already under way ({handle}): the yes joins it and starts no second run.',
+  'run_start.card.cost': '{vusers} virtual users for {duration}',
+  'run_start.card.duration': 'about {minutes} min',
+  'run_start.card.duration.unknown': 'the length of the profile',
+  'run_start.card.undo': 'process_cancel stops it; sent traffic stays',
+  'error.run_start_changed.message':
+    'The target, the environment, its limits, the load or the data of the run to {target} changed after the card the user agreed to, so nothing was started.',
+  'error.run_start_changed.hint':
+    'Nothing was started. Call again for a card of the current state.',
   // run_start_saved
   'run_start_saved.card.title': 'Start saved run {name}',
   'run_start_saved.card.saved': 'Saved run: "{name}" [{id}]',

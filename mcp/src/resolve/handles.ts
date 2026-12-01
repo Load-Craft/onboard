@@ -1,4 +1,4 @@
-// Names and short handles in, backend identifiers out. A tool takes what the user said ("sklep",
+// Names and short handles in, backend identifiers out. A tool takes what the user said ("shop",
 // "perf", "zakupy", "e-3f9a12c4"); the backend wants UUIDs. A name that matches nothing or more
 // than one item is an error with the candidates, never a guess.
 //
@@ -198,13 +198,14 @@ export function createResolver(ctx: ResolverContext): Resolver {
       named('composition', project, () => listCompositions(ctx, project)),
       named('scenario', project, () => listScenarios(ctx, project)),
     ]);
+    // an id first (the id a tool or the state holds), else the name; the same name in both kinds is ambiguous
+    const matches = (items: readonly Named[]): Named[] => {
+      const byId = UUID.test(wanted) ? items.filter((item) => same(item.id, wanted)) : [];
+      return byId.length > 0 ? byId : items.filter((item) => same(item.name, wanted));
+    };
     const found: RunTarget[] = [
-      ...compositions
-        .filter((item) => same(item.name, wanted))
-        .map((item) => ({ kind: 'composition' as const, ...handle(item) })),
-      ...scenarios
-        .filter((item) => same(item.name, wanted))
-        .map((item) => ({ kind: 'scenario' as const, ...handle(item) })),
+      ...matches(compositions).map((item) => ({ kind: 'composition' as const, ...handle(item) })),
+      ...matches(scenarios).map((item) => ({ kind: 'scenario' as const, ...handle(item) })),
     ];
     const [only] = found;
     if (found.length === 1 && only !== undefined) return only;

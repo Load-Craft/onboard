@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { resultsExportReport } from '../../../src/tools/results/exportReport.js';
 import { resultsGetLogs } from '../../../src/tools/results/getLogs.js';
 import { resultsGetRequest } from '../../../src/tools/results/getRequest.js';
-import { resultsGetReport } from '../../../src/tools/resultsGetReport.js';
+import { resultsGetReport } from '../../../src/tools/results/getReport.js';
 import { seedExecutionOwner } from '../../fake-backend/routes/executionOwner.js';
 import { seedLogs, seedReport, seedRequestDetail } from '../../fake-backend/routes/results.js';
 import {
@@ -64,7 +64,7 @@ describe('a run the project does not have is not_found on the result routes', ()
   it('results_get_report: not_found, not a run that left no result', async () => {
     const r = await resultsRig({ tools: [resultsGetReport] });
     r.fake.faults.next('GET', executionPath(RUN, '/result'), GONE);
-    const result = await r.call('results_get_report', { execution: RUN_HANDLE });
+    const result = await r.call('results_get_report', { run_id: RUN_HANDLE });
     expect(errorCode(result)).toBe('not_found');
   });
 });

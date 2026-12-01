@@ -4,14 +4,16 @@
 // and never writes: no start, no record in the workspace, and no lock on the environment, which a
 // real call holds from its check to its record and a read does not need.
 
+import type * as z from 'zod';
+
 import { listActiveRuns, getRunEnvironment } from '../../api/executions.js';
 import { getCompat } from '../../api/status.js';
 import type { ToolContext } from '../../context.js';
 import { plannedDurationSeconds } from '../../profiles/duration.js';
 import type { DryRunBusy, DryRunData, DryRunSlot } from '../../render/views/run.js';
 import { createResolver } from '../../resolve/handles.js';
-import { checkData, clampToEnvironment, labelOf, liveRunsOn, type StartArgs } from './start.js';
-import { asProfile } from './saved.js';
+import { checkData, clampToEnvironment, labelOf, liveRunsOn } from './start.js';
+import { asProfile, type profileSchema } from './saved.js';
 import { settleAll } from '../../http/operation.js';
 import { content } from '../moduleCall.js';
 
@@ -32,14 +34,18 @@ function tightest(slots: readonly DryRunSlot[]): { needed: number; available: nu
 
 export async function dryRunStart(
   ctx: ToolContext,
-  args: Omit<StartArgs, 'thresholds' | 'confirm_capped'>,
+  args: {
+    readonly target: string;
+    readonly environmentId: string;
+    readonly profile: z.infer<typeof profileSchema>;
+  },
 ): Promise<DryRunData> {
   await getCompat(ctx);
   const resolver = createResolver(ctx);
-  const project = await resolver.project(args.project);
+  const project = await resolver.project(undefined);
   const [target, environmentHandle] = await settleAll([
-    resolver.runScenarioTarget(project.id, args.scenario),
-    resolver.environment(project.id, args.environment),
+    resolver.runScenarioTarget(project.id, args.target),
+    resolver.environment(project.id, args.environmentId),
   ]);
   const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
 

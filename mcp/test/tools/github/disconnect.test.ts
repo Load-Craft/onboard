@@ -20,8 +20,8 @@ import {
 } from '../../fake-backend/routes/github.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, HEADER_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -30,11 +30,11 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls, verdictsOf } from '../../helpers/undo.js';
 
 const TOOL = 'github_disconnect';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function runningOperation(): string {
@@ -46,7 +46,7 @@ function runningOperation(): string {
         ...empty,
         operations: [
           {
-            handle: `scenario_generation:${SKLEP_IDS.setupAnalysis}`,
+            handle: `scenario_generation:${SHOP_IDS.setupAnalysis}`,
             kind: 'scenario_generation',
             module: 'scenario',
             tool: 'scenario_generate',
@@ -79,7 +79,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerGithubRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       if (status !== null) seedGithubStatus(fake.store, PROJECT, status);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),

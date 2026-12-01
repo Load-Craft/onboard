@@ -6,9 +6,9 @@
 import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
 import { callOperation } from '../../http/operation.js';
-import type { DeleteCount } from '../../render/views/deletion.js';
+import type { DeleteChoiceData, DeleteCount, DeleteItem } from '../../render/views/deletion.js';
 import { readProjectBinding } from '../../workspace/binding.js';
-import { shownName } from './card.js';
+import { content } from '../moduleCall.js';
 
 /** The largest page of the lists of runs, scenarios and compositions. */
 export const LIST_LIMIT = 100;
@@ -131,4 +131,32 @@ export function tooMany(max: number, what: string): ToolError {
       detail: `one card names at most ${String(max)} ${what}; ask for the rest in another card`,
     },
   });
+}
+
+/** `"a", "b"` of the items, for the log and the result. */
+export function namesOf(items: readonly Pick<DeleteItem, 'name'>[]): string {
+  return items.map((one) => one.name).join(', ');
+}
+
+/**
+ * A name from the backend (a project, a flow, the label of an operation) as the card and its
+ * messages show it: masked by shape, its secrets registered, one line (FIX-76). Deterministic, so a
+ * card frozen on the first call matches the one the confirming call computes.
+ */
+export function shownName(ctx: Pick<ToolContext, 'secrets'>, name: string): string {
+  return content(ctx, name, 80);
+}
+
+/** The choice between items of the same name, their names shown masked. */
+export function maskedChoice(
+  ctx: Pick<ToolContext, 'secrets'>,
+  choice: DeleteChoiceData,
+): DeleteChoiceData {
+  return {
+    ...choice,
+    ambiguous: choice.ambiguous.map((entry) => ({
+      name: shownName(ctx, entry.name),
+      matches: entry.matches.map((item) => ({ ...item, name: shownName(ctx, item.name) })),
+    })),
+  };
 }

@@ -1,6 +1,5 @@
-// Views of `project_delete` and `flows_delete`: the card with every item (name, id, for a flow its
-// version and the time of its last change) and the numbers of what goes with it, the choice between
-// flows of one name, the yes the consent window handed over, and the result. Every name and id came
+// Shared views of `project_delete` and `flows_delete`: the choice between items of one name, the result, and the pieces
+// their consent cards are written from (each item, the numbers of what goes with it or stays). Every name and id came
 // from the backend or the model, so each passes through `inline`.
 
 import type { Translator } from '../../context.js';
@@ -40,31 +39,6 @@ export interface FlowCounts {
 }
 
 export type DeleteKind = 'project' | 'flow';
-export type DeleteTool = 'project_delete' | 'flows_delete';
-export type CardRenewal = 'missing' | 'expired' | 'token' | 'changed';
-
-/** The facts of a card: what the user is asked about, in the window and in the chat. */
-export interface DeleteFacts {
-  readonly tool: DeleteTool;
-  readonly kind: DeleteKind;
-  readonly scope: string;
-  /** Flows: the project they belong to. */
-  readonly project?: { readonly id: string; readonly name: string } | undefined;
-  /** Projects: each with what goes with it. */
-  readonly items: readonly (DeleteItem & { readonly counts?: ProjectCounts | undefined })[];
-  /** Flows: what stays behind them. */
-  readonly stays?: FlowCounts | undefined;
-  /** The name of the bound project of this repository, when it is among the projects. */
-  readonly bound?: string | undefined;
-  /** Whether a test runs could not be read. */
-  readonly testsUnknown?: boolean | undefined;
-}
-
-export interface DeleteCardData extends DeleteFacts {
-  readonly needsConfirmation: true;
-  readonly confirm: string;
-  readonly renewed?: CardRenewal;
-}
 
 /** Names that match more than one item: no card, the user picks by id. */
 export interface DeleteChoiceData {
@@ -87,14 +61,7 @@ export interface DeleteDoneData {
   readonly unbindFailed?: boolean;
 }
 
-export type DeleteData = DeleteCardData | DeleteChoiceData | DeleteDoneData;
-
-/** `text` wrapped and moved right by `pad`; its continuation lines two more. */
-function indented(text: string, pad: string): string[] {
-  return wrap(text, VIEW_WIDTH - pad.length, 2).map((line) => `${pad}${line}`);
-}
-
-function countText(count: DeleteCount, t: Translator): string {
+export function countText(count: DeleteCount, t: Translator): string {
   if (count === null) return t('delete.count.unknown');
   return count.more ? t('delete.count.more', { n: count.n }) : String(count.n);
 }
@@ -107,7 +74,7 @@ export function plainName(name: string): string {
   return inline(name, NAME_LIMIT).replace(/["“”„«»]/gu, "'");
 }
 
-function itemText(kind: DeleteKind, item: DeleteItem, t: Translator): string {
+export function itemText(kind: DeleteKind, item: DeleteItem, t: Translator): string {
   const name = plainName(item.name);
   const id = inline(item.id, ID_LIMIT);
   if (kind === 'project' || item.version === undefined) {
@@ -121,73 +88,17 @@ function itemText(kind: DeleteKind, item: DeleteItem, t: Translator): string {
   });
 }
 
-/** The lines of the items, each with what goes with it. */
-function itemLines(facts: DeleteFacts, t: Translator): string[] {
-  return facts.items.flatMap((item) => [
-    `${INDENT}${itemText(facts.kind, item, t)}`,
-    ...(item.counts === undefined
-      ? []
-      : indented(
-          t('delete.goes.project', {
-            flows: countText(item.counts.flows, t),
-            scenarios: countText(item.counts.scenarios, t),
-            compositions: countText(item.counts.compositions, t),
-            docs: countText(item.counts.docs, t),
-            environments: countText(item.counts.environments, t),
-            datasets: countText(item.counts.datasets, t),
-            runs: countText(item.counts.runs, t),
-          }),
-          `${INDENT}${INDENT}`,
-        )),
-  ]);
-}
-
-function renderCard(data: DeleteCardData, t: Translator): string {
-  const scope = inline(data.scope, 40);
-  const title =
-    data.kind === 'project'
-      ? t.plural('delete.card.project', data.items.length, { scope })
-      : t.plural('delete.card.flow', data.items.length, {
-          scope,
-          project: plainName(data.project?.name ?? ''),
-        });
-  return [
-    ...(data.renewed === undefined
-      ? []
-      : wrap(t(`delete.card.renewed.${data.renewed}`), VIEW_WIDTH, 2)),
-    ...wrap(title, VIEW_WIDTH, 2),
-    ...itemLines(data, t),
-    ...(data.stays === undefined
-      ? []
-      : [
-          ...indented(t('delete.goes.flow'), INDENT),
-          ...indented(
-            t('delete.stays.flow', {
-              scenarios: countText(data.stays.scenarios, t),
-              compositions: countText(data.stays.compositions, t),
-            }),
-            INDENT,
-          ),
-        ]),
-    ...(data.bound === undefined
-      ? []
-      : wrap(t('delete.bound', { name: plainName(data.bound) }), VIEW_WIDTH, 2)),
-    ...(data.testsUnknown === true ? wrap(t('delete.tests.unknown'), VIEW_WIDTH, 2) : []),
-    ...wrap(t('delete.card.next', { confirm: inline(data.confirm, 40) }), VIEW_WIDTH, 2),
-  ].join('\n');
-}
-
 function renderChoice(data: DeleteChoiceData, t: Translator): string {
   return [
-    ...wrap(t.plural('delete.choice', data.ambiguous.length), VIEW_WIDTH, 2),
+    ...wrap(t.plural(`delete.choice.${data.kind}`, data.ambiguous.length), VIEW_WIDTH, 2),
     ...data.ambiguous.flatMap((entry) => [
-      `${INDENT}${t('delete.choice.name', {
+      `${INDENT}${t(`delete.choice.name.${data.kind}`, {
         name: plainName(entry.name),
         count: entry.matches.length,
       })}`,
       ...entry.matches.map((item) => `${INDENT}${INDENT}${itemText(data.kind, item, t)}`),
     ]),
-    `→ ${t('delete.choice.next')}`,
+    `→ ${t(`delete.choice.next.${data.kind}`)}`,
   ].join('\n');
 }
 
@@ -218,55 +129,6 @@ function renderDone(data: DeleteDoneData, t: Translator): string {
   ].join('\n');
 }
 
-export function isDeleteCard(data: DeleteData): data is DeleteCardData {
-  return 'needsConfirmation' in data;
-}
-
-export function renderDelete(data: DeleteData, t: Translator): string {
-  if (isDeleteCard(data)) return renderCard(data, t);
-  if ('choice' in data) return renderChoice(data, t);
-  return renderDone(data, t);
-}
-
-/**
- * The question the client shows the person before a deletion: every item with its name and id (a
- * flow with its version and the time it was saved) and the numbers of what goes with it or stays,
- * on lines of their own. Plain text: the client draws it, the model never answers it.
- */
-export function renderDeleteQuestion(facts: DeleteFacts, t: Translator): string {
-  const title =
-    facts.kind === 'project'
-      ? t.plural('delete.ask.project', facts.items.length)
-      : t.plural('delete.ask.flow', facts.items.length, {
-          project: plainName(facts.project?.name ?? ''),
-        });
-  const lines = [title];
-  for (const item of facts.items) {
-    lines.push(`- ${itemText(facts.kind, item, t)}`);
-    if (item.counts !== undefined) {
-      lines.push(
-        `  ${t('delete.goes.project', {
-          flows: countText(item.counts.flows, t),
-          scenarios: countText(item.counts.scenarios, t),
-          compositions: countText(item.counts.compositions, t),
-          docs: countText(item.counts.docs, t),
-          environments: countText(item.counts.environments, t),
-          datasets: countText(item.counts.datasets, t),
-          runs: countText(item.counts.runs, t),
-        })}`,
-      );
-    }
-  }
-  if (facts.stays !== undefined) {
-    lines.push(t('delete.goes.flow'));
-    lines.push(
-      t('delete.stays.flow', {
-        scenarios: countText(facts.stays.scenarios, t),
-        compositions: countText(facts.stays.compositions, t),
-      }),
-    );
-  }
-  if (facts.bound !== undefined) lines.push(t('delete.bound', { name: plainName(facts.bound) }));
-  lines.push(t('delete.ask.tick'));
-  return lines.join('\n');
+export function renderDelete(data: DeleteChoiceData | DeleteDoneData, t: Translator): string {
+  return 'choice' in data ? renderChoice(data, t) : renderDone(data, t);
 }

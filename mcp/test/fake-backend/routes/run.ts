@@ -9,7 +9,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store, SuccessBody } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import { requireRun } from './executionOwner.js';
 
 const registered = new WeakSet<Fake>();
@@ -101,7 +101,7 @@ export function seedRunResults(store: Store, results: Seeded<RunResultsBody>): v
 }
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 const NOT_FOUND_GATLING = 'Gatling project not found for project';

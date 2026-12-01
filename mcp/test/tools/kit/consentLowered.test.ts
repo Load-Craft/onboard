@@ -34,19 +34,19 @@ import { RUN_SAVE } from '../../../src/tools/run/meta.generated.js';
 import { DATA_CREATE_ACCOUNTS } from '../../../src/tools/data/meta.generated.js';
 import { SCENARIO_DELETE } from '../../../src/tools/scenario/meta.generated.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -112,7 +112,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [options.tool ?? rename],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
     env: { LOADCRAFT_LOCALE: 'en' },
@@ -125,7 +125,7 @@ const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;
 const projectName = (r: ToolRig): string | undefined =>
-  r.fake.store.collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects).get(PROJECT)
+  r.fake.store.collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects).get(PROJECT)
     ?.name;
 
 function drafts(r: ToolRig): string[] {
@@ -215,7 +215,7 @@ describe('lowered card: the lowered call', () => {
   it('is decided by the arguments alone: the same arguments are lowered whatever the backend holds', async () => {
     const r = await rig();
     r.fake.store
-      .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
       .update(PROJECT, { name: 'something else' });
     await r.call('data_regenerate_column', { to: 'x', quiet: true });
     expect(seen.cards).toBe(0);
@@ -230,14 +230,14 @@ describe('lowered card: every other call asks', () => {
     const args = { to: 'renamed', quiet: false };
     const card = await r.call('data_regenerate_column', args);
     expect(card.isError, card.text).toBe(false);
-    expect(card.text).toContain('Consent needed (level 2) · Rename sklep to renamed');
+    expect(card.text).toContain('Consent needed (level 2) · Rename shop to renamed');
     expect(writes(r)).toEqual([]);
     expect(who.asked).toEqual([]);
     expect(drafts(r)).toHaveLength(1);
     const done = await r.call('data_regenerate_column', args);
     expect(done.text).toBe('renamed');
     expect(who.asked).toHaveLength(1);
-    expect(seen.facts).toEqual([{ name: 'sklep', to: 'renamed' }]);
+    expect(seen.facts).toEqual([{ name: 'shop', to: 'renamed' }]);
     expect(projectName(r)).toBe('renamed');
     expect(writes(r)).toHaveLength(1);
     expect(drafts(r)).toEqual([]);

@@ -5,7 +5,7 @@
 // Registration is idempotent per fake.
 
 import { FakeHttpError, type Fake } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopScenario } from '../worlds/shop.js';
 
 const registered = new WeakSet<Fake>();
 
@@ -52,11 +52,11 @@ export function registerScenarioSaveRoutes(fake: Fake): void {
   // no thresholds (the answer of a read of it is a whole scenario, as the contract has it).
   fake.route('POST', '/api/v1/projects/{project_id}/gatling/scenarios', (req, store) => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
     const body = req.body as CreateBody;
     checkThresholds(body.assertion_thresholds);
-    const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+    const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
     const [template] = scenarios.list();
     if (template === undefined) throw new Error('the world has no scenario to copy');
     const id = store.newId();
@@ -79,9 +79,9 @@ export function registerScenarioSaveRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
-      const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       const scenario = scenarios.require(req.params.scenario_id, 'Scenario not found');
       const body = req.body as UpdateBody;
       if ('assertion_thresholds' in body) checkThresholds(body.assertion_thresholds);

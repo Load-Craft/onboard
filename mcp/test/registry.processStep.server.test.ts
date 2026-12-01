@@ -11,10 +11,10 @@ import { describe, expect, it, vi } from 'vitest';
 import type { components } from '../src/http/generated/api.js';
 import { createLogger } from '../src/log.js';
 import { defineTool } from '../src/registry.js';
-import { flowsGenerateFromEndpoints } from '../src/tools/flowsGenerateFromEndpoints.js';
+import { flowsGenerateFromEndpoints } from '../src/tools/flows/generateFromEndpoints.js';
 import { createProcessStore, type ProcessUpdateInput } from '../src/workspace/reducer.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import {
   registerApiMapRoute,
   registerConformanceRoute,
@@ -26,7 +26,7 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { BOUND } from './helpers/runStartWait.js';
@@ -36,7 +36,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT: string = SKLEP_IDS.project;
+const PROJECT: string = SHOP_IDS.project;
 
 interface ProcessFile {
   rev: number;
@@ -87,11 +87,11 @@ async function initOnce(args: { description?: string }): Promise<ProcessFile> {
       registerOpenapiReadRoute(fake);
       registerApiMapRoute(fake);
       registerConformanceRoute(fake);
-      seedSklep(fake.store, { stage: 'empty' });
+      seedShop(fake.store, { stage: 'empty' });
     },
   });
   const calls = await setUpProject(r, {
-    name: 'sklep',
+    name: 'shop',
     environments: [{ name: 'perf', api: 'api.perf.example.com', default: true }],
     ...args,
   });
@@ -162,10 +162,10 @@ function flowsRig(): Promise<ToolRig> {
       const url = new URL('./fixtures/flows/zakupy-run2-reczne.json', import.meta.url);
       const flow = {
         ...(JSON.parse(readFileSync(url, 'utf8')) as FlowDetail),
-        id: SKLEP_IDS.flowZakupy,
+        id: SHOP_IDS.flowZakupy,
       };
       registerFlowGenerationRoutes(fake, { flow }, clock);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock,
     files: BOUND,

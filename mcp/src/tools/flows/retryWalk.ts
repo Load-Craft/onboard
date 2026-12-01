@@ -33,7 +33,7 @@ import {
   type RetryWalkData,
   type RetryWalkFacts,
 } from '../../render/flows/retryWalk.js';
-import { recordRunOperation, type RecordRunSaved } from '../flowsDescribeJourneys.js';
+import { recordRunOperation, type RecordRunSaved } from './describeJourneys.js';
 import { refuseRule } from '../kit/transitional.js';
 import { startOperation } from '../kit/operation.js';
 import {

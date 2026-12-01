@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { functionalStartRun } from '../../../src/tools/functional/startRun.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { withStartLock } from '../../../src/tools/run/start.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import {
@@ -26,7 +26,7 @@ import {
   type StartPlan,
 } from '../../fake-backend/routes/functionalWrites.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -50,8 +50,8 @@ const F3 = 'f1a1a1a1-0003-4a00-8000-000000000003';
 const GONE = 'f1a1a1a1-0009-4a00-8000-000000000009';
 const OLD_RUN = '6e2a4f51-0001-4f00-8000-000000000001';
 const BUSY_RUN = '6e2a4f51-0002-4f00-8000-000000000002';
-const PERF = SKLEP_WORLD_IDS.environments.perf;
-const QA = SKLEP_WORLD_IDS.environments.qa;
+const PERF = SHOP_WORLD_IDS.environments.perf;
+const QA = SHOP_WORLD_IDS.environments.qa;
 
 const FLOW = (id: string, name: string, over: Partial<FlowDetailBody> = {}): FlowDetailBody => ({
   id,
@@ -121,7 +121,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     'loadcraft/project.json': JSON.stringify({
       schema: 1,
       url: 'https://app.loadcraft.io',
-      project: { id: PROJECT, name: 'sklep' },
+      project: { id: PROJECT, name: 'shop' },
     }),
   };
   if (options.choices !== undefined) {
@@ -152,12 +152,12 @@ function rig(options: Options = {}): Promise<ToolRig> {
 
 const typeIds = (r: ToolRig): string[] =>
   r.fake.store
-    .collection<{ id: string }>(SKLEP_COLLECTIONS.testTypes)
+    .collection<{ id: string }>(SHOP_COLLECTIONS.testTypes)
     .list()
     .map((item) => item.id);
 const typeNames = (r: ToolRig): string[] =>
   r.fake.store
-    .collection<{ id: string; display_name?: string; name?: string }>(SKLEP_COLLECTIONS.testTypes)
+    .collection<{ id: string; display_name?: string; name?: string }>(SHOP_COLLECTIONS.testTypes)
     .list()
     .map((item) => item.display_name ?? item.name ?? '');
 
@@ -177,7 +177,7 @@ const kept = (r: ToolRig): string[] => {
 const envRow = (r: ToolRig, id: string) =>
   r.fake.store
     .collection<{ id: string; name: string; base_url: string; protected: boolean }>(
-      SKLEP_COLLECTIONS.environments,
+      SHOP_COLLECTIONS.environments,
     )
     .get(id);
 const baseArgs = (r: ToolRig, over: Record<string, unknown> = {}) => ({
@@ -448,7 +448,7 @@ describe('functional_start_run: the decision', () => {
     const args = baseArgs(r);
     await call(r, args);
     r.fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
+      .collection(SHOP_COLLECTIONS.environments)
       .update(PERF, { base_url: 'https://elsewhere.example.com' });
     const next = await call(r, args);
     expect(next.text).toContain('this is a new one');
@@ -499,7 +499,7 @@ describe('functional_start_run: the decision', () => {
     await call(moved, args);
     const first = await yesWaitingForItsTurn(moved, args, () => {
       moved.fake.store
-        .collection(SKLEP_COLLECTIONS.environments)
+        .collection(SHOP_COLLECTIONS.environments)
         .update(PERF, { base_url: 'https://elsewhere.example.com' });
     });
     expect(code(first)).toBe('functional_run_changed');
@@ -682,7 +682,7 @@ describe('functional_start_run: the backend and secrets', () => {
         FLOW(F3, 'account'),
       ],
       setup: (fake) => {
-        fake.store.collection(SKLEP_COLLECTIONS.environments).update(PERF, {
+        fake.store.collection(SHOP_COLLECTIONS.environments).update(PERF, {
           base_url: `https://user:${BACKEND_CANARY}@api.perf.example.com/shop?api_key=${SHAPE_CANARY}`,
           name: 'perf',
         });

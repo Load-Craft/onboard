@@ -29,12 +29,12 @@ const RULES: Record<string, Rule[]> = {
     ],
     [
       'the tab is mentioned once',
-      'when you do ask, tell the user once that the tab exists',
+      'when you do ask, tell the user once that the card exists',
       ['tell the user once', 'never tell the user'],
     ],
     [
       'a pick is never consent',
-      'A pick in the tab is a choice, never consent to a write or a cost',
+      'A pick on the card is a choice, never consent to a write or a cost',
       ['never consent', 'consent'],
     ],
   ],
@@ -78,7 +78,7 @@ const RULES: Record<string, Rule[]> = {
     ],
     [
       'a choice in the tab comes first',
-      'A choice made in the tab comes first',
+      'A choice made on the card or in the tab comes first',
       ['comes first', 'comes last'],
     ],
     [
@@ -108,7 +108,7 @@ const RULES: Record<string, Rule[]> = {
     ],
     [
       'the tab is mentioned when the proposals are offered',
-      '(?<!never )say that the user can mark the journeys in the Path tab of the LoadCraft panel',
+      '(?<!never )say that the user can mark the journeys on the card above the prompt',
       ['say that the user can', 'never say that the user can'],
     ],
   ],

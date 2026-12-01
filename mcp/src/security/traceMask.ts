@@ -13,7 +13,8 @@
 // Every value replaced is returned as well, so the caller registers it with the secret scope of the
 // call and the same value is masked wherever else it appears.
 
-import { REDACTED } from '../secret.js';
+import { REDACTED } from '../redacted.js';
+import { base64Utf8, utf8Length } from './bytes.js';
 import {
   VARIABLE_REFERENCE,
   holdsOwnSecret,
@@ -484,9 +485,7 @@ const PRINTABLE = /^[\x20-\x7e\t\r\n]+$/u;
 
 function decodedBase64(value: string): string | null {
   if (!BASE64.test(value) || value.length % 4 === 1) return null;
-  const text = Buffer.from(value.replaceAll('-', '+').replaceAll('_', '/'), 'base64').toString(
-    'utf8',
-  );
+  const text = base64Utf8(value.replaceAll('-', '+').replaceAll('_', '/'));
   return text.length >= 4 && PRINTABLE.test(text) ? text : null;
 }
 
@@ -774,7 +773,7 @@ export function maskBody(
   const hidden = (): MaskedBody => ({
     kind: 'hidden',
     type,
-    bytes: Buffer.byteLength(text, 'utf8'),
+    bytes: utf8Length(text),
   });
   const shown = (masked: string): MaskedBody => ({ kind: 'shown', ...found.done(masked) });
   if (trimmed.startsWith('{') || trimmed.startsWith('[') || trimmed.startsWith('"')) {

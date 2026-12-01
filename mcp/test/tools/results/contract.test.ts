@@ -12,8 +12,8 @@ describe('module results: the catalog and the registry agree', () => {
     expectModuleContract('results', RESULTS_DEBTS);
   });
 
-  it('the module has the 10 tools of the catalog: 7 written, 3 debts', () => {
+  it('the module has the 10 tools of the catalog: 10 written, no debt', () => {
     expect(moduleEntries('results')).toHaveLength(10);
-    expect(Object.keys(RESULTS_DEBTS)).toHaveLength(3);
+    expect(Object.keys(RESULTS_DEBTS)).toHaveLength(0);
   });
 });

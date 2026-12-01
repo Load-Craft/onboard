@@ -12,12 +12,12 @@ import { trafficImportSnapshot } from '../../../src/tools/traffic/importSnapshot
 import { trafficListSnapshots } from '../../../src/tools/traffic/listSnapshots.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { answering, person } from '../../helpers/consentPerson.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const CSV = [
   'bucket_start,count,route',
   '2026-06-01T00:00:00Z,10,GET /',
@@ -38,13 +38,13 @@ function rig(): Promise<ToolRig> {
     tools: [trafficImportSnapshot, trafficListSnapshots],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     files: {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       'traffic/june.csv': CSV,
       'traffic/july.csv': CSV,

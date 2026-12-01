@@ -9,11 +9,11 @@ Write English in code. A table decides every choice; no row fits: STOP.
 
 ## Which tools this recipe is for
 
-| The legacy tool                                                                                               | Verdict |
-| ------------------------------------------------------------------------------------------------------------- | ------- |
-| level 1 read, one or two reads, no long operation, no secret, every argument maps one to one to the catalog   | yes     |
-| level 2 or 3, a card of consent, a write, a long operation (`startOperation`), a secret, a file written, a UI | STOP    |
-| the catalog lacks the tool, or its arguments are not the ones the legacy input needs                          | STOP    |
+| The legacy tool                                                                                               | Verdict                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| level 1 read, one or two reads, no long operation, no secret, every argument maps one to one to the catalog   | yes                                                                                                          |
+| level 2 or 3, a card of consent, a write, a long operation (`startOperation`), a secret, a file written, a UI | STOP; a tool that asks and is on the allow-list of `src/tools/kit/transitionalConsent.ts`: `transitional.md` |
+| the catalog lacks the tool, or its arguments are not the ones the legacy input needs                          | STOP                                                                                                         |
 
 ## STOP
 

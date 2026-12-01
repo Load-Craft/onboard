@@ -5,7 +5,9 @@
  * caller does not write.
  *
  * The series is fed by the snapshots the poll of the operation in progress reads (poll.ts, every
- * few seconds), so it holds one sample per read and never asks the server for more.
+ * few seconds), so it holds one sample per read and never asks the server for more. It is gathered
+ * for every test the poll follows, whether or not a `run_start` call is still waiting for it: the call
+ * returns when its wait runs out and the test goes on.
  */
 
 import { shortToolName } from './state/signal.js';
@@ -57,6 +59,19 @@ export type ProgressEvent =
   /** The mod gave up reading the operation. */
   | { readonly kind: 'end' };
 
+/** The progress without its open call: what the test that goes on has gathered so far. */
+function withoutCall(progress: ModProgress): ModProgress {
+  return progress.snapshot === undefined
+    ? { samples: progress.samples }
+    : { samples: progress.samples, snapshot: progress.snapshot };
+}
+
+/** The progress with no series and no snapshot, the open call (if any) kept. */
+function emptied(progress: ModProgress): ModProgress {
+  if (progress.samples.length === 0 && progress.snapshot === undefined) return progress;
+  return progress.call === undefined ? INITIAL_PROGRESS : { call: progress.call, samples: [] };
+}
+
 export function withProgress(progress: ModProgress, event: ProgressEvent): ModProgress {
   switch (event.kind) {
     case 'open':
@@ -66,24 +81,19 @@ export function withProgress(progress: ModProgress, event: ProgressEvent): ModPr
         ? progress
         : { call: event.call, samples: [] };
     case 'close':
-      return progress.call === event.call ? INITIAL_PROGRESS : progress;
+      // The call returns when its wait runs out, not when the test ends: what was gathered stays
+      // for the card of the test, which goes on being read by the poll.
+      return progress.call === event.call ? withoutCall(progress) : progress;
     case 'end':
-      return progress.call === undefined ||
-        (progress.samples.length === 0 && progress.snapshot === undefined)
-        ? progress
-        : { call: progress.call, samples: [] };
+      return emptied(progress);
     case 'snapshot': {
       const { snapshot } = event;
-      // Only a test run that a `run_start` call is waiting for has a live line.
-      if (progress.call === undefined || snapshot.kind !== 'test_run') return progress;
-      if (isTerminal(snapshot)) {
-        return progress.snapshot === undefined && progress.samples.length === 0
-          ? progress
-          : { call: progress.call, samples: [] };
-      }
+      // A test run, with or without a `run_start` call waiting for it.
+      if (snapshot.kind !== 'test_run') return progress;
+      if (isTerminal(snapshot)) return emptied(progress);
       const same = progress.snapshot?.operation === snapshot.operation;
       return {
-        call: progress.call,
+        ...(progress.call === undefined ? {} : { call: progress.call }),
         samples: addSample(same ? progress.samples : [], snapshot.live?.rps),
         snapshot,
       };

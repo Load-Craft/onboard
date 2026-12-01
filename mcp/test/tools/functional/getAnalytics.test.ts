@@ -14,7 +14,7 @@ import {
   type TrendBody,
   type ValidatorBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -110,9 +110,7 @@ function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
         { ...FLAKY, validator_name: 'calm', flakiness_score: 0.05 },
       ]);
       seedAnalytics.patterns(fake.store, [PATTERN]);
-      for (const item of fake.store
-        .collection<ValidatorBody>(SKLEP_COLLECTIONS.validators)
-        .list()) {
+      for (const item of fake.store.collection<ValidatorBody>(SHOP_COLLECTIONS.validators).list()) {
         seedAnalytics.accuracy(fake.store, item.id, { ...ACCURACY, validator_id: item.id });
         seedAnalytics.trend(fake.store, item.id, { ...TREND, validator_id: item.id });
         seedAnalytics.threshold(fake.store, item.id, { ...THRESHOLD, validator_id: item.id });
@@ -122,7 +120,7 @@ function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
 }
 
 const firstValidator = (r: ToolRig): ValidatorBody =>
-  r.fake.store.collection<ValidatorBody>(SKLEP_COLLECTIONS.validators).list()[0]!;
+  r.fake.store.collection<ValidatorBody>(SHOP_COLLECTIONS.validators).list()[0]!;
 
 describe('functional_get_analytics', () => {
   it('carries its catalog entry: description, class, level, annotations, card and log templates', () => {

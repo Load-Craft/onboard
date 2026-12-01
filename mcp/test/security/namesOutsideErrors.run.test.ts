@@ -3,16 +3,17 @@
 // composition or a flow never reaches the model in the text, nor in `format: "data"`, nor the
 // state or the log of the workspace.
 
+import { answering, person } from '../helpers/consentPerson.js';
 import { describe, expect, it } from 'vitest';
 
 import type { Tool } from '../../src/registry.js';
-import { processGetStatus } from '../../src/tools/processGetStatus.js';
-import { runPlan } from '../../src/tools/runPlan.js';
-import { runStart } from '../../src/tools/runStart.js';
+import { processGetStatus } from '../../src/tools/process/getStatus.js';
+import { runPlan } from '../../src/tools/run/plan.js';
+import { runStart } from '../../src/tools/run/startRun.js';
 import { setFakePreflight } from '../fake-backend/routes/data.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
-import { seedSklep, SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { leakedPieces, SHAPE_CANARY } from '../helpers/canary.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
 import { toolRig, type ToolRig } from '../helpers/rig.js';
@@ -32,23 +33,25 @@ async function rig(tools: readonly Tool[]): Promise<ToolRig> {
     tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       const update = (collection: string, id: string, name: string): void => {
         fake.store.collection(collection).update(id, { name });
       };
-      update(SKLEP_COLLECTIONS.projects, SKLEP_IDS.project, `sklep ${JWT}`);
-      update(SKLEP_COLLECTIONS.environments, SKLEP_WORLD_IDS.environments.perf, ENVIRONMENT);
-      update(SKLEP_COLLECTIONS.scenarios, SKLEP_WORLD_IDS.scenarios.zakupy, SCENARIO);
-      update(SKLEP_COLLECTIONS.compositions, SKLEP_WORLD_IDS.composition, `checkout ${JWT}`);
-      update(SKLEP_COLLECTIONS.flows, SKLEP_IDS.flowZakupy, `zakupy flow ${JWT}`);
+      update(SHOP_COLLECTIONS.projects, SHOP_IDS.project, `shop ${JWT}`);
+      update(SHOP_COLLECTIONS.environments, SHOP_WORLD_IDS.environments.perf, ENVIRONMENT);
+      update(SHOP_COLLECTIONS.scenarios, SHOP_WORLD_IDS.scenarios.zakupy, SCENARIO);
+      update(SHOP_COLLECTIONS.compositions, SHOP_WORLD_IDS.composition, `checkout ${JWT}`);
+      update(SHOP_COLLECTIONS.flows, SHOP_IDS.flowZakupy, `zakupy flow ${JWT}`);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
+    // a card of the kit is made only for a client that can ask the person
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: SKLEP_IDS.project, name: 'sklep' },
+        project: { id: SHOP_IDS.project, name: 'shop' },
       }),
     },
   });
@@ -81,8 +84,8 @@ describe('a credential in a name from the backend, outside the errors (run)', ()
     const r = await rig([processGetStatus]);
     const { text, data } = await shownBy(r, 'process_get_status', {
       preflight: {
-        scenario: SCENARIO,
-        environment: ENVIRONMENT,
+        composition_id: SCENARIO,
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'smoke', vusers: 1 },
       },
     });
@@ -106,13 +109,13 @@ describe('a credential in a name from the backend, outside the errors (run)', ()
     const r = await rig([runStart]);
     // limits below the profile: the call answers with the card that names target and environment
     r.fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
-      .update(SKLEP_WORLD_IDS.environments.perf, { workload_caps: { max_vu: 5 } });
+      .collection(SHOP_COLLECTIONS.environments)
+      .update(SHOP_WORLD_IDS.environments.perf, { workload_caps: { max_vu: 5 } });
     const result = await settleClock(
       r,
       r.call('run_start', {
-        scenario: SCENARIO,
-        environment: ENVIRONMENT,
+        composition_id: SHOP_WORLD_IDS.scenarios.zakupy,
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'smoke', vusers: 20 },
       }),
     );
@@ -138,8 +141,8 @@ describe('a credential in a name from the backend, outside the errors (run)', ()
     });
     const preflight = await shownBy(r, 'process_get_status', {
       preflight: {
-        scenario: SCENARIO,
-        environment: ENVIRONMENT,
+        composition_id: SCENARIO,
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'smoke', vusers: 1 },
       },
     });

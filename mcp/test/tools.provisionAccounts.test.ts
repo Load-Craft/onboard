@@ -11,11 +11,11 @@ import { refusal } from '../src/tools/dataCreateAccounts/provision.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderDataPlan, renderProvision, type ProvisionView } from '../src/render/views/data.js';
 import { createServer, createServices } from '../src/server.js';
-import { processCancel } from '../src/tools/processCancel.js';
+import { processCancel } from '../src/tools/process/cancel.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { dataCreateAccounts } from '../src/tools/dataCreateAccounts.js';
-import { processWait } from '../src/tools/processWait.js';
-import { SKLEP_IDS, goldenText } from './golden/index.js';
+import { processWait } from '../src/tools/process/wait.js';
+import { SHOP_IDS, goldenText } from './golden/index.js';
 import { DATA_SENTINEL, registerDataRoutes, seedAutoDatasets } from './fake-backend/routes/data.js';
 import { registerCompositionRoutes } from './fake-backend/routes/compositions.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
@@ -29,12 +29,12 @@ import {
 } from './fake-backend/routes/provision.js';
 import type { Fake } from './fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-  type SklepScenario,
-} from './fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+  type ShopScenario,
+} from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { connect, type McpSession } from './helpers/mcp.js';
 import { CANARY, toolRig, type ToolRig } from './helpers/rig.js';
@@ -44,7 +44,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 const CAPABILITIES = [
@@ -74,7 +74,7 @@ async function rig(
       registerDataRoutes(fake);
       registerProvisionRoutes(fake);
       registerCompositionRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       seedAutoDatasets(fake.store);
     },
     fake: { meta: { capabilities: options.capabilities ?? CAPABILITIES } },
@@ -96,19 +96,19 @@ const writes = (r: ToolRig): string[] =>
   r.fake.calls
     .filter((call) => call.method !== 'GET' && !call.path.endsWith('/preflight'))
     .filter((call) => !call.path.endsWith('/auto-plan'))
-    .map((call) => `${call.method} ${call.path.replace(SKLEP_IDS.project, ':p')}`);
+    .map((call) => `${call.method} ${call.path.replace(SHOP_IDS.project, ':p')}`);
 
-function datasetNamed(r: ToolRig, name: string): SklepFeeder {
+function datasetNamed(r: ToolRig, name: string): ShopFeeder {
   const found = r.fake.store
-    .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+    .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
     .list()
     .find((feeder) => feeder.name === name);
   if (found === undefined) throw new Error(`no dataset ${name}`);
   return found;
 }
 
-const scenarioOf = (r: ToolRig, id: string): SklepScenario =>
-  r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).require(id);
+const scenarioOf = (r: ToolRig, id: string): ShopScenario =>
+  r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).require(id);
 
 async function provision(
   r: ToolRig,
@@ -130,9 +130,9 @@ describe('data_create_accounts', () => {
   it('creates 2000 accounts in 40 batches of 50 and pins the dataset, keeping other bindings', async () => {
     const r = await rig({ locale: 'pl' });
     r.fake.store
-      .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
-      .update(SKLEP_WORLD_IDS.scenarios.zakupy, {
-        slot_bindings: { search_phrases: SKLEP_WORLD_IDS.feeders.frazy },
+      .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
+      .update(SHOP_WORLD_IDS.scenarios.zakupy, {
+        slot_bindings: { search_phrases: SHOP_WORLD_IDS.feeders.frazy },
       });
     const result = await provision(r, 2000);
     expect(result.isError).toBe(false);
@@ -157,11 +157,11 @@ describe('data_create_accounts', () => {
     const konta = datasetNamed(r, 'konta');
     expect(konta.record_count).toBe(2000);
     expect(konta.columns).toEqual(['email', 'password']);
-    expect(scenarioOf(r, SKLEP_WORLD_IDS.scenarios.zakupy).slot_bindings).toEqual({
-      search_phrases: SKLEP_WORLD_IDS.feeders.frazy,
+    expect(scenarioOf(r, SHOP_WORLD_IDS.scenarios.zakupy).slot_bindings).toEqual({
+      search_phrases: SHOP_WORLD_IDS.feeders.frazy,
       accounts: konta.id,
     });
-    expect(scenarioOf(r, SKLEP_WORLD_IDS.scenarios.konto).slot_bindings).toEqual({
+    expect(scenarioOf(r, SHOP_WORLD_IDS.scenarios.konto).slot_bindings).toEqual({
       accounts: konta.id,
     });
     expect(batches(r).every((batch) => batch.environment_id === null)).toBe(true);
@@ -243,7 +243,7 @@ describe('data_create_accounts', () => {
       const r = await rig({ locale });
       r.fake.faults.next(
         'POST',
-        `/api/v1/projects/${SKLEP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
+        `/api/v1/projects/${SHOP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
         {
           status: 409,
           body: {
@@ -350,7 +350,7 @@ describe('data_create_accounts', () => {
     expect(result.isError).toBe(false);
     expect(batches(r)).toHaveLength(2);
     expect(
-      batches(r).every((batch) => batch.environment_id === SKLEP_WORLD_IDS.environments.qa),
+      batches(r).every((batch) => batch.environment_id === SHOP_WORLD_IDS.environments.qa),
     ).toBe(true);
     expect(result.data?.environment).toBe('qa');
     expect(result.text).toContain(' na qa');
@@ -385,8 +385,8 @@ describe('data_create_accounts', () => {
     expect(refused.text).toContain('POST:/auth/register');
     expect(refused.text).toContain('register_operation');
     expect(datasetNamed(r, 'konta').record_count).toBe(0);
-    expect(r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).list()).toSatisfy(
-      (scenarios: SklepScenario[]) =>
+    expect(r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).list()).toSatisfy(
+      (scenarios: ShopScenario[]) =>
         scenarios.every((scenario) => scenario.slot_bindings['accounts'] === undefined),
     );
 
@@ -400,7 +400,7 @@ describe('data_create_accounts', () => {
     // The dataset made by the refused call is reused, not made again.
     expect(
       r.fake.store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .list()
         .filter((feeder) => feeder.name === 'konta'),
     ).toHaveLength(1);
@@ -432,7 +432,7 @@ describe('data_create_accounts', () => {
     expect(stateFile(r).accountSeries?.[dataset]).toBeUndefined();
     expect(
       r.fake.store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .list()
         .filter((f) => f.name === 'konta'),
     ).toHaveLength(1);
@@ -546,7 +546,7 @@ describe('data_create_accounts', () => {
     const r = await rig();
     r.fake.faults.next(
       'POST',
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
       {
         status: 409,
         body: { detail: { code: 'no_default_environment', message: 'No default environment.' } },
@@ -595,7 +595,7 @@ describe('data_create_accounts', () => {
       slot: string,
       stamp: { identity_kind: 'existing' | 'fresh' | null; role: 'auth' | 'data' | null },
     ): void {
-      const scenarios = r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      const scenarios = r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       for (const scenario of scenarios.list()) {
         scenarios.update(scenario.id, {
           feeder_slots: scenario.feeder_slots.map((item) =>
@@ -622,7 +622,7 @@ describe('data_create_accounts', () => {
     it('sends a missing plain data slot to data_create_dataset when its columns can make the rows', async () => {
       const r = await rig();
       restamp(r, 'accounts', { identity_kind: null, role: 'data' });
-      const scenarios = r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      const scenarios = r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       for (const scenario of scenarios.list()) {
         scenarios.update(scenario.id, {
           feeder_slots: scenario.feeder_slots.map((item) =>
@@ -939,7 +939,7 @@ describe('data_create_accounts as a long operation', () => {
     expect(provisionCalls(r)).toBe(2);
     expect(
       r.fake.store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .list()
         .filter((feeder) => feeder.name === 'konta'),
     ).toHaveLength(1);

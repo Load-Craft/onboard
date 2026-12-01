@@ -9,33 +9,33 @@ import type { Fake, JobStep } from '../server.js';
 import { FakeHttpError } from '../server.js';
 import { requireRun } from './executionOwner.js';
 import {
-  SKLEP_COLLECTIONS,
-  type SklepEndpointRow,
-  type SklepCheckVerdict,
-  type SklepSelfCheckFailure,
-  type SklepSelfCheckRepair,
-  type SklepSelfCheckRun,
-  type SklepSelfCheckStep,
-  type SklepExecutionResult,
-  type SklepScenario,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  type ShopEndpointRow,
+  type ShopCheckVerdict,
+  type ShopSelfCheckFailure,
+  type ShopSelfCheckRepair,
+  type ShopSelfCheckRun,
+  type ShopSelfCheckStep,
+  type ShopExecutionResult,
+  type ShopScenario,
+} from '../worlds/shop.js';
 
-export type SelfCheckFailureDocument = SklepSelfCheckFailure;
+export type SelfCheckFailureDocument = ShopSelfCheckFailure;
 
 /** Why a repair round wrote no version, as the contract enumerates the codes. */
-export type RefusedCode = NonNullable<SklepSelfCheckRepair['refused_code']>;
+export type RefusedCode = NonNullable<ShopSelfCheckRepair['refused_code']>;
 
 /** One repair round of the document. */
-export type SelfCheckRepairDocument = SklepSelfCheckRepair;
+export type SelfCheckRepairDocument = ShopSelfCheckRepair;
 
 /** The states a self-check can be in, as the contract enumerates them. */
-export type SelfCheckStatus = SklepCheckVerdict;
+export type SelfCheckStatus = ShopCheckVerdict;
 
 /** A step of a run of the check (see the `runs` of the document). */
-export type SelfCheckStepDocument = SklepSelfCheckStep;
+export type SelfCheckStepDocument = ShopSelfCheckStep;
 
 /** One run of the check: the first pass, or the run of a version a repair wrote. */
-export type SelfCheckRunDocument = SklepSelfCheckRun;
+export type SelfCheckRunDocument = ShopSelfCheckRun;
 
 export interface SelfCheckDocument {
   status: SelfCheckStatus;
@@ -81,7 +81,7 @@ export function failureDocument(
 /** A step of a run: `[name, result, http status, reason]`; a failed step has a status and a reason. */
 export type StepSpec = readonly [
   name: string,
-  result: SklepSelfCheckStep['result'],
+  result: ShopSelfCheckStep['result'],
   http?: number,
   reason?: string,
 ];
@@ -90,7 +90,7 @@ export type StepSpec = readonly [
 export function checkRunDocument(
   executionId: string,
   version: number,
-  status: SklepCheckVerdict | null,
+  status: ShopCheckVerdict | null,
   steps: readonly StepSpec[],
   stepsOmitted = 0,
 ): SelfCheckRunDocument {
@@ -133,7 +133,7 @@ const registered = new WeakMap<Fake, SelfCheckFake>();
  */
 export const selfCheckOutcomes = new WeakMap<
   Fake,
-  (scenario: SklepScenario) => SelfCheckDocument | undefined
+  (scenario: ShopScenario) => SelfCheckDocument | undefined
 >();
 
 /**
@@ -145,7 +145,7 @@ export const selfCheckOutcomes = new WeakMap<
 export const selfCheckReadsOwnPicks = new WeakSet<Fake>();
 
 /** The document of a check of `scenario` that waits for the slots it has no pick for; else undefined. */
-export function waitingForOwnPicks(scenario: SklepScenario): SelfCheckDocument | undefined {
+export function waitingForOwnPicks(scenario: ShopScenario): SelfCheckDocument | undefined {
   const missing = scenario.feeder_slots
     .filter(
       (slot) =>
@@ -186,7 +186,7 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
   };
   registered.set(fake, control);
 
-  const baseline = (scenario: SklepScenario): SelfCheckDocument | null =>
+  const baseline = (scenario: ShopScenario): SelfCheckDocument | null =>
     stored.get(scenario.id) ?? scenario.self_check;
 
   // The scenario detail is the data routes'; the state of a check in progress is put into it.
@@ -202,10 +202,10 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/self-check',
     (req, store, jobs) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, projectNotFound(req.params.project_id));
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       if (needsRebuild.has(scenario.id)) {
         throw new FakeHttpError(409, {
@@ -246,10 +246,10 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
       // A run under way has no record yet; it is still a run of the project.
       requireRun(store, req.params.execution_id, req.params.project_id);
       const result = store
-        .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+        .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
         .get(req.params.execution_id);
       // A run whose samples are gone answers empty lists and says why (`series_source`).
-      const rows: SklepEndpointRow[] = result?.endpoints ?? [];
+      const rows: ShopEndpointRow[] = result?.endpoints ?? [];
       return {
         status: 200,
         body: {

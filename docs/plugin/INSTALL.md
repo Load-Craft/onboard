@@ -97,10 +97,6 @@ Lets the assistant read the state of your work and results, and nothing else:
 {
   "permissions": {
     "allow": [
-      "mcp__plugin_loadcraft_lc__process_get_status",
-      "mcp__plugin_loadcraft_lc__run_plan",
-      "mcp__plugin_loadcraft_lc__results_get_report",
-      "mcp__plugin_loadcraft_lc__process_wait",
       "mcp__plugin_loadcraft_lc__data_check_readiness",
       "mcp__plugin_loadcraft_lc__data_get_copilot_history",
       "mcp__plugin_loadcraft_lc__data_get_generators",
@@ -120,6 +116,8 @@ Lets the assistant read the state of your work and results, and nothing else:
       "mcp__plugin_loadcraft_lc__functional_get_validators",
       "mcp__plugin_loadcraft_lc__github_get_status",
       "mcp__plugin_loadcraft_lc__github_plan_push",
+      "mcp__plugin_loadcraft_lc__process_get_status",
+      "mcp__plugin_loadcraft_lc__process_wait",
       "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__project_get_activity",
       "mcp__plugin_loadcraft_lc__project_get_apimap",
@@ -131,12 +129,14 @@ Lets the assistant read the state of your work and results, and nothing else:
       "mcp__plugin_loadcraft_lc__results_check_production",
       "mcp__plugin_loadcraft_lc__results_compare_runs",
       "mcp__plugin_loadcraft_lc__results_get_errors",
+      "mcp__plugin_loadcraft_lc__results_get_report",
       "mcp__plugin_loadcraft_lc__results_get_request",
       "mcp__plugin_loadcraft_lc__run_get",
       "mcp__plugin_loadcraft_lc__run_get_profiles",
       "mcp__plugin_loadcraft_lc__run_get_saved",
       "mcp__plugin_loadcraft_lc__run_get_usage",
       "mcp__plugin_loadcraft_lc__run_list",
+      "mcp__plugin_loadcraft_lc__run_plan",
       "mcp__plugin_loadcraft_lc__scenario_check_composition",
       "mcp__plugin_loadcraft_lc__scenario_get_copilot_history",
       "mcp__plugin_loadcraft_lc__scenario_get_templates",
@@ -167,10 +167,6 @@ are listed below the block:
 {
   "permissions": {
     "allow": [
-      "mcp__plugin_loadcraft_lc__process_get_status",
-      "mcp__plugin_loadcraft_lc__run_plan",
-      "mcp__plugin_loadcraft_lc__results_get_report",
-      "mcp__plugin_loadcraft_lc__process_wait",
       "mcp__plugin_loadcraft_lc__data_check_readiness",
       "mcp__plugin_loadcraft_lc__data_get_copilot_history",
       "mcp__plugin_loadcraft_lc__data_get_generators",
@@ -192,6 +188,8 @@ are listed below the block:
       "mcp__plugin_loadcraft_lc__github_get_changes",
       "mcp__plugin_loadcraft_lc__github_get_status",
       "mcp__plugin_loadcraft_lc__github_plan_push",
+      "mcp__plugin_loadcraft_lc__process_get_status",
+      "mcp__plugin_loadcraft_lc__process_wait",
       "mcp__plugin_loadcraft_lc__project_get",
       "mcp__plugin_loadcraft_lc__project_get_activity",
       "mcp__plugin_loadcraft_lc__project_get_apimap",
@@ -204,12 +202,14 @@ are listed below the block:
       "mcp__plugin_loadcraft_lc__results_compare_runs",
       "mcp__plugin_loadcraft_lc__results_export_report",
       "mcp__plugin_loadcraft_lc__results_get_errors",
+      "mcp__plugin_loadcraft_lc__results_get_report",
       "mcp__plugin_loadcraft_lc__results_get_request",
       "mcp__plugin_loadcraft_lc__run_get",
       "mcp__plugin_loadcraft_lc__run_get_profiles",
       "mcp__plugin_loadcraft_lc__run_get_saved",
       "mcp__plugin_loadcraft_lc__run_get_usage",
       "mcp__plugin_loadcraft_lc__run_list",
+      "mcp__plugin_loadcraft_lc__run_plan",
       "mcp__plugin_loadcraft_lc__scenario_check_composition",
       "mcp__plugin_loadcraft_lc__scenario_export",
       "mcp__plugin_loadcraft_lc__scenario_get_copilot_history",
@@ -224,7 +224,7 @@ are listed below the block:
 }
 ```
 <!-- allow:inside end -->
-<!-- left-out begin: npm run update:shared -->Left out as well, because they ask for your consent each time (a consent card) or the catalog does not allow them at install: `data_ask_copilot`, `data_check_dataset`, `data_delete`, `data_generate_dataset`, `data_get_dataset`, `data_list_datasets`, `data_regenerate_column`, `data_regenerate_dataset`, `data_restore_dataset`, `data_set_slot_label`, `data_update_dataset`, `flows_apply_copilot_changes`, `flows_ask_copilot`, `flows_duplicate`, `flows_generate_from_endpoints`, `flows_generate_from_suggestions`, `flows_merge`, `flows_regenerate`, `flows_restore_version`, `flows_retry_walk`, `flows_save`, `flows_save_walk_note`, `flows_set_poll_terminals`, `flows_suggest_journeys`, `functional_delete`, `functional_generate_payloads`, `functional_generate_test_types`, `functional_get_results`, `functional_restore_flow`, `functional_save_catalog`, `functional_save_flow`, `functional_save_template`, `functional_save_test_types`, `functional_save_validators`, `functional_start_run`, `functional_suggest_test_types`, `functional_suggest_validators`, `github_disconnect`, `github_push`, `process_set_choices`, `project_analyze_setup`, `project_connect_telemetry`, `project_create`, `project_disconnect_telemetry`, `project_get_envs`, `project_get_http_settings`, `project_save_env`, `project_save_member`, `project_set_active_docs`, `project_set_apimap`, `project_set_http_settings`, `project_update`, `project_update_note`, `results_analyze_run`, `results_get_logs`, `results_set_baseline`, `run_delete`, `run_save`, `run_save_profile`, `run_set_schedule`, `run_start_saved`, `scenario_ask_copilot`, `scenario_check_drift`, `scenario_compile_composition`, `scenario_delete`, `scenario_get`, `scenario_get_composition`, `scenario_get_composition_code`, `scenario_get_versions`, `scenario_regenerate`, `scenario_restore_version`, `scenario_save`, `scenario_save_composition`, `scenario_set_composition_type`, `scenario_suggest_split`, `scenario_update_pins`, `traffic_create_token`, `traffic_delete`, `traffic_import_snapshot`.<!-- left-out end -->
+<!-- left-out begin: npm run update:shared -->Left out as well, because they ask for your consent each time (a consent card) or the catalog does not allow them at install: `data_ask_copilot`, `data_check_dataset`, `data_create_dataset`, `data_delete`, `data_generate_dataset`, `data_get_dataset`, `data_list_datasets`, `data_regenerate_column`, `data_regenerate_dataset`, `data_restore_dataset`, `data_set_slot_label`, `data_suggest_actions`, `data_update_dataset`, `flows_apply_copilot_changes`, `flows_ask_copilot`, `flows_delete`, `flows_describe_journeys`, `flows_duplicate`, `flows_generate_from_endpoints`, `flows_generate_from_har`, `flows_generate_from_suggestions`, `flows_import_har`, `flows_merge`, `flows_migrate_docs`, `flows_record_journeys`, `flows_regenerate`, `flows_restore_version`, `flows_retry_walk`, `flows_save`, `flows_save_walk_note`, `flows_set_poll_terminals`, `flows_suggest_journeys`, `functional_delete`, `functional_generate_payloads`, `functional_generate_test_types`, `functional_get_results`, `functional_restore_flow`, `functional_save_catalog`, `functional_save_flow`, `functional_save_template`, `functional_save_test_types`, `functional_save_validators`, `functional_start_run`, `functional_suggest_test_types`, `functional_suggest_validators`, `github_connect`, `github_disconnect`, `github_push`, `process_cancel`, `process_set_choices`, `project_analyze_setup`, `project_apply_setup`, `project_check_env`, `project_connect_telemetry`, `project_create`, `project_delete`, `project_disconnect_telemetry`, `project_get_envs`, `project_get_http_settings`, `project_import_docs`, `project_save_env`, `project_save_member`, `project_set_active_docs`, `project_set_apimap`, `project_set_http_settings`, `project_set_profile`, `project_update`, `project_update_note`, `results_analyze_run`, `results_get_logs`, `results_get_traces`, `results_set_baseline`, `run_delete`, `run_save`, `run_save_profile`, `run_set_schedule`, `run_start`, `run_start_saved`, `scenario_ask_copilot`, `scenario_check_drift`, `scenario_check_self`, `scenario_compile_composition`, `scenario_delete`, `scenario_generate`, `scenario_get`, `scenario_get_composition`, `scenario_get_composition_code`, `scenario_get_versions`, `scenario_regenerate`, `scenario_restore_version`, `scenario_save`, `scenario_save_composition`, `scenario_set_composition_type`, `scenario_suggest_split`, `scenario_update_pins`, `traffic_create_token`, `traffic_delete`, `traffic_import_snapshot`.<!-- left-out end -->
 
 Left out on purpose, so Claude Code keeps asking: `run_start` and `data_create_accounts` (they touch your system;
 Claude Code asks for them every time anyway), `data_create_dataset` (it can send a file of accounts to LoadCraft),
@@ -268,14 +268,14 @@ revoke it in LoadCraft under **Account → API tokens**.
 ## Optional: the mod
 
 The plugin comes with a mod: a status row above the prompt, a live line while a test runs, a dialog with the
-numbers before a test and a side panel. It is on by default and the plugin works the same without it. How to
+numbers before a test, cards for what asks or tells you something and a side panel (the archive). It is on by default and the plugin works the same without it. How to
 check it, what it does and how to turn it off: [mod/docs/USER.md](../../mod/docs/USER.md). Note that
 `claude --safe-mode` and disabling the plugin in `/plugin` switch off the whole plugin, not only the mod.
 
 ## Try it without an account
 
 The demonstration mode runs the plugin against a small sample backend that starts on your own computer, on
-the `sklep` shop example. It needs no LoadCraft account, no token and no network. Every result ends with the
+the `shop` example. It needs no LoadCraft account, no token and no network. Every result ends with the
 line "demo mode — sample data", and nothing is written to your repository (the link to the sample project is kept in a
 temporary folder).
 
@@ -293,7 +293,7 @@ LOADCRAFT_DEMO=1 node mcp/dist/server.mjs
 
 The sample backend's clock runs 30 times faster than real time, so a ten-minute test takes about twenty
 seconds; `LOADCRAFT_DEMO_SPEED` changes the factor. The mode needs the file `mcp/dist/demo-backend.mjs` next to
-`server.mjs`. The sample data in the repository `evals/fixtures/sklep` (API description and account files) fits the shop
+`server.mjs`. The sample data in the repository `evals/fixtures/shop` (API description and account files) fits the shop
 example; start Claude Code in that folder to follow the whole session.
 
 ## Other tools

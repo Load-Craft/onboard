@@ -42,7 +42,7 @@ async function connect(
   opts: ConnectOptions = {},
 ): Promise<Harness> {
   const lines: string[] = [];
-  const config = loadConfig({ LOADCRAFT_API_TOKEN: CANARY, ...env }, opts.root ?? '/work/sklep');
+  const config = loadConfig({ LOADCRAFT_API_TOKEN: CANARY, ...env }, opts.root ?? '/work/shop');
   const log = createLogger({ level: 'debug', sink: (line) => lines.push(line) });
   log.registerSecret(CANARY);
   const server = createServer({
@@ -80,7 +80,7 @@ const orders = defineTool({
     return Promise.resolve({
       status: 'done' as const,
       data: { shop: args.shop, count: 3 },
-      links: [ctx.services.links.flow('sklep', 'f1'), ctx.services.links.scenario('sklep', 's1')],
+      links: [ctx.services.links.flow('shop', 'f1'), ctx.services.links.scenario('shop', 's1')],
     });
   },
   render: (data) => `${data.shop}: ${data.count} orders`,
@@ -96,7 +96,7 @@ const preview = defineTool({
     return Promise.resolve({
       status: 'done' as const,
       data: {},
-      links: [ctx.services.links.describeRun('sklep', 'r1')],
+      links: [ctx.services.links.describeRun('shop', 'r1')],
     });
   },
   render: () => 'preview',
@@ -112,7 +112,7 @@ const secretLink = defineTool({
     return Promise.resolve({
       status: 'done' as const,
       data: {},
-      links: [ctx.services.links.flow('sklep', CANARY)],
+      links: [ctx.services.links.flow('shop', CANARY)],
     });
   },
   render: () => 'x',
@@ -177,7 +177,7 @@ const startAnalysis = defineTool({
   run: (ctx, args) =>
     awaitOperation(ctx, importKind, 'run-1', {
       maxWaitS: args.max_wait_s,
-      saved: { shop: 'sklep' },
+      saved: { shop: 'shop' },
     }),
   render: importKind.spec.view,
 });
@@ -325,14 +325,14 @@ describe('registry', () => {
     harness = await connect([orders]);
     const result = await harness.client.callTool({
       name: 'list_orders',
-      arguments: { shop: 'sklep' },
+      arguments: { shop: 'shop' },
     });
     expect(result.isError).toBeFalsy();
     expect(textOf(result)).toBe(
       [
-        'sklep: 3 orders',
-        '↗ https://app.loadcraft.io/projects/sklep/flows/f1',
-        '↗ https://app.loadcraft.io/projects/sklep/gatling/scenarios/s1',
+        'shop: 3 orders',
+        '↗ https://app.loadcraft.io/projects/shop/flows/f1',
+        '↗ https://app.loadcraft.io/projects/shop/gatling/scenarios/s1',
       ].join('\n'),
     );
     expect(result.structuredContent).toBeUndefined();
@@ -351,7 +351,7 @@ describe('registry', () => {
     expect(textOf(result)).toBe(
       [
         'preview',
-        '↗ podgląd na żywo: https://app.loadcraft.io/projects/sklep/scenario-from-description/runs/r1',
+        '↗ podgląd na żywo: https://app.loadcraft.io/projects/shop/scenario-from-description/runs/r1',
       ].join('\n'),
     );
     expect(result.structuredContent).toBeUndefined();
@@ -371,13 +371,13 @@ describe('registry', () => {
     });
     const result = await harness.client.callTool({
       name: 'list_orders',
-      arguments: { shop: 'sklep' },
+      arguments: { shop: 'shop' },
     });
     expect(textOf(result)).toBe(
       [
-        'sklep: 3 orders',
-        '↗ https://lc.example.com/projects/sklep/flows/f1',
-        '↗ https://lc.example.com/projects/sklep/gatling/scenarios/s1',
+        'shop: 3 orders',
+        '↗ https://lc.example.com/projects/shop/flows/f1',
+        '↗ https://lc.example.com/projects/shop/gatling/scenarios/s1',
       ].join('\n'),
     );
   });
@@ -440,7 +440,7 @@ describe('registry', () => {
         arguments: { max_wait_s: 0 },
       });
       expect(waited.isError).toBeFalsy();
-      expect(textOf(waited)).toBe('[pl] sklep: 3 orders (run-1)');
+      expect(textOf(waited)).toBe('[pl] shop: 3 orders (run-1)');
       expect(textOf(waited)).toBe(textOf(direct));
       expect(waited.structuredContent).toBeUndefined();
     } finally {
@@ -649,7 +649,7 @@ describe('registry', () => {
     const consoleInfo = vi.spyOn(console, 'info');
     harness = await connect([orders, failing, crashing]);
     await harness.client.listTools();
-    await harness.client.callTool({ name: 'list_orders', arguments: { shop: 'sklep' } });
+    await harness.client.callTool({ name: 'list_orders', arguments: { shop: 'shop' } });
     await harness.client.callTool({ name: 'check_file', arguments: {} });
     await harness.client.callTool({ name: 'crash_now', arguments: {} });
     await harness.client.callTool({ name: 'list_orders', arguments: {} });

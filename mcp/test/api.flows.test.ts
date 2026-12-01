@@ -1,4 +1,4 @@
-// Flow reads over real HTTP against the fake backend seeded with the world "sklep".
+// Flow reads over real HTTP against the fake backend seeded with the world "shop".
 
 import { describe, expect, it } from 'vitest';
 
@@ -15,17 +15,17 @@ import { createTestClock } from './helpers/clock.js';
 import { noopSecretScope } from './helpers/scope.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { startFake, type Fake } from './fake-backend/server.js';
-import { SKLEP_WORLD_IDS, seedSklep } from './fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS, seedShop } from './fake-backend/worlds/shop.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT = SKLEP_WORLD_IDS.project;
-const ZAKUPY = SKLEP_WORLD_IDS.flowZakupy;
+const PROJECT = SHOP_WORLD_IDS.project;
+const ZAKUPY = SHOP_WORLD_IDS.flowZakupy;
 
 async function setup(): Promise<{ fake: Fake; api: SecretApiContext }> {
   const clock = createTestClock();
   const fake = await startFake({ clock });
-  seedSklep(fake.store, { stage: 'flows' });
+  seedShop(fake.store, { stage: 'flows' });
   registerFlowRoutes(fake);
   const config = loadConfig(
     { LOADCRAFT_API_URL: `${fake.url}/api/v1`, LOADCRAFT_API_TOKEN: CANARY },
@@ -82,7 +82,7 @@ describe('listFlows', () => {
     const { fake, api } = await setup();
     fake.store
       .collection<FlowDetail>(FLOW_COLLECTIONS.flows)
-      .update(SKLEP_WORLD_IDS.flowKonto, { tags: ['login'] });
+      .update(SHOP_WORLD_IDS.flowKonto, { tags: ['login'] });
     const flows = await listFlows(api, PROJECT, { tags: ['login'] });
     expect(flows.map((flow) => flow.name)).toEqual(['konto']);
     expect(fake.calls.at(-1)?.query).toEqual({ limit: '100', tags: 'login' });

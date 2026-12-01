@@ -14,30 +14,30 @@ import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedStaleness } from '../../fake-backend/routes/scenario.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepScenario,
-  type SklepStage,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopScenario,
+  type ShopStage,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY, leakedPieces } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
-const OTHER = SKLEP_WORLD_IDS.scenarios.zakupy;
-const FLOW = SKLEP_WORLD_IDS.flowPrzegladanie;
-const OTHER_FLOW = SKLEP_IDS.flowZakupy;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
+const OTHER = SHOP_WORLD_IDS.scenarios.zakupy;
+const FLOW = SHOP_WORLD_IDS.flowPrzegladanie;
+const OTHER_FLOW = SHOP_IDS.flowZakupy;
 const BASE = `/api/v1/projects/${PROJECT}/gatling/scenarios/${SCENARIO}`;
 const NOW = '2026-11-26T12:00:00.000Z';
 
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 /** The state file of the workspace; `scenarios` is `ids.scenario_ids` (flow id to scenario id). */
@@ -53,7 +53,7 @@ function stateFile(scenarios: Record<string, string>): string {
 
 interface Options {
   readonly locale?: 'en' | 'pl';
-  readonly stage?: SklepStage;
+  readonly stage?: ShopStage;
   /** `ids.scenario_ids` of the state; default: the one scenario SCENARIO. */
   readonly known?: Record<string, string>;
   readonly edit?: (fake: Fake) => void;
@@ -64,7 +64,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioGet],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: options.stage ?? 'scenario' });
+      seedShop(fake.store, { stage: options.stage ?? 'scenario' });
       options.edit?.(fake);
     },
     clock: createTestClock(Date.parse(NOW)),
@@ -81,8 +81,8 @@ const paths = (r: ToolRig): string[] =>
     .map((call) => call.path)
     .filter((path) => path.includes('/gatling/scenarios/') || path.includes('/staleness'));
 
-function update(fake: Fake, fields: Partial<SklepScenario>, id = SCENARIO): void {
-  fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).update(id, fields);
+function update(fake: Fake, fields: Partial<ShopScenario>, id = SCENARIO): void {
+  fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).update(id, fields);
 }
 
 interface Saved {
@@ -219,14 +219,14 @@ describe('scenario_get', () => {
     const r = await rig({
       edit: (fake) => {
         const scenario = fake.store
-          .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+          .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
           .require(SCENARIO);
         update(fake, {
           scenario_artifact: {
             ...scenario.scenario_artifact,
             headers: { 'x-api-key': HEADER_CANARY },
             login: `password: ${BACKEND_CANARY} Authorization: Bearer ${SHAPE_CANARY}`,
-          } as SklepScenario['scenario_artifact'],
+          } as ShopScenario['scenario_artifact'],
         });
       },
     });
@@ -407,7 +407,7 @@ describe('scenario_get', () => {
       max_repair_rounds: null,
       runs: [
         {
-          execution_id: SKLEP_IDS.selfCheckExecution,
+          execution_id: SHOP_IDS.selfCheckExecution,
           scenario_version: 1,
           status: 'failed',
           steps: [
@@ -439,7 +439,7 @@ describe('scenario_get', () => {
       ],
       started_at: null,
       finished_at: null,
-    } as unknown as SklepScenario['self_check'];
+    } as unknown as ShopScenario['self_check'];
     const r = await rig({
       edit: (fake) => {
         update(fake, { self_check: failed });

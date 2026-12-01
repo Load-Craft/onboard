@@ -194,6 +194,50 @@
       }
     },
     {
+      "name": "run_plan",
+      "title": "Load profiles",
+      "description": "Plan a load run (starts nothing): profiles for N users within limits, peak sessions, data readiness; a snapshot gives the production plan.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "composition_id": {
+            "description": "The composition or scenario to plan: its id or name; default: the run target chosen for this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "environment_id": {
+            "description": "The environment the test will run on; default: the one chosen for runs.",
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$"
+          },
+          "target_users": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "How many virtual users the test is to reach."
+          },
+          "include_data": {
+            "default": false,
+            "description": "Also check whether the data is enough for that load.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["target_users"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "run_save",
       "title": "Save a run definition for reuse",
       "description": "Save a run definition for reuse (target, load, environment, data bindings; id: update).",
@@ -424,6 +468,102 @@
           }
         },
         "required": ["saved_run_id"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "run_start",
+      "title": "Run a load test",
+      "description": "Start a load run of a scenario or composition on a named environment and follow it; returns a handle when the time limit ends first.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "composition_id": {
+            "description": "The composition or scenario to run: its id or name; default: the run target chosen for this workspace.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "environment_id": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F-]{36}$",
+            "description": "The environment to run on, as the user chose it; never picked for the user."
+          },
+          "profile": {
+            "description": "The load profile: the profile object of a run_plan entry, as is; default: the profile chosen for runs. `vusers` is required (1 for smoke); `ramp` and `hold` are seconds.",
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "smoke",
+                  "ramp",
+                  "constant",
+                  "ramp_hold",
+                  "stress",
+                  "ramp_concurrency",
+                  "constant_concurrency",
+                  "spike",
+                  "soak"
+                ]
+              },
+              "vusers": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "ramp": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              },
+              "hold": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400
+              }
+            },
+            "required": ["type", "vusers"],
+            "additionalProperties": false
+          },
+          "thresholds": {
+            "description": "Pass/fail thresholds: p95 response time in ms, error rate in percent.",
+            "type": "object",
+            "properties": {
+              "p95_ms": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "error_rate_pct": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "additionalProperties": false
+          },
+          "max_wait_s": {
+            "default": 100,
+            "description": "Seconds the call waits for the end of the test; at most 100 (a larger value counts as 100). When it ends first, the result carries the operation handle (<kind>:<id>); pass it to process_wait to keep waiting.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["environment_id"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

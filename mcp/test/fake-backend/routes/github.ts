@@ -6,7 +6,7 @@ import type { components } from '../../../src/http/generated/api.js';
 import type { OpOutput } from '../../../src/http/operation.js';
 import { FakeHttpError, type Fake } from '../server.js';
 import type { Store } from '../store.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 
 export type GithubStatus =
   OpOutput<'get_github_status_api_v1_projects__project_id__github_status_get'>;
@@ -20,6 +20,35 @@ export const GITHUB_HISTORY = 'github_history';
 export const GITHUB_DIFFS = 'github_diffs';
 export const GITHUB_PULLS = 'github_pulls';
 export const GITHUB_PUSHES = 'github_pushes';
+export const GITHUB_TOKENS = 'github_tokens';
+export const GITHUB_TOKEN_PLAN = 'github_token_plan';
+export const GITHUB_KEPT_TOKEN = 'github_kept_token';
+
+/** The backend already holds a working token for the project (kept by the first step, which then says `connected`). */
+export function seedGithubKeptToken(store: Store): void {
+  store.collection<{ id: string }>(GITHUB_KEPT_TOKEN).insert({ id: 'kept' });
+}
+
+/** What the next token steps answer: a refusal (status and the backend's words), another login or scopes. */
+export interface TokenPlan {
+  readonly reject?: { readonly status: number; readonly detail: string };
+  readonly login?: string;
+  readonly scopes?: readonly string[];
+}
+
+export function seedGithubTokenPlan(store: Store, plan: TokenPlan): void {
+  const plans = store.collection<{ id: string; plan: TokenPlan }>(GITHUB_TOKEN_PLAN);
+  plans.delete('plan');
+  plans.insert({ id: 'plan', plan });
+}
+
+/** The tokens the fake received, in order (what a test compares: the file's value, once). */
+export function githubTokens(store: Store): readonly string[] {
+  return store
+    .collection<{ id: string; token: string }>(GITHUB_TOKENS)
+    .list()
+    .map((entry) => entry.token);
+}
 
 export type GithubPushBody = components['schemas']['PushBody'];
 
@@ -97,7 +126,7 @@ export function registerGithubRoutes(fake: Fake): void {
   registered.add(fake);
   const project = (store: Store, projectId: string): void => {
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
   };
   fake.route('GET', '/api/v1/projects/{project_id}/github/status', (req, store) => {
@@ -129,6 +158,74 @@ export function registerGithubRoutes(fake: Fake): void {
         diff_summary: `+${String(diff.value.total_additions)} -${String(diff.value.total_deletions)}`,
         files_changed: diff.value.files.length,
         url: `${repo}/commit/${commit}`,
+      },
+    };
+  });
+  // The first step of a token link (`auth_method: pat`): the repository and the branch are stored, GitHub is not
+  // called, an existing working token is kept (`connected`), else the link waits for one (`awaiting_token`).
+  fake.route('POST', '/api/v1/projects/{project_id}/github/connect', (req, store) => {
+    project(store, req.params.project_id);
+    const body = req.body as { repo_url: string; branch?: string; hostname?: string };
+    if (!/^https:\/\/[^/]+\/[^/]+\/[^/]+$/u.test(body.repo_url)) {
+      throw new FakeHttpError(422, {
+        detail: [
+          { loc: ['body', 'repo_url'], msg: 'invalid repository address', type: 'value_error' },
+        ],
+      });
+    }
+    const statuses = store.collection<Stored<GithubStatus>>(GITHUB_STATUS);
+    const had = statuses.get(req.params.project_id)?.value;
+    const kept =
+      had?.connected === true ||
+      store.collection<{ id: string }>(GITHUB_KEPT_TOKEN).get('kept') !== undefined;
+    const next: GithubStatus = {
+      ...(kept ? had : {}),
+      connected: kept,
+      repo_url: body.repo_url,
+      branch: body.branch ?? 'main',
+      hostname: body.hostname ?? 'github.com',
+      sync_status: kept ? (had?.sync_status ?? 'idle') : 'not_configured',
+    };
+    put(store, GITHUB_STATUS, req.params.project_id, next);
+    return {
+      status: 200,
+      body: {
+        integration_id: '0d0c7034-0007-4000-8000-0000000000aa',
+        status: kept ? 'connected' : 'awaiting_token',
+        repo_url: body.repo_url,
+        branch: next.branch ?? 'main',
+      },
+    };
+  });
+  // The second step: the token is checked (the plan says how) and, accepted, the link is working.
+  fake.route('POST', '/api/v1/projects/{project_id}/github/connect/token', (req, store) => {
+    project(store, req.params.project_id);
+    const body = req.body as { token: string };
+    store
+      .collection<{ id: string; token: string }>(GITHUB_TOKENS)
+      .insert({ id: store.newId(), token: body.token });
+    const plan = store
+      .collection<{ id: string; plan: TokenPlan }>(GITHUB_TOKEN_PLAN)
+      .get('plan')?.plan;
+    if (plan?.reject !== undefined) {
+      throw new FakeHttpError(plan.reject.status, { detail: plan.reject.detail });
+    }
+    const statuses = store.collection<Stored<GithubStatus>>(GITHUB_STATUS);
+    const had = statuses.get(req.params.project_id)?.value;
+    if (had === undefined)
+      throw new FakeHttpError(404, { detail: 'No GitHub integration for this project' });
+    put(store, GITHUB_STATUS, req.params.project_id, {
+      ...had,
+      connected: true,
+      sync_status: 'idle',
+    });
+    return {
+      status: 200,
+      body: {
+        integration_id: '0d0c7034-0007-4000-8000-0000000000aa',
+        status: 'connected',
+        github_login: plan?.login ?? 'octo-user',
+        scopes: [...(plan?.scopes ?? ['repo'])],
       },
     };
   });

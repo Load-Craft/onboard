@@ -374,7 +374,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
       "reason": null
     },
     "log": {
-      "args": "detail={detail} view={view}",
+      "args": "detail={detail}",
       "result": "step {step}; {pending} pending, {running} running, {problems} problems"
     },
     "route": null,
@@ -411,7 +411,56 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "ref": "suggestions:list:runs:<project_id>"
       }
     ],
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "detail",
+        "type": "enum",
+        "enum": [
+          "summary",
+          "flows",
+          "scenarios",
+          "data",
+          "runs"
+        ],
+        "default": "summary",
+        "from_state": null,
+        "doc": "One section to list in full; default: the compact summary."
+      },
+      {
+        "name": "operation",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": null,
+        "doc": "An operation handle: one snapshot of that operation instead of the status."
+      },
+      {
+        "name": "progress",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Only the progress of what runs now; asks the backend nothing, changes nothing."
+      },
+      {
+        "name": "preflight",
+        "type": "object",
+        "from_state": null,
+        "doc": "Facts before a test for the arguments run_start takes (composition_id, environment_id, profile); starts nothing."
+      },
+      {
+        "name": "result",
+        "type": "object",
+        "from_state": null,
+        "doc": "With format \"data\": the data of one result view ({kind: report|diagnosis|flow, id}); read-only."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft panel."
+      }
+    ],
     "shows_content": null,
     "install_allow": true,
     "annotations": {
@@ -464,7 +513,26 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "operation",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "required": true,
+        "from_state": null,
+        "doc": "The operation handle exactly as a tool returned it (<kind>:<id>)."
+      },
+      {
+        "name": "max_wait_s",
+        "type": "integer",
+        "min": 0,
+        "max": 3600,
+        "default": 100,
+        "from_state": null,
+        "doc": "Seconds the call waits; at most 100 (a larger value counts as 100)."
+      }
+    ],
     "shows_content": null,
     "install_allow": true,
     "annotations": {
@@ -1050,7 +1118,15 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "fields",
+        "type": "object",
+        "required": true,
+        "from_state": null,
+        "doc": "The profile fields to set, with their new values; the others stay."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -1133,7 +1209,34 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "kind",
+        "type": "enum",
+        "enum": [
+          "project"
+        ],
+        "default": "project",
+        "from_state": null,
+        "doc": "What to delete: project."
+      },
+      {
+        "name": "ids",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 4000,
+        "from_state": null,
+        "doc": "The projects to delete, ids comma-separated (1-5 per card)."
+      },
+      {
+        "name": "names",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 8000,
+        "from_state": null,
+        "doc": "Exact names of the projects, comma-separated (1-5 per card); a name several projects share gets a list to pick from."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -4551,7 +4654,34 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "kind",
+        "type": "enum",
+        "enum": [
+          "flow"
+        ],
+        "default": "flow",
+        "from_state": null,
+        "doc": "What to delete: flow."
+      },
+      {
+        "name": "flow_ids",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 4000,
+        "from_state": null,
+        "doc": "The flows to delete, ids comma-separated (1-100)."
+      },
+      {
+        "name": "names",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 8000,
+        "from_state": null,
+        "doc": "Exact names of the flows, comma-separated (1-100); a name several flows share gets a list to pick from."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -9136,7 +9266,38 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "composition_id",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": "choices.run.target",
+        "doc": "The composition or scenario to plan: its id or name; default: the run target chosen for this workspace."
+      },
+      {
+        "name": "environment_id",
+        "type": "uuid",
+        "from_state": "choices.run.env_id",
+        "doc": "The environment the test will run on; default: the one chosen for runs."
+      },
+      {
+        "name": "target_users",
+        "type": "integer",
+        "min": 1,
+        "max": 1000000,
+        "required": true,
+        "from_state": null,
+        "doc": "How many virtual users the test is to reach."
+      },
+      {
+        "name": "include_data",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Also check whether the data is enough for that load."
+      }
+    ],
     "shows_content": null,
     "install_allow": true,
     "annotations": {
@@ -9265,7 +9426,44 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "composition_id",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": "choices.run.target",
+        "doc": "The composition or scenario to run: its id or name; default: the run target chosen for this workspace."
+      },
+      {
+        "name": "environment_id",
+        "type": "uuid",
+        "required": true,
+        "from_state": null,
+        "doc": "The environment to run on, as the user chose it; never picked for the user."
+      },
+      {
+        "name": "profile",
+        "type": "object",
+        "from_state": "choices.run.profile",
+        "doc": "The load profile: the profile object of a run_plan entry, as is."
+      },
+      {
+        "name": "thresholds",
+        "type": "object",
+        "from_state": null,
+        "doc": "Pass/fail thresholds: p95 response time in ms, error rate in percent."
+      },
+      {
+        "name": "max_wait_s",
+        "type": "integer",
+        "min": 0,
+        "max": 3600,
+        "default": 100,
+        "from_state": null,
+        "doc": "Seconds the call waits for the end of the test; at most 100 (a larger value counts as 100)."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -10580,6 +10778,37 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "type": "uuid|run_handle",
         "from_state": "ids.run_id",
         "doc": "The run, as a handle (e-xxxxxxxx) or UUID; default: the run of this workspace."
+      },
+      {
+        "name": "trace",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 32,
+        "from_state": null,
+        "doc": "One trace by its id (hex, up to 32 characters): the request with what the load generator recorded of it."
+      },
+      {
+        "name": "failed_only",
+        "type": "boolean",
+        "default": true,
+        "from_state": null,
+        "doc": "Only failed requests (default); false lists every request."
+      },
+      {
+        "name": "request",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 300,
+        "from_state": null,
+        "doc": "Only the traces of the request with this name."
+      },
+      {
+        "name": "limit",
+        "type": "integer",
+        "min": 1,
+        "max": 100,
+        "from_state": null,
+        "doc": "How many requests: failed ones in full by default, a list otherwise."
       }
     ],
     "shows_content": {
@@ -15008,7 +15237,7 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
     "level": 1,
     "class": "read",
     "log": {
-      "args": "detail={detail} view={view}",
+      "args": "detail={detail}",
       "result": "step {step}; {pending} pending, {running} running, {problems} problems"
     },
     "undo": []

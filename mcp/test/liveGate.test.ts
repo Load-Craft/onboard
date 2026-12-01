@@ -582,7 +582,7 @@ describe('reading the texts the way a model reads them', () => {
     expect(isGateProject('live-gate-20261123-071811', 'live-gate')).toBe(true);
     expect(isGateProject('live-gate-20261123-071811-copy', 'live-gate')).toBe(false);
     expect(isGateProject('live-gate', 'live-gate')).toBe(false);
-    expect(isGateProject('sklep', 'live-gate')).toBe(false);
+    expect(isGateProject('shop', 'live-gate')).toBe(false);
     expect(isGateProject('a.b-20261123-071811', 'a.b')).toBe(true);
     expect(isGateProject('axb-20261123-071811', 'a.b')).toBe(false);
     expect(deleteCommand('http://127.0.0.1:8100', 'f3c9ebfd-2b30-405c-b071-0a2ebd22e0b2')).toBe(
@@ -646,7 +646,7 @@ describe.concurrent('npm run gate -- --fake', () => {
       'scenario_generate called again with the same arguments to finish',
     );
     expect(report).not.toMatch(/\| FAILED \|/u);
-    expect(report).toMatch(/\| Cleanup \| project sklep-\d{8}-\d{6} deleted \|/u);
+    expect(report).toMatch(/\| Cleanup \| project shop-\d{8}-\d{6} deleted \|/u);
     expect(report).toContain('- fake backend: 0 cancel request(s) received');
     expect(report).not.toContain('## Stopping');
     assertNoCanary(report);
@@ -663,7 +663,7 @@ describe.concurrent('npm run gate -- --fake', () => {
     expect(report).toMatch(/Failed at step \d+ `scenario_check_self`/u);
     expect(report).toContain('not run');
     expect(report).toMatch(
-      /kept \(the gate failed or was stopped; inspect it first\): project sklep-\d{8}-\d{6} \([0-9a-f-]{36}\); delete it with: curl -X DELETE -H "Authorization: Bearer \$LIVE_GATE_API_TOKEN" http:\/\/127\.0\.0\.1:\d+\/api\/v1\/projects\/[0-9a-f-]{36}/u,
+      /kept \(the gate failed or was stopped; inspect it first\): project shop-\d{8}-\d{6} \([0-9a-f-]{36}\); delete it with: curl -X DELETE -H "Authorization: Bearer \$LIVE_GATE_API_TOKEN" http:\/\/127\.0\.0\.1:\d+\/api\/v1\/projects\/[0-9a-f-]{36}/u,
     );
     expect(run.stderr).toContain('scenario_check_self');
     assertNoCanary(report);
@@ -705,7 +705,7 @@ describe.concurrent('npm run gate -- --fake', () => {
       dir,
     ]);
     expect(refused.code, `${refused.stdout}\n${refused.stderr}`).toBe(2);
-    expect(refused.stderr).toContain('sklep-20261122-100000');
+    expect(refused.stderr).toContain('shop-20261122-100000');
     expect(refused.stderr).toContain('curl -X DELETE');
     expect(refused.stderr).toContain('--reuse');
     expect(await readdir(dir)).toEqual([]);

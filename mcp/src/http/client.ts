@@ -44,6 +44,14 @@ export interface HttpOptions {
    * tools use (`createServices`); off in a client under test of its own.
    */
   checkCompat?: boolean;
+  /**
+   * Wraps the `fetch` of the client (the development build puts a span `lc.http` around each request,
+   * `src/telemetry`). `routeOf` gives the route template of a request the client built.
+   */
+  wrapFetch?: (
+    inner: (request: Request) => Promise<Response>,
+    routeOf: (request: Request) => string | undefined,
+  ) => (request: Request) => Promise<Response>;
 }
 
 /** The route the compatibility check asks; it is never checked itself. */
@@ -350,9 +358,13 @@ export function createHttp(config: Config, log: Logger, options: HttpOptions = {
     }
   };
 
+  const fetcher = options.checkCompat === true ? checked : send;
   const client: HttpClient = createClient<paths>({
     baseUrl,
-    fetch: options.checkCompat === true ? checked : send,
+    fetch:
+      options.wrapFetch === undefined
+        ? fetcher
+        : options.wrapFetch(fetcher, (one) => templates.get(one)),
   });
   client.use({
     onRequest({ request, schemaPath }) {

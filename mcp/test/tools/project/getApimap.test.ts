@@ -11,8 +11,8 @@ import { projectGetApimap } from '../../../src/tools/project/getApimap.js';
 import { registerApiMapRoute } from '../../fake-backend/routes/documentation.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -20,14 +20,14 @@ import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 type ApiMap = components['schemas']['ApiMapResponse'];
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const MAP = `/api/v1/projects/${PROJECT}/api-map`;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -43,7 +43,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerApiMapRoute(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
@@ -100,7 +100,7 @@ describe('project_get_apimap', () => {
     const result = await r.call('project_get_apimap', {});
     expect(result.isError, result.text).toBe(false);
     const lines = result.text.split('\n');
-    expect(lines[0]).toBe('API map "Sklep API" (areas detected): 6 areas, operations: 42');
+    expect(lines[0]).toBe('API map "Shop API" (areas detected): 6 areas, operations: 42');
     expect(lines[1]).toMatch(
       /^1\. auth \/auth — 6 operations: POST \/auth\/login, POST \/auth\/register, POST \/auth\/logout, POST \/auth\/refresh, POST \/auth\/password.* \(\+1 more\)$/u,
     );
@@ -121,7 +121,7 @@ describe('project_get_apimap', () => {
       saved_prefixes: unknown;
     };
     expect([data.title, data.areas, data.shown, data.total_operations, data.area_rule]).toEqual([
-      'Sklep API',
+      'Shop API',
       6,
       6,
       42,
@@ -261,7 +261,7 @@ describe('project_get_apimap', () => {
   it('a project with no documentation is not_found', async () => {
     const r = await rig({
       seed: (fake) => {
-        const specs = fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.specs);
+        const specs = fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.specs);
         for (const spec of specs.list()) specs.delete(spec.id);
       },
     });
@@ -349,7 +349,7 @@ describe('project_get_apimap', () => {
     const r = await rig({ locale: 'pl' });
     const result = await r.call('project_get_apimap', {});
     expect(result.text.split('\n')[0]).toBe(
-      'Mapa API "Sklep API" (obszary wykryte): 6 obszarów, operacji: 42',
+      'Mapa API "Shop API" (obszary wykryte): 6 obszarów, operacji: 42',
     );
     expect(result.text).toContain('— 6 operacji: POST /auth/login');
     expect(result.text).toContain('(+1 więcej)');

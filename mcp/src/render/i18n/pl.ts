@@ -532,7 +532,7 @@ export const pl: Dictionary = {
   'error.protected_environment_requires_acknowledgement.message':
     'To środowisko jest chronione: uruchomienie wymaga wyraźnej zgody użytkownika.',
   'error.protected_environment_requires_acknowledgement.hint':
-    'Zapytaj użytkownika, czy uruchomić test na tym środowisku; dopiero po zgodzie powtórz wywołanie z confirm_capped: true.',
+    'Zapytaj użytkownika, czy uruchomić test na tym środowisku; powtórz to samo wywołanie, a użytkownik zdecyduje w oknie.',
   'error.workload_exceeds_environment_caps.message':
     'Limity środowiska nie pozwalają na to obciążenie. Backend napisał: „{detail}”',
   'error.workload_exceeds_environment_caps.hint':
@@ -733,6 +733,22 @@ export const pl: Dictionary = {
     'config.{key} nie jest ustawieniem źródła {source}; to źródło przyjmuje: {allowed}',
   'error.invalid_arguments.rule.regenerate_column_config_none':
     'config.{key} nie jest ustawieniem źródła {source}; to źródło nie przyjmuje żadnych',
+  'error.invalid_arguments.rule.github_connect_repo':
+    'repo musi być owner/name albo adresem https na github.com (https://github.com/owner/name), bez loginu, zapytania i fragmentu',
+  'error.invalid_arguments.rule.github_connect_branch':
+    'branch nie jest nazwą gałęzi (bez spacji, znaków sterujących i znaków ~ ^ : ? * [ \\)',
+  'error.invalid_arguments.rule.flows_delete_one_of': 'podaj flow_ids albo names, nie oba naraz',
+  'error.invalid_arguments.rule.flows_delete_none': 'nazwij flowy: flow_ids albo names',
+  'error.invalid_arguments.rule.flows_delete_too_many':
+    'jedno wywołanie nazywa najwyżej 100 flowów',
+  'error.invalid_arguments.rule.flows_delete_ids':
+    'flow_ids to identyfikatory (uuid) oddzielone przecinkami',
+  'error.invalid_arguments.rule.project_delete_one_of': 'podaj ids albo names, nie oba naraz',
+  'error.invalid_arguments.rule.project_delete_none': 'nazwij projekty: ids albo names',
+  'error.invalid_arguments.rule.project_delete_too_many':
+    'jedna karta nazywa najwyżej 5 projektów; podziel je na kilka wywołań',
+  'error.invalid_arguments.rule.project_delete_ids':
+    'ids to identyfikatory projektów (uuid) oddzielone przecinkami',
   'error.invalid_arguments.rule.regenerate_column_hint':
     'config.hint musi być tekstem o długości od 1 do 200 znaków',
   'error.invalid_arguments.rule.regenerate_column_values':
@@ -1674,16 +1690,6 @@ export const pl: Dictionary = {
   'runStart.data.slotNone': '{label}: brak użytecznego zbioru ({status})',
   'runStart.data.notReady': 'sprawdzenie danych nie przeszło',
   'runStart.started': 'test uruchomiony · {label} · {shape}',
-  'runStart.confirm.head': 'Test „{target}” nie został uruchomiony: {reason}; nic nie wysłano.',
-  'runStart.confirm.numbers':
-    'Żądany profil: {profile}, {requested} · pójdzie z: {effective} · limit środowiska {environment}: {limit}',
-  'runStart.confirm.next':
-    'Zapytaj użytkownika i dopiero po zgodzie powtórz wywołanie z tymi samymi argumentami i confirm_capped: true.',
-  'runStart.confirm.protected': 'środowisko {environment} jest chronione',
-  'runStart.confirm.clamped':
-    'profil przekracza limit środowiska {environment} i zostanie przycięty',
-  'runStart.confirm.both':
-    'środowisko {environment} jest chronione, a profil przekracza jego limit i zostanie przycięty',
   'migrateDocs.capabilityAdvice':
     ' Do tego czasu scenariusz z tych flowów czyta wersję dokumentacji, do której są przypięte.',
   'migrateDocs.nothing':

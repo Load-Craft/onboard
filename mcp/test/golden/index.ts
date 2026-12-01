@@ -13,8 +13,8 @@ export const GOLDEN_RUNS = ['run1', 'run2', 'run3', 'run4', 'run5'] as const;
 
 export type GoldenRun = (typeof GOLDEN_RUNS)[number];
 
-/** Identifiers of the `sklep` world that appear in the golden texts (links and handles). */
-export const SKLEP_IDS = {
+/** Identifiers of the `shop` world that appear in the golden texts (links and handles). */
+export const SHOP_IDS = {
   project: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61',
   flowZakupy: 'a7d2e914-3c5b-4e8f-b061-9f4c2d7e8a35',
   selfCheckExecution: 'c7702e5a-4b1f-4d93-a6c8-3e9f0b2d7c14',

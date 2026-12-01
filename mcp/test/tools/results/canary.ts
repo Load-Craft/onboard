@@ -2,6 +2,8 @@
 // secret in an answer of the backend never reaches the model, the log or the state file. The
 // suite taints every JSON answer; the files of a report are bytes and are saved as they are.
 
+import { SHOP_IDS } from '../../golden/index.js';
+import { seedTraces } from '../../fake-backend/routes/traces.js';
 import { seedComparison } from '../../fake-backend/routes/compare.js';
 import {
   seedBaseline,
@@ -12,6 +14,7 @@ import {
   seedRequestDetail,
   seedThinkTime,
 } from '../../fake-backend/routes/results.js';
+import { BACKEND_CANARY, HEADER_CANARY } from '../../helpers/canary.js';
 import type { Case } from '../../security/canaryCases.js';
 import {
   BASELINE_ESTABLISHED,
@@ -27,6 +30,12 @@ import {
 
 export const CANARY_CASES: readonly Case[] = [
   {
+    tool: 'results_analyze_run',
+    label: 'stored analysis',
+    stage: 'executed',
+    args: () => ({ execution: SHOP_IDS.executionPerf }),
+  },
+  {
     tool: 'results_get_request',
     label: 'one request of a run, with its series',
     stage: 'executed',
@@ -34,6 +43,51 @@ export const CANARY_CASES: readonly Case[] = [
     setup: (fake) => {
       seedRequestDetail(fake.store, RUN, 'POST /checkout', REQUEST_FULL);
     },
+  },
+  {
+    tool: 'results_get_report',
+    label: 'the report of a run',
+    stage: 'executed',
+    args: () => ({ run_id: RUN_HANDLE }),
+  },
+  {
+    tool: 'results_get_traces',
+    label: 'failed requests with a password in the body and a token in a header',
+    stage: 'executed',
+    setup: (fake) => {
+      seedTraces(fake, RUN, [
+        {
+          traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+          request: 'POST /checkout',
+          method: 'POST',
+          url: 'https://api.perf.example.com/checkout',
+          status: 400,
+          requestHeaders: `Authorization: Bearer ${HEADER_CANARY}\nContent-Type: application/json`,
+          requestBody: JSON.stringify({ email: 'user@example.com', password: BACKEND_CANARY }),
+          responseBody: JSON.stringify({ error: `bad password ${BACKEND_CANARY}` }),
+          error: 'status.find.is(200), found 400',
+        },
+      ]);
+    },
+    args: () => ({ run_id: RUN_HANDLE }),
+  },
+  {
+    tool: 'results_get_traces',
+    label: 'every request of a run, one line each, format data',
+    stage: 'executed',
+    setup: (fake) => {
+      seedTraces(fake, RUN, [
+        {
+          traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+          request: `POST /checkout?token=${BACKEND_CANARY}`,
+          method: 'POST',
+          url: 'https://api.perf.example.com/checkout',
+          status: 400,
+          error: 'status.find.is(200), found 400',
+        },
+      ]);
+    },
+    args: () => ({ run_id: RUN, failed_only: false, format: 'data' }),
   },
   {
     tool: 'results_get_errors',

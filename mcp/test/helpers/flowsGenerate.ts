@@ -20,12 +20,12 @@ import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import {
   registerOpenapiReadRoute,
   registerSuggestionRoutes,
-  SKLEP_SUGGESTIONS,
+  SHOP_SUGGESTIONS,
 } from '../fake-backend/routes/suggestions.js';
 import type { Fake, FakeCall } from '../fake-backend/server.js';
 import { createIdSource, createStore } from '../fake-backend/store.js';
-import { seedSklep, SKLEP_COLLECTIONS } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createTestClock, settleClock } from './clock.js';
 import { toolRig, type RigCallResult } from './rig.js';
 
@@ -38,7 +38,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -111,15 +111,15 @@ function recording(): string {
 
 function run4Flows(): Record<string, FlowDetail> {
   const store = createStore(createIdSource(1));
-  seedSklep(store, { stage: 'flows' });
-  const flows = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).list();
+  seedShop(store, { stage: 'flows' });
+  const flows = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).list();
   const named = (name: string): FlowDetail => {
     const found = flows.find((flow) => flow.name === name);
     if (found === undefined) throw new Error(`no flow ${name}`);
     return found;
   };
   return {
-    zakupy: { ...fixture('zakupy-run4-har'), id: SKLEP_IDS.flowZakupy },
+    zakupy: { ...fixture('zakupy-run4-har'), id: SHOP_IDS.flowZakupy },
     przeglądanie: named('przeglądanie'),
     konto: named('konto'),
   };
@@ -152,7 +152,7 @@ function world(way: Way, clock: ReturnType<typeof createTestClock>) {
     registerLookupRoutes(fake);
     registerFlowRoutes(fake);
     if (way === 'suggestions') {
-      registerSuggestionRoutes(fake, { ...SKLEP_SUGGESTIONS, cached: true });
+      registerSuggestionRoutes(fake, { ...SHOP_SUGGESTIONS, cached: true });
       registerBatchGenerateRoute(
         fake,
         { plans: [{ name: 'zakupy', flow: fixture('zakupy-run1') }] },
@@ -162,7 +162,7 @@ function world(way: Way, clock: ReturnType<typeof createTestClock>) {
       registerOpenapiReadRoute(fake);
       registerFlowGenerationRoutes(
         fake,
-        { flow: { ...fixture('zakupy-run2-reczne'), id: SKLEP_IDS.flowZakupy } },
+        { flow: { ...fixture('zakupy-run2-reczne'), id: SHOP_IDS.flowZakupy } },
         clock,
       );
     } else {
@@ -172,12 +172,12 @@ function world(way: Way, clock: ReturnType<typeof createTestClock>) {
           way === 'har-one'
             ? {
                 journeys: JOURNEYS,
-                flows: { '*': { ...fixture('zakupy-run4-har'), id: SKLEP_IDS.flowZakupy } },
+                flows: { '*': { ...fixture('zakupy-run4-har'), id: SHOP_IDS.flowZakupy } },
               }
             : { journeys: JOURNEYS, flows: run4Flows() },
       });
     }
-    seedSklep(fake.store, { stage: 'project' });
+    seedShop(fake.store, { stage: 'project' });
   };
 }
 
@@ -221,7 +221,7 @@ export async function requestsOf(
     const [session] = r.fake.store.collection<HarSessionRecord>(HAR_SESSIONS).list();
     if (session !== undefined) {
       channel = r.fake.channel('har', {
-        project_id: SKLEP_IDS.project,
+        project_id: SHOP_IDS.project,
         session_id: session.id,
       }).received;
     }

@@ -28,12 +28,12 @@ scenario names pass `content()`; the texts of a verdict and the metadata are not
 
 ```
 2 runs in progress:
-  e-3f9a12c4  sklep  checkout  running 42%  120.5 req/s  KO 0.8%
-  e-8c2d4f17  sklep  konto     running 0%
+  e-3f9a12c4  shop  checkout  running 42%  120.5 req/s  KO 0.8%
+  e-8c2d4f17  shop  konto     running 0%
   e-8c2d4f17 is not driven by the server any more (abandoned).
 3 recent events:
-  2026-11-27 10:40  run completed    e-3f9a12c4 checkout  sklep  completed · SLA NOT met
-  2026-11-27 09:00  flow created     Checkout flow        sklep
+  2026-11-27 10:40  run completed    e-3f9a12c4 checkout  shop  completed · SLA NOT met
+  2026-11-27 09:00  flow created     Checkout flow        shop
 ```
 
 ## Tests

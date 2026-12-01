@@ -18,8 +18,8 @@ import { projectGetApimap } from '../../src/tools/project/getApimap.js';
 import { CallSecretScope } from '../../src/workspace/secrets.js';
 import { registerApiMapRoute } from '../fake-backend/routes/documentation.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createTestClock } from '../helpers/clock.js';
 import { toolRig } from '../helpers/rig.js';
 
@@ -105,7 +105,7 @@ describe('project_get_apimap on the real map', () => {
       world: (fake) => {
         registerLookupRoutes(fake);
         registerApiMapRoute(fake);
-        seedSklep(fake.store, { stage: 'project' });
+        seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-27T09:00:00Z')),
       env: { LOADCRAFT_LOCALE: 'en' },
@@ -113,11 +113,11 @@ describe('project_get_apimap on the real map', () => {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });
-    r.fake.faults.next('GET', `/api/v1/projects/${SKLEP_IDS.project}/api-map`, {
+    r.fake.faults.next('GET', `/api/v1/projects/${SHOP_IDS.project}/api-map`, {
       status: 200,
       body: fixture('api-map'),
     });
@@ -127,7 +127,7 @@ describe('project_get_apimap on the real map', () => {
       'DELETE /store/carts/{id}/line-items/{line_id}, GET /store/carts/{id}',
     );
     expect(text.text).not.toContain('[redacted]');
-    r.fake.faults.next('GET', `/api/v1/projects/${SKLEP_IDS.project}/api-map`, {
+    r.fake.faults.next('GET', `/api/v1/projects/${SHOP_IDS.project}/api-map`, {
       status: 200,
       body: fixture('api-map'),
     });

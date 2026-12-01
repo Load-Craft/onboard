@@ -1,6 +1,7 @@
 // Runs under `claude plugin test` (npm run test:mod from mcp/), not under vitest.
-// The card above the prompt as Claude Code runs it: made from what the mod reads anyway (the status
-// and the poll of the operation), one at a time, its digits do harmless things only, a card that was
+// The cards above the prompt as Claude Code runs them, on the card component (mod/src/card): made
+// from what the mod reads anyway (the status, the poll of the operation, one read of the report of a
+// test that completed), one in front at a time, their buttons do harmless things only, a card that was
 // closed or acted on does not come back, and where the band is not drawn (VS Code, a collapsed band)
 // the title goes to a toast and the panel lists it.
 import { expect, mock, test } from 'claude-code/testing';
@@ -71,6 +72,8 @@ interface WorldOptions {
   readonly stored?: Readonly<Record<string, unknown>>;
   /** `ui.open` says the panel cannot be drawn (a narrow terminal). */
   readonly unplaced?: boolean;
+  /** What the read of a report answers (`result: report`); absent: an error result. */
+  readonly report?: () => Record<string, unknown> | undefined;
 }
 
 function world(on: Kit, options: WorldOptions = {}) {
@@ -79,6 +82,7 @@ function world(on: Kit, options: WorldOptions = {}) {
     toasts: [] as string[],
     opens: [] as { id: string; focus?: unknown }[],
     stored: [] as { key: string; value: unknown }[],
+    reports: [] as unknown[],
   };
   on('command.register', () => ({ value: undefined }));
   on('ui.open', ($, e) => {
@@ -87,9 +91,9 @@ function world(on: Kit, options: WorldOptions = {}) {
       value: options.unplaced === true ? { isPlaced: false, reason: 'narrow' } : { isPlaced: true },
     };
   });
-  on('ui.toast', ($, e, next) => {
+  on('ui.toast', ($, e) => {
     seen.toasts.push(e.text);
-    return next(e);
+    return { value: undefined };
   });
   on('ui.status', () => ({ value: undefined }));
   on('store.get', ($, e) => ({ value: options.stored?.[e.key] }));
@@ -109,6 +113,18 @@ function world(on: Kit, options: WorldOptions = {}) {
   });
   on('tool.call', { tool: `${PREFIX}project_get` }, () => ({ ref: 1, result: 'ok', text: 'ok' }));
   on('mcp.call', ($, e) => {
+    if (e.args['result'] !== undefined) {
+      seen.reports.push(e.args);
+      const answer = options.report?.();
+      return answer === undefined
+        ? {
+            value: {
+              content: [{ type: 'text', text: '[run_in_progress] not yet' }],
+              isError: true,
+            },
+          }
+        : { value: { content: [{ type: 'text', text: JSON.stringify(answer) }], isError: false } };
+    }
     const body =
       e.args['operation'] !== undefined && options.snapshot !== undefined
         ? options.snapshot()
@@ -134,26 +150,29 @@ async function ready($: Dollar, clock: ReturnType<typeof mock.clock>, surface = 
 const band = ($: Dollar, props: Partial<typeof BAND.props> = {}, surface = 'terminal') =>
   $.ui.mount({ ...BAND, props: { ...BAND.props, ...props }, surface });
 
-test('flows on an older documentation make one card with its digits', CONFIGURED, async ($, on) => {
-  world(on, { facts: () => OLD_DOCS });
-  const clock = mock.clock(on, { now: 1_000 });
-  await ready($, clock);
+test(
+  'flows on an older documentation make one card with its buttons',
+  CONFIGURED,
+  async ($, on) => {
+    world(on, { facts: () => OLD_DOCS });
+    const clock = mock.clock(on, { now: 1_000 });
+    await ready($, clock);
 
-  const ui = await band($);
+    const ui = await band($);
 
-  expect(
-    await ui.find({
-      type: 'Text',
-      text: /3 flows are on an older version of the API documentation/,
-    }),
-  ).toBeDefined();
-  expect(await ui.find({ type: 'Text', text: /Cart, Checkout and 1 more/ })).toBeDefined();
-  expect((await ui.find({ key: 'card-1' }))?.props).toMatchObject({ hotkey: '1' });
-  expect((await ui.find({ key: 'card-0' }))?.props).toMatchObject({ hotkey: '0' });
-  // The step row is still there beneath it.
-  expect(await ui.find({ type: 'Text', text: /LoadCraft · shop/ })).toBeDefined();
-  await ui.unmount();
-});
+    expect(
+      await ui.find({ type: 'Text', text: /Flows on an older API documentation/ }),
+    ).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /3 flows/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /Cart/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /and 1 more/ })).toBeDefined();
+    expect(await ui.find({ key: 'component-preview' })).toBeDefined();
+    expect(await ui.find({ key: 'component-later' })).toBeDefined();
+    // The step row is still there beneath it.
+    expect(await ui.find({ type: 'Text', text: /LoadCraft · shop/ })).toBeDefined();
+    await ui.unmount();
+  },
+);
 
 test(
   'the preview of the migration goes to the chat as a question, saves nothing, and the card is gone for good',
@@ -164,32 +183,32 @@ test(
     await ready($, clock);
     const ui = await band($);
 
-    await ui.press({ key: 'card-1' });
+    await ui.press({ key: 'component-preview' });
     await clock.settle();
 
     expect(seen.prompts).toHaveLength(1);
     expect(seen.prompts[0]).toContain('flows_migrate_docs');
     expect(seen.prompts[0]).toContain('preview: true');
     expect(seen.prompts[0]).toContain('not consent');
-    expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+    expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
     // The same facts read again do not bring it back, and the key is kept for the next session.
     await $.tool.call({ tool: `${PREFIX}project_get` });
     await clock.settle();
-    expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+    expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
     expect(JSON.stringify(seen.stored)).toMatch(/cardsClosed.*docs:/);
     await ui.unmount();
   },
 );
 
 test('a card the user closed in an earlier session does not show', CONFIGURED, async ($, on) => {
-  // The key the store holds is the one of this very list of flows (pinned in mod/test/card.spec.ts).
+  // The key the store holds is the one of this very list of flows (pinned in mod/test/cardSpecs.spec.ts).
   world(on, { facts: () => OLD_DOCS, stored: { cardsClosed: ['docs:a2d86ae6'] } });
   const clock = mock.clock(on, { now: 1_000 });
   await ready($, clock);
 
   const ui = await band($);
 
-  expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+  expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
   expect(await ui.find({ type: 'Text', text: /LoadCraft · shop/ })).toBeDefined();
   await ui.unmount();
 });
@@ -200,84 +219,74 @@ test('the card goes when the fact is gone', CONFIGURED, async ($, on) => {
   const clock = mock.clock(on, { now: 1_000 });
   await ready($, clock);
   const ui = await band($);
-  expect(await ui.find({ key: 'card-1' })).toBeDefined();
+  expect(await ui.find({ key: 'component-preview' })).toBeDefined();
 
   facts = {};
   await $.tool.call({ tool: `${PREFIX}project_get` });
   await clock.settle();
 
-  expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+  expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
   await ui.unmount();
 });
 
 test(
-  'one card at a time: the more urgent first, the other counted, and it follows when the first is closed',
+  'one card of the project at a time: the first in the order of the fix, the rest counted, the next comes when it is put off',
   POLISH,
   async ($, on) => {
-    world(on, { facts: () => ({ ...OLD_DOCS, ...FIELDS }) });
+    const seen = world(on, { facts: () => ({ ...OLD_DOCS, ...FIELDS }) });
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
     const ui = await band($);
 
-    expect(await ui.find({ type: 'Text', text: /3 flowy są na starszej wersji/ })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: /pola profilu do potwierdzenia/ })).toBeUndefined();
-    expect(await ui.find({ type: 'Text', text: /\+1 więcej/ })).toBeDefined();
+    // The fields come before the old documentation; the other one waits and is counted.
+    expect(await ui.find({ type: 'Text', text: /Pola profilu do potwierdzenia/ })).toBeDefined();
+    expect(
+      await ui.find({ type: 'Text', text: /Flowy na starszej dokumentacji API/ }),
+    ).toBeUndefined();
+    expect(await ui.find({ type: 'Text', text: /jeszcze 1 do poprawy w projekcie/ })).toBeDefined();
+    // It is no queue of two to walk: there is nothing to walk to.
+    expect(await ui.find({ type: 'Text', text: /1\/2/ })).toBeUndefined();
 
-    await ui.press({ key: 'card-0' });
+    // "Później" hides it for two hours (nothing is closed for good) and lets the next one show.
+    await ui.press({ key: 'component-later' });
     await clock.settle();
+    expect(await ui.find({ type: 'Text', text: /Pola profilu do potwierdzenia/ })).toBeUndefined();
+    expect(
+      await ui.find({ type: 'Text', text: /Flowy na starszej dokumentacji API/ }),
+    ).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /3 flowy/ })).toBeDefined();
+    expect(seen.stored).toEqual([]);
 
-    expect(await ui.find({ type: 'Text', text: /2 pola profilu do potwierdzenia/ })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: /auth\.scheme, tenant/ })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: /\+1 więcej/ })).toBeUndefined();
+    // The two hours are the deck's own (mod/test/projectCards.spec.ts): the kit's clock cannot jump them.
     await ui.unmount();
   },
 );
 
 test(
-  'the profile card opens the panel on the fields it names, and stays until it is closed',
+  'the profile card asks Claude to go through the fields (a question, not a consent) and closes',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, { facts: () => FIELDS });
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
     const ui = await band($);
-
-    await ui.press({ key: 'card-1' });
-    await clock.settle();
-
-    expect(seen.opens).toEqual([{ id: 'loadcraft' }]);
-    expect(seen.prompts).toEqual([]);
-    // Showing is not closing: the card is still there and nothing was kept as closed.
-    expect(await ui.find({ key: 'card-1' })).toBeDefined();
-    expect(seen.stored).toEqual([]);
-    const pane = await $.ui.mount({ ...PANE, surface: 'terminal' });
     expect(
-      await pane.find({ type: 'Text', text: /Profile fields to confirm: auth\.scheme, tenant/ }),
+      await ui.find({ type: 'Text', text: /The analysis doubted these fields:/ }),
     ).toBeDefined();
-    await pane.unmount();
+    expect(await ui.find({ type: 'Text', text: /auth\.scheme/ })).toBeDefined();
 
-    await ui.press({ key: 'card-0' });
+    await ui.press({ key: 'component-fields' });
     await clock.settle();
-    expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+
+    expect(seen.opens).toEqual([]);
+    expect(seen.prompts).toHaveLength(1);
+    expect(seen.prompts[0]).toContain('project_get');
+    expect(seen.prompts[0]).toContain('project_set_profile');
+    expect(seen.prompts[0]).toContain('not consent');
+    // The prompt names no field and no value.
+    expect(seen.prompts[0]).not.toContain('auth.scheme');
+    expect(await ui.find({ key: 'component-fields' })).toBeUndefined();
     expect(JSON.stringify(seen.stored)).toMatch(/cardsClosed.*profile:/);
-    await ui.unmount();
-  },
-);
-
-test(
-  'where the panel cannot be drawn the card is not lost: a toast says how, the card stays',
-  CONFIGURED,
-  async ($, on) => {
-    const seen = world(on, { facts: () => FIELDS, unplaced: true });
-    const clock = mock.clock(on, { now: 1_000 });
-    await ready($, clock);
-    const ui = await band($);
-
-    await ui.press({ key: 'card-1' });
-    await clock.settle();
-
-    expect(seen.toasts.some((text) => text.includes('/loadcraft-panel'))).toBe(true);
-    expect(await ui.find({ key: 'card-1' })).toBeDefined();
     await ui.unmount();
   },
 );
@@ -291,7 +300,7 @@ test(
     await ready($, clock);
     const ui = await band($);
 
-    await ui.press({ key: 'card-0' });
+    await ui.press({ key: 'component-preview' });
     await clock.settle();
 
     const written = seen.stored.filter((item) => item.key === 'cardsClosed').at(-1)?.value;
@@ -300,53 +309,78 @@ test(
   },
 );
 
-test('a failed test is a card with the reason, until it is closed', CONFIGURED, async ($, on) => {
-  let phase = 'running';
-  const seen = world(on, {
-    snapshot: () => ({
-      operation: HANDLE,
-      kind: 'test_run',
-      phase,
-      elapsed_s: 60,
-      ...(phase === 'failed' ? { reason: 'Gradle build failed: boom' } : {}),
-    }),
-  });
-  const clock = mock.clock(on, { now: 1_000 });
+/** A test followed by the poll until `phase` says it ended. */
+async function finished(
+  $: Dollar,
+  clock: ReturnType<typeof mock.clock>,
+  end: () => void,
+): Promise<void> {
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
   await $.tool.call({ tool: RUN_TEST });
   await clock.settle();
   await clock.advance(POLL_MS);
-  const ui = await band($);
-  expect(await ui.find({ key: 'card-1' })).toBeUndefined();
-
-  phase = 'failed';
+  end();
   await clock.advance(POLL_MS * 2);
+  await clock.advance(1_000);
+}
 
-  expect(await ui.find({ type: 'Text', text: /Failed: test/ })).toBeDefined();
-  expect(await ui.find({ type: 'Text', text: /Gradle build failed: boom/ })).toBeDefined();
-  expect(['card-1', 'card-2', 'card-0'].length).toBe(3);
-  for (const key of ['card-1', 'card-2', 'card-0']) expect(await ui.find({ key })).toBeDefined();
-
-  // Show: the panel says why, and the card stays.
-  await ui.press({ key: 'card-1' });
-  await clock.settle();
-  const pane = await $.ui.mount({ ...PANE, surface: 'terminal' });
-  expect(await pane.find({ type: 'Text', text: /The last test failed/ })).toBeDefined();
-  expect(await pane.find({ type: 'Text', text: /Gradle build failed: boom/ })).toBeDefined();
-  await pane.unmount();
-  expect(await ui.find({ key: 'card-1' })).toBeDefined();
-
-  await ui.press({ key: 'card-2' });
-  await clock.settle();
-  expect(seen.prompts).toHaveLength(1);
-  expect(seen.prompts[0]).toContain(JSON.stringify(HANDLE));
-  expect(seen.prompts[0]).toContain('process_get_status');
-  expect(await ui.find({ key: 'card-2' })).toBeUndefined();
-  await ui.unmount();
+const VERDICT = (state: string, thresholds: unknown[] = []) => ({
+  verdict: { state, reasons: [] },
+  thresholds,
+  run: { durationS: 600 },
+  requests: { total: 770_400, perSecond: 1284 },
+  latency: { p50: 120, p95: 412, p99: 800 },
+  errors: [],
+  endpoints: [],
 });
 
 test(
-  'a test that finished well is a card that opens the Results tab',
+  'a failed test is a card with the reason (masked), until it is closed',
+  CONFIGURED,
+  async ($, on) => {
+    let phase = 'running';
+    const seen = world(on, {
+      snapshot: () => ({
+        operation: HANDLE,
+        kind: 'test_run',
+        phase,
+        elapsed_s: 60,
+        ...(phase === 'failed'
+          ? { reason: 'Gradle build failed: boom Authorization: Bearer CANARY-SECRET-7f3a' }
+          : {}),
+      }),
+    });
+    const clock = mock.clock(on, { now: 1_000 });
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await $.tool.call({ tool: RUN_TEST });
+    await clock.settle();
+    await clock.advance(POLL_MS);
+    const ui = await band($);
+    expect(await ui.find({ key: 'component-ask' })).toBeUndefined();
+
+    phase = 'failed';
+    await clock.advance(POLL_MS * 2);
+
+    expect(await ui.find({ type: 'Text', text: /Test failed/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /Gradle build failed: boom/ })).toBeDefined();
+    expect(JSON.stringify(await ui.find({ type: 'Box' }))).not.toContain('CANARY');
+    expect(await ui.find({ key: 'component-close' })).toBeDefined();
+    // A failure reads no report, and does not open the panel: the card is where it is told.
+    expect(seen.reports).toEqual([]);
+    expect(seen.opens).toEqual([]);
+
+    await ui.press({ key: 'component-ask' });
+    await clock.settle();
+    expect(seen.prompts).toHaveLength(1);
+    expect(seen.prompts[0]).toContain(JSON.stringify(HANDLE));
+    expect(seen.prompts[0]).toContain('process_get_status');
+    expect(await ui.find({ key: 'component-ask' })).toBeUndefined();
+    await ui.unmount();
+  },
+);
+
+test(
+  'a test that completed reads its report once and shows the SLA verdict; the buttons ask Claude',
   CONFIGURED,
   async ($, on) => {
     let phase = 'running';
@@ -360,26 +394,96 @@ test(
         planned_s: 600,
         live: { rps: 690, p95_ms: 910, error_pct: 0.6 },
       }),
+      report: () =>
+        VERDICT('sla_passed', [
+          { kind: 'percentile', percentile: 95, unit: 'ms', value: 412, limit: 500, pass: true },
+        ]),
     });
     const clock = mock.clock(on, { now: 1_000 });
-    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
-    await $.tool.call({ tool: RUN_TEST });
-    await clock.settle();
-    await clock.advance(POLL_MS);
-    phase = 'completed';
-    await clock.advance(POLL_MS * 2);
+    await finished($, clock, () => {
+      phase = 'completed';
+    });
     const ui = await band($);
 
     expect(await ui.find({ type: 'Text', text: /Test finished/ })).toBeDefined();
-    expect(await ui.find({ key: 'card-2' })).toBeUndefined();
+    expect(await ui.find({ type: 'Text', text: /SLA met/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /thresholds 1 of 1 ✓/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /e-3f9a12c4/ })).toBeDefined();
+    // One read of the report for one test, by its run, as data and from the panel.
+    expect(seen.reports).toEqual([
+      {
+        format: 'data',
+        from_panel: true,
+        result: { kind: 'report', id: '3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42' },
+      },
+    ]);
+    await clock.advance(POLL_MS * 4);
+    expect(seen.reports).toHaveLength(1);
+    // Neither the start, nor the end of the test opened the panel.
+    expect(seen.opens).toEqual([]);
 
-    // The panel opened when the test started; the digit opens it again, on Results.
+    // Report: a fixed question to Claude; the card closes, nothing opens.
     const before = seen.opens.length;
-    await ui.press({ key: 'card-1' });
+    await ui.press({ key: 'component-report' });
     await clock.settle();
-    expect(seen.opens.slice(before)).toEqual([{ id: 'loadcraft' }]);
-    // Showing is not closing.
-    expect(await ui.find({ key: 'card-1' })).toBeDefined();
+    expect(seen.prompts).toHaveLength(1);
+    expect(seen.prompts[0]).toContain('results_get_report with run_id "e-3f9a12c4"');
+    expect(seen.prompts[0]).toContain('not consent');
+    expect(seen.opens.slice(before)).toEqual([]);
+    expect(await ui.find({ key: 'component-report' })).toBeUndefined();
+    await ui.unmount();
+  },
+);
+
+test('SLA not met: the unmet thresholds and "Ask Claude" first', CONFIGURED, async ($, on) => {
+  let phase = 'running';
+  const seen = world(on, {
+    snapshot: () => ({ operation: HANDLE, kind: 'test_run', phase, elapsed_s: 640 }),
+    report: () =>
+      VERDICT('sla_failed', [
+        { kind: 'percentile', percentile: 95, unit: 'ms', value: 912, limit: 500, pass: false },
+      ]),
+  });
+  const clock = mock.clock(on, { now: 1_000 });
+  await finished($, clock, () => {
+    phase = 'completed';
+  });
+  const ui = await band($);
+
+  expect(await ui.find({ type: 'Text', text: /SLA not met/ })).toBeDefined();
+  expect(await ui.find({ type: 'Text', text: /912 ms/ })).toBeDefined();
+  await ui.press({ key: 'component-ask' });
+  await clock.settle();
+  expect(seen.prompts[0]).toContain('did not meet its thresholds');
+  await ui.unmount();
+});
+
+test(
+  'a report that cannot be read leaves the verdict unknown, and the card keeps its buttons',
+  CONFIGURED,
+  async ($, on) => {
+    let phase = 'running';
+    const seen = world(on, {
+      snapshot: () => ({
+        operation: HANDLE,
+        kind: 'test_run',
+        phase,
+        elapsed_s: 640,
+        live: { rps: 690, p95_ms: 910, error_pct: 0.6 },
+      }),
+      report: () => undefined,
+    });
+    const clock = mock.clock(on, { now: 1_000 });
+    await finished($, clock, () => {
+      phase = 'completed';
+    });
+    const ui = await band($);
+
+    expect(await ui.find({ type: 'Text', text: /Verdict unknown/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /the report could not be read/ })).toBeDefined();
+    expect(await ui.find({ key: 'component-report' })).toBeDefined();
+    expect(await ui.find({ key: 'component-baseline' })).toBeDefined();
+    expect(seen.reports).toHaveLength(1);
     await ui.unmount();
   },
 );
@@ -388,25 +492,23 @@ test('a card of news goes by itself after a while', CONFIGURED, async ($, on) =>
   let phase = 'running';
   world(on, {
     snapshot: () => ({ operation: HANDLE, kind: 'test_run', phase, elapsed_s: 640 }),
+    report: () => VERDICT('sla_passed'),
   });
   const clock = mock.clock(on, { now: 1_000 });
-  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
-  await $.tool.call({ tool: RUN_TEST });
-  await clock.settle();
-  await clock.advance(POLL_MS);
-  phase = 'completed';
-  await clock.advance(POLL_MS * 2);
+  await finished($, clock, () => {
+    phase = 'completed';
+  });
   const ui = await band($);
   expect(await ui.find({ type: 'Text', text: /Test finished/ })).toBeDefined();
 
-  await clock.advance(11 * 60_000);
+  await clock.advance(31 * 60_000);
 
   expect(await ui.find({ type: 'Text', text: /Test finished/ })).toBeUndefined();
   await ui.unmount();
 });
 
 test(
-  'on VS Code there is no band: a toast says it, once, and the panel lists it',
+  'on VS Code there is no band: a fact of the project makes no toast, the panel lists it',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, { facts: () => OLD_DOCS });
@@ -415,42 +517,49 @@ test(
     await $.tool.call({ tool: `${PREFIX}project_get` });
     await clock.settle();
 
-    const told = seen.toasts.filter((text) =>
-      text.includes('older version of the API documentation'),
-    );
-    expect(told).toHaveLength(1);
-    expect(told[0]).toContain('/loadcraft-panel');
+    expect(seen.toasts).toEqual([]);
 
     const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     expect(await ui.find({ type: 'Text', text: /Notices/ })).toBeDefined();
     expect(
-      await ui.find({ type: 'Text', text: /• 3 flows are on an older version/ }),
+      await ui.find({ type: 'Text', text: /• Flows on an older API documentation — 3 flows/ }),
     ).toBeDefined();
 
     // The card is closed from the panel; the key is kept for the next session.
     await ui.press({ key: 'notice-close-0' });
     await clock.settle();
     expect(
-      await ui.find({ type: 'Text', text: /• 3 flows are on an older version/ }),
+      await ui.find({ type: 'Text', text: /• Flows on an older API documentation/ }),
     ).toBeUndefined();
     expect(JSON.stringify(seen.stored)).toMatch(/cardsClosed.*docs:/);
     await ui.unmount();
   },
 );
 
-test('a title already told in an earlier session is not told again', CONFIGURED, async ($, on) => {
-  const seen = world(on, { facts: () => OLD_DOCS, stored: { cardsTold: ['docs:a2d86ae6'] } });
-  const clock = mock.clock(on, { now: 1_000 });
-  await ready($, clock, 'vscode');
+test(
+  'a band under 50 columns draws the card compact, as VS Code does; "more" opens it',
+  CONFIGURED,
+  async ($, on) => {
+    world(on, { facts: () => OLD_DOCS });
+    const clock = mock.clock(on, { now: 1_000 });
+    await ready($, clock, 'desktop');
 
-  expect(seen.toasts.filter((text) => text.includes('older version'))).toEqual([]);
-  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
-  expect(await ui.find({ type: 'Text', text: /• 3 flows are on an older version/ })).toBeDefined();
-  await ui.unmount();
-});
+    // Desktop at full width: the whole card; the same deck at 40 columns: one row and "more".
+    const wide = await band($, {}, 'desktop');
+    expect(await wide.find({ key: 'component-preview' })).toBeDefined();
+    await wide.unmount();
+    const narrow = await band($, { bodyColumns: 40 }, 'desktop');
+    expect(await narrow.find({ key: 'component-preview' })).toBeUndefined();
+    expect(await narrow.find({ key: 'component-@more' })).toBeDefined();
+    await narrow.press({ key: 'component-@more' });
+    await clock.settle();
+    expect(await narrow.find({ key: 'component-preview' })).toBeDefined();
+    await narrow.unmount();
+  },
+);
 
 test(
-  'a collapsed band hides the card: a toast says it, once, and the panel lists it',
+  'a collapsed band hides the card of the project: no toast, the panel lists it',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, { facts: () => OLD_DOCS });
@@ -458,18 +567,21 @@ test(
     await ready($, clock);
 
     const ui = await band($, { isCollapsed: true });
-    expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+    expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
     const again = await band($, { isCollapsed: true });
     await again.unmount();
 
-    const told = seen.toasts.filter((text) =>
-      text.includes('older version of the API documentation'),
-    );
-    expect(told).toHaveLength(1);
+    expect(seen.toasts).toEqual([]);
     await ui.unmount();
-    const pane = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    // A terminal panel is the archive: the deck is on the band, which is expanded to see it.
+    const archive = await $.ui.mount({ ...PANE, surface: 'terminal' });
     expect(
-      await pane.find({ type: 'Text', text: /• 3 flows are on an older version/ }),
+      await archive.find({ type: 'Text', text: /• Flows on an older API documentation/ }),
+    ).toBeUndefined();
+    await archive.unmount();
+    const pane = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    expect(
+      await pane.find({ type: 'Text', text: /• Flows on an older API documentation/ }),
     ).toBeDefined();
     await pane.unmount();
   },
@@ -482,25 +594,39 @@ test('a survey that holds the band keeps it: no card', CONFIGURED, async ($, on)
 
   const ui = await band($, { hasSurvey: true });
 
-  expect(await ui.find({ key: 'card-1' })).toBeUndefined();
+  expect(await ui.find({ key: 'component-preview' })).toBeUndefined();
   await ui.unmount();
 });
 
-test('no secret reaches the card, and no digit is a decision', CONFIGURED, async ($, on) => {
+test('no secret reaches the card, and no button is a decision', CONFIGURED, async ($, on) => {
   const seen = world(on, {
-    facts: () => ({ ...OLD_DOCS, token: 'CANARY-SECRET-7f3a', secret: 'CANARY-SECRET-7f3a' }),
+    facts: () => ({
+      oldDocs: { flows: ['Cart token=CANARY-SECRET-7f3a', 'Checkout'], more: 1 },
+      uncertainFields: ['password: CANARY-SECRET-7f3a'],
+      next: {
+        step: 'data_check_readiness',
+        hint: 'needs_data',
+        slots: [{ slot: 's', label: 'token=CANARY-SECRET-7f3a' }],
+      },
+      token: 'CANARY-SECRET-7f3a',
+      secret: 'CANARY-SECRET-7f3a',
+    }),
   });
   const clock = mock.clock(on, { now: 1_000 });
   await ready($, clock);
   const ui = await band($);
-  await ui.press({ key: 'card-1' });
-  await clock.settle();
+  // The four cards of the project come one after the other, each as it is asked about.
+  for (const key of ['component-prepare', 'component-fields', 'component-preview']) {
+    expect(JSON.stringify(await ui.find({ type: 'Box' }))).not.toContain('CANARY');
+    await ui.press({ key });
+    await clock.settle();
+  }
 
-  expect(JSON.stringify(seen)).not.toContain('CANARY');
+  expect(seen.prompts).toHaveLength(3);
+  expect(JSON.stringify(seen.prompts)).not.toContain('CANARY');
+  expect(JSON.stringify(seen.toasts)).not.toContain('CANARY');
   expect(JSON.stringify(await ui.find({ type: 'Box' }))).not.toContain('CANARY');
-  // Nothing under a digit calls a tool that writes: only a prompt that asks for a preview.
-  expect(seen.prompts.every((text) => !/confirm/u.test(text.replace('not consent', '')))).toBe(
-    true,
-  );
+  // Nothing under a button calls a tool that writes: only a prompt that asks for a preview.
+  expect(seen.prompts.every((text) => text.includes('not consent'))).toBe(true);
   await ui.unmount();
 });

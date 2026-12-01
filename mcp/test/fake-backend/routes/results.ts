@@ -1,4 +1,4 @@
-// Result routes of the fake backend, over the executions and results of the sklep world: the run
+// Result routes of the fake backend, over the executions and results of the shop world: the run
 // detail (`GET …/gatling/executions/{id}`, the facts the verdict is made of) and the stored result
 // with its time series (`GET …/gatling/executions/{id}/result`). The request rows
 // (`…/endpoints`) and the error groups (`…/errors`) are registered by their own sets, which this
@@ -8,11 +8,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store, SuccessBody } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import {
-  SKLEP_COLLECTIONS,
-  type SklepExecution,
-  type SklepExecutionResult,
-} from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopExecution, type ShopExecutionResult } from '../worlds/shop.js';
 import { registerErrorGroupsRoute } from './analysis.js';
 import { requireExecution, requireRun } from './executionOwner.js';
 import { registerCompareRoute } from './compare.js';
@@ -39,10 +35,10 @@ export function registerResultRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/executions/{execution_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const execution = store
-        .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
+        .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
         .require(req.params.execution_id, `Execution ${req.params.execution_id} not found`);
       return { status: 200, body: { ...execution } };
     },
@@ -54,7 +50,7 @@ export function registerResultRoutes(fake: Fake): void {
     (req, store) => {
       const id = req.params.execution_id;
       requireRun(store, id, req.params.project_id);
-      const result = store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).get(id);
+      const result = store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).get(id);
       if (result === undefined) {
         throw new FakeHttpError(404, { detail: `No results found for execution ${id}` });
       }
@@ -373,11 +369,11 @@ function registerResultModuleRoutes(fake: Fake): void {
 
   // A run with no baseline pinned for its scenario and load: `not_established`. A pin made on the
   // fake (PUT) answers before a seeded answer: it is the newer fact.
-  const baselineOf = (store: Store, id: string, execution: SklepExecution): BaselineBody => {
+  const baselineOf = (store: Store, id: string, execution: ShopExecution): BaselineBody => {
     const pinned = pinnedBaselineOf(store, id);
     const seededBody = seeded<Seeded<BaselineBody>>(store, RESULT_MODULE_COLLECTIONS.baselines, id);
     if (pinned !== undefined) {
-      const run = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).get(pinned);
+      const run = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).get(pinned);
       return {
         execution_id: id,
         scenario_id: execution.scenario_id ?? id,

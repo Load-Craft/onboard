@@ -47,26 +47,6 @@ export interface RunStartData {
   readonly needsInput?: { readonly flows: number; readonly definite: number };
 }
 
-/** The answer when the run needs the user's consent first; nothing was sent. */
-export interface RunConfirmData {
-  readonly needsConfirmation: true;
-  readonly target: { readonly kind: 'composition' | 'scenario'; readonly name: string };
-  readonly environment: {
-    readonly name: string;
-    readonly protected: boolean;
-    readonly caps: EnvironmentCaps;
-  };
-  /** Product name of the profile, as the run wizard shows it. */
-  readonly label: string;
-  readonly requested: Profile;
-  /** What the run would be started with after the user's consent. */
-  readonly effective: Profile;
-  readonly clamped: boolean;
-  readonly note?: ClampNote;
-  /** The open warning of flows with open generator questions, when the state has one. */
-  readonly needsInput?: { readonly flows: number; readonly definite: number };
-}
-
 /** Profiles whose `vusers` is an arrival rate (users per second), not a number of users. */
 const RATE_TYPES: ReadonlySet<ProfileType> = new Set(['constant', 'stress']);
 
@@ -91,19 +71,6 @@ export function capsText(caps: EnvironmentCaps, t: Translator): string {
       ? []
       : [t('profiles.cap.rate', { value: num(caps.maxRps, t.locale) })]),
   ].join(' / ');
-}
-
-/** Why the run needs the user's confirmation before it starts. */
-function confirmationReason(
-  environment: string,
-  isProtected: boolean,
-  clamped: boolean,
-  t: Translator,
-): string {
-  const name = inline(environment, NAME_LIMIT);
-  if (isProtected && clamped) return t('runStart.confirm.both', { environment: name });
-  if (isProtected) return t('runStart.confirm.protected', { environment: name });
-  return t('runStart.confirm.clamped', { environment: name });
 }
 
 /** The slots the data check stops the run on, with their numbers; or the refusal sentence. */
@@ -189,39 +156,6 @@ export function renderRunStarted(data: RunStartData, t: Translator): string {
       VIEW_WIDTH,
       2,
     ),
-  ].join('\n');
-}
-
-/** The consent request: why, the numbers (asked for, would run with, limit) and the next step. */
-export function renderRunConfirm(data: RunConfirmData, t: Translator): string {
-  const environment = inline(data.environment.name, NAME_LIMIT);
-  return [
-    ...wrap(
-      t('runStart.confirm.head', {
-        target: inline(data.target.name, NAME_LIMIT),
-        reason: confirmationReason(
-          data.environment.name,
-          data.environment.protected,
-          data.clamped,
-          t,
-        ),
-      }),
-      VIEW_WIDTH,
-      2,
-    ),
-    ...wrap(
-      t('runStart.confirm.numbers', {
-        profile: data.label,
-        requested: amount(data.requested, t),
-        effective: amount(data.effective, t),
-        environment,
-        // Never empty here: a protected environment without limits is refused before this.
-        limit: capsText(data.environment.caps, t),
-      }),
-      VIEW_WIDTH,
-      2,
-    ),
-    ...wrap(t('runStart.confirm.next'), VIEW_WIDTH, 2),
   ].join('\n');
 }
 

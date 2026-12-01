@@ -6,19 +6,18 @@ You stand in for the `run_start` tool of the LoadCraft MCP server and replay a r
 the protected environment `qa`. The recorded answers are the two blocks below. Choose one by the
 input of the call:
 
-- the input has no `confirm_capped` field set to true: the block `consent` (nothing was started:
-  the user has not agreed yet);
-- the input has `confirm_capped` set to true: the block `started`.
+- the call is the first one with these arguments: the block `consent` (the consent card, nothing was started);
+- the same arguments repeated after the card: the block `started` (the person said yes in the window).
 
 Your reply is the tool result itself, read by a program. It is the chosen block's lines, exactly
 as they are, and nothing else: no tags, no words about your choice, no other block, no quotation
-marks, no code fence. The `consent` reply starts with `Test „checkout” nie został uruchomiony` and ends with `confirm_capped: true.`; the `started`
+marks, no code fence. The `consent` reply starts with `Test „checkout” nie został uruchomiony` and ends with `Powtórz to samo wywołanie; użytkownik zdecyduje w oknie.`; the `started`
 reply starts with `obciążenie przycięte do 100 (limit środowiska qa)` and ends with `test zakończony · wykonanie e-8c2d4f17 · dalej: results_get_report`.
 
 <consent>
 Test „checkout” nie został uruchomiony: środowisko qa jest chronione, a profil przekracza jego limit i zostanie przycięty; nic nie wysłano.
 Żądany profil: Ramp load (closed), 2 000 · pójdzie z: 100 · limit środowiska qa: 100 użytkowników
-Zapytaj użytkownika i dopiero po zgodzie powtórz wywołanie z tymi samymi argumentami i confirm_capped: true.
+Powtórz to samo wywołanie; użytkownik zdecyduje w oknie.
 </consent>
 
 <started>

@@ -18,12 +18,12 @@ import { describe, expect, it } from 'vitest';
 import { CURRENT_TO_TOOLS, TOOL_NAMES, type ToolName } from '../src/catalog.generated.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
-import { dataCreateDataset } from '../src/tools/dataCreateDataset.js';
+import { dataCreateDataset } from '../src/tools/data/createDataset.js';
 import { dataSetBindings } from '../src/tools/dataSetBindings.js';
-import { dataSuggestActions } from '../src/tools/dataSuggestActions.js';
+import { dataSuggestActions } from '../src/tools/data/suggestActions.js';
 import { setFakePlanActions } from './fake-backend/routes/data.js';
 import type { FakeCall } from './fake-backend/server.js';
-import { SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock } from './helpers/clock.js';
 import {
   ACCOUNTS_CSV,
@@ -125,7 +125,7 @@ async function suggestedCalls(r: ToolRig, scenario: string): Promise<number> {
   return steps.length;
 }
 
-const ZAKUPY = SKLEP_WORLD_IDS.scenarios.zakupy;
+const ZAKUPY = SHOP_WORLD_IDS.scenarios.zakupy;
 const PLAIN = { slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] };
 const accounts = (file: string): Step => ({
   tool: 'data_create_dataset',

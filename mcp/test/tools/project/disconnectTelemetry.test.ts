@@ -15,11 +15,11 @@ import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  seedSklep,
-  type SklepTelemetrySource,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  seedShop,
+  type ShopTelemetrySource,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, HEADER_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -28,11 +28,11 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'project_disconnect_telemetry';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function runningOperation(): string {
@@ -44,7 +44,7 @@ function runningOperation(): string {
         ...empty,
         operations: [
           {
-            handle: `scenario_generation:${SKLEP_IDS.setupAnalysis}`,
+            handle: `scenario_generation:${SHOP_IDS.setupAnalysis}`,
             kind: 'scenario_generation',
             module: 'scenario',
             tool: 'scenario_generate',
@@ -74,7 +74,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [projectDisconnectTelemetry],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
@@ -88,7 +88,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
 }
 
 const sources = (r: ToolRig) =>
-  r.fake.store.collection<SklepTelemetrySource>(SKLEP_COLLECTIONS.telemetry);
+  r.fake.store.collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry);
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;
@@ -114,7 +114,7 @@ describe('project_disconnect_telemetry: the card', () => {
     expect(result.text).toBe(
       [
         'Consent needed (level 3) · Disconnect the log server',
-        '  removes the connection of the project to the log server "sklep-logs" (logs-mcp.perf.example.com)',
+        '  removes the connection of the project to the log server "shop-logs" (logs-mcp.perf.example.com)',
         '  2 tools of the server are enabled for the project; they stop being available',
         '  the server itself and the data on it are not touched',
         'Can be undone: project_connect_telemetry connects it again; its credentials are needed, none are kept',
@@ -149,7 +149,7 @@ describe('project_disconnect_telemetry: the card', () => {
     const card = await r.call(TOOL, {});
     expect(card.text.split('\n').slice(0, 5)).toEqual([
       'Potrzebna zgoda (poziom 3) · Rozłączenie serwera logów',
-      '  usuwa połączenie projektu z serwerem logów „sklep-logs” (logs-mcp.perf.example.com)',
+      '  usuwa połączenie projektu z serwerem logów „shop-logs” (logs-mcp.perf.example.com)',
       '  2 narzędzia serwera są włączone dla projektu; przestają być dostępne',
       '  sam serwer i dane na nim nie są ruszane',
       'Da się cofnąć: project_connect_telemetry podłącza go z powrotem; potrzebne są jego poświadczenia, żadne nie są zachowane',
@@ -157,7 +157,7 @@ describe('project_disconnect_telemetry: the card', () => {
     const done = await r.call(TOOL, {});
     expect(done.text).toBe(
       [
-        'Rozłączono serwer logów „sklep-logs” (logs-mcp.perf.example.com).',
+        'Rozłączono serwer logów „shop-logs” (logs-mcp.perf.example.com).',
         'Żeby podłączyć go znów: project_connect_telemetry (potrzebne są jego poświadczenia; żadne nie są zachowane).',
       ].join('\n'),
     );
@@ -173,7 +173,7 @@ describe('project_disconnect_telemetry: the decision', () => {
     expect(done.isError, done.text).toBe(false);
     expect(done.text).toBe(
       [
-        'Disconnected the log server "sklep-logs" (logs-mcp.perf.example.com).',
+        'Disconnected the log server "shop-logs" (logs-mcp.perf.example.com).',
         'To connect it again: project_connect_telemetry (its credentials are needed; none are kept).',
       ].join('\n'),
     );

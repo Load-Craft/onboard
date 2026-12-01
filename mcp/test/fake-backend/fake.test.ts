@@ -141,7 +141,7 @@ describe('fake backend', () => {
       const created = await getJson(fake, '/api/v1/projects', {
         method: 'POST',
         headers: { ...AUTH, 'content-type': 'application/json' },
-        body: JSON.stringify({ name: 'sklep', base_url: 'https://api.perf.example.com' }),
+        body: JSON.stringify({ name: 'shop', base_url: 'https://api.perf.example.com' }),
       });
       expect(created.status).toBe(200);
 
@@ -161,7 +161,7 @@ describe('fake backend', () => {
           method: 'POST',
           path: '/api/v1/projects',
           query: {},
-          body: { name: 'sklep', base_url: 'https://api.perf.example.com' },
+          body: { name: 'shop', base_url: 'https://api.perf.example.com' },
         },
         {
           method: 'POST',
@@ -287,7 +287,7 @@ describe('fake backend', () => {
       const projectId = fake.store.newId();
       fake.store.collection<{ id: string; name: string }>('projects').insert({
         id: projectId,
-        name: 'sklep',
+        name: 'shop',
       });
 
       const before = await getJson(fake, `/api/v1/project-setup/runs/${job.id}`, {
@@ -302,7 +302,7 @@ describe('fake backend', () => {
       expect(after).toEqual({ status: 404, body: { detail: `Job not found: ${job.id}` } });
       expect(fake.store.collection('projects').get(projectId)).toEqual({
         id: projectId,
-        name: 'sklep',
+        name: 'shop',
       });
     });
   });
@@ -312,7 +312,7 @@ describe('fake backend', () => {
       fake.route('GET', '/api/v1/projects/{project_id}', (req) => ({
         status: 200,
         body: {
-          ...projectDetail(req.params.project_id, { name: 'sklep', base_url: 'x' }),
+          ...projectDetail(req.params.project_id, { name: 'shop', base_url: 'x' }),
           name: 42,
         } as unknown as ProjectDetail,
       }));
@@ -516,7 +516,7 @@ describe('fake backend and settleClock', () => {
       await new Promise<void>((done) => setTimeout(done, 80));
       return {
         status: 200,
-        body: projectDetail(req.params.project_id, { name: 'sklep', base_url: 'x' }),
+        body: projectDetail(req.params.project_id, { name: 'shop', base_url: 'x' }),
       };
     });
     // The caller gives up after 1 s of test time, as a request with a time limit on the clock does.
@@ -534,7 +534,7 @@ describe('fake backend and settleClock', () => {
       await clock.sleep(30_000);
       return {
         status: 200,
-        body: projectDetail(req.params.project_id, { name: 'sklep', base_url: 'x' }),
+        body: projectDetail(req.params.project_id, { name: 'shop', base_url: 'x' }),
       };
     });
     const started = clock.now();

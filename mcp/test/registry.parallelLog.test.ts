@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { tools as projectTools } from '../src/tools/project/index.js';
 import { registerAllRoutes } from './fake-backend/routes/index.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
+import { SHOP_IDS } from './golden/index.js';
 import { createTestClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 import { loggedCalls } from './helpers/undo.js';
@@ -17,7 +17,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -26,7 +26,7 @@ async function rig(): Promise<ToolRig> {
     tools: projectTools,
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
     env: { LOADCRAFT_LOCALE: 'en' },

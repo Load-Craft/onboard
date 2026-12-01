@@ -10,14 +10,14 @@ import * as z from 'zod';
 
 import { processSetChoices } from '../../../src/tools/process/setChoices.js';
 import { ProcessUpdate } from '../../../src/workspace/processState.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 import { expectUndoRestores, loggedCalls, seedVerdicts, verdictsOf } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const ENV = '55555555-5555-4555-8555-555555555555';
 const OTHER_ENV = '77777777-7777-4777-8777-777777777777';
 const SCENARIO = '66666666-6666-4666-8666-666666666666';
@@ -26,7 +26,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 

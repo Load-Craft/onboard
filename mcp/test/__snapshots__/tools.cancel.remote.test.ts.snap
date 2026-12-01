@@ -6,4 +6,4 @@ exports[`cancel view of a test found in LoadCraft > draws the same text in en as
 → Call results_get_report with e-3f9a12c4 to see how it ended."
 `;
 
-exports[`cancel view of a test found in LoadCraft > draws the same text in en as the snapshot 2`] = `"No test is running in project sklep, so there is nothing to stop."`;
+exports[`cancel view of a test found in LoadCraft > draws the same text in en as the snapshot 2`] = `"No test is running in project shop, so there is nothing to stop."`;

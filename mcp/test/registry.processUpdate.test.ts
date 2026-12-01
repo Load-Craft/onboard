@@ -196,7 +196,7 @@ describe('ProcessUpdate from a tool: effect and entry in one write', () => {
         Promise.resolve(
           inert
             ? { status: 'done', data: { needsConfirmation: true }, inert: true }
-            : { status: 'done', data: {} },
+            : { status: 'done', data: { n: 1, fields: ['app_architecture'] } },
         ),
       ),
     ]);

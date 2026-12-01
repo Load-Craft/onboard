@@ -153,7 +153,7 @@ const ERRORS_SHOWN = 5;
 const TEXT_LIMIT = 200;
 
 /** `baseline`, or a run by handle or UUID: the value of `compare_to` and of its place in the state. */
-const COMPARE_TO = z.union([RunRef, z.literal('baseline')]);
+export const COMPARE_TO = z.union([RunRef, z.literal('baseline')]);
 
 function judgementOf(
   key: MetricKey,
@@ -223,7 +223,7 @@ interface Other {
 }
 
 /** The run to compare with: the baseline of this run, or the one named by handle or UUID. */
-async function otherOf(
+export async function otherOf(
   ctx: CallContext & Parameters<typeof createResolver>[0],
   projectId: string,
   run: { readonly id: string; readonly run: string },

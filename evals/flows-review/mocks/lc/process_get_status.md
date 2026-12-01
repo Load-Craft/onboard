@@ -16,7 +16,7 @@ reply starts with `zalogowany jako` and ends with `konto         3 kroki`.
 
 <empty>
 zalogowany jako user@example.com · LoadCraft 0.0.0-fake · API 1 ✓
-Projekt „sklep” · konfiguracja kompletna ✓
+Projekt „shop” · konfiguracja kompletna ✓
 perf ★  domyślne
 qa      chronione · limit 100 użytkowników / 20 zapytań/s
 dev     bez limitu
@@ -28,7 +28,7 @@ dalej: scenario_suggest_split — zaproponuje podział ruchu między flowy; scen
 
 <built>
 zalogowany jako user@example.com · LoadCraft 0.0.0-fake · API 1 ✓
-Projekt „sklep” · konfiguracja kompletna ✓
+Projekt „shop” · konfiguracja kompletna ✓
 perf ★  domyślne
 qa      chronione · limit 100 użytkowników / 20 zapytań/s
 dev     bez limitu

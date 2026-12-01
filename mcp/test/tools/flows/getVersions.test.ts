@@ -13,8 +13,8 @@ import { flowsGetVersions } from '../../../src/tools/flows/getVersions.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
@@ -22,15 +22,15 @@ import { toolRig, type ToolRig } from '../../helpers/rig.js';
 type FlowDetail = components['schemas']['FlowDetail'];
 type Version = components['schemas']['FlowVersionDetail'];
 
-const PROJECT = SKLEP_IDS.project;
-const ZAKUPY = SKLEP_IDS.flowZakupy;
+const PROJECT = SHOP_IDS.project;
+const ZAKUPY = SHOP_IDS.flowZakupy;
 const VERSIONS = `/api/v1/projects/${PROJECT}/flows/${ZAKUPY}/versions`;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -82,7 +82,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       for (let number = 1; number <= (options.versions ?? 3); number += 1) {
         fake.store
           .collection<Version>(FLOW_COLLECTIONS.versions)
@@ -216,7 +216,7 @@ describe('flows_get_versions', () => {
       { flow_id: 'zakupy', version: 100001 },
       { flow_id: 'zakupy', limit: 0 },
       { flow_id: 'zakupy', limit: 101 },
-      { flow_id: 'zakupy', project: 'sklep' },
+      { flow_id: 'zakupy', project: 'shop' },
     ]) {
       expect((await r.call('flows_get_versions', args)).isError, JSON.stringify(args)).toBe(true);
     }

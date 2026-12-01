@@ -23,11 +23,11 @@ import {
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepComposition,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  type ShopComposition,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import {
   BACKEND_CANARY,
   CANARY_PREFIX_LENGTH,
@@ -41,12 +41,12 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls, verdictsOf } from '../../helpers/undo.js';
 
 const TOOL = 'github_push';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const COMPOSITION = '0d0c7034-0008-4000-8000-000000000001';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 const DIFF: GithubDiff = {
@@ -92,8 +92,8 @@ function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerGithubRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
-      const compositions = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+      seedShop(fake.store, { stage: 'scenario' });
+      const compositions = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
       const [base] = compositions.list();
       if (base === undefined) throw new Error('the world has no composition');
       compositions.delete(base.id);

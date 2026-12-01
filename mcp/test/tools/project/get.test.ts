@@ -17,8 +17,8 @@ import { registerProjectRoutes } from '../../fake-backend/routes/projects.js';
 import { registerSetupRoutes, SETUP_PROFILE_DEFAULTS } from '../../fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from '../../fake-backend/routes/suggestions.js';
 import { registerTelemetryRoutes } from '../../fake-backend/routes/telemetry.js';
-import { seedSklep, SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
@@ -26,7 +26,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -58,14 +58,14 @@ function world(stage: 'empty' | 'project') {
     registerFlowRoutes(fake);
     registerAnalysisReadRoute(fake);
     registerTelemetryRoutes(fake);
-    seedSklep(fake.store, { stage });
+    seedShop(fake.store, { stage });
   };
 }
 
 function setStoredProfile(r: ToolRig, profile: Record<string, unknown>): void {
   r.fake.store
-    .collection<{ id: string; project_profile?: unknown }>(SKLEP_COLLECTIONS.projects)
-    .update(SKLEP_IDS.project, { project_profile: profile });
+    .collection<{ id: string; project_profile?: unknown }>(SHOP_COLLECTIONS.projects)
+    .update(SHOP_IDS.project, { project_profile: profile });
 }
 
 async function boundRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
@@ -87,7 +87,7 @@ describe('project_get: the catalog entry and the arguments', () => {
 
   it('refuses an argument the catalog does not have, and makes no request', async () => {
     const r = await boundRig();
-    const result = await r.call('project_get', { project: SKLEP_IDS.project });
+    const result = await r.call('project_get', { project: SHOP_IDS.project });
     expect(result.isError).toBe(true);
     expect(r.fake.calls.filter((call) => call.method === 'GET')).toEqual([]);
     expect(writes(r.fake.calls)).toEqual([]);
@@ -99,7 +99,7 @@ describe('project_get: the profile under the names project_set_profile takes', (
     const r = await boundRig();
     const result = await r.call('project_get', { include: ['stats', 'setup', 'telemetry'] });
     expect(result.isError, result.text).toBe(false);
-    expect(result.text).toContain('profile of project "sklep":');
+    expect(result.text).toContain('profile of project "shop":');
     expect(result.text).toContain('app_architecture: mobile');
     expect(result.text).toContain('auth_token_endpoint: POST /auth/login');
     expect(result.text).toMatch(/on: [^\n]*has_pagination/u);

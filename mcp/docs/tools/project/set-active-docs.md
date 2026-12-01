@@ -30,10 +30,10 @@ version that was active before; null when none), `undoable`.
 ## Text view
 
 ```
-OpenAPI documentation v2.13.0 "Sklep API" is now the active one.
+OpenAPI documentation v2.13.0 "Shop API" is now the active one.
 ```
 
-Already active: `OpenAPI documentation v2.13.0 "Sklep API" is already the active one; nothing changed.`
+Already active: `OpenAPI documentation v2.13.0 "Shop API" is already the active one; nothing changed.`
 No previous version, so no undo: a second line says that the change cannot be undone from the log.
 
 ## Undo

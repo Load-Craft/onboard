@@ -21,32 +21,32 @@ import { taintProxy, type FailOptions, type TaintProxy } from '../fake-backend/f
 import type { Fake } from '../fake-backend/server.js';
 import { planExecutionIds, scriptRuns, type RunScript } from '../fake-backend/routes/executions.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
-import { seedTraces } from '../fake-backend/routes/traces.js';
 import { scriptBuilderModel } from '../fake-backend/routes/scenarioBuilder.js';
 import { seedAutoDatasets } from '../fake-backend/routes/data.js';
 import { setFakeProvision } from '../fake-backend/routes/provision.js';
 import { saveSpecification } from '../fake-backend/routes/setup.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepStage,
-} from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
-import { BACKEND_CANARY, FILE_CANARY, HEADER_CANARY } from '../helpers/canary.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopStage,
+} from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
+import { BACKEND_CANARY, FILE_CANARY } from '../helpers/canary.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
+import type { TelemetrySink } from '../helpers/telemetrySink.js';
 
 const NOW = Date.parse('2026-11-22T11:00:00Z');
 const FAST = { stepMs: 10_000, limitMs: 3_600_000 } as const;
 const MAX_CONTINUATIONS = 20;
-const PERF = SKLEP_IDS.executionPerf;
+const PERF = SHOP_IDS.executionPerf;
 const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600 } as const;
 
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: SKLEP_IDS.project, name: 'sklep' },
+  project: { id: SHOP_IDS.project, name: 'shop' },
 });
 
 // ---- what the customer's repository holds -----------------------------------------------------
@@ -102,6 +102,7 @@ function workspaceFiles(): Record<string, string> {
     'loadcraft/project.json': BOUND,
     '.env.perf': `API_URL=https://api.perf.example.com\nTEST_USER_EMAIL=user@example.com\nTEST_USER_PASSWORD=${FILE_CANARY}\n`,
     'data/konta.csv': ACCOUNTS_CSV,
+    '.env.github': `GITHUB_TOKEN=${FILE_CANARY}\n`,
     'captures/shop.har': HAR,
     'traffic/day.json': TRAFFIC_PACKET,
     'traffic/june.csv': TRAFFIC_CSV,
@@ -111,8 +112,8 @@ function workspaceFiles(): Record<string, string> {
 /** The environment of the run keeps a secret variable, which a refusal of the backend may quote. */
 export function envSecret(fake: Fake): void {
   fake.store
-    .collection(SKLEP_COLLECTIONS.environments)
-    .update(SKLEP_WORLD_IDS.environments.perf, { variables: { api_secret: BACKEND_CANARY } });
+    .collection(SHOP_COLLECTIONS.environments)
+    .update(SHOP_WORLD_IDS.environments.perf, { variables: { api_secret: BACKEND_CANARY } });
 }
 
 // ---- the cases ---------------------------------------------------------------------------------
@@ -151,7 +152,7 @@ export interface Case {
   /** The tool the case covers (a name of `ALL_TOOLS`). */
   readonly tool: string;
   readonly label: string;
-  readonly stage: SklepStage;
+  readonly stage: ShopStage;
   readonly args: (before: Before) => Record<string, unknown>;
   /** Healthy steps before the call under test. */
   readonly before?: (drive: Drive) => Promise<Before>;
@@ -204,10 +205,20 @@ const SHORT_RUN: RunScript = {
 
 const LONG_RUN: RunScript = { ...SHORT_RUN, loadS: 3600 };
 
-const PERF_RUN_ARGS = { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 };
+/** The arguments of `run_start`. */
+const QA_START_ARGS = {
+  composition_id: 'checkout',
+  environment_id: SHOP_WORLD_IDS.environments.qa,
+  profile: RAMP_2000,
+};
+const PERF_START_ARGS = {
+  composition_id: 'checkout',
+  environment_id: SHOP_WORLD_IDS.environments.perf,
+  profile: RAMP_2000,
+};
 
 export const CREATE_ARGS = {
-  name: 'sklep',
+  name: 'shop',
   environment: { name: 'perf', api: 'api.perf.example.com', frontend: 'perf.example.com' },
 };
 const SAVE_ENV_ARGS = {
@@ -240,9 +251,9 @@ const MIGRATION_CAPABILITIES = ['meta', 'flows_spec_migration'];
 
 /** The project gets a newer docs version without operations: every flow of the world is on an older one. */
 function newerDocs(fake: Fake): void {
-  saveSpecification(fake.store, SKLEP_IDS.project, {
+  saveSpecification(fake.store, SHOP_IDS.project, {
     openapi: '3.0.3',
-    info: { title: 'Sklep API', version: '2.16.0' },
+    info: { title: 'Shop API', version: '2.16.0' },
     paths: {},
   });
 }
@@ -270,27 +281,15 @@ async function describedPlan(drive: Drive): Promise<Before> {
 
 /** A run that is still going: the handle of the call is what `process_wait` and `process_cancel` are given. */
 async function startedRun(drive: Drive): Promise<Before> {
-  const first = await drive.once('run_start', { ...PERF_RUN_ARGS, max_wait_s: 1 });
+  // the consent card first, then the repeat the person says yes to
+  await drive.once('run_start', { ...PERF_START_ARGS, max_wait_s: 1 });
+  const first = await drive.once('run_start', { ...PERF_START_ARGS, max_wait_s: 1 });
   const handle = handleFromText(first.text);
   if (handle === undefined) throw new Error(`run_start gave no handle: ${first.text}`);
   return { handle };
 }
 
 const OWN_CASES: readonly Case[] = [
-  { tool: 'process_get_status', label: 'summary', stage: 'executed', args: () => ({}) },
-  {
-    tool: 'process_get_status',
-    label: 'format data, names tainted',
-    stage: 'executed',
-    names: true,
-    args: () => ({ format: 'data', detail: 'runs' }),
-  },
-  {
-    tool: 'process_get_status',
-    label: 'preflight',
-    stage: 'data',
-    args: () => ({ preflight: PERF_RUN_ARGS, format: 'data' }),
-  },
   { tool: 'project_create', label: 'new project', stage: 'empty', args: () => CREATE_ARGS },
   {
     tool: 'project_save_env',
@@ -321,80 +320,9 @@ const OWN_CASES: readonly Case[] = [
     args: (before) => (before.handle === undefined ? {} : { analysis: before.handle }),
   },
   {
-    tool: 'project_set_profile',
-    label: 'consent card',
-    stage: 'project',
-    personSaysYes: true,
-    args: () => ({ fields: { app_architecture: 'ssr' } }),
-  },
-  {
-    tool: 'project_set_profile',
-    label: 'write after the card',
-    stage: 'project',
-    personSaysYes: true,
-    before: (drive) =>
-      cardFirst(drive, 'project_set_profile', { fields: { app_architecture: 'ssr' } }),
-    args: () => ({ fields: { app_architecture: 'ssr' } }),
-  },
-  {
-    tool: 'project_connect_telemetry',
-    label: 'log server',
-    stage: 'project',
-    args: () => ({ label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' }),
-  },
-  {
-    tool: 'flows_suggest_journeys',
-    label: 'every answer tainted',
-    stage: 'project',
-    refusedAs: 'internal_secret_in_state',
-    args: () => ({}),
-  },
-  {
-    tool: 'flows_suggest_journeys',
-    label: 'reads tainted, progress',
-    stage: 'project',
-    readsOnly: true,
-    progress: true,
-    args: () => ({}),
-  },
-  {
-    tool: 'flows_generate_from_suggestions',
-    label: 'from proposals',
-    stage: 'project',
-    before: async (drive) => {
-      await drive.call('flows_suggest_journeys', {});
-      return {};
-    },
-    args: () => ({ suggestions: ['zakupy'] }),
-  },
-  {
-    tool: 'scenario_suggest_split',
-    label: 'proposal',
-    stage: 'flows',
-    args: () => ({ name: 'checkout', flows: ['przeglądanie', 'zakupy', 'konto'] }),
-  },
-  {
-    tool: 'scenario_generate',
-    label: 'generation',
-    stage: 'flows',
-    args: () => ({
-      name: 'checkout',
-      flows: ['przeglądanie', 'zakupy', 'konto'],
-      proportions: { przeglądanie: 40, zakupy: 50, konto: 10 },
-      data_mix: 'normal',
-    }),
-  },
-  {
     tool: 'data_check_readiness',
     label: 'plan',
     stage: 'scenario',
-    args: () => ({ scenario: 'checkout' }),
-  },
-  {
-    tool: 'data_suggest_actions',
-    label: 'consent card',
-    stage: 'scenario',
-    personSaysYes: true,
     args: () => ({ scenario: 'checkout' }),
   },
   {
@@ -426,7 +354,7 @@ const OWN_CASES: readonly Case[] = [
     stage: 'scenario',
     args: () => ({
       scenario: 'checkout',
-      bindings: { search_phrases: SKLEP_WORLD_IDS.feeders.frazy },
+      bindings: { search_phrases: SHOP_WORLD_IDS.feeders.frazy },
     }),
   },
   {
@@ -456,7 +384,7 @@ const OWN_CASES: readonly Case[] = [
     label: 'plan, a dataset with a password column',
     stage: 'scenario',
     setup: (fake) => {
-      fake.store.collection(SKLEP_COLLECTIONS.feeders).update(SKLEP_WORLD_IDS.feeders.frazy, {
+      fake.store.collection(SHOP_COLLECTIONS.feeders).update(SHOP_WORLD_IDS.feeders.frazy, {
         columns: ['q', 'password'],
         content: `q,password\nshoes,${BACKEND_CANARY}\n`,
         audit_metadata: { sample_rows_preview: [{ q: 'shoes', password: BACKEND_CANARY }] },
@@ -479,37 +407,17 @@ const OWN_CASES: readonly Case[] = [
     args: () => ({ scenario: 'checkout', slot: 'accounts', count: 2 }),
   },
   {
-    tool: 'scenario_check_self',
-    label: 'two scenarios',
-    stage: 'data',
-    args: () => ({ scenarios: ['zakupy', 'konto'] }),
-  },
-  {
-    tool: 'run_plan',
-    label: 'profiles',
-    stage: 'data',
-    args: () => ({ scenario: 'checkout', environment: 'perf', target_users: 2000 }),
-  },
-  {
     tool: 'run_start',
     label: 'every answer tainted',
     stage: 'data',
     script: SHORT_RUN,
     // names of slots and datasets are masked before the state sees them (FIX-78): no refusal
-    args: () => PERF_RUN_ARGS,
-  },
-  {
-    tool: 'run_plan',
-    label: 'profiles with the data check, the refused check quotes a secret of the environment',
-    stage: 'data',
-    setup: envSecret,
-    failOptions: { methods: ['POST'], path: /\/feeders\/preflight$/u, quoteBackend: true },
-    args: () => ({
-      scenario: 'checkout',
-      environment: 'perf',
-      target_users: 2000,
-      include_data: true,
-    }),
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_start', PERF_START_ARGS);
+      return {};
+    },
+    args: () => PERF_START_ARGS,
   },
   {
     tool: 'run_start',
@@ -519,7 +427,12 @@ const OWN_CASES: readonly Case[] = [
     // names of slots and datasets are masked before the state sees them (FIX-78): no refusal
     setup: envSecret,
     failOptions: { methods: ['POST'], path: /\/feeders\/preflight$/u, quoteBackend: true },
-    args: () => PERF_RUN_ARGS,
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_start', PERF_START_ARGS);
+      return {};
+    },
+    args: () => PERF_START_ARGS,
   },
   {
     tool: 'run_start',
@@ -529,7 +442,12 @@ const OWN_CASES: readonly Case[] = [
     // names of slots and datasets are masked before the state sees them (FIX-78): no refusal
     setup: envSecret,
     failOptions: { methods: ['POST'], path: /\/execute$/u, quoteBackend: true },
-    args: () => PERF_RUN_ARGS,
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_start', PERF_START_ARGS);
+      return {};
+    },
+    args: () => PERF_START_ARGS,
   },
   {
     tool: 'run_start',
@@ -538,46 +456,12 @@ const OWN_CASES: readonly Case[] = [
     script: SHORT_RUN,
     readsOnly: true,
     progress: true,
-    args: () => PERF_RUN_ARGS,
-  },
-  {
-    tool: 'results_get_report',
-    label: 'report',
-    stage: 'executed',
-    args: () => ({ execution: PERF }),
-  },
-  {
-    tool: 'results_analyze_run',
-    label: 'stored analysis',
-    stage: 'executed',
-    args: () => ({ execution: PERF }),
-  },
-  {
-    tool: 'results_get_traces',
-    label: 'failed requests with a password in the body and a token in a header',
-    stage: 'executed',
-    setup: (fake) => {
-      seedTraces(fake, PERF, [
-        {
-          traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
-          request: 'POST /checkout',
-          method: 'POST',
-          url: 'https://api.perf.example.com/checkout',
-          status: 400,
-          requestHeaders: `Authorization: Bearer ${HEADER_CANARY}\nContent-Type: application/json`,
-          requestBody: JSON.stringify({ email: 'user@example.com', password: BACKEND_CANARY }),
-          responseBody: JSON.stringify({ error: `bad password ${BACKEND_CANARY}` }),
-          error: 'status.find.is(200), found 400',
-        },
-      ]);
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_start', PERF_START_ARGS);
+      return {};
     },
-    args: () => ({ execution: PERF }),
-  },
-  {
-    tool: 'flows_import_har',
-    label: 'recording',
-    stage: 'project',
-    args: () => ({ file: 'captures/shop.har' }),
+    args: () => PERF_START_ARGS,
   },
   {
     tool: 'flows_describe_journeys',
@@ -619,12 +503,6 @@ const OWN_CASES: readonly Case[] = [
     args: (before) => ({ plan: before.handle ?? '', paths: 'all' }),
   },
   {
-    tool: 'project_import_docs',
-    label: 'new documentation',
-    stage: 'flows',
-    args: () => ({ openapi: 'loadcraft/openapi.json' }),
-  },
-  {
     tool: 'flows_migrate_docs',
     label: 'preview of the flows on an older docs version',
     stage: 'flows',
@@ -643,83 +521,9 @@ const OWN_CASES: readonly Case[] = [
     before: (drive) => cardFirst(drive, 'flows_migrate_docs', { allow_unmatched: true }),
     args: () => ({ allow_unmatched: true }),
   },
-  {
-    tool: 'project_delete',
-    label: 'card of the project and what goes with it',
-    stage: 'executed',
-    args: () => ({ kind: 'project', ids: [SKLEP_IDS.project] }),
-  },
-  {
-    tool: 'project_delete',
-    label: 'deletion after the yes of the person',
-    stage: 'executed',
-    personSaysYes: true,
-    // the card first; its token rides in `handle`
-    before: async (drive) => {
-      const card = await drive.once('project_delete', {
-        kind: 'project',
-        ids: [SKLEP_IDS.project],
-      });
-      return { handle: /confirm: "([0-9a-f]+)"/u.exec(card.text)?.[1] ?? '' };
-    },
-    args: (before) => ({ kind: 'project', ids: [SKLEP_IDS.project], confirm: before.handle ?? '' }),
-  },
-  {
-    tool: 'flows_delete',
-    label: 'card of a flow and what stays behind it',
-    stage: 'executed',
-    args: () => ({ kind: 'flow', flow_ids: [SKLEP_IDS.flowZakupy] }),
-  },
-  {
-    tool: 'flows_delete',
-    label: 'deletion after the yes of the person',
-    stage: 'executed',
-    personSaysYes: true,
-    before: async (drive) => {
-      const card = await drive.once('flows_delete', {
-        kind: 'flow',
-        flow_ids: [SKLEP_IDS.flowZakupy],
-      });
-      return { handle: /confirm: "([0-9a-f]+)"/u.exec(card.text)?.[1] ?? '' };
-    },
-    args: (before) => ({
-      kind: 'flow',
-      flow_ids: [SKLEP_IDS.flowZakupy],
-      confirm: before.handle ?? '',
-    }),
-  },
   // The modes of runs 2, 4 and 5: a flow by hand, a flow from a recording (REST and the HAR
   // channel), the documentation read for a protected environment, accounts created on one and a
   // test whose load the plugin clamps after the consent of the user.
-  {
-    tool: 'flows_generate_from_endpoints',
-    label: 'by hand',
-    stage: 'project',
-    args: () => ({
-      name: 'zakupy',
-      description: 'Log in, search the shop, put an item in the cart and pay for it',
-      endpoints: ['POST:/auth/login', 'GET:/products', 'POST:/cart/items', 'POST:/checkout'],
-    }),
-  },
-  {
-    tool: 'flows_generate_from_har',
-    label: 'from a recording, one flow',
-    stage: 'project',
-    args: () => ({ har: 'captures/shop.har', split: false, name: 'sesja' }),
-  },
-  {
-    tool: 'flows_generate_from_har',
-    label: 'from a recording, split through the HAR channel',
-    stage: 'project',
-    capabilities: ['meta', 'api_token_sockets'],
-    args: () => ({ har: 'captures/shop.har', split: true }),
-  },
-  {
-    tool: 'project_import_docs',
-    label: 'new documentation, a protected environment named',
-    stage: 'flows',
-    args: () => ({ openapi: 'loadcraft/openapi.json', environment: 'qa' }),
-  },
   {
     tool: 'data_create_accounts',
     label: 'provision on a protected environment, confirmed',
@@ -735,23 +539,24 @@ const OWN_CASES: readonly Case[] = [
   },
   {
     tool: 'run_start',
-    label: 'clamped on a protected environment, confirmed',
+    label: 'clamped on a protected environment, after the yes of the person',
     stage: 'data',
     script: SHORT_RUN,
     readsOnly: true,
     progress: true,
-    args: () => ({
-      scenario: 'checkout',
-      environment: 'qa',
-      profile: RAMP_2000,
-      confirm_capped: true,
-    }),
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('run_start', QA_START_ARGS);
+      return {};
+    },
+    args: () => QA_START_ARGS,
   },
   {
     tool: 'process_wait',
     label: 'a run in flight',
     stage: 'data',
     script: LONG_RUN,
+    personSaysYes: true,
     before: startedRun,
     single: true,
     args: (before) => ({ operation: before.handle ?? '', max_wait_s: 1 }),
@@ -761,6 +566,7 @@ const OWN_CASES: readonly Case[] = [
     label: 'a run in flight',
     stage: 'data',
     script: LONG_RUN,
+    personSaysYes: true,
     before: startedRun,
     args: (before) => ({ operation: before.handle ?? '' }),
   },
@@ -774,7 +580,10 @@ interface Started {
   readonly drive: Drive;
 }
 
-export async function start(item: Case): Promise<Started> {
+export async function start(
+  item: Case,
+  extra: { readonly telemetry?: boolean | TelemetrySink } = {},
+): Promise<Started> {
   const clock = createTestClock(NOW);
   let proxy: TaintProxy | undefined;
   // The server reads its configuration after the world is built, so the address is set from there.
@@ -783,6 +592,7 @@ export async function start(item: Case): Promise<Started> {
     tools: ALL_TOOLS,
     // Work a call leaves running (accounts created in batches) goes on in the process, as for real.
     processServices: true,
+    ...(extra.telemetry === undefined ? {} : { telemetry: extra.telemetry }),
     clock,
     env,
     files: workspaceFiles(),
@@ -798,7 +608,7 @@ export async function start(item: Case): Promise<Started> {
       } else {
         registerAllRoutes(fake);
       }
-      seedSklep(fake.store, { stage: item.stage });
+      seedShop(fake.store, { stage: item.stage });
       seedAutoDatasets(fake.store);
       scriptBuilderModel(fake, [
         { flow: 'przeglądanie', proportion: 60 },

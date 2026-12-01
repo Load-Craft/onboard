@@ -1,5 +1,5 @@
 // The stand-alone fake backend (`npm run fake`, `scripts/fake-backend.mjs`) as one function, so the
-// process and the tests that check it set up the same fake: every route set and the `sklep` world
+// process and the tests that check it set up the same fake: every route set and the `shop` world
 // at the given stage, plus what a fake nobody steers needs to carry a whole session by itself:
 //
 // - a run started on it follows a script on the fake's clock (building, then load as long as the
@@ -13,7 +13,7 @@
 // - a self-check without a plan waits for the accounts a scenario still lacks, and passes once they
 //   are bound, with a run of the scenario's own requests.
 //
-// For a document that is not the `sklep` world's, the proposals of the journeys come from the
+// For a document that is not the `shop` world's, the proposals of the journeys come from the
 // document as well (`routes/suggestions.ts`), so a whole session works on the customer's own
 // documentation.
 
@@ -45,17 +45,17 @@ import {
   withCheck,
 } from './worlds/document.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepComposition,
-  type SklepExecution,
-  type SklepExecutionAnalysis,
-  type SklepExecutionResult,
-  type SklepScenario,
-  type SklepSelfCheck,
-  type SklepStage,
-  type SklepTelemetrySource,
-} from './worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  type ShopComposition,
+  type ShopExecution,
+  type ShopExecutionAnalysis,
+  type ShopExecutionResult,
+  type ShopScenario,
+  type ShopSelfCheck,
+  type ShopStage,
+  type ShopTelemetrySource,
+} from './worlds/shop.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
@@ -69,7 +69,7 @@ export const RUN_MODES = ['none', 'pass', 'fail'] as const;
 export type RunMode = (typeof RUN_MODES)[number];
 
 export interface StandaloneOptions {
-  readonly stage: SklepStage;
+  readonly stage: ShopStage;
   /** Verdict of the runs started on the fake; `none` when absent. */
   readonly run?: RunMode;
 }
@@ -123,12 +123,12 @@ const parseNaive = (value: unknown, fallback: number): number =>
 
 /** The members of a started run with their shares and the requests of their flows. */
 function membersOf(store: Store, run: StartedRun) {
-  const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
-  const flows = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows);
+  const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
+  const flows = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows);
   const links =
     run.kind === 'composition'
       ? (store
-          .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+          .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
           .get(run.target_id)
           ?.scenarios.filter((link) => link.enabled)
           .map((link) => ({ scenarioId: link.scenario_id, share: link.proportion })) ?? [])
@@ -173,10 +173,10 @@ function registerRunRoutes(fake: Fake, clock: StandaloneClock, mode: RunMode): v
       run.environment_id === null
         ? undefined
         : store
-            .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+            .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
             .get(run.environment_id);
     const telemetry = store
-      .collection<SklepTelemetrySource>(SKLEP_COLLECTIONS.telemetry)
+      .collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry)
       .get(projectId);
     const made = loadRun({
       id: run.id,
@@ -195,9 +195,9 @@ function registerRunRoutes(fake: Fake, clock: StandaloneClock, mode: RunMode): v
           ? null
           : { kind: telemetry.kind, label: telemetry.label, url: telemetry.url },
     });
-    store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert(made.execution);
-    store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).insert(made.result);
-    store.collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses).insert(made.analysis);
+    store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert(made.execution);
+    store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).insert(made.result);
+    store.collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses).insert(made.analysis);
     finished.add(run.id);
   };
 
@@ -227,7 +227,7 @@ function registerRunRoutes(fake: Fake, clock: StandaloneClock, mode: RunMode): v
   });
 }
 
-const asDocument = (check: SklepSelfCheck): SelfCheckDocument =>
+const asDocument = (check: ShopSelfCheck): SelfCheckDocument =>
   selfCheckDocument({
     status: check.status,
     scenario_version: check.scenario_version,
@@ -245,10 +245,10 @@ const asDocument = (check: SklepSelfCheck): SelfCheckDocument =>
 function checkOutcome(
   fake: Fake,
   clock: StandaloneClock,
-  scenario: SklepScenario,
+  scenario: ShopScenario,
 ): SelfCheckDocument | undefined {
   const store = fake.store;
-  const flow = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).get(scenario.source_flow_id);
+  const flow = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).get(scenario.source_flow_id);
   if (flow === undefined) return undefined;
   const missing = scenario.feeder_slots
     // The scenario's own picks decide, as in the backend's self-check (it runs a member alone and
@@ -260,7 +260,7 @@ function checkOutcome(
     )
     .map((slot) => slot.slot);
   if (missing.length === 0 && scenario.self_check?.status === 'passed') return undefined;
-  let check: SklepSelfCheck;
+  let check: ShopSelfCheck;
   if (missing.length > 0) {
     check = waitingCheck(scenario.current_version, missing);
   } else {
@@ -271,12 +271,12 @@ function checkOutcome(
       environment: defaultEnvironment(store, flow.project_id),
       startMs: clock.now(),
     });
-    store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert(made.execution);
-    store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).insert(made.result);
+    store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert(made.execution);
+    store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).insert(made.result);
     check = passedCheck(scenario.current_version, made.execution.id, made.window);
   }
   store
-    .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+    .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
     .update(scenario.id, withCheck(scenario, check));
   return asDocument(check);
 }
@@ -291,5 +291,5 @@ export function setupStandalone(
   registerAllRoutes(fake);
   deriveScenariosFromFlows(fake);
   selfCheckOutcomes.set(fake, (scenario) => checkOutcome(fake, clock, scenario));
-  seedSklep(fake.store, { stage: options.stage });
+  seedShop(fake.store, { stage: options.stage });
 }

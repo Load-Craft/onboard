@@ -4,7 +4,7 @@
 // names the operations. The job lives on the test clock; the channel behaves as the real one, so a
 // job nobody listens to is cancelled after 45 s (see `ws.ts`).
 //
-// The proposals name operations of the sklep world by `operationId`. A current document those
+// The proposals name operations of the shop world by `operationId`. A current document those
 // operations are not all in (a customer's own documentation in the stand-alone fake) gets proposals
 // built from its own tags and paths instead (`worlds/document.ts`); any other document keeps the
 // world's.
@@ -18,7 +18,7 @@ import {
   type WireFrame,
 } from '../server.js';
 import { documentJourneys, isForeignDocument, type DocumentJourney } from '../worlds/document.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { currentSpec, operationsOf } from './setup.js';
 import { idleWhile } from '../../helpers/clock.js';
 
@@ -33,7 +33,7 @@ const registeredSuggestions = new WeakMap<Fake, SuggestionHandles>();
 
 /**
  * `GET …/openapi`: the current specification of the project with its
- * operations. 404 while the project has no specification; the sklep world has one from the
+ * operations. 404 while the project has no specification; the shop world has one from the
  * `project` stage on.
  */
 export function registerOpenapiReadRoute(fake: Fake): void {
@@ -41,7 +41,7 @@ export function registerOpenapiReadRoute(fake: Fake): void {
   registeredOpenapi.add(fake);
   fake.route('GET', '/api/v1/projects/{project_id}/openapi', (req, store) => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
     const spec = currentSpec(store, req.params.project_id);
     if (spec === undefined) {
@@ -72,7 +72,7 @@ export function registerOpenapiReadRoute(fake: Fake): void {
 
 // ---- the world of the suggestions ---------------------------------------------------------
 
-/** A proposal as the fake builds it from operations of the sklep world, by `operationId`. */
+/** A proposal as the fake builds it from operations of the shop world, by `operationId`. */
 export interface BasketSeed {
   readonly name: string;
   readonly description: string;
@@ -116,8 +116,8 @@ export interface SuggestionWorld {
   readonly failure?: { readonly error: string; readonly recoverable: boolean };
 }
 
-/** The proposals of the sklep world: four journeys, refined with progress, 20 s of work. */
-export const SKLEP_SUGGESTIONS: SuggestionWorld = {
+/** The proposals of the shop world: four journeys, refined with progress, 20 s of work. */
+export const SHOP_SUGGESTIONS: SuggestionWorld = {
   heuristic: [
     {
       name: 'cart and orders',
@@ -162,11 +162,11 @@ function operationsOfWorld(world: SuggestionWorld): string[] {
 }
 
 /**
- * The project's current document is not one the `sklep` world's journeys can be built from: the
+ * The project's current document is not one the `shop` world's journeys can be built from: the
  * fake builds the world from the document instead (`worlds/document.ts`).
  */
 export function documentIsForeign(store: Store): boolean {
-  return isForeignDocument(store, operationsOfWorld(SKLEP_SUGGESTIONS));
+  return isForeignDocument(store, operationsOfWorld(SHOP_SUGGESTIONS));
 }
 
 export interface SuggestionHandles {
@@ -177,14 +177,14 @@ export interface SuggestionHandles {
 const DEFAULT_DURATION_MS = 20_000;
 const HASH = 'a41f9c2e';
 
-function endpointIdOf(endpoints: readonly SklepEndpoint[], operationId: string): string {
+function endpointIdOf(endpoints: readonly ShopEndpoint[], operationId: string): string {
   const found = endpoints.find((endpoint) => endpoint.operation_id === operationId);
   if (found === undefined) throw new Error(`suggestions world: no operation "${operationId}"`);
   return found.id;
 }
 
 function baskets(
-  endpoints: readonly SklepEndpoint[],
+  endpoints: readonly ShopEndpoint[],
   seeds: readonly BasketSeed[],
   prefix: string,
 ): SuggestedBasket[] {
@@ -193,7 +193,7 @@ function baskets(
     name: seed.name,
     description: seed.description,
     endpoint_ids: seed.operations.map((operationId) => endpointIdOf(endpoints, operationId)),
-    tags: ['sklep'],
+    tags: ['shop'],
     confidence: seed.confidence ?? 0.8,
     pattern_type: seed.pattern ?? 'semantic',
     reasoning: `${seed.name}: one user goal`,
@@ -216,7 +216,7 @@ function documentBaskets(journeys: readonly DocumentJourney[], prefix: string): 
 }
 
 function documentCoverage(
-  endpoints: readonly SklepEndpoint[],
+  endpoints: readonly ShopEndpoint[],
   journeys: readonly DocumentJourney[],
 ): Pick<FlowSuggestionsResponse, 'total_endpoints_covered' | 'uncovered_endpoint_ids'> {
   const used = new Set(journeys.flatMap((journey) => journey.endpointIds));
@@ -245,7 +245,7 @@ function documentUnits(areas: readonly { name: string; operations: number }[]): 
 }
 
 function coverage(
-  endpoints: readonly SklepEndpoint[],
+  endpoints: readonly ShopEndpoint[],
   seeds: readonly BasketSeed[],
 ): Pick<FlowSuggestionsResponse, 'total_endpoints_covered' | 'uncovered_endpoint_ids'> {
   const used = new Set(seeds.flatMap((seed) => seed.operations));
@@ -284,12 +284,12 @@ function units(world: SuggestionWorld): RefineUnit[] {
 }
 
 /**
- * Registers `POST …/flow-suggestions/heuristic` and `…/refine` over the sklep world, and the
+ * Registers `POST …/flow-suggestions/heuristic` and `…/refine` over the shop world, and the
  * OpenAPI read they depend on. Returns the ids of the jobs it starts.
  */
 export function registerSuggestionRoutes(
   fake: Fake,
-  world: SuggestionWorld = SKLEP_SUGGESTIONS,
+  world: SuggestionWorld = SHOP_SUGGESTIONS,
 ): SuggestionHandles {
   const known = registeredSuggestions.get(fake);
   if (known !== undefined) return known;
@@ -300,26 +300,26 @@ export function registerSuggestionRoutes(
 
   // The operations of the current specification: after a new revision of the documentation the
   // proposals name the operations of that revision, not of the one it replaced.
-  const endpointsOf = (store: Store): SklepEndpoint[] => {
-    const [project] = store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).list();
+  const endpointsOf = (store: Store): ShopEndpoint[] => {
+    const [project] = store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).list();
     const spec = project === undefined ? undefined : currentSpec(store, project.id);
     return spec === undefined
-      ? store.collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints).list()
+      ? store.collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints).list()
       : operationsOf(store, spec.id);
   };
 
   /** `Project not found` / `Project has no OpenAPI spec`, as the router checks them first. */
   const checkProject = (store: Store, projectId: string): void => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
-    if (store.collection(SKLEP_COLLECTIONS.specs).size === 0) {
+    if (store.collection(SHOP_COLLECTIONS.specs).size === 0) {
       throw new FakeHttpError(400, { detail: 'Project has no OpenAPI spec' });
     }
   };
 
   // A document the world's proposals cannot be built from gets proposals of its own.
-  const documentOf = (endpoints: readonly SklepEndpoint[]) => {
+  const documentOf = (endpoints: readonly ShopEndpoint[]) => {
     const known = new Set(endpoints.map((endpoint) => endpoint.operation_id));
     const resolves = operationsOfWorld(world).every((id) => known.has(id));
     return resolves || endpoints.length === 0 ? undefined : documentJourneys(endpoints);

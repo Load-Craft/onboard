@@ -1,6 +1,55 @@
 {
   "tools": [
     {
+      "name": "github_connect",
+      "title": "Connect the project to a GitHub repository with a token from an env file",
+      "description": "Connect the project to a GitHub repository with a personal access token read from an env file.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "The repository: owner/name or its https URL on github.com."
+          },
+          "branch": {
+            "default": "main",
+            "description": "The branch to sync with; default: main.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "env_file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260,
+            "description": "An env file of the project directory (relative path) holding the access token; its values are never shown."
+          },
+          "token_key": {
+            "default": "GITHUB_TOKEN",
+            "description": "The name of the key in env_file that holds the token; default: GITHUB_TOKEN.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["repo", "env_file"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "github_disconnect",
       "title": "Disconnect the project from its GitHub repository",
       "description": "Disconnect the project from its GitHub repository.",

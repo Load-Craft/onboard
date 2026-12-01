@@ -4,8 +4,8 @@
 
 import type { ToolName } from '../../src/catalog.generated.js';
 import type { Tool } from '../../src/registry.js';
-import { processWait } from '../../src/tools/processWait.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { processWait } from '../../src/tools/process/wait.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { registerDataRoutes } from '../fake-backend/routes/data.js';
 import {
   planExecutionIds,
@@ -16,8 +16,9 @@ import {
 import { registerFlowRoutes } from '../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import type { FakeCall } from '../fake-backend/server.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS, seedShop } from '../fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './clock.js';
+import { answering, person } from './consentPerson.js';
 import { PERF, BOUND, RAMP_2000 } from './runStartWait.js';
 import { toolRig, type RigCallResult, type ToolRig } from './rig.js';
 
@@ -65,11 +66,12 @@ async function rig(tools: readonly Tool[], script: RunScript): Promise<ToolRig> 
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       scriptRuns(fake, clock, script);
-      planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+      planExecutionIds(fake, [SHOP_IDS.executionPerf]);
     },
     clock,
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: BOUND,
     // one HTTP client for the calls of a path, as in the process: `/meta` is asked once (FIX-72)
@@ -77,12 +79,19 @@ async function rig(tools: readonly Tool[], script: RunScript): Promise<ToolRig> 
   });
 }
 
-const PLAN_ARGS = { scenario: 'checkout', environment: 'perf' } as const;
-const PERF_ARGS = { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 };
+const PLAN_ARGS = {
+  composition_id: 'checkout',
+  environment_id: SHOP_WORLD_IDS.environments.perf,
+} as const;
+const PERF_ARGS = {
+  composition_id: 'checkout',
+  environment_id: SHOP_WORLD_IDS.environments.perf,
+  profile: RAMP_2000,
+};
 
 /** Every call, then `process_wait` on the handle until the run is over. */
 async function untilEnd(r: ToolRig, name: string, args: Args): Promise<RigCallResult> {
-  let result = await settleClock(r, r.call(name, args));
+  let result = await settleClock(r, withYes(r, name, args));
   for (let again = 0; again < 12; again += 1) {
     const structured = result.outcome as { status?: string; operation?: string } | undefined;
     if (result.isError || structured?.status !== 'running' || structured.operation === undefined) {
@@ -99,11 +108,18 @@ interface Path {
   readonly calls: (r: ToolRig, names: RunToolNames) => Promise<void>;
 }
 
+/** A start is the person's: the card, then the repeat they say yes to; any other tool is one call. */
+async function withYes(r: ToolRig, name: string, args: Args): Promise<RigCallResult> {
+  const first = await r.call(name, args);
+  const card = (first.outcome?.data as { consent?: string } | undefined)?.consent === 'needed';
+  return name === 'run_start' && card ? r.call(name, args) : first;
+}
+
 const once =
   (pick: (names: RunToolNames) => string, args: Args, finish = false): Path['calls'] =>
   async (r, names) => {
     if (finish) await untilEnd(r, pick(names), args);
-    else await settleClock(r, r.call(pick(names), args));
+    else await settleClock(r, withYes(r, pick(names), args));
   };
 
 const plan = (names: RunToolNames): string => names.plan;
@@ -114,21 +130,29 @@ export const RUN_PATHS: Readonly<Record<string, Path>> = {
     calls: once(plan, { ...PLAN_ARGS, target_users: 2000 }),
   },
   'plan-scenario': {
-    calls: once(plan, { scenario: 'przeglądanie', environment: 'perf', target_users: 50 }),
+    calls: once(plan, {
+      composition_id: 'przeglądanie',
+      environment_id: SHOP_WORLD_IDS.environments.perf,
+      target_users: 50,
+    }),
   },
   'plan-with-data': {
     calls: once(plan, { ...PLAN_ARGS, target_users: 2000, include_data: true }),
   },
   'plan-with-data-scenario': {
     calls: once(plan, {
-      scenario: 'przeglądanie',
-      environment: 'perf',
+      composition_id: 'przeglądanie',
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       target_users: 50,
       include_data: true,
     }),
   },
   'plan-protected-clamped': {
-    calls: once(plan, { ...PLAN_ARGS, environment: 'qa', target_users: 2000 }),
+    calls: once(plan, {
+      ...PLAN_ARGS,
+      environment_id: SHOP_WORLD_IDS.environments.qa,
+      target_users: 2000,
+    }),
   },
   'start-composition-thresholds': {
     script: PERF,
@@ -139,8 +163,8 @@ export const RUN_PATHS: Readonly<Record<string, Path>> = {
     calls: once(
       start,
       {
-        scenario: 'przeglądanie',
-        environment: 'perf',
+        composition_id: 'przeglądanie',
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'constant', vusers: 4, hold: 900 },
       },
       true,
@@ -156,11 +180,17 @@ export const RUN_PATHS: Readonly<Record<string, Path>> = {
   },
   'start-protected-asks-consent': {
     script: PERF,
-    calls: once(start, { ...PERF_ARGS, environment: 'qa' }),
+    calls: async (r, names) => {
+      // only the card: nobody says yes
+      await settleClock(
+        r,
+        r.call(start(names), { ...PERF_ARGS, environment_id: SHOP_WORLD_IDS.environments.qa }),
+      );
+    },
   },
   'start-protected-confirmed': {
     script: PERF,
-    calls: once(start, { ...PERF_ARGS, environment: 'qa', confirm_capped: true }, true),
+    calls: once(start, { ...PERF_ARGS, environment_id: SHOP_WORLD_IDS.environments.qa }, true),
   },
   'start-data-short': {
     script: PERF,
@@ -172,17 +202,17 @@ export const RUN_PATHS: Readonly<Record<string, Path>> = {
   'start-same-load-joins': {
     script: { ...PERF, loadS: 3600 },
     calls: async (r, names) => {
-      await settleClock(r, r.call(start(names), { ...PERF_ARGS, max_wait_s: 1 }));
-      await settleClock(r, r.call(start(names), { ...PERF_ARGS, max_wait_s: 1 }));
+      await settleClock(r, withYes(r, start(names), { ...PERF_ARGS, max_wait_s: 1 }));
+      await settleClock(r, withYes(r, start(names), { ...PERF_ARGS, max_wait_s: 1 }));
     },
   },
   'start-other-load-refused': {
     script: { ...PERF, loadS: 3600 },
     calls: async (r, names) => {
-      await settleClock(r, r.call(start(names), { ...PERF_ARGS, max_wait_s: 1 }));
+      await settleClock(r, withYes(r, start(names), { ...PERF_ARGS, max_wait_s: 1 }));
       await settleClock(
         r,
-        r.call(start(names), {
+        withYes(r, start(names), {
           ...PERF_ARGS,
           profile: { type: 'smoke', vusers: 1 },
           max_wait_s: 1,

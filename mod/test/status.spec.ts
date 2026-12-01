@@ -5,10 +5,10 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { processGetStatus } from '../../mcp/src/tools/processGetStatus.js';
-import { runStart } from '../../mcp/src/tools/runStart.js';
-import { processWait } from '../../mcp/src/tools/processWait.js';
-import { SKLEP_IDS } from '../../mcp/test/golden/index.js';
+import { processGetStatus } from '../../mcp/src/tools/process/getStatus.js';
+import { runStart } from '../../mcp/src/tools/run/startRun.js';
+import { processWait } from '../../mcp/src/tools/process/wait.js';
+import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { registerAnalysisReadRoute } from '../../mcp/test/fake-backend/routes/analysis.js';
 import { registerDataRoutes } from '../../mcp/test/fake-backend/routes/data.js';
 import {
@@ -20,9 +20,11 @@ import {
 import { registerFlowRoutes } from '../../mcp/test/fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../mcp/test/fake-backend/routes/lookup.js';
 import { registerStatusRoutes } from '../../mcp/test/fake-backend/routes/status.js';
-import { seedSklep } from '../../mcp/test/fake-backend/worlds/sklep.js';
+import { seedShop } from '../../mcp/test/fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from '../../mcp/test/helpers/clock.js';
 import { CANARY, toolRig } from '../../mcp/test/helpers/rig.js';
+import { answering, person } from '../../mcp/test/helpers/consentPerson.js';
+import { callStart, ENV } from '../../mcp/test/helpers/runStartCall.js';
 
 import { en } from '../../mcp/src/render/i18n/en.js';
 import { operationEn, operationPl } from '../../mcp/src/render/i18n/operation.js';
@@ -35,7 +37,7 @@ import {
   type OperationSnapshot,
 } from '../src/view/status.js';
 
-const HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
+const HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
 
 const golden = (path: string): string =>
   readFileSync(
@@ -187,6 +189,44 @@ describe('parseSnapshot', () => {
   });
 });
 
+describe('parseSnapshot: what the run says of itself', () => {
+  const FIELDS = {
+    target: { kind: 'scenario', name: 'Guest checkout' },
+    environment: { name: 'qa', protected: true },
+    run: 'e-3f9a12c4',
+    live_url: 'https://app.example.test/projects/p/gatling/executions/e/live',
+  };
+
+  it('takes the target, the environment, the run handle and the address of the live view', () => {
+    expect(parseSnapshot({ ...RUNNING, ...FIELDS })).toEqual({ ...RUNNING, ...FIELDS });
+  });
+
+  it('is the same snapshot without them (the fields are optional)', () => {
+    const parsed = parseSnapshot(RUNNING);
+    for (const key of ['target', 'environment', 'run', 'live_url'])
+      expect(parsed).not.toHaveProperty(key);
+  });
+
+  it('drops what is the wrong shape and cuts the names to one short line', () => {
+    const parsed = parseSnapshot({
+      ...RUNNING,
+      target: { kind: 'scenario', name: `${'x'.repeat(400)}\nsecond line` },
+      environment: { name: 5, protected: 'yes' },
+      run: 'not-a-handle',
+      live_url: 7,
+    });
+    expect(parsed?.target?.name.length).toBeLessThanOrEqual(120);
+    expect(parsed?.target?.name).not.toContain('\n');
+    expect(parsed).not.toHaveProperty('environment');
+    expect(parsed).not.toHaveProperty('run');
+    expect(parsed).not.toHaveProperty('live_url');
+    expect(parseSnapshot({ ...RUNNING, environment: { name: 'qa' } })?.environment).toEqual({
+      name: 'qa',
+      protected: false,
+    });
+  });
+});
+
 describe('notice', () => {
   const done = { ...RUNNING, phase: 'completed' };
   const failed = { ...RUNNING, phase: 'failed' };
@@ -271,24 +311,25 @@ describe('a snapshot the real process_get_status tool gives', () => {
         registerExecutionRoutes(fake);
         registerStatusRoutes(fake);
         registerAnalysisReadRoute(fake);
-        seedSklep(fake.store, { stage: 'data' });
-        planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+        seedShop(fake.store, { stage: 'data' });
+        planExecutionIds(fake, [SHOP_IDS.executionPerf]);
       },
       clock,
+      elicit: answering(person()),
       env: { LOADCRAFT_LOCALE: 'pl' },
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });
     const started = await settleClock(
       r,
-      r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
         max_wait_s: 1,
       }),
@@ -298,7 +339,12 @@ describe('a snapshot the real process_get_status tool gives', () => {
 
     const result = await r.call('process_get_status', { operation: HANDLE, format: 'data' });
     const snapshot = parseSnapshot(JSON.parse(result.text));
-    expect(snapshot).toEqual(RUNNING);
+    expect(snapshot).toMatchObject(RUNNING);
+    // What the run saved when it started is named too: the target, the environment, the handle, the live view.
+    expect(snapshot?.target?.kind).toBe('composition');
+    expect(snapshot?.environment?.name).not.toBe('');
+    expect(snapshot?.run).toBe(`e-${SHOP_IDS.executionPerf.slice(0, 8)}`);
+    expect(snapshot?.live_url).toContain(`/gatling/executions/${SHOP_IDS.executionPerf}/live`);
     expect(statusLine(snapshot as OperationSnapshot, 'pl')).toBe(
       'LoadCraft · test 6:40 / 10:00 · 690 żądań/s · p95≈ 910 ms · błędy 0,6%',
     );

@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest';
 import type { FlowOutline } from '../src/flow/outline.js';
 import type { components } from '../src/http/generated/api.js';
 import { flowsGet } from '../src/tools/flows/get.js';
-import { goldenText, SKLEP_IDS } from './golden/index.js';
+import { goldenText, SHOP_IDS } from './golden/index.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -16,14 +16,14 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
 function world(fake: Fake): void {
   registerLookupRoutes(fake);
   registerFlowRoutes(fake);
-  seedSklep(fake.store, { stage: 'flows' });
+  seedShop(fake.store, { stage: 'flows' });
 }
 
 async function rig(options: { bound?: boolean; locale?: 'en' | 'pl' } = {}): Promise<ToolRig> {
@@ -65,12 +65,12 @@ describe('flows_get', () => {
     expect(text.split('\n').slice(0, 8)).toEqual(rows);
     expect(text).toContain('wersja 1');
     expect(text).toContain(
-      `↗ https://app.loadcraft.io/projects/${SKLEP_IDS.project}/flows/${SKLEP_IDS.flowZakupy}`,
+      `↗ https://app.loadcraft.io/projects/${SHOP_IDS.project}/flows/${SHOP_IDS.flowZakupy}`,
     );
     expect(links).toHaveLength(1);
-    expect(data.project).toEqual({ id: SKLEP_IDS.project });
+    expect(data.project).toEqual({ id: SHOP_IDS.project });
     expect(data.outline).toMatchObject({
-      flowId: SKLEP_IDS.flowZakupy,
+      flowId: SHOP_IDS.flowZakupy,
       stepCount: 7,
       requestCount: 4,
       pauseCount: 3,
@@ -87,7 +87,7 @@ describe('flows_get', () => {
 
   it('puts the questions the generator left under the outline', async () => {
     const r = await rig();
-    r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows).update(SKLEP_IDS.flowZakupy, {
+    r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows).update(SHOP_IDS.flowZakupy, {
       needs_input: [
         { field: 'auth.token', question: 'Które konto loguje?', why: 'brak danych', kind: 'auth' },
       ] as unknown as NonNullable<FlowDetail['needs_input']>,
@@ -104,7 +104,7 @@ describe('flows_get', () => {
 
   it('shows a credential warning with its steps and the next step under the outline', async () => {
     const r = await rig();
-    r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows).update(SKLEP_IDS.flowZakupy, {
+    r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows).update(SHOP_IDS.flowZakupy, {
       needs_input: [
         {
           kind: 'credential_scheme',
@@ -128,15 +128,15 @@ describe('flows_get', () => {
   it('keeps a disabled block under its number, as the Outline screen does, and says it does not run', async () => {
     const r = await rig();
     const flows = r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);
-    const zakupy = flows.get(SKLEP_IDS.flowZakupy);
+    const zakupy = flows.get(SHOP_IDS.flowZakupy);
     if (zakupy === undefined) throw new Error('no flow zakupy');
     const blocks = zakupy.blocks.map((block) =>
       block['id'] === 'zakupy-5' ? { ...block, enabled: false } : block,
     );
-    flows.update(SKLEP_IDS.flowZakupy, { ...zakupy, blocks });
+    flows.update(SHOP_IDS.flowZakupy, { ...zakupy, blocks });
     const listed = r.fake.store
       .collection<FlowDetail>(FLOW_COLLECTIONS.flows)
-      .get(SKLEP_IDS.flowZakupy);
+      .get(SHOP_IDS.flowZakupy);
     expect(listed?.blocks).toHaveLength(7);
     const { text, data } = await read(r, { flow_id: 'zakupy' });
     expect(data.outline.stepCount).toBe(7);
@@ -162,7 +162,7 @@ describe('flows_get', () => {
 
   it('turns 401 into the invalid-token error with its hint', async () => {
     const r = await rig();
-    r.fake.faults.next('GET', `/api/v1/projects/${SKLEP_WORLD_IDS.project}/flows`, {
+    r.fake.faults.next('GET', `/api/v1/projects/${SHOP_WORLD_IDS.project}/flows`, {
       status: 401,
       body: { detail: 'Invalid token' },
     });

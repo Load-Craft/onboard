@@ -10,7 +10,7 @@
   "evidence": [
     {
       "quote": "Lock wait timeout exceeded; try restarting transaction",
-      "source": { "kind": "mcp", "label": "sklep-logs", "tool": "logs_summary" },
+      "source": { "kind": "mcp", "label": "shop-logs", "tool": "logs_summary" },
       "window": { "start": "2026-11-22T10:28:00Z", "end": "2026-11-22T10:42:18Z" }
     }
   ],

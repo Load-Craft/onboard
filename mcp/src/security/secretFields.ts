@@ -3,7 +3,7 @@
 // by the name of its field, so the values of such fields are masked wherever the error quotes them,
 // before any view shows or cuts the quote.
 
-import { REDACTED } from '../secret.js';
+import { REDACTED } from '../redacted.js';
 import { Masker } from './mask.js';
 
 /**
@@ -131,7 +131,7 @@ const CREDENTIAL_LEAF =
 
 /** A value that only refers to a variable (`#{token}`, `{{token}}`, `Bearer #{token}`, a shell `$UPPER_NAME`): a name. */
 export const VARIABLE_REFERENCE =
-  /^\s*(?:(?:Bearer|Basic|Token)\s+)?(?:#\{[^{}]+\}|\{\{[^{}]+\}\}|\$\{[^{}]+\}|\$[A-Z][A-Z0-9_]{2,}|<[A-Za-z_ -]+>)\s*$/u;
+  /^\s*(?:(?:Bearer|Basic|Token)\s+)?(?:#\{[^{}]+\}|\{\{[^{}]+\}\}|\$\{[^{}]+\}|[$][A-Z][A-Z0-9_]{2,}|<[A-Za-z_ -]+>)\s*$/u;
 
 /** An operation as LoadCraft names one: `POST /auth/customer/login`. */
 const OPERATION_KEY = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE) \/\S*$/u;

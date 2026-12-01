@@ -11,15 +11,15 @@ import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import { registerProjectRoutes } from '../../fake-backend/routes/projects.js';
 import { registerProjectModuleRoutes, seedSearchHits } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 const TOOL = 'project_list';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const RUN = '3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
 const OTHER = '6d0c1f7a-3b52-4e98-8a41-9c7e2d5b0f13';
 
@@ -27,18 +27,18 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
 const HITS = [
   { id: 'p1', type: 'page', title: 'Checkout settings', subtitle: 'Settings', href: '/settings' },
-  { id: PROJECT, type: 'project', title: 'sklep', subtitle: 'api project', href: '/projects/x' },
-  { id: 'f1', type: 'scenario', title: 'Checkout flow', subtitle: 'sklep', href: '/flows/f1' },
+  { id: PROJECT, type: 'project', title: 'shop', subtitle: 'api project', href: '/projects/x' },
+  { id: 'f1', type: 'scenario', title: 'Checkout flow', subtitle: 'shop', href: '/flows/f1' },
   {
     id: RUN,
     type: 'execution',
-    title: 'sklep',
+    title: 'shop',
     subtitle: 'checkout run',
     href: '/runs/r',
     created_at: '2026-11-22T10:00:00Z',
@@ -59,13 +59,13 @@ function rig(options: Options = {}): Promise<ToolRig> {
       registerLookupRoutes(fake);
       registerProjectRoutes(fake);
       registerProjectModuleRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       const projects = fake.store.collection<{
         id: string;
         name: string;
         is_active: boolean;
         updated_at: string;
-      }>(SKLEP_COLLECTIONS.projects);
+      }>(SHOP_COLLECTIONS.projects);
       const first = projects.require(PROJECT, 'project');
       projects.insert({
         ...first,
@@ -144,12 +144,12 @@ describe('project_list', () => {
     const capped = await r.call(TOOL, { query: 's', limit: 2 });
     expect(capped.text).toContain('the limit of 2 hits was reached');
     const empty = await rig({ hits: [] });
-    expect((await empty.call(TOOL, { query: 'sklep' })).text).toBe('Nothing found for "sklep".');
+    expect((await empty.call(TOOL, { query: 'shop' })).text).toBe('Nothing found for "shop".');
   });
 
   it('is_active with a query is refused locally, before a request', async () => {
     const r = await rig();
-    const result = await r.call(TOOL, { query: 'sklep', is_active: true });
+    const result = await r.call(TOOL, { query: 'shop', is_active: true });
     expect(result.text).toMatch(/^\[invalid_arguments\] /u);
     expect(result.text).toContain('is_active narrows the list of projects');
     expect(calls(r)).toEqual([]);

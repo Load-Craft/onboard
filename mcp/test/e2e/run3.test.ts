@@ -13,7 +13,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { RigCallResult } from '../helpers/rig.js';
 import { assertNoCanary, CANARY, FILE_CANARY } from '../helpers/canary.js';
-import { goldenText, SKLEP_IDS } from '../golden/index.js';
+import { goldenText, SHOP_IDS } from '../golden/index.js';
 import {
   registerDescribeRoutes,
   type DescribeHandles,
@@ -23,7 +23,7 @@ import {
   selfCheckDocument as selfCheckDoc,
   type SelfCheckFake,
 } from '../fake-backend/routes/selfCheck.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
 import type { JobStep } from '../fake-backend/jobs.js';
 import {
   fixtureFiles,
@@ -49,7 +49,7 @@ const DESCRIPTION =
   'Klient loguje się, szuka produktu, dodaje go do koszyka i płaci kartą, część z kodem ' +
   'rabatowym. Część klientów przegląda katalog, część sprawdza swoje zamówienia.';
 
-const RUN = SKLEP_IDS.recordRun;
+const RUN = SHOP_IDS.recordRun;
 const PLAN = `r-${RUN.slice(0, 8)}`;
 const HANDLE = `record_run:${RUN}`;
 /** The handshake of a socket has 10 s of the test clock: a step of the driver must be shorter. */
@@ -65,10 +65,10 @@ const ENV_FILE = [
 ].join('\n');
 
 const HEAD: readonly Step[] = [
-  ...setupSteps({ name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
+  ...setupSteps({ name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     expect: '02-project_connect_telemetry',
   },
   {
@@ -110,7 +110,7 @@ const WALK = HEAD.length;
 
 /** The checks of `zakupy` and `konto`: the flow of the description has the step of the coupon. */
 const CHECK_RUNS: Readonly<Record<string, RunRows>> = {
-  [SKLEP_WORLD_IDS.selfCheckZakupy]: [
+  [SHOP_WORLD_IDS.selfCheckZakupy]: [
     ['logowanie', 1, 0, 200],
     ['wyszukanie', 1, 0, 300],
     ['koszyk', 1, 0, 300],
@@ -128,21 +128,18 @@ function planChecks(checks: SelfCheckFake): void {
       started_at: '2026-11-22T10:19:55Z',
       finished_at: finishedAt,
     });
-  checks.plan(SKLEP_WORLD_IDS.scenarios.zakupy, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.zakupy, [
     step(0, selfCheckDoc({})),
     step(
       2000,
-      selfCheckDoc({ status: 'running', execution_ids: [SKLEP_WORLD_IDS.selfCheckZakupy] }),
+      selfCheckDoc({ status: 'running', execution_ids: [SHOP_WORLD_IDS.selfCheckZakupy] }),
     ),
-    step(5000, passed(SKLEP_WORLD_IDS.selfCheckZakupy, '2026-11-22T10:20:03Z')),
+    step(5000, passed(SHOP_WORLD_IDS.selfCheckZakupy, '2026-11-22T10:20:03Z')),
   ]);
-  checks.plan(SKLEP_WORLD_IDS.scenarios.konto, [
+  checks.plan(SHOP_WORLD_IDS.scenarios.konto, [
     step(0, selfCheckDoc({})),
-    step(
-      4000,
-      selfCheckDoc({ status: 'running', execution_ids: [SKLEP_WORLD_IDS.selfCheckKonto] }),
-    ),
-    step(9000, passed(SKLEP_WORLD_IDS.selfCheckKonto, '2026-11-22T10:21:02Z')),
+    step(4000, selfCheckDoc({ status: 'running', execution_ids: [SHOP_WORLD_IDS.selfCheckKonto] })),
+    step(9000, passed(SHOP_WORLD_IDS.selfCheckKonto, '2026-11-22T10:21:02Z')),
   ]);
 }
 
@@ -156,7 +153,7 @@ function options(world: DescribeWorld, seen: World): ScriptOptions {
     runScript: PERF,
     batch: { plans: [] },
     split: SPLIT,
-    executionIds: [SKLEP_IDS.executionPerf],
+    executionIds: [SHOP_IDS.executionPerf],
     capabilities: ['api_token_sockets'],
     checkRuns: CHECK_RUNS,
     checks: planChecks,
@@ -200,14 +197,14 @@ const WRITES = [
 
 /** The project `project_create` made; the golden texts carry the project of the world instead. */
 function projectOf(rig: ScriptRun['rig']): string {
-  const [project] = rig.fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).list();
+  const [project] = rig.fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).list();
   if (project === undefined) throw new Error('no project on the fake backend');
   return project.id;
 }
 
 /** The text of a result with the project of the world, the way the golden texts show it. */
 const inWorld = (rig: ScriptRun['rig'], text: string): string =>
-  text.replaceAll(projectOf(rig), SKLEP_IDS.project);
+  text.replaceAll(projectOf(rig), SHOP_IDS.project);
 
 /** The run's channel on the fake. */
 function channelOf(rig: ScriptRun['rig']) {
@@ -338,7 +335,7 @@ describe('run 3 on the fake backend', () => {
     const first = walk?.calls[0];
     expect(first?.text).toContain('Podaj kod z SMS');
     expect(inWorld(rig, first?.text ?? '')).toContain(
-      `↗ podgląd na żywo: https://app.loadcraft.io/projects/${SKLEP_IDS.project}/scenario-from-description/runs/${RUN}`,
+      `↗ podgląd na żywo: https://app.loadcraft.io/projects/${SHOP_IDS.project}/scenario-from-description/runs/${RUN}`,
     );
     expect(first?.text).toContain(HANDLE);
     // Waiting never approves again: one approval, one start, no cancel.

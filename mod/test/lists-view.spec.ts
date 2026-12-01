@@ -95,7 +95,6 @@ const ctx = (locale: 'en' | 'pl' = 'en', surface = 'terminal', width = 80) => ({
   locale,
   surface,
   width,
-  autoOpen: true,
   samples: [] as readonly number[],
 });
 
@@ -112,8 +111,8 @@ const text = (node: PaneNode): string =>
     .join('\n');
 const project = (panel: PanelData, locale: 'en' | 'pl' = 'en', surface = 'terminal') =>
   paneTree(INITIAL_STATE, panel, 'project', ctx(locale, surface));
-const results = (panel: PanelData, locale: 'en' | 'pl' = 'en') =>
-  paneTree(INITIAL_STATE, panel, 'results', ctx(locale));
+const results = (panel: PanelData, locale: 'en' | 'pl' = 'en', surface = 'vscode') =>
+  paneTree(INITIAL_STATE, panel, 'results', ctx(locale, surface));
 const button = (tree: PaneNode, key: string) => buttons(tree).find((item) => item.key === key);
 
 describe('the flows list', () => {
@@ -352,6 +351,17 @@ describe('the runs list', () => {
       list: RUN_LIST,
       key: 'e-3f9a12c4',
     });
+  });
+
+  it('with a band above the prompt the list is read-only: no marks, no hint, no "Compare" (the card has them)', () => {
+    for (const surface of ['terminal', 'desktop']) {
+      const tree = results(runs(), 'en', surface);
+      expect(text(tree)).toContain('checkout');
+      expect(text(tree)).not.toContain('Mark two runs to compare them.');
+      expect(buttons(tree).map((item) => item.key)).not.toContain('runs-compare');
+      expect(buttons(tree).map((item) => item.key)).toContain(`${RUN_LIST}-open-0`);
+      expect(buttons(tree).some((item) => item.action.kind === 'list.mark')).toBe(false);
+    }
   });
 
   it('exactly two marked make "compare"; one, or none, make a hint', () => {

@@ -1,5 +1,5 @@
 {
-  "label": "sklep-logs",
+  "label": "shop-logs",
   "connected": true,
   "tools": [
     { "name": "logs_summary", "eligible": true, "enabled": true },

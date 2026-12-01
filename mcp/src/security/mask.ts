@@ -2,7 +2,8 @@
 // and the WebSocket channel all mask through `Masker`, so none of them is weaker than the others.
 
 import { oneLine } from '../render/primitives.js';
-import { REDACTED } from '../secret.js';
+import { REDACTED } from '../redacted.js';
+import { utf8Base64, utf8Hex, utf8Length } from './bytes.js';
 
 export { REDACTED };
 
@@ -23,12 +24,12 @@ function percentEncodings(value: string): string[] {
 function base64Encodings(value: string): string[] {
   const out: string[] = [];
   for (let offset = 0; offset < 3; offset += 1) {
-    const bytes = Buffer.from('x'.repeat(offset) + value, 'utf8');
-    const encoded = bytes.toString('base64');
+    const shifted = 'x'.repeat(offset) + value;
+    const encoded = utf8Base64(shifted);
     if (offset === 0) out.push(encoded, encoded.replace(/=+$/, ''));
     const unpadded = encoded.replace(/=+$/, '');
     const head = Math.ceil((offset * 8) / 6);
-    const tail = bytes.length % 3 === 0 ? 0 : 1;
+    const tail = utf8Length(shifted) % 3 === 0 ? 0 : 1;
     out.push(unpadded.slice(head, unpadded.length - tail));
   }
   return out.flatMap((s) => [s, s.replaceAll('+', '-').replaceAll('/', '_')]);
@@ -50,7 +51,7 @@ function jsonEncodings(value: string): string[] {
 
 /** Hex of the UTF-8 bytes. At least 8 characters for a value of the minimum length, so a chance match is not a concern. */
 function hexEncodings(value: string): string[] {
-  const hex = Buffer.from(value, 'utf8').toString('hex');
+  const hex = utf8Hex(value);
   return [hex, hex.toUpperCase()];
 }
 

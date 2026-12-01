@@ -1,12 +1,14 @@
 // Shared rig, scripted runs and call helpers of the `run_start` wait tests (tools.runStart.wait.*.test.ts).
 
+import { answering, person, type Person } from './consentPerson.js';
+import { callStart } from './runStartCall.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { createTranslator } from '../../src/render/i18n/index.js';
-import { runStart } from '../../src/tools/runStart.js';
-import { processWait } from '../../src/tools/processWait.js';
-import { goldenText, goldenUrl, SKLEP_IDS } from '../golden/index.js';
+import { runStart } from '../../src/tools/run/startRun.js';
+import { processWait } from '../../src/tools/process/wait.js';
+import { goldenText, goldenUrl, SHOP_IDS } from '../golden/index.js';
 import { registerDataRoutes } from '../fake-backend/routes/data.js';
 import {
   planExecutionIds,
@@ -16,8 +18,10 @@ import {
 } from '../fake-backend/routes/executions.js';
 import { registerFlowRoutes } from '../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
+import type { Fake } from '../fake-backend/server.js';
+import { seedShop } from '../fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './clock.js';
+import { ENV } from './runStartCall.js';
 import { toolRig, type RigCallResult, type ToolRig } from './rig.js';
 
 export const NOW = Date.parse('2026-11-22T11:00:00Z');
@@ -25,7 +29,7 @@ export const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 export const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600 } as const;
@@ -77,20 +81,25 @@ export interface RigOptions {
   readonly locale?: 'en' | 'pl';
   /** Files in the workspace besides the project binding. */
   readonly files?: Readonly<Record<string, string>>;
+  /** The person behind the client; default: one who says yes; `null`: a client that cannot ask. */
+  readonly who?: Person | null;
+  readonly setup?: (fake: Fake) => void;
 }
 
 export async function rig(options: RigOptions): Promise<ToolRig> {
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [runStart, processWait],
+    ...(options.who === null ? {} : { elicit: answering(options.who ?? person()) }),
     world: (fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       scriptRuns(fake, clock, options.script);
-      planExecutionIds(fake, options.ids ?? [SKLEP_IDS.executionPerf]);
+      planExecutionIds(fake, options.ids ?? [SHOP_IDS.executionPerf]);
+      options.setup?.(fake);
     },
     clock,
     env: { LOADCRAFT_LOCALE: options.locale ?? 'pl' },
@@ -108,13 +117,17 @@ export interface Whole {
   readonly calls: readonly RigCallResult[];
 }
 
-export const PERF_ARGS = { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 };
-export const QA_ARGS = { ...PERF_ARGS, environment: 'qa', confirm_capped: true };
+export const PERF_ARGS = {
+  composition_id: 'checkout',
+  environment_id: ENV.perf,
+  profile: RAMP_2000,
+};
+export const QA_ARGS = { ...PERF_ARGS, environment_id: ENV.qa };
 
 /** `run_start`, then `process_wait` until the run is over; every call's result, in order. */
 export async function untilEnd(r: ToolRig, args: Record<string, unknown>): Promise<Whole> {
   const calls: RigCallResult[] = [];
-  let result = await settleClock(r, r.call('run_start', args));
+  let result = await settleClock(r, callStart(r, args));
   calls.push(result);
   for (let again = 0; again < 12; again += 1) {
     const structured = result.outcome as Structured | undefined;
@@ -146,7 +159,7 @@ export const gets = (r: ToolRig, suffix = ''): number =>
   r.fake.calls.filter(
     (call) =>
       call.method === 'GET' &&
-      call.path.endsWith(`/gatling/executions/${SKLEP_IDS.executionPerf}${suffix}`),
+      call.path.endsWith(`/gatling/executions/${SHOP_IDS.executionPerf}${suffix}`),
   ).length;
 
 // ---- the views ---------------------------------------------------------------------------------

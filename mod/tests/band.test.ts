@@ -16,7 +16,7 @@ const STATUS = {
   asOf: '2026-11-22T11:00:00.000Z',
   identity: { userId: 'u-1' },
   compat: { backendVersion: '2.4.0', apiRevision: 7, plugin: '1.0.0' },
-  project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+  project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
   environments: [{ name: 'qa', isDefault: true, protected: true, active: true, caps: {} }],
   counts: { flows: 1, scenarios: 1, compositions: 1 },
   recentRuns: [],
@@ -66,7 +66,7 @@ test('the terminal draws the step row above the prompt', CONFIGURED, async ($, o
     props: BAND_PROPS,
   });
 
-  const row = await ui.find({ type: 'Text', text: /LoadCraft · sklep · qa ⚠/ });
+  const row = await ui.find({ type: 'Text', text: /LoadCraft · shop · qa ⚠/ });
   expect(row).toBeDefined();
   expect((await ui.find({ type: 'Text', text: /06 Run/ }))?.text).toContain('06 Run');
   await ui.unmount();
@@ -163,7 +163,7 @@ test(
     await ui.unmount();
 
     const last = statuses[statuses.length - 1];
-    expect(last).toBe('LoadCraft · sklep · qa ⚠ · 06 Run (5/8)');
+    expect(last).toBe('LoadCraft · shop · qa ⚠ · 06 Run (5/8)');
   },
 );
 

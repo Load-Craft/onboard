@@ -8,27 +8,27 @@ import { scenarioSave, classNameOf } from '../../../src/tools/scenario/save.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 import { expectUndoApplies, expectUndoRestores, loggedCalls } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
 const BASE = `/api/v1/projects/${PROJECT}/gatling/scenarios`;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -37,8 +37,8 @@ interface Options {
   readonly seed?: (fake: Fake) => void;
 }
 
-const scenarios = (fake: Fake) => fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
-const scenarioOf = (fake: Fake, id = SCENARIO): SklepScenario =>
+const scenarios = (fake: Fake) => fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
+const scenarioOf = (fake: Fake, id = SCENARIO): ShopScenario =>
   scenarios(fake).require(id, 'scenario');
 
 /** The fields a save can change, as the fake holds them. */
@@ -52,7 +52,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioSave],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       scenarios(fake).update(SCENARIO, { tags: ['checkout', 'smoke'], assertion_thresholds: null });
       options.seed?.(fake);
     },

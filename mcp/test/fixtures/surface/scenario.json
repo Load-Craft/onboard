@@ -114,6 +114,35 @@
       }
     },
     {
+      "name": "scenario_check_self",
+      "title": "Check scenarios again",
+      "description": "Runs the self-check of the named scenarios again, after test data was prepared or a scenario changed: one virtual user, one pass, sending real requests to the project's default environment (never another one). Returns the request chain of each scenario with the result: passed, passed after an AI repair, waiting for data, target unreachable, not admitted, interrupted, failed. A check that waits for data is a result, not an error. Checks of one project run one after another, so the call may take a while; an unfinished call returns a handle for process_wait.",
+      "annotations": {
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenarios": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Names (or ids) of the scenarios to check again, 1 to 20."
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["scenarios"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      }
+    },
+    {
       "name": "scenario_compile_composition",
       "title": "Compile the Gatling project a run would ship",
       "description": "Compile the Gatling project a run would ship, without running it (up to 2 min).",
@@ -196,6 +225,76 @@
             "enum": ["text", "data"]
           }
         },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "scenario_generate",
+      "title": "Generate a load scenario",
+      "description": "Step 04: generate one scenario per flow, one after another (minutes each), combine them into the composition `name` with `proportions` (percent per flow, adding up to 100, the split the user approved after scenario_suggest_split) and `data_mix`, and show the automatic self-check of each scenario, which sends real requests (one user, one pass) to the project's default environment. For an existing composition with the same flows only the weights change, nothing is generated. A failed flow creates no composition; calling again with the same arguments reuses ready scenarios and generates only the missing ones. Does not prepare test data or run a load test.",
+      "annotations": {
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Name of the composition this scenario will become."
+          },
+          "flows": {
+            "description": "Names of the flows to combine (1-20). Without it: the flows of the last proposal for this `name`.",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "proportions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Percent of traffic per flow name, adding up to 100."
+          },
+          "data_mix": {
+            "description": "Test data when generating: \"normal\" (typical only, default), \"realistic\" (95% typical, 4% invalid, 1% edge cases) or weights by test type name.",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": ["normal", "realistic"]
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            ]
+          },
+          "max_wait_s": {
+            "default": 100,
+            "description": "Seconds the call waits for the scenarios; at most 100 (a larger value counts as 100). When it ends first, the result carries the operation handle (<kind>:<id>); pass it to process_wait to keep waiting.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["name", "proportions"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }
@@ -693,6 +792,42 @@
           }
         },
         "required": ["type", "spec"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "scenario_suggest_split",
+      "title": "Suggest the traffic split",
+      "description": "Suggest how to split the traffic between the flows (percent per flow) and show the proposal to the user; step 04, before scenario_generate. Generates nothing and sends no traffic: it asks the scenario builder of LoadCraft once (a language model call), and a single flow gets 100% without asking. Pass the split the user approves to scenario_generate as `proportions`.",
+      "annotations": {
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Name of the composition this scenario will become."
+          },
+          "flows": {
+            "minItems": 1,
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Names of the flows to combine (1-20)."
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["name", "flows"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

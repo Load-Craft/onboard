@@ -342,4 +342,12 @@ export const projectPl: { readonly [K in keyof typeof projectEn]: Entry } = {
     'Profil projektu „{name}” albo pola różnią się od karty, na którą zgodziła się osoba, więc nic nie zapisano.',
   'error.project_profile_changed.hint':
     'Nic nie zapisano. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
+  'project_delete.card.title': {
+    one: 'Usunięcie projektu: {names}',
+    few: 'Usunięcie projektów: {names}',
+    many: 'Usunięcie projektów: {names}',
+    other: 'Usunięcie projektu: {names}',
+  },
+  'project_delete.card.undo':
+    'każdy projekt znika na stałe razem z flowami, scenariuszami, kompozycjami, dokumentacją, środowiskami, zbiorami danych i przebiegami',
 };

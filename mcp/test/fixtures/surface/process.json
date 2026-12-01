@@ -1,6 +1,151 @@
 {
   "tools": [
     {
+      "name": "process_cancel",
+      "title": "Cancel an operation",
+      "description": "Stops a running LoadCraft operation: a test run (the load on the target stops), a scenario generation, a journey refinement, flows built from a recording, or the walk of paths from a description (the path in progress ends, the flows built so far are saved). Pass the handle a tool returned; a plan that flows_describe_journeys returned (r-xxxxxxxx) the user turned down is stopped with its r- handle. A test that this repository did not start (the application, another session) is stopped by its short handle (e-xxxxxxxx) or id; with no argument only the one test this repository started is stopped, and any other running test is listed instead, never stopped unasked. Call it only after the user agreed to stop the test. Reports when the operation was no longer running. Other operations cannot be stopped; wait for them instead.",
+      "annotations": {
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "description": "What to stop: an operation handle exactly as a tool returned it (<kind>:<id>, e.g. \"test_run:0b5c77aa-…\"), or a test execution by its short handle (\"e-0b5c77aa\") or id, also one started elsewhere. Omit it to stop the one test this repository started, or to list the running tests.",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project name or id, for a test execution that this workspace did not start; default: the project of this repository.",
+            "type": "string"
+          },
+          "from_panel": {
+            "description": "Set only by the LoadCraft panel.",
+            "type": "boolean"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "process_get_status",
+      "title": "LoadCraft status",
+      "description": "Get the process state: step, next action, running operations, problems. Start here and after /clear.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "detail": {
+            "default": "summary",
+            "description": "One section to list in full (up to 20 items); default: the compact summary.",
+            "type": "string",
+            "enum": ["summary", "flows", "scenarios", "data", "runs"]
+          },
+          "operation": {
+            "description": "An operation handle exactly as a tool returned it (<kind>:<id>): answers with one snapshot of that operation (phase, time, numbers) instead of the status, and does not wait.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "progress": {
+            "default": false,
+            "description": "For a client that draws progress bars, with format \"data\": the long operations in progress (stage, percent when known, counter, start), read from the plugin's own state file. Asks the backend nothing, changes nothing.",
+            "type": "boolean"
+          },
+          "preflight": {
+            "description": "Facts before a test, for the arguments run_start takes: limits of the environment, the profile after them, whether consent is needed, whether the data is enough, whether the environment is free. Starts nothing, records nothing, holds nothing.",
+            "type": "object",
+            "properties": {
+              "composition_id": {
+                "description": "The composition or scenario to run: its id or name; default: the run target chosen for this workspace.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "environment_id": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F-]{36}$",
+                "description": "The environment to run on, as the user chose it."
+              },
+              "profile": {
+                "description": "The load profile, as run_start takes it; default: the profile chosen for runs.",
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "smoke",
+                      "ramp",
+                      "constant",
+                      "ramp_hold",
+                      "stress",
+                      "ramp_concurrency",
+                      "constant_concurrency",
+                      "spike",
+                      "soak"
+                    ]
+                  },
+                  "vusers": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000000
+                  },
+                  "ramp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  },
+                  "hold": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  }
+                },
+                "required": ["type", "vusers"],
+                "additionalProperties": false
+              }
+            },
+            "required": ["environment_id"],
+            "additionalProperties": false
+          },
+          "result": {
+            "description": "For a client that draws results, with format \"data\": the data the view of that result is made from, as one JSON block. Read-only: it starts no analysis and changes nothing.",
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["report", "diagnosis", "flow"],
+                "description": "Which result: the report of a run, its diagnosis or a flow."
+              },
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The run (handle or UUID) for a report or a diagnosis; the flow (name or UUID)."
+              }
+            },
+            "required": ["kind", "id"],
+            "additionalProperties": false
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft panel.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "process_set_choices",
       "title": "Set user decisions",
       "description": "Set user decisions (flow method, journeys, traffic split, environment, load profile, run target) that module tools use as defaults.",
@@ -296,6 +441,41 @@
           }
         },
         "required": ["choices"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "process_wait",
+      "title": "Wait for an operation",
+      "description": "Wait on a running operation by handle; returns the starting tool's result, or the handle again when the call times out.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The operation handle exactly as a tool returned it (<kind>:<id>, e.g. \"test_run:0b5c77aa-…\"), or the plan handle flows_describe_journeys returned (r-xxxxxxxx)."
+          },
+          "max_wait_s": {
+            "default": 100,
+            "description": "Seconds the call waits for the operation; at most 100 (a larger value counts as 100). When it ends first, the result carries the operation handle (<kind>:<id>); pass it to process_wait to keep waiting.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
+        "required": ["operation"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

@@ -16,8 +16,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_TOOLS } from '../src/tools/index.js';
-import { runPlan } from '../src/tools/runPlan.js';
-import { runStart } from '../src/tools/runStart.js';
+import { runPlan } from '../src/tools/run/plan.js';
+import { runStart } from '../src/tools/run/startRun.js';
 import { RUN_PATHS, recordRunPaths, type RecordedRequest } from './helpers/runRequests.js';
 
 const RECORDED = JSON.parse(
@@ -43,7 +43,23 @@ describe('run_plan and run_start against the recording of the tools they replace
   it('every path sends the recorded requests in the recorded order', async () => {
     const now = await recordRunPaths([runStart, runPlan], { plan: 'run_plan', start: 'run_start' });
     for (const [name, recorded] of Object.entries(RECORDED)) {
-      expect(now[name], name).toEqual(recorded);
+      if (name.startsWith('start-')) {
+        // A start is the person's: a card first (its own reads and data checks), then the repeat, which reads
+        // again before it starts. What is sent that starts or saves anything is the recorded sequence, and every
+        // data check the old tool made is among the new ones.
+        expect(writes(now[name] ?? []), name).toEqual(writes(recorded));
+        const preflights = (list: readonly RecordedRequest[]): Set<string> =>
+          new Set(
+            list
+              .filter((request) => request.path.endsWith('/preflight'))
+              .map((request) => JSON.stringify(request.body)),
+          );
+        // the card checks the data too (before the question), so the new tool may check more, never less
+        for (const body of preflights(recorded))
+          expect(preflights(now[name] ?? []), name).toContain(body);
+      } else {
+        expect(now[name], name).toEqual(recorded);
+      }
     }
   }, 120_000);
 

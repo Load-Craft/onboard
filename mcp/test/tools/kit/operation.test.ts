@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { selfCheckOperation } from '../../../src/tools/scenarioCheckSelf.js';
+import { selfCheckOperation } from '../../../src/tools/scenario/checkSelf.js';
 import { operationId, renderOperation } from '../../../src/tools/kit/operation.js';
 import type { OperationContext } from '../../../src/ops/operation.js';
 import { createTestClock } from '../../helpers/clock.js';

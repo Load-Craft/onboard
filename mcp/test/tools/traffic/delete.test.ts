@@ -17,8 +17,8 @@ import {
   seedTrafficTokens,
 } from '../../fake-backend/routes/traffic.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -27,7 +27,7 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'traffic_delete';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const SNAPSHOT = '0d0c7034-0006-4000-8000-000000000001';
 const TOKEN = '0d0c7034-0005-4000-8000-000000000001';
 const REVOKED = '0d0c7034-0005-4000-8000-000000000002';
@@ -79,7 +79,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [trafficDelete],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedTrafficSnapshots(fake.store, PROJECT, [
         sampleSnapshot(
           options.snapshotLabel === undefined ? {} : { token_label: options.snapshotLabel },
@@ -93,7 +93,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       ...(options.chosen === undefined
         ? {}

@@ -8,7 +8,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Clock } from '../../../src/ops/clock.js';
 import { FakeHttpError, type Fake } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { pinOf, synthesize } from './batch.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -57,7 +57,7 @@ function validation(loc: string, type: string, msg: string): FakeHttpError {
 }
 
 /** `_names_endpoint`. */
-function names(id: string, endpoint: SklepEndpoint): boolean {
+function names(id: string, endpoint: ShopEndpoint): boolean {
   if (id.includes(':/')) {
     const at = id.indexOf(':');
     return (
@@ -68,7 +68,7 @@ function names(id: string, endpoint: SklepEndpoint): boolean {
   return id === endpoint.id || id === endpoint.path || id === endpoint.operation_id;
 }
 
-/** Registers the two routes over the sklep world; idempotent per fake. */
+/** Registers the two routes over the shop world; idempotent per fake. */
 export function registerFlowGenerationRoutes(
   fake: Fake,
   world: FlowGenerationWorld = {},
@@ -81,7 +81,7 @@ export function registerFlowGenerationRoutes(
   fake.route('POST', '/api/v1/projects/{project_id}/flows/generate-async', (req, store, jobs) => {
     const projectId = req.params.project_id;
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
     const body = req.body as GenerateFlowRequest;
     if (typeof body.description !== 'string' || body.description.length < 10) {
@@ -110,7 +110,7 @@ export function registerFlowGenerationRoutes(
     if (ids.length === 0) {
       throw new FakeHttpError(422, { detail: 'At least one endpoint or operation is required' });
     }
-    const endpoints = store.collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints).list();
+    const endpoints = store.collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints).list();
     const unknown = ids.filter((id) => !endpoints.some((endpoint) => names(id, endpoint)));
     if (unknown.length > 0) {
       throw new FakeHttpError(422, {
@@ -206,7 +206,7 @@ export function registerFlowGenerationRoutes(
     (req, store, jobs) => {
       const projectId = req.params.project_id;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       const flows = store.collection<FlowDetail>(FLOWS);
       const flow = flows.get(req.params.flow_id);

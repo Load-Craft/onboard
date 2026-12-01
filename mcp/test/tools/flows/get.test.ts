@@ -15,22 +15,22 @@ import { defineTool } from '../../../src/registry.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT = SKLEP_IDS.project;
-const ZAKUPY = SKLEP_IDS.flowZakupy;
+const PROJECT = SHOP_IDS.project;
+const ZAKUPY = SHOP_IDS.flowZakupy;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -60,7 +60,7 @@ async function rig(ids: readonly string[] = [], seed?: (fake: Fake) => void): Pr
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       seed?.(fake);
     },
     env: { LOADCRAFT_LOCALE: 'en' },
@@ -102,7 +102,7 @@ describe('flows_get', () => {
   it('asks for flow_id when the workspace knows no flow or several', async () => {
     const none = await rig();
     expect((await none.call('flows_get', {})).text).toMatch(/^\[missing_argument\] /u);
-    const several = await rig([ZAKUPY, SKLEP_IDS.flowZakupy.replace(/.$/u, '0')]);
+    const several = await rig([ZAKUPY, SHOP_IDS.flowZakupy.replace(/.$/u, '0')]);
     await several.call('flows_generate_from_har', {});
     expect((await several.call('flows_get', {})).text).toMatch(/^\[missing_argument\] /u);
     expect(flowCalls(none)).toEqual([]);
@@ -119,7 +119,7 @@ describe('flows_get', () => {
     const r = await rig();
     for (const args of [
       { flow: 'zakupy' },
-      { flow_id: 'zakupy', project: 'sklep' },
+      { flow_id: 'zakupy', project: 'shop' },
       { flow_id: '' },
     ]) {
       expect((await r.call('flows_get', args)).isError, JSON.stringify(args)).toBe(true);

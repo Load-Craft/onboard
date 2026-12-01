@@ -19,8 +19,8 @@ import { registerAllRoutes } from '../fake-backend/routes/index.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import { registerProjectModuleRoutes } from '../fake-backend/routes/project.js';
 import { registerOpenapiReadRoute } from '../fake-backend/routes/suggestions.js';
-import { seedSklep, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createTestClock } from '../helpers/clock.js';
 import { toolRig } from '../helpers/rig.js';
 
@@ -28,12 +28,12 @@ const DIR = join(import.meta.dirname, '..', 'fixtures', 'real-answers');
 const fixture = (name: string): Record<string, unknown> =>
   JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8')) as Record<string, unknown>;
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = '2026-11-27T09:00:00.000Z';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 async function docsRig(locale: 'en' | 'pl' = 'en') {
@@ -43,7 +43,7 @@ async function docsRig(locale: 'en' | 'pl' = 'en') {
       registerLookupRoutes(fake);
       registerProjectModuleRoutes(fake);
       registerOpenapiReadRoute(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock: createTestClock(Date.parse(NOW)),
     env: { LOADCRAFT_LOCALE: locale },
@@ -84,7 +84,7 @@ describe('project_get_endpoints without a documentation id', () => {
 });
 
 describe('scenario_get with the artifact of a real registration scenario', () => {
-  const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+  const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
   const BASE = `/api/v1/projects/${PROJECT}/gatling/scenarios/${SCENARIO}`;
 
   async function scenarioRig() {
@@ -93,7 +93,7 @@ describe('scenario_get with the artifact of a real registration scenario', () =>
       tools: [scenarioGet],
       world: (fake) => {
         registerAllRoutes(fake);
-        seedSklep(fake.store, { stage: 'scenario' });
+        seedShop(fake.store, { stage: 'scenario' });
       },
       clock: createTestClock(Date.parse(NOW)),
       env: { LOADCRAFT_LOCALE: 'en' },

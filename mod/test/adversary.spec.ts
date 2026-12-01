@@ -11,7 +11,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { SKLEP_IDS } from '../../mcp/test/golden/index.js';
+import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { consentPlan, decide, readFacts } from '../src/consent/decide.js';
 import { EMPTY_LEDGER } from '../src/consent/ledger.js';
 import { cancelQuestion } from '../src/pane/cancel.js';
@@ -31,7 +31,8 @@ import { toolSignal } from '../src/state/signal.js';
 import { INITIAL_STATE, type ModState } from '../src/state/types.js';
 import { bandTree, statusLine as bandStatus, type Tree } from '../src/view/band.js';
 import { paneTree, type PaneNode } from '../src/view/pane.js';
-import { progressRow, progressTree } from '../src/view/progress.js';
+import { progressRow } from '../src/view/progress.js';
+import { liveCard } from '../src/card/specs.js';
 import { MAX_ROWS } from '../src/view/outline.js';
 import { drawResult } from '../src/view/results.js';
 import {
@@ -41,7 +42,11 @@ import {
   statusLine,
   type OperationSnapshot,
 } from '../src/view/status.js';
-import { type TreeNode, type TreeSize } from '../src/view/tree.js';
+import { text as textNode, type TreeNode, type TreeSize } from '../src/view/tree.js';
+import { contextOf } from '../src/card/context.js';
+import { seeded } from '../src/card/deck.js';
+import { layoutLines } from '../src/card/layout.js';
+import { componentTree } from '../src/card/view.js';
 
 const GOLDEN = join(import.meta.dirname, '..', '..', 'mcp', 'test', 'golden');
 const parsed = new Map<string, unknown>();
@@ -60,7 +65,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const LOCALES = ['en', 'pl'] as const;
 const NOW = 1_700_000_000_000;
-const HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
+const HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
 
 /** Controls (C0, C1), format characters (bidi, zero-width), lone surrogates, tag characters. */
 const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\u{E0000}-\u{E007F}]/u;
@@ -206,7 +211,7 @@ const RESULTS: readonly { readonly tool: string; readonly data: () => Json }[] =
 
 const STATUS = {
   identity: { userId: 'u-1' },
-  project: { id: SKLEP_IDS.project, name: 'sklep' },
+  project: { id: SHOP_IDS.project, name: 'shop' },
   setup: { complete: true, missing: [] },
   environments: [
     { name: 'perf', isDefault: true, protected: false, active: true, caps: {} },
@@ -216,7 +221,7 @@ const STATUS = {
   recentRuns: [
     {
       handle: 'e-3f9a12c4',
-      id: SKLEP_IDS.executionPerf,
+      id: SHOP_IDS.executionPerf,
       target: 'checkout',
       status: 'completed',
       verdict: 'sla_failed',
@@ -239,21 +244,7 @@ const SNAPSHOT = {
   needs_user: 'sign in to the tested system',
 };
 
-const PREFLIGHT = {
-  dry_run: true,
-  target: { kind: 'composition', name: 'checkout' },
-  environment: { name: 'qa', protected: true, limit: { max_vu: 100, max_rps: 20 } },
-  profile_label: 'Ramp load (closed)',
-  profile_requested: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
-  profile_effective: { type: 'ramp_concurrency', vusers: 100, ramp: 600 },
-  capped: true,
-  consent_required: true,
-  data: { needed: 1200, available: 2000, ready: true, slots: [], refusal: null },
-  planned_s: 600,
-  busy: null,
-};
-
-const LIVE = `https://app.loadcraft.io/projects/${SKLEP_IDS.project}/gatling/executions/${SKLEP_IDS.executionPerf}/live`;
+const LIVE = `https://app.loadcraft.io/projects/${SHOP_IDS.project}/gatling/executions/${SHOP_IDS.executionPerf}/live`;
 
 // ---- the review ----------------------------------------------------------------------------------
 
@@ -301,10 +292,19 @@ describe('hostile data in the band, the status line and the live line', () => {
         expectCleanText(endedText(snapshot, locale), 'ended');
         const told = notice(undefined, snapshot, locale);
         if (told !== undefined) expectCleanText(told.text, 'notice');
-        const line = progressTree(snapshot, [1, 2, 3], locale, 120);
-        expectClean(line, 'progress');
-        if (line !== undefined) {
-          for (const hint of HOSTILE) expectClean(progressRow(line, hint), 'progress hint');
+        const line = textNode(statusLine(snapshot, locale));
+        for (const hint of HOSTILE) expectClean(progressRow(line, hint), 'progress hint');
+        // The card of a test that runs, made from the same hostile reading.
+        const live = liveCard(snapshot, [1, 2, 3], { locale, now: 0 });
+        if (live !== undefined) {
+          for (const width of [40, 77]) {
+            const base = { locale, width, surface: 'terminal', place: 'band', now: 0 } as const;
+            const drawn = layoutLines(
+              componentTree(live, contextOf(seeded([live]), live, base)),
+              width,
+            );
+            for (const row of drawn) expectCleanText(row, 'live card');
+          }
         }
       }
     }
@@ -343,7 +343,6 @@ describe('hostile data in the side panel', () => {
               surface: 'terminal',
               width: 60,
               samples: [1, 2, 3],
-              autoOpen: true,
             });
             expectClean(tree, `pane ${tab}`);
           }
@@ -361,7 +360,6 @@ describe('hostile data in the side panel', () => {
         surface: 'desktop',
         width: 60,
         samples: [],
-        autoOpen: true,
       });
       expectClean(tree, 'pane results');
     }
@@ -378,15 +376,6 @@ describe('hostile data in the side panel', () => {
 
 describe('hostile data in a consent question and in the refusal the model reads', () => {
   const CALLS: readonly { readonly tool: string; readonly call: Json; readonly data: Json }[] = [
-    {
-      tool: 'run_start',
-      call: {
-        scenario: 'checkout',
-        environment: 'qa',
-        profile: { type: 'ramp_concurrency', vusers: 2000 },
-      },
-      data: PREFLIGHT,
-    },
     {
       tool: 'data_create_accounts',
       call: {

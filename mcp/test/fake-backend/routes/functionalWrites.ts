@@ -8,7 +8,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import {
   answered,
   put,
@@ -263,7 +263,7 @@ export function registerFunctionalWriteRoutes(fake: Fake): void {
     const known = new Set(flows(store).map((flow) => flow.id));
     const types = new Set(
       store
-        .collection<{ id: string }>(SKLEP_COLLECTIONS.testTypes)
+        .collection<{ id: string }>(SHOP_COLLECTIONS.testTypes)
         .list()
         .map((t) => t.id),
     );

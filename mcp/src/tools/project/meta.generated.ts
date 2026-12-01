@@ -457,7 +457,15 @@ export const PROJECT_SET_PROFILE = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'fields',
+      type: 'object',
+      required: true,
+      from_state: null,
+      doc: 'The profile fields to set, with their new values; the others stay.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -581,7 +589,32 @@ export const PROJECT_DELETE = {
   requires_capability: null,
   requires_user_interaction: true,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: 'kind',
+      type: 'enum',
+      enum: ['project'],
+      default: 'project',
+      from_state: null,
+      doc: 'What to delete: project.',
+    },
+    {
+      name: 'ids',
+      type: 'string',
+      min_length: 1,
+      max_length: 4000,
+      from_state: null,
+      doc: 'The projects to delete, ids comma-separated (1-5 per card).',
+    },
+    {
+      name: 'names',
+      type: 'string',
+      min_length: 1,
+      max_length: 8000,
+      from_state: null,
+      doc: 'Exact names of the projects, comma-separated (1-5 per card); a name several projects share gets a list to pick from.',
+    },
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {

@@ -26,8 +26,8 @@ backend); for one row also `"disableAllHooks": true`. "Kit" means the hook tests
 | `allowManagedModsOnly` (managed settings) | The built-in guard refuses the mod; skills, server and commands load | **Not checked**: needs managed settings on the machine. Owner's manual check below (3) | Per Claude Code: the option "stop[s] a mod and leave[s] the rest of its plugin in place" |
 | `claude -p` | Hooks run, nothing is drawn. The consent hook has nobody to ask and passes the call to the server's own safeguards | Run, twice; kit | Run 1: `hooks module loadcraft@inline loaded`, `/loadcraft:status` answered, the mod read `process_get_status` with `format` after the model's call. Run 2 (the data tool of that time with `provision`): the mod read the facts (`process_get_status (project, format)`), `$.ui.ask` found no dialog, `$.session.surfaces` was `[]`, the call went on and the server answered itself. Kit: "with nobody to ask (claude -p) the call goes on to the server guard" |
 | API token not configured | Claude Code refuses the mod (`options do not fit plugin.json userConfig`); the rest loads, the start-up check points to `/loadcraft:doctor` | Kit ("without the API token Claude Code does not load the mod"); a `-p` run when the mod was first built | Refused as expected; the plugin loads |
-| Desktop app | Everything but the live line under `run_start` (terminal only) | Kit mounts every drawing with `surface: 'desktop'`. **Not checked by hand**: no Desktop here. Owner's manual check below (4) | Kit: pass |
-| VS Code extension | No band (the step goes to `$.ui.status`), no live line, no hotkeys; panel and result drawings work | Kit mounts with `surface: 'vscode'`. **Not checked by hand**: no VS Code here. Owner's manual check below (4) | Kit: pass |
+| Desktop app | Everything | Kit mounts every drawing with `surface: 'desktop'`. **Not checked by hand**: no Desktop here. Owner's manual check below (4) | Kit: pass |
+| VS Code extension | No band (the step goes to `$.ui.status`, the cards are listed in the panel), no hotkeys; panel and result drawings work | Kit mounts with `surface: 'vscode'`. **Not checked by hand**: no VS Code here. Owner's manual check below (4) | Kit: pass |
 | Desktop in a WSL session | Plugins are not available there at all (Claude Code) | **Not checked** | Per Claude Code |
 | Desktop in an SSH session | Hooks of a plugin installed only locally are not copied to the remote machine: no mod | **Not checked** | Per Claude Code |
 | `/clear`, `/resume`, `/branch` | Every `$.state` value is back at its default: no band until the next LoadCraft tool call refills it; the poll keeps running and reads nothing while no operation is known | Kit (each test starts from the state `/clear` leaves: "an empty state draws nothing and passes the band on"; "a process_get_status call of the model starts no read while the state is fresh" checks that a state nothing filled yet is refilled by the read). **Not checked by hand** | Kit: pass |
@@ -57,5 +57,5 @@ plugin and the fake backend (`cd mcp && npm run fake -- --stage executed`).
    protected environment: the mod's question with the numbers, then Claude Code's own prompt. In
    VS Code, answer **No**: the model reads `[user_declined] …` and the test does not start.
 5. **Interactive terminal.** In a narrow terminal (below 110 columns) start a test: the panel does not
-   open by itself, one toast names `/loadcraft-panel`. Collapse the band (Ctrl+X, Ctrl+A): nothing that
-   needs an answer is lost (the consent is a dialog, not the band).
+   open by itself and no toast names it (the card above the prompt, or the status line, tells it). Collapse the band (Ctrl+X, Ctrl+A):
+   nothing that needs an answer is lost (the consent is a dialog, not the band).

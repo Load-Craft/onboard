@@ -1,6 +1,6 @@
 // Answers of the fake backend for the tools of module results (results_get_request,
 // results_get_logs, results_export_report, results_check_production, results_compare_runs). RUN is
-// the performance run of the sklep world (handle e-3f9a12c4), OTHER its QA run (e-8c2d4f17). Every
+// the performance run of the shop world (handle e-3f9a12c4), OTHER its QA run (e-8c2d4f17). Every
 // body is typed by the contract, and the fake checks each answer against it again. The hostile and
 // secret variants carry the sentinels of test/helpers/canary.ts where a third party could write.
 
@@ -14,18 +14,18 @@ import type {
 } from '../../fake-backend/routes/results.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  type SklepErrorGroup,
-  type SklepExecutionResult,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  type ShopErrorGroup,
+  type ShopExecutionResult,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, FILE_CANARY, HEADER_CANARY } from '../../helpers/canary.js';
 
-export const RUN = SKLEP_IDS.executionPerf;
+export const RUN = SHOP_IDS.executionPerf;
 export const RUN_HANDLE = 'e-3f9a12c4';
-export const OTHER = SKLEP_IDS.executionQa;
+export const OTHER = SHOP_IDS.executionQa;
 export const OTHER_HANDLE = 'e-8c2d4f17';
-export const PROJECT = SKLEP_IDS.project;
+export const PROJECT = SHOP_IDS.project;
 
 /** `…/executions/{id}` of the project. */
 export function executionPath(id: string, rest = ''): string {
@@ -646,7 +646,7 @@ export const STATE_PRODUCTION_VERDICT = {
 
 // ---- results_get_errors ---------------------------------------------------------------------
 
-export const ERROR_GROUPS: SklepErrorGroup[] = [
+export const ERROR_GROUPS: ShopErrorGroup[] = [
   {
     error_hash: 'http-400',
     message: 'HTTP 400 Bad Request',
@@ -676,8 +676,8 @@ export const ERROR_GROUPS: SklepErrorGroup[] = [
 ];
 
 /** The error groups the run's result holds. */
-export function seedErrorGroups(fake: Fake, run: string, groups: SklepErrorGroup[]): void {
+export function seedErrorGroups(fake: Fake, run: string, groups: ShopErrorGroup[]): void {
   fake.store
-    .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+    .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
     .update(run, { errors: groups });
 }

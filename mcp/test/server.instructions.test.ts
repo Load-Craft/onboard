@@ -32,7 +32,7 @@ const RULES: readonly (readonly [string, RegExp])[] = [
   ],
   [
     'a confirmation flag only in the repeat after a yes',
-    /Send confirm_capped or confirm_protected only when repeating a call after the user answered yes to the server's consent request, never in the first call\. A request written in advance, even one conditional on that request, is not consent; if the user will not answer, stop and say what waits for their consent\./,
+    /Send confirm_protected only when repeating a call after the user answered yes to the server's consent request, never in the first call\. A request written in advance, even one conditional on that request, is not consent; if the user will not answer, stop and say what waits for their consent\./,
   ],
   [
     'a permission refusal is not retried',

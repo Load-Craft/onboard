@@ -17,15 +17,15 @@ import {
 import { registerDescribeRoutes } from '../../fake-backend/routes/describe.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 import { expectUndoRestores, loggedCalls } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const WALK = '4d2b8f1e-7a39-4c60-9e15-3b8a0d6c2f47';
 const OTHER_WALK = '8e1c5a93-2b47-4d06-b3f8-9a7d0c4e6b12';
 const NOTE = '3f2a9c0b7d4e4a51b8c6d2e1f09a7b34';
@@ -35,7 +35,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -52,7 +52,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
       registerLookupRoutes(fake);
       registerDescribeRoutes(fake); // answers the timeline, with the notes of the walk
       registerFlowWriteRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       seedWalk(fake.store, PROJECT, WALK);
       seedWalkNote(fake.store, WALK, { id: NOTE, step_id: STEP, text: 'Wait for the spinner.' });
       options.seed?.(fake);

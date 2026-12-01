@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { dataGenerateDataset } from '../../../src/tools/data/generateDataset.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
@@ -21,13 +21,13 @@ import {
 } from '../../fake-backend/routes/dataGenerate.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepFeeder,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopFeeder,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -37,14 +37,14 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'data_generate_dataset';
-const PROJECT = SKLEP_IDS.project;
-const FLOW = SKLEP_IDS.flowZakupy;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.zakupy;
+const PROJECT = SHOP_IDS.project;
+const FLOW = SHOP_IDS.flowZakupy;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.zakupy;
 const NOW = '2026-11-27T12:00:00.000Z';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(flows: string[] = [], scenarios: Record<string, string> = {}): string {
@@ -77,7 +77,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [dataGenerateDataset, processWait, processCancel],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       if (options.script !== undefined) scriptFeederGeneration(fake, options.script);
       options.edit?.(fake);
     },
@@ -111,7 +111,7 @@ const posts = (r: ToolRig, tail: string): string[] =>
     .map((call) => call.path);
 
 const feeders = (r: ToolRig) =>
-  r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list();
+  r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list();
 
 interface Saved {
   operations: { handle: string; kind: string; status: string }[];
@@ -157,7 +157,7 @@ describe('data_generate_dataset: the card', () => {
     expect(writesOf(r, PROJECT)).toEqual([]);
     expect(who.asked).toEqual([]);
     expect(feeders(r)).toHaveLength(
-      r.fake.store.collection(SKLEP_COLLECTIONS.feeders).list().length,
+      r.fake.store.collection(SHOP_COLLECTIONS.feeders).list().length,
     );
   });
 
@@ -383,7 +383,7 @@ describe('data_generate_dataset: texts and secrets', () => {
       script: { columns: [`password: ${BACKEND_CANARY}`, 'email'] },
       edit: (fake) => {
         fake.store
-          .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+          .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
           .update(SCENARIO, { name: `shop password: ${BACKEND_CANARY}` });
       },
     });

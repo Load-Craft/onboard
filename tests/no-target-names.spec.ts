@@ -21,6 +21,7 @@ const FORBIDDEN_FRAGMENTS: readonly (readonly string[])[] = [
   ['med', 'usa'],
   ['x-publish', 'able-api-key'],
   ['email', 'pass'],
+  ['skl', 'ep'],
 ];
 const FORBIDDEN = new RegExp(
   FORBIDDEN_FRAGMENTS.map((parts) => parts.join('').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(

@@ -6,7 +6,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake } from '../server.js';
 import type { Store } from '../store.js';
-import { SKLEP_COLLECTIONS, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopScenario } from '../worlds/shop.js';
 
 type ProbeBody = components['schemas']['ProbeFeederBody'];
 type ProbeResult = components['schemas']['ProbeResult'];
@@ -54,22 +54,22 @@ export function registerDataProbeRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/probe',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const feederId = req.params.feeder_id;
-      store.collection(SKLEP_COLLECTIONS.feeders).require(feederId, 'Feeder not found');
+      store.collection(SHOP_COLLECTIONS.feeders).require(feederId, 'Feeder not found');
       const body = req.body as ProbeBody;
       store.collection<{ id: string; body: ProbeBody }>(CALLS).insert({ id: store.newId(), body });
       const plan =
         store.collection<{ id: string; plan: ProbePlan }>(PLANS).get(feederId)?.plan ?? {};
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .get(body.scenario_id);
       if (scenario === undefined) throw new FakeHttpError(404, { detail: 'Scenario not found' });
       if (!(body.slot in scenario.slot_bindings)) {
         throw new FakeHttpError(404, { detail: `Slot '${body.slot}' not found in scenario` });
       }
-      const environments = store.collection<Environment>(SKLEP_COLLECTIONS.environments);
+      const environments = store.collection<Environment>(SHOP_COLLECTIONS.environments);
       const env =
         body.environment_id == null
           ? environments.list().find((one) => one.is_default)

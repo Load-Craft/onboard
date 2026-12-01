@@ -5,9 +5,11 @@ import type { ModuleTool } from '../moduleTool.js';
 import { scenarioAskCopilot } from './askCopilot.js';
 import { scenarioCompileComposition } from './compileComposition.js';
 import { scenarioCheckDrift } from './checkDrift.js';
+import { scenarioCheckSelf } from './checkSelf.js';
 import { scenarioDelete } from './delete.js';
 import { scenarioCheckComposition } from './checkComposition.js';
 import { scenarioExport } from './export.js';
+import { scenarioGenerate } from './generateTool.js';
 import { scenarioGet } from './get.js';
 import { scenarioGetComposition } from './getComposition.js';
 import { scenarioGetCompositionCode } from './getCompositionCode.js';
@@ -20,6 +22,7 @@ import { scenarioRestoreVersion } from './restoreVersion.js';
 import { scenarioSave } from './save.js';
 import { scenarioSaveComposition } from './saveComposition.js';
 import { scenarioSetCompositionType } from './setCompositionType.js';
+import { scenarioSuggestSplit } from './suggestSplit.js';
 import { scenarioUpdatePins } from './updatePins.js';
 import { scenarioListCompositions } from './listCompositions.js';
 
@@ -27,9 +30,11 @@ export const tools: readonly ModuleTool[] = [
   scenarioAskCopilot,
   scenarioCheckComposition,
   scenarioCheckDrift,
+  scenarioCheckSelf,
   scenarioCompileComposition,
   scenarioDelete,
   scenarioExport,
+  scenarioGenerate,
   scenarioGet,
   scenarioGetComposition,
   scenarioGetCompositionCode,
@@ -43,5 +48,6 @@ export const tools: readonly ModuleTool[] = [
   scenarioSave,
   scenarioSaveComposition,
   scenarioSetCompositionType,
+  scenarioSuggestSplit,
   scenarioUpdatePins,
 ];

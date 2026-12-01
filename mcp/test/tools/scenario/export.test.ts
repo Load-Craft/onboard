@@ -23,17 +23,17 @@ import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { DEFAULT_EXPORT, seedScenarioExport } from '../../fake-backend/routes/scenario.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_WORLD_IDS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_WORLD_IDS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY } from '../../helpers/canary.js';
 import { buildZip } from '../../helpers/zip.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
-const FLOW = SKLEP_WORLD_IDS.flowPrzegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
+const FLOW = SHOP_WORLD_IDS.flowPrzegladanie;
 const NOW = '2026-11-26T12:00:00.000Z';
 const EXPORT = `/api/v1/projects/${PROJECT}/gatling/scenarios/${SCENARIO}/export`;
 const FILE = 'loadcraft/exports/scenario-b7e2d495.zip';
@@ -42,7 +42,7 @@ const RECIPE = 'loadcraft/exports/scenario-b7e2d495.run.md';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(): string {
@@ -68,7 +68,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioExport],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       options.seed?.(fake);
     },
     clock: createTestClock(Date.parse(NOW)),

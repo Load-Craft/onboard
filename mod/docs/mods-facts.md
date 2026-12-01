@@ -111,7 +111,7 @@ plugin option `locale`, the only option the mod reads.
   overflow): before 2.1.323 the mods share one drawing of the band, from 2.1.323 the child draws nothing.
   It passes the event on while a survey holds the band, on a surface without `AbovePrompt`, and while
   the state holds no project or step (after `/clear` the state is stale until the next LoadCraft call).
-- **VS Code.** No band there: the step goes to `$.ui.status` (`LoadCraft · sklep · qa ⚠ · 06 Run (5/8)`),
+- **VS Code.** No band there: the step goes to `$.ui.status` (`LoadCraft · shop · qa ⚠ · 06 Run (5/8)`),
   only when the line changed. A write of `$.state` made inside a hook of the same plugin does **not** raise
   that plugin's own `state.set` hook (observed with the test kit: the kit's hook beneath the plugin saw both
   writes, the plugin's own only the first), so the code that writes the state hands the new value to
@@ -236,10 +236,17 @@ The same table is in `mod/src/capabilities.ts` (`minVersion`), with the surfaces
 
 ## Side panel
 
-`/loadcraft-panel` opens one pane (`id: 'loadcraft'`) with three tabs: **Run** (the numbers of the test
-in progress, a chart of requests per second, "Stop test", the live preview), **Project**
-(environments with protection and limits, counts, latest runs) and **Results** (the summary of the
-newest report). The tree is `mod/src/view/pane.ts` (pure), the facts it draws from are
+`/loadcraft-panel` opens one pane (`id: 'loadcraft'`) with four tabs: **Run**, **Project**
+(environments with protection and limits, counts, latest runs, the full list of flows), **Results**
+(the list of the runs and the summary of the newest report) and **Path** (the proposed journeys, the
+way to build flows). It is the archive of the cards: where a band above the prompt shows the deck
+(terminal, desktop) it does not repeat what a card does (the test in progress and "Stop test" are K1,
+the way to build flows is on K9, the comparison of two runs is K10, the list of notices is the deck
+itself), so there **Run** keeps the last failure and the last self-check, **Path** the full list of
+the journeys (what "Full list" on K9 opens) and **Results** the runs to read with no marks. Where
+there is no band (VS Code) the tabs keep the live parts: the numbers of the test, a chart of requests
+per second, "Stop test", the live preview, the choice of the way, the marks of two runs to compare,
+and the list of notices with a close button for each card. The panel never opens by itself. The tree is `mod/src/view/pane.ts` (pure), the facts it draws from are
 `mod/src/pane/tabs.ts`, the question behind "Stop test" is `mod/src/pane/cancel.ts`.
 
 - **Command.** `$.command.register({ name, description, immediate: true })` at the end of the
@@ -248,13 +255,11 @@ newest report). The tree is `mod/src/view/pane.ts` (pure), the facts it draws fr
   lets the command run while a turn is streaming, which is when a test is watched. The `command.run`
   hook is matched on `{ command: 'loadcraft-panel' }`, opens the pane with `focus` and `closeOnEscape`
   and returns `{}` (prints nothing). Source: api, "Add a command".
-- **Opening.** An open the user asked for (the command) is placed at any width. An open the mod makes
-  by itself (a test starts) is placed from 144 columns (110 after the user opened that pane once);
-  below, `$.ui.open` resolves `{ isPlaced: false, reason }` and the mod toasts the command name, once
-  per session. The automatic open has no `focus`, so it never takes the keys while the user types.
-  The preference "do not open automatically" is `$.store` key `paneAutoOpen` (`false` or absent),
-  written by the toggle on the Run tab and read in `try/catch`. Source: interface, "Open a pane at
-  the right time".
+- **Opening.** Only the command opens the pane, placed at any width, with `focus`. The mod never opens it
+  by itself (a test start, a failure and new proposals are cards), so there is no preference
+  to keep and no `$.store` key for it (the key `paneAutoOpen` of earlier versions is not read). The
+  card action "Full list" and `/loadcraft-compare` without a band open it on a tab; where it cannot be
+  placed they toast the command name. Source: interface, "Open a pane at the right time".
 - **Drawing.** One `ui.render` hook on `{ component: 'Pane' }` that answers only for `e.requestId ===
 'loadcraft'` (another mod's pane is passed on with `next(e)`). The tabs are three `plain` Buttons in a
   row (as in the `hello-tabs` example); the tab shown is a variable of the module, changed by the press
@@ -264,7 +269,7 @@ newest report). The tree is `mod/src/view/pane.ts` (pure), the facts it draws fr
   (`safeHref` keeps to that, at most 2 048 characters). Every Button has a unique `key`.
 - **Data.** The pane asks the server for nothing. A second `$.state` value, `panel` (declared in
   `mod/types/index.d.ts`, shape `PanelData`), keeps what reads that run anyway bring: the last reading
-  of the operation in progress (the poll of MOD-04; the series of requests per second is not kept here: the chart reads `loadcraft.progress`, the one writer of that series, and draws it only while a `run_start` call holds), the project as the last
+  of the operation in progress (the poll of MOD-04; the series of requests per second is not kept here: the chart reads `loadcraft.progress`, the one writer of that series, which the poll feeds for every test it follows, with or without a `run_start` call that holds), the project as the last
   `process_get_status` listed it (the status read after a tool call), the summary of the newest report (the data
   read for the result block of `results_get_report`, with the one `↗` link line of its text) and the live
   preview link (the one `↗` line of the result that started the test). Writing the value redraws the
@@ -359,8 +364,13 @@ all three surfaces and check the tree.
   `$.store` (`cardsClosed`), so a closed card does not come back in the next session. A key is one
   event: an operation handle, or a fingerprint of the list of flows or fields.
 - **Sources.** The end of a test (the poll's snapshot, with its `reason` when it failed), a bar that ended
-  as failed (the other operations), `oldDocs` and `uncertainFields` of the status data block. All three are
-  read anyway; the cards add no read.
+  as failed (the other operations), and the facts of the project in the status data block: `checks.envChecked`
+  (the last environment check; absent `checks` means a server that does not tell, and then there is no
+  card for it), `next` (the data check, with the slots that wait), `uncertainFields` and `oldDocs`. All
+  are read anyway; the cards add no read. The four cards of the project (environment, test data, profile
+  fields, old documentation) are facts of the server: a fact that is gone takes its card away, "Later"
+  hides one for two hours, and only ONE shows at a time, in that order (the others are counted: "3 more
+  to fix in the project"). They make no toast.
 
 ## Lists fed by the status channel
 
@@ -412,8 +422,8 @@ atom and the Run tab draws it when no test runs:
   handle (`e-` and 8 hex digits) and the number of the step, nothing of the step's name, path or
   reason, ending with the sentence that it is not consent. It starts nothing.
 - **Card.** A step that failed while the AI repairs (one card per round) and a check that did not pass
-  are a card whose action shows the Run tab (`1`) or closes it (`0`). The panel never opens by itself
-  for a self-check.
+  are a card whose action shows the Run tab (`1`) or closes it (`0`). The Run tab keeps the last
+  self-check as history on every surface; the panel never opens by itself for a self-check.
 - **When it moves.** While a call reads the check (`scenario_check_self`, `process_wait`, a scenario
   generation), that call writes the view when a read finds a new state (every 3 s) and the mod sees it at
   its next read of the bars (every 2 s while a bar is on screen). When no call follows the check (its

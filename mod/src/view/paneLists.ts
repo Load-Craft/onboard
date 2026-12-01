@@ -352,8 +352,16 @@ function runPreview(items: readonly RunRow[]) {
   };
 }
 
-/** The test runs: the list with "Compare" for exactly two marked, or the view of loading, failure, none. */
-export function runsBlock(panel: PanelData, t: Translator, hotkeys: boolean): ListsNode[] {
+/**
+ * The test runs: the list with "Compare" for exactly two marked, or the view of loading, failure, none.
+ * `archive`: a list to read (the card "Compare runs" above the prompt is where two are picked).
+ */
+export function runsBlock(
+  panel: PanelData,
+  t: Translator,
+  hotkeys: boolean,
+  archive = false,
+): ListsNode[] {
   const title = text(t('pane.runs.title'), dim);
   const runs = panel.runs;
   if (runs === undefined) return [title, text(t('pane.runs.loading'), dim), blank];
@@ -370,13 +378,22 @@ export function runsBlock(panel: PanelData, t: Translator, hotkeys: boolean): Li
     id: RUN_LIST,
     entries: runEntries(runs.items, t),
     groups: [],
-    marks: { marked: new Set(marked), limit: MAX_MARKED_RUNS },
+    ...(archive ? {} : { marks: { marked: new Set(marked), limit: MAX_MARKED_RUNS } }),
     view: listView(panel, RUN_LIST),
     hotkeys,
     preview: runPreview(runs.items),
-    texts: listTexts(t, t('pane.runs.filterPlaceholder'), t('pane.runs.none'), true),
+    texts: listTexts(t, t('pane.runs.filterPlaceholder'), t('pane.runs.none'), !archive),
   });
   if (parts.open !== undefined || runs.items.length === 0) return [title, ...parts.head, blank];
+  if (archive) {
+    return [
+      title,
+      ...parts.head,
+      ...parts.rows,
+      ...(runs.more > 0 ? [text(t.plural('pane.runs.more', runs.more), dim)] : []),
+      blank,
+    ];
+  }
   const pair = comparePair(panel);
   const actions: ListsNode =
     pair === undefined

@@ -26,6 +26,8 @@ export interface RunEnvironment {
   readonly protected: boolean;
   /** `null`: a limit is set but is not a number of at least one, so it cannot be applied. */
   readonly caps: RunCaps | null;
+  /** The address of the target application in this environment (`base_url`), as LoadCraft keeps it. */
+  readonly baseUrl: string | null;
 }
 
 /** `SlaThreshold` variants the plugin sends (`SlaThreshold`). */
@@ -90,6 +92,7 @@ export async function getRunEnvironment(
     name: item.name,
     protected: item.protected,
     caps: strictCaps(item.workload_caps),
+    baseUrl: typeof item.base_url === 'string' && item.base_url !== '' ? item.base_url : null,
   };
 }
 

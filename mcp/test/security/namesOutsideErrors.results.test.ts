@@ -9,11 +9,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { Tool } from '../../src/registry.js';
 import { dataCheckReadiness } from '../../src/tools/dataCheckReadiness.js';
-import { resultsGetReport } from '../../src/tools/resultsGetReport.js';
+import { resultsGetReport } from '../../src/tools/results/getReport.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
 import type { Fake } from '../fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { leakedPieces, SHAPE_CANARY } from '../helpers/canary.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
 import { toolRig, type ToolRig } from '../helpers/rig.js';
@@ -47,7 +47,7 @@ async function rig(tools: readonly Tool[], seed: (fake: Fake) => void): Promise<
     tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       seed(fake);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
@@ -56,7 +56,7 @@ async function rig(tools: readonly Tool[], seed: (fake: Fake) => void): Promise<
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: SKLEP_IDS.project, name: 'sklep' },
+        project: { id: SHOP_IDS.project, name: 'shop' },
       }),
     },
   });
@@ -72,16 +72,16 @@ async function both(r: ToolRig, name: string, args: Record<string, unknown>): Pr
 describe('a credential in a name from the backend, outside the errors (results, data)', () => {
   it('results_get_report: the names of the requests and the messages of the errors', async () => {
     const r = await rig([resultsGetReport], (fake) => {
-      const results = fake.store.collection<Loose>(SKLEP_COLLECTIONS.results);
-      const result = results.require(SKLEP_IDS.executionPerf);
+      const results = fake.store.collection<Loose>(SHOP_COLLECTIONS.results);
+      const result = results.require(SHOP_IDS.executionPerf);
       const rows = (result['endpoints'] as Loose[] | undefined) ?? [];
       expect(rows.length).toBeGreaterThan(0);
-      results.update(SKLEP_IDS.executionPerf, {
+      results.update(SHOP_IDS.executionPerf, {
         endpoints: rows.map((row) => ({ ...row, name: `login ${JWT}` })),
         error_summary: [{ message: `denied for api_key=${SHAPE_CANARY}`, count: 3 }],
       });
     });
-    for (const text of await both(r, 'results_get_report', { execution: 'e-3f9a12c4' })) {
+    for (const text of await both(r, 'results_get_report', { run_id: 'e-3f9a12c4' })) {
       expect(leaks(text)).toEqual([]);
     }
     expect(leaks(filesText(r.workspace))).toEqual([]);
@@ -90,11 +90,11 @@ describe('a credential in a name from the backend, outside the errors (results, 
   it('data_check_readiness: the names of the scenario and its slots', async () => {
     const r = await rig([dataCheckReadiness], (fake) => {
       fake.store
-        .collection(SKLEP_COLLECTIONS.scenarios)
-        .update(SKLEP_WORLD_IDS.scenarios.zakupy, { name: `zakupy ${JWT}` });
+        .collection(SHOP_COLLECTIONS.scenarios)
+        .update(SHOP_WORLD_IDS.scenarios.zakupy, { name: `zakupy ${JWT}` });
       fake.store
-        .collection(SKLEP_COLLECTIONS.compositions)
-        .update(SKLEP_WORLD_IDS.composition, { name: `checkout ${JWT}` });
+        .collection(SHOP_COLLECTIONS.compositions)
+        .update(SHOP_WORLD_IDS.composition, { name: `checkout ${JWT}` });
     });
     // a composition: the plan names the scenarios that read each slot
     for (const text of await both(r, 'data_check_readiness', { scenario: `checkout ${JWT}` })) {

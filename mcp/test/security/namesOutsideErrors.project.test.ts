@@ -8,24 +8,25 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { Tool } from '../../src/registry.js';
-import { flowsDelete } from '../../src/tools/flowsDelete.js';
-import { projectCheckEnv } from '../../src/tools/projectCheckEnv.js';
-import { projectCreate } from '../../src/tools/projectCreate.js';
-import { projectDelete } from '../../src/tools/projectDelete.js';
-import { projectConnectTelemetry } from '../../src/tools/projectConnectTelemetry.js';
+import { flowsDelete } from '../../src/tools/flows/delete.js';
+import { answering, person } from '../helpers/consentPerson.js';
+import { projectCheckEnv } from '../../src/tools/project/checkEnv.js';
+import { projectCreate } from '../../src/tools/project/create.js';
+import { projectDelete } from '../../src/tools/project/delete.js';
+import { projectConnectTelemetry } from '../../src/tools/project/connectTelemetry.js';
 import { projectGet } from '../../src/tools/project/get.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import { OFFERED_TOOLS, registerTelemetryRoutes } from '../fake-backend/routes/telemetry.js';
-import { seedSklep, SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { leakedPieces, SHAPE_CANARY } from '../helpers/canary.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
 import { toolRig, type ToolRig } from '../helpers/rig.js';
 
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwcm9qZWN0In0.c2VudGluZWwtcHJvamVjdC1zaWc';
 const SIGNATURE = 'c2VudGluZWwtcHJvamVjdC1zaWc';
-const PROJECT_NAME = `sklep ${JWT}`;
+const PROJECT_NAME = `shop ${JWT}`;
 // every piece of a secret counts: a view that cuts or a mask that hides a part leaves one (FIX-79)
 const leaks = (text: string): string[] => leakedPieces(text, [JWT, SIGNATURE, SHAPE_CANARY]);
 
@@ -51,26 +52,28 @@ async function rig(tools: readonly Tool[], bound = true): Promise<ToolRig> {
     tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       const update = (collection: string, id: string, name: string): void => {
         fake.store.collection(collection).update(id, { name });
       };
-      update(SKLEP_COLLECTIONS.projects, SKLEP_IDS.project, PROJECT_NAME);
+      update(SHOP_COLLECTIONS.projects, SHOP_IDS.project, PROJECT_NAME);
       update(
-        SKLEP_COLLECTIONS.environments,
-        SKLEP_WORLD_IDS.environments.perf,
+        SHOP_COLLECTIONS.environments,
+        SHOP_WORLD_IDS.environments.perf,
         `perf api_key=${SHAPE_CANARY}`,
       );
-      update(SKLEP_COLLECTIONS.flows, SKLEP_IDS.flowZakupy, `zakupy ${JWT}`);
+      update(SHOP_COLLECTIONS.flows, SHOP_IDS.flowZakupy, `zakupy ${JWT}`);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
+    // a card of the kit is made only for a client that can ask the person
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: bound
       ? {
           'loadcraft/project.json': JSON.stringify({
             schema: 1,
             url: 'https://app.loadcraft.io',
-            project: { id: SKLEP_IDS.project, name: 'sklep' },
+            project: { id: SHOP_IDS.project, name: 'shop' },
           }),
         }
       : {},
@@ -90,7 +93,7 @@ describe('a credential in a name from the backend, outside the errors (project)'
       r,
       r.call('project_create', {
         name: PROJECT_NAME,
-        description: 'Sklep API',
+        description: 'Shop API',
         environment: { name: 'perf', api: 'api.perf.example.com' },
       }),
       { limitMs: 120_000 },
@@ -114,16 +117,10 @@ describe('a credential in a name from the backend, outside the errors (project)'
 
   it('the consent cards of project_delete and flows_delete', async () => {
     const r = await rig([projectDelete, flowsDelete]);
-    const project = await settleClock(
-      r,
-      r.call('project_delete', { kind: 'project', ids: [SKLEP_IDS.project] }),
-    );
-    const flow = await settleClock(
-      r,
-      r.call('flows_delete', { kind: 'flow', flow_ids: [SKLEP_IDS.flowZakupy] }),
-    );
+    const project = await settleClock(r, r.call('project_delete', { ids: SHOP_IDS.project }));
+    const flow = await settleClock(r, r.call('flows_delete', { flow_ids: SHOP_IDS.flowZakupy }));
     for (const result of [project, flow]) {
-      expect(result.text).toContain('sklep');
+      expect(result.text).toContain('shop');
       expect(leaks(result.text)).toEqual([]);
       expect(leaks(JSON.stringify(result.outcome ?? null))).toEqual([]);
     }
@@ -142,7 +139,7 @@ describe('the tools of a telemetry server, a third party (FIX-78)', () => {
         registerTelemetryRoutes(fake, {
           tools: [...OFFERED_TOOLS, { ...OFFERED_TOOLS[0]!, name: `logs_export ${JWT_TOOL}` }],
         });
-        seedSklep(fake.store, { stage: 'project' });
+        seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
       env: { LOADCRAFT_LOCALE: 'en' },
@@ -150,7 +147,7 @@ describe('the tools of a telemetry server, a third party (FIX-78)', () => {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });

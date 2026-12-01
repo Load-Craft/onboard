@@ -238,11 +238,10 @@
       "name": "flows_delete",
       "title": "Delete flows of a LoadCraft project for good",
       "params": [
-        "confirm",
         "flow_ids",
+        "format",
         "kind",
-        "names",
-        "project"
+        "names"
       ],
       "fields": []
     },
@@ -812,6 +811,18 @@
       "fields": []
     },
     {
+      "name": "github_connect",
+      "title": "Connect the project to a GitHub repository with a token from an env file",
+      "params": [
+        "branch",
+        "env_file",
+        "format",
+        "repo",
+        "token_key"
+      ],
+      "fields": []
+    },
+    {
       "name": "github_disconnect",
       "title": "Disconnect the project from its GitHub repository",
       "params": [
@@ -879,17 +890,16 @@
         "operation",
         "preflight",
         "progress",
-        "project",
         "result"
       ],
       "fields": [
-        "environment",
+        "composition_id",
+        "environment_id",
         "hold",
         "id",
         "kind",
         "profile",
         "ramp",
-        "scenario",
         "type",
         "vusers"
       ]
@@ -934,6 +944,7 @@
       "name": "process_wait",
       "title": "Wait for an operation",
       "params": [
+        "format",
         "max_wait_s",
         "operation"
       ],
@@ -995,7 +1006,7 @@
       "name": "project_delete",
       "title": "Delete LoadCraft projects for good",
       "params": [
-        "confirm",
+        "format",
         "ids",
         "kind",
         "names"
@@ -1194,7 +1205,8 @@
       "name": "project_set_profile",
       "title": "Set fields of the profile of a LoadCraft project",
       "params": [
-        "fields"
+        "fields",
+        "format"
       ],
       "fields": [
         "additional_notes",
@@ -1306,8 +1318,8 @@
       "title": "Report on a test run",
       "params": [
         "compare_to",
-        "execution",
-        "project"
+        "format",
+        "run_id"
       ],
       "fields": []
     },
@@ -1326,12 +1338,11 @@
       "name": "results_get_traces",
       "title": "Get the requests of a run",
       "params": [
-        "execution",
         "failed_only",
         "format",
         "limit",
-        "project",
         "request",
+        "run_id",
         "trace"
       ],
       "fields": []
@@ -1407,9 +1418,10 @@
       "name": "run_plan",
       "title": "Load profiles",
       "params": [
-        "environment",
+        "composition_id",
+        "environment_id",
+        "format",
         "include_data",
-        "scenario",
         "target_users"
       ],
       "fields": []
@@ -1469,12 +1481,11 @@
       "name": "run_start",
       "title": "Run a load test",
       "params": [
-        "confirm_capped",
-        "environment",
+        "composition_id",
+        "environment_id",
+        "format",
         "max_wait_s",
         "profile",
-        "project",
-        "scenario",
         "thresholds"
       ],
       "fields": [

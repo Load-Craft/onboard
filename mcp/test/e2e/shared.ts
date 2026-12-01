@@ -1,4 +1,4 @@
-// What runs 2, 4 and 5 share with run 1 and with each other: the environments of the `sklep`
+// What runs 2, 4 and 5 share with run 1 and with each other: the environments of the `shop`
 // project, the scripted test on `perf`, the tail of the run (run_plan to results_analyze_run) and
 // the helper that lists the writes a run made.
 
@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 
 import type { components } from '../../src/http/generated/api.js';
 import type { RunScript } from '../fake-backend/routes/executions.js';
-import type { Step } from './driver.js';
+import { environmentId, type Step } from './driver.js';
 
 export type FlowDetail = components['schemas']['FlowDetail'];
 
@@ -89,22 +89,25 @@ export const SCENARIO_AND_DATA: readonly Step[] = [
 export const RUN_REPORT_DIAGNOSIS: readonly Step[] = [
   {
     tool: 'run_plan',
-    args: { scenario: 'checkout', environment: 'perf', target_users: 2000 },
+    args: {
+      composition_id: 'checkout',
+      target_users: 2000,
+    },
     expect: '09a-run_plan',
   },
   {
     tool: 'run_start',
-    args: {
-      scenario: 'checkout',
-      environment: 'perf',
+    args: () => ({
+      composition_id: 'checkout',
+      environment_id: environmentId('perf'),
       profile: RAMP_2000,
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
-    },
+    }),
     expect: '10-run_start',
   },
   {
     tool: 'results_get_report',
-    args: { execution: 'e-3f9a12c4' },
+    args: { run_id: 'e-3f9a12c4' },
     expect: '11-results_get_report',
   },
   {

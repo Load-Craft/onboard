@@ -18,7 +18,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Clock } from '../../../src/ops/clock.js';
 import { FakeHttpError, type ChannelStub, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import { idleWhile } from '../../helpers/clock.js';
 
 type UploadResponse = components['schemas']['HARUploadResponse'];
@@ -464,7 +464,7 @@ export function registerHarRoutes(fake: Fake, options: HarRouteOptions = {}): vo
 
   fake.route('POST', '/api/v1/projects/{project_id}/har/upload', (req, store) => {
     store
-      .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+      .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
     const file = req.files.find((item) => item.field === 'file');
     if (file === undefined) throw new FakeHttpError(422, { detail: 'file is required' });

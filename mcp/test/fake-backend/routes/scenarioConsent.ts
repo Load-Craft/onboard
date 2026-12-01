@@ -4,7 +4,7 @@
 // and `…/messages/review`). Registration is idempotent per fake.
 
 import { FakeHttpError, type Fake, type FakeRequest, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepComposition, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopComposition, type ShopScenario } from '../worlds/shop.js';
 
 const registered = new WeakSet<Fake>();
 
@@ -89,8 +89,8 @@ export function seedDryRun(
 }
 
 /** The composition `id` of the project, or the 404 of the backend. */
-function compositionOf(fake: Fake, id: string): SklepComposition {
-  const found = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).get(id);
+function compositionOf(fake: Fake, id: string): ShopComposition {
+  const found = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).get(id);
   if (found === undefined) throw new FakeHttpError(404, { detail: 'Composition not found' });
   return found;
 }
@@ -106,7 +106,7 @@ export function registerScenarioConsentRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/dry-run',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const saved = compositionOf(fake, req.params.composition_id);
       const seeded = store
@@ -145,10 +145,10 @@ export function registerScenarioConsentRoutes(fake: Fake): void {
     (review: boolean) =>
     (req: FakeRequest<{ project_id: string; scenario_id: string }>, store: Store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       const body = (req.body ?? {}) as { message?: string; workload?: { type?: string } | null };
       if (!review && (body.message === undefined || body.message === '')) {

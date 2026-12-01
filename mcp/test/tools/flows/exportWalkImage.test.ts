@@ -25,12 +25,12 @@ import {
   seedWalkStill,
 } from '../../fake-backend/routes/walkImages.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const WALK = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
 const HANDLE = 'r-1a2b3c4d';
 const STILL = '7b1f6a30-2c8d-4e59-9a04-3d5c8e1f7b62';
@@ -42,7 +42,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -72,7 +72,7 @@ async function rig(
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerWalkImageRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       seedWalkSnapshot(fake.store, WALK, 3, 1, PNG);
       seedWalkStill(fake.store, WALK, STILL, JPEG);
     },

@@ -8,15 +8,15 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { flowsGenerateFromSuggestions } from '../../src/tools/flowsGenerateFromSuggestions.js';
-import { flowsImportHar } from '../../src/tools/flowsImportHar.js';
-import { flowsSuggestJourneys } from '../../src/tools/flowsSuggestJourneys.js';
+import { flowsGenerateFromSuggestions } from '../../src/tools/flows/generateFromSuggestions.js';
+import { flowsImportHar } from '../../src/tools/flows/importHar.js';
+import { flowsSuggestJourneys } from '../../src/tools/flows/suggestJourneys.js';
 import { registerHarRoutes, type HarRouteOptions } from '../fake-backend/routes/har.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
-import { registerSuggestionRoutes, SKLEP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
+import { registerSuggestionRoutes, SHOP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
 import type { Fake } from '../fake-backend/server.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { leakedPieces, SHAPE_CANARY } from '../helpers/canary.js';
 import { createTestClock } from '../helpers/clock.js';
 import { toolRig, type ToolRig } from '../helpers/rig.js';
@@ -30,7 +30,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -43,18 +43,18 @@ const stateText = (r: ToolRig): string => {
 };
 
 async function suggestionRig(): Promise<ToolRig> {
-  const [first, ...rest] = SKLEP_SUGGESTIONS.refined;
+  const [first, ...rest] = SHOP_SUGGESTIONS.refined;
   if (first === undefined) throw new Error('no refined proposal');
   return toolRig({
     tools: [flowsSuggestJourneys, flowsGenerateFromSuggestions],
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerSuggestionRoutes(fake, {
-        ...SKLEP_SUGGESTIONS,
+        ...SHOP_SUGGESTIONS,
         cached: true,
         refined: [{ ...first, name: `zakupy ${JWT}` }, ...rest],
       });
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock: createTestClock(Date.parse('2026-11-22T09:00:00Z')),
     env: { LOADCRAFT_LOCALE: 'en' },
@@ -135,7 +135,7 @@ describe('a credential in a name of the generator, outside the errors (flows)', 
       world: (fake: Fake) => {
         registerLookupRoutes(fake);
         registerHarRoutes(fake, har);
-        seedSklep(fake.store, { stage: 'project' });
+        seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-22T09:00:00Z')),
       env: { LOADCRAFT_LOCALE: 'en' },

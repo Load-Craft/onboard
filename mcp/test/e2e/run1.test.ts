@@ -9,9 +9,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { components } from '../../src/http/generated/api.js';
 import { CANARY } from '../helpers/canary.js';
 import type { RunScript } from '../fake-backend/routes/executions.js';
-import { SKLEP_IDS } from '../golden/index.js';
-import { SKLEP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
-import { runScript, setupSteps, worldFlows, type Step } from './driver.js';
+import { SHOP_IDS } from '../golden/index.js';
+import { SHOP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
+import { environmentId, runScript, setupSteps, worldFlows, type Step } from './driver.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -56,10 +56,10 @@ const PERF: RunScript = {
 const RAMP_2000 = { type: 'ramp_concurrency', vusers: 2000, ramp: 600 } as const;
 
 const STEPS: readonly Step[] = [
-  ...setupSteps({ name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
+  ...setupSteps({ name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     expect: '02-project_connect_telemetry',
   },
   {
@@ -103,22 +103,25 @@ const STEPS: readonly Step[] = [
   },
   {
     tool: 'run_plan',
-    args: { scenario: 'checkout', environment: 'perf', target_users: 2000 },
+    args: {
+      composition_id: 'checkout',
+      target_users: 2000,
+    },
     expect: '09a-run_plan',
   },
   {
     tool: 'run_start',
-    args: {
-      scenario: 'checkout',
-      environment: 'perf',
+    args: () => ({
+      composition_id: 'checkout',
+      environment_id: environmentId('perf'),
       profile: RAMP_2000,
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
-    },
+    }),
     expect: '10-run_start',
   },
   {
     tool: 'results_get_report',
-    args: { execution: 'e-3f9a12c4' },
+    args: { run_id: 'e-3f9a12c4' },
     expect: '11-results_get_report',
   },
   {
@@ -146,7 +149,7 @@ const OPTIONS = {
     ],
   },
   split: SPLIT,
-  executionIds: [SKLEP_IDS.executionPerf],
+  executionIds: [SHOP_IDS.executionPerf],
 } as const;
 
 /** The writes of the run in order, one entry for each run of the same call. */
@@ -205,7 +208,7 @@ describe('run 1 on the fake backend', () => {
     // The last step of the run: where things stand after the test and its diagnosis.
     const status = await rig.call('process_get_status', {});
     expect(status.isError, status.text).toBe(false);
-    expect(status.text).toContain('Projekt „sklep” · konfiguracja kompletna ✓');
+    expect(status.text).toContain('Projekt „shop” · konfiguracja kompletna ✓');
     expect(status.text).toContain('3 flowy · 3 scenariusze · 1 kompozycja');
     expect(status.text).toMatch(/e-3f9a12c4 {2}checkout {2}SLA FAILED/u);
 
@@ -218,7 +221,7 @@ describe('run 1 on the fake backend', () => {
     ) as {
       project: { id: string; name: string };
     };
-    expect(bound.project.name).toBe('sklep');
+    expect(bound.project.name).toBe('shop');
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
     ) as { opPayloads: Record<string, unknown> };
@@ -260,7 +263,7 @@ describe('run 1 on the fake backend', () => {
     );
     const run = await runScript(steps, {
       ...OPTIONS,
-      suggestions: { ...SKLEP_SUGGESTIONS, heuristic: SKLEP_SUGGESTIONS.refined },
+      suggestions: { ...SHOP_SUGGESTIONS, heuristic: SHOP_SUGGESTIONS.refined },
       before: (fake) => {
         fake.faults.blockWebSocket();
       },

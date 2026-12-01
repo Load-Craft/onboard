@@ -8,13 +8,13 @@
 import { FakeHttpError, type Fake, type Store } from '../server.js';
 import { createIdSource, createStore } from '../store.js';
 import {
-  SKLEP_COLLECTIONS,
-  seedSklep,
-  type SklepComposition,
-  type SklepCompositionLink,
-  type SklepFeeder,
-  type SklepScenario,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  seedShop,
+  type ShopComposition,
+  type ShopCompositionLink,
+  type ShopFeeder,
+  type ShopScenario,
+} from '../worlds/shop.js';
 import { registerDataRoutes, scenarioReadHooks } from './data.js';
 
 interface LinkBody {
@@ -36,34 +36,34 @@ const registered = new WeakSet<Fake>();
 let templateStore: Store | undefined;
 
 /** The composition and a member of the world's `scenario` stage: the shape of every new one. */
-function template(): { composition: SklepComposition; link: SklepCompositionLink } {
+function template(): { composition: ShopComposition; link: ShopCompositionLink } {
   if (templateStore === undefined) {
     templateStore = createStore(createIdSource(1));
-    seedSklep(templateStore, { stage: 'scenario' });
+    seedShop(templateStore, { stage: 'scenario' });
   }
   const composition = templateStore
-    .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+    .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
     .list()[0];
   const link = composition?.scenarios[0];
   if (composition === undefined || link === undefined) {
-    throw new Error('the sklep world has no composition to copy');
+    throw new Error('the shop world has no composition to copy');
   }
   return { composition: structuredClone(composition), link: structuredClone(link) };
 }
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
-function compositionOf(store: Store, id: string): SklepComposition {
+function compositionOf(store: Store, id: string): ShopComposition {
   return store
-    .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+    .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
     .require(id, 'Composition not found');
 }
 
 function nameTaken(store: Store, name: string, except: string | null): void {
   const clash = store
-    .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+    .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
     .list((composition) => composition.name === name && composition.id !== except);
   if (clash.length > 0) {
     throw new FakeHttpError(409, {
@@ -77,8 +77,8 @@ function linksOf(
   fake: Fake,
   store: Store,
   bodies: readonly LinkBody[],
-  saved: readonly SklepCompositionLink[],
-): SklepCompositionLink[] {
+  saved: readonly ShopCompositionLink[],
+): ShopCompositionLink[] {
   scenarioReadHooks.get(fake)?.();
   const seen = new Set<string>();
   return bodies.map((body, index) => {
@@ -91,7 +91,7 @@ function linksOf(
       });
     }
     seen.add(key);
-    const scenario = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).get(scenarioId);
+    const scenario = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).get(scenarioId);
     if (scenario === undefined) {
       throw new FakeHttpError(400, { detail: `Scenario not found: ${scenarioId}` });
     }
@@ -131,9 +131,7 @@ function linksOf(
  * The part of the stored verdict that depends on the members: their count and shares, and whether
  * the enabled shares add up to one (the check a save runs).
  */
-function verdictOf(
-  links: readonly SklepCompositionLink[],
-): Partial<SklepComposition['validation']> {
+function verdictOf(links: readonly ShopCompositionLink[]): Partial<ShopComposition['validation']> {
   const total = links.reduce((sum, link) => sum + link.proportion, 0);
   const sums = Math.abs(total - 1) < 0.0001;
   return {
@@ -147,9 +145,9 @@ function verdictOf(
 
 /** The members and the counts of the verdict that depend on them (timestamps stay the template's). */
 function withValidation(
-  composition: SklepComposition,
-  links: SklepCompositionLink[],
-): SklepComposition {
+  composition: ShopComposition,
+  links: ShopCompositionLink[],
+): ShopComposition {
   return {
     ...composition,
     scenarios: links,
@@ -176,7 +174,7 @@ export function registerCompositionRoutes(fake: Fake): void {
     }
     const links = linksOf(fake, store, members, []);
     const { composition } = template();
-    const compositions = store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+    const compositions = store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
     const id = compositions.get(composition.id) === undefined ? composition.id : store.newId();
     const created = withValidation(
       {
@@ -204,12 +202,12 @@ export function registerCompositionRoutes(fake: Fake): void {
       const slots = new Set(
         saved.scenarios.flatMap((link) =>
           store
-            .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+            .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
             .require(link.scenario_id, 'Scenario not found')
             .feeder_slots.map((slot) => slot.slot),
         ),
       );
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       for (const [slot, feeder] of Object.entries(bindings)) {
         if (!slots.has(slot)) throw new FakeHttpError(400, { detail: `Unknown slot '${slot}'.` });
         if (feeders.get(feeder) === undefined) {
@@ -222,7 +220,7 @@ export function registerCompositionRoutes(fake: Fake): void {
         state: 'pinned' as const,
       }));
       store
-        .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+        .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
         .update(saved.id, { slot_bindings: { ...bindings }, slot_binding_states: states });
       return { status: 200, body: { slot_bindings: { ...bindings }, slot_binding_states: [] } };
     },
@@ -249,7 +247,7 @@ export function registerCompositionRoutes(fake: Fake): void {
         },
         links,
       );
-      store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).update(saved.id, updated);
+      store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).update(saved.id, updated);
       return { status: 200, body: { ...updated } };
     },
   );

@@ -8,7 +8,7 @@ import {
   seedOutcomeCandidates,
   type OutcomeCandidatesBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -46,7 +46,7 @@ function rig(
 }
 
 const types = (r: ToolRig) =>
-  r.fake.store.collection<Record<string, unknown> & { id: string }>(SKLEP_COLLECTIONS.testTypes);
+  r.fake.store.collection<Record<string, unknown> & { id: string }>(SHOP_COLLECTIONS.testTypes);
 
 describe('functional_get_test_types', () => {
   it('carries its catalog entry: description, class, level, annotations, card and log templates', () => {

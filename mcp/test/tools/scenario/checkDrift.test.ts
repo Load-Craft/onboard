@@ -8,8 +8,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { driftSessionOf, scenarioCheckDrift } from '../../../src/tools/scenario/checkDrift.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { State } from '../../../src/workspace/processState.js';
@@ -21,12 +21,12 @@ import {
 } from '../../fake-backend/routes/healthCheck.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { waitFor } from '../../helpers/async.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
@@ -37,8 +37,8 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'scenario_check_drift';
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
 const NOW = '2026-11-27T12:00:00.000Z';
 const ARGS = {
   scenario_id: SCENARIO,
@@ -49,7 +49,7 @@ const ARGS = {
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(scenarios: Record<string, string> = {}): string {
@@ -76,7 +76,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioCheckDrift, processWait, processCancel],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       if (options.script !== undefined) scriptHealthCheck(fake, options.script);
       options.edit?.(fake);
     },
@@ -183,7 +183,7 @@ describe('scenario_check_drift: the card', () => {
     expect((await byName.call(TOOL, { ...ARGS, scenario_id: 'przeglądanie' })).text).toContain(
       'Check drift of scenario przeglądanie',
     );
-    const fromState = await rig({ scenarios: { [SKLEP_WORLD_IDS.flowPrzegladanie]: SCENARIO } });
+    const fromState = await rig({ scenarios: { [SHOP_WORLD_IDS.flowPrzegladanie]: SCENARIO } });
     const rest = { reference_source: ARGS.reference_source, reference_id: ARGS.reference_id };
     expect((await fromState.call(TOOL, rest)).text).toContain('przeglądanie');
     const none = await rig();
@@ -416,7 +416,7 @@ describe('scenario_check_drift: what never reaches the model or the state', () =
       },
       edit: (fake) => {
         fake.store
-          .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+          .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
           .update(SCENARIO, { name: `login password: ${BACKEND_CANARY}` });
       },
     });

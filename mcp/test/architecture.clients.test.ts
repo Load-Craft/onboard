@@ -433,9 +433,9 @@ export class Holder { fetch = 1; }
   });
 
   it('is red for a planted fetch in a copy of a real tool', () => {
-    const real = join(SRC, 'tools', 'processWait.ts');
-    mkdirSync(join(dir, 'tools'), { recursive: true });
-    const copy = join(dir, 'tools', 'processWait.ts');
+    const real = join(SRC, 'tools', 'process', 'wait.ts');
+    mkdirSync(join(dir, 'tools', 'process'), { recursive: true });
+    const copy = join(dir, 'tools', 'process', 'wait.ts');
     writeFileSync(copy, `${readFileSync(real, 'utf8')}\nexport const leak = () => fetch('x');\n`);
     expect(rules(readFileSync(copy, 'utf8'), real)).toContain('uses fetch');
     expect(rules(readFileSync(real, 'utf8'), real)).not.toContain('uses fetch');

@@ -14,15 +14,15 @@ import {
 } from '../../fake-backend/routes/project.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 const TOOL = 'project_get_activity';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const RUN = '3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
 
 const EVENTS = [
@@ -31,7 +31,7 @@ const EVENTS = [
     type: 'execution_completed',
     timestamp: '2026-11-27T10:40:00Z',
     project_id: PROJECT,
-    project_name: 'sklep',
+    project_name: 'shop',
     entity_id: RUN,
     entity_name: 'checkout',
     metadata: { source: 'gatling', status: 'completed' },
@@ -44,7 +44,7 @@ const EVENTS = [
     type: 'scenario_created',
     timestamp: '2026-11-27T09:00:00Z',
     project_id: PROJECT,
-    project_name: 'sklep',
+    project_name: 'shop',
     entity_id: 'f1',
     entity_name: 'Checkout flow',
     metadata: { flow_type: 'api' },
@@ -54,9 +54,9 @@ const EVENTS = [
     type: 'project_created',
     timestamp: '2026-11-26T09:00:00Z',
     project_id: PROJECT,
-    project_name: 'sklep',
+    project_name: 'shop',
     entity_id: PROJECT,
-    entity_name: 'sklep',
+    entity_name: 'shop',
     metadata: null,
   },
 ];
@@ -64,7 +64,7 @@ const ACTIVE = [
   {
     id: RUN,
     project_id: PROJECT,
-    project_name: 'sklep',
+    project_name: 'shop',
     scenario_name: 'checkout',
     status: 'running',
     progress: 42,
@@ -77,7 +77,7 @@ const ACTIVE = [
   {
     id: '8c2d4f17-5e9a-4b3c-9d06-7a1e3f5b2c88',
     project_id: PROJECT,
-    project_name: 'sklep',
+    project_name: 'shop',
     scenario_name: 'konto',
     status: 'running',
     progress: 0,
@@ -97,7 +97,7 @@ function rig(options: Seeds & { locale?: 'en' | 'pl' } = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerProjectModuleRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedActivity(fake.store, (options.events ?? EVENTS) as never);
       seedActiveRuns(fake.store, (options.runs ?? ACTIVE) as never);
     },
@@ -207,7 +207,7 @@ describe('project_get_activity', () => {
 
   it('refuses arguments outside the catalog before a request', async () => {
     const r = await rig();
-    for (const args of [{ limit: 0 }, { limit: 51 }, { limit: 1.5 }, { project: 'sklep' }]) {
+    for (const args of [{ limit: 0 }, { limit: 51 }, { limit: 1.5 }, { project: 'shop' }]) {
       const result = await r.call(TOOL, args);
       expect(result.isError, JSON.stringify(args)).toBe(true);
       expect(result.text).not.toMatch(/^\[not_implemented\]/u);

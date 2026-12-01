@@ -10,7 +10,7 @@ import { FakeHttpError, type Fake } from '../server.js';
 import { scenarioDetailHooks, scenarioReadHooks } from './data.js';
 import { registerScenarioRoutes } from './scenarios.js';
 import { failureDocument, registerSelfCheckRoutes, selfCheckDocument } from './selfCheck.js';
-import { SKLEP_COLLECTIONS, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopScenario } from '../worlds/shop.js';
 
 export interface RegenerationScript {
   /** The run ends this long after the start; default 8 s. */
@@ -69,7 +69,7 @@ export function registerScenarioRegenerateRoutes(fake: Fake): RegenerationFake {
 
   const scripts = new Map<string, RegenerationScript[]>();
   const started: Run[] = [];
-  const scenarios = () => fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+  const scenarios = () => fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
 
   /** Applies every regeneration that has ended: the next version, once. */
   const settle = (): void => {
@@ -150,7 +150,7 @@ export function registerScenarioRegenerateRoutes(fake: Fake): RegenerationFake {
   const base = '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/regenerate-async';
   fake.route('POST', base, (req, store, jobs) => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
     settle();
     const scenario = scenarios().get(req.params.scenario_id);

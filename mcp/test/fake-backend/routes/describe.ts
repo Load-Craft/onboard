@@ -18,7 +18,7 @@
 import { readFileSync } from 'node:fs';
 
 import type { components } from '../../../src/http/generated/api.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import type { Job } from '../jobs.js';
 import {
   FakeHttpError,
@@ -28,7 +28,7 @@ import {
   type WireFrame,
 } from '../server.js';
 import { createIdSource, createStore } from '../store.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS, seedSklep } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS, seedShop } from '../worlds/shop.js';
 import { isPlantedWalk, notesOfWalk } from './flowWrites.js';
 import { redriveRunDetails } from './redrive.js';
 
@@ -50,7 +50,7 @@ export interface ProposedPath {
 }
 
 /** The three paths of run 3 of the golden texts. */
-export const SKLEP_PROPOSAL: readonly ProposedPath[] = [
+export const SHOP_PROPOSAL: readonly ProposedPath[] = [
   {
     name: 'zakupy',
     steps: ['logowanie', 'wyszukanie', 'koszyk', 'kod rabatowy', 'płatność'],
@@ -483,40 +483,40 @@ function walkEmissions(walk: Walk): { afterMs: number; frame: WireFrame }[] {
 
 /** Flows of the run 3 golden texts by path name; another name gets a copy of `konto`. */
 const FLOW_IDS: Readonly<Record<string, string>> = {
-  zakupy: SKLEP_IDS.flowZakupy,
-  przeglądanie: SKLEP_WORLD_IDS.flowPrzegladanie,
-  konto: SKLEP_WORLD_IDS.flowKonto,
+  zakupy: SHOP_IDS.flowZakupy,
+  przeglądanie: SHOP_WORLD_IDS.flowPrzegladanie,
+  konto: SHOP_WORLD_IDS.flowKonto,
 };
 
-let sklepFlows: FlowDetail[] | undefined;
+let shopFlows: FlowDetail[] | undefined;
 
 function flowTemplates(): FlowDetail[] {
-  if (sklepFlows === undefined) {
+  if (shopFlows === undefined) {
     const store = createStore(createIdSource(1));
-    seedSklep(store, { stage: 'flows' });
+    seedShop(store, { stage: 'flows' });
     const zakupy = JSON.parse(
       readFileSync(new URL('../../fixtures/flows/zakupy-run3-opis.json', import.meta.url), 'utf8'),
     ) as FlowDetail;
-    sklepFlows = [
-      { ...zakupy, id: SKLEP_IDS.flowZakupy },
+    shopFlows = [
+      { ...zakupy, id: SHOP_IDS.flowZakupy },
       ...store
-        .collection<FlowDetail>(SKLEP_COLLECTIONS.flows)
+        .collection<FlowDetail>(SHOP_COLLECTIONS.flows)
         .list((flow) => flow.name !== 'zakupy'),
     ];
   }
-  return sklepFlows;
+  return shopFlows;
 }
 
 /** The flow a saved path left in the store, created the first time it is asked for. */
 function savedFlowId(store: Store, projectId: string, name: string): string {
-  const flows = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows);
+  const flows = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows);
   const templates = flowTemplates();
   const id = FLOW_IDS[name] ?? store.newId();
   if (flows.get(id) === undefined) {
     const template =
       templates.find((flow) => flow.name === name) ??
       templates.find((flow) => flow.name === 'konto');
-    if (template === undefined) throw new Error('the sklep world has no flow to copy');
+    if (template === undefined) throw new Error('the shop world has no flow to copy');
     flows.insert({
       ...template,
       id,
@@ -604,7 +604,7 @@ export function registerDescribeRoutes(fake: Fake, world: DescribeWorld = {}): D
     (req, store, jobs) => {
       const projectId = req.params.project_id;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       const body = req.body as GenerateRequest;
       checkBody(body);
@@ -624,7 +624,7 @@ export function registerDescribeRoutes(fake: Fake, world: DescribeWorld = {}): D
       }
       bodies.push(body);
 
-      const paths = world.paths ?? SKLEP_PROPOSAL;
+      const paths = world.paths ?? SHOP_PROPOSAL;
       const planAt = Math.max(world.planAtMs ?? DEFAULT_PLAN_AT_MS, RUNNING_AT_MS + 1000);
       const single = paths.length === 1;
       const planned: RunState =

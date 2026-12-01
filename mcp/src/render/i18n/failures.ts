@@ -24,7 +24,7 @@ export const failuresEn = {
   'failures.series.metrics_backend_unreachable':
     'the metrics store of LoadCraft did not answer; the groups come from the console of the run only.',
   'failures.errors.next':
-    '→ the requests behind them, with responses: results_get_traces with execution "{run}"',
+    '→ the requests behind them, with responses: results_get_traces with run_id "{run}"',
   'failures.traces.header.failed': 'failed requests of run {run}: {shown}',
   'failures.traces.header.all': 'requests of run {run}: {shown}',
   'failures.traces.none.failed':
@@ -57,9 +57,9 @@ export const failuresEn = {
   'selfCheck.attempt.response': 'response {status} of the target (data): {body}',
   'selfCheck.attempt.responseBare': 'response {status}',
   'selfCheck.attempt.noRequest': 'the failing request is not named',
-  'selfCheck.details': 'the failed request in full: results_get_traces with execution "{run}"',
+  'selfCheck.details': 'the failed request in full: results_get_traces with run_id "{run}"',
   'selfCheck.detailsAttempts':
-    'the requests of an attempt in full: results_get_traces with the execution of that attempt (the last: "{run}")',
+    'the requests of an attempt in full: results_get_traces with the run_id of that attempt (the last: "{run}")',
 } as const;
 
 export const failuresPl = {
@@ -88,7 +88,7 @@ export const failuresPl = {
     'run nie ma jeszcze próbek; grupy pochodzą tylko z konsoli runu.',
   'failures.series.metrics_backend_unreachable':
     'magazyn metryk LoadCraft nie odpowiedział; grupy pochodzą tylko z konsoli runu.',
-  'failures.errors.next': '→ żądania z odpowiedziami: results_get_traces z execution "{run}"',
+  'failures.errors.next': '→ żądania z odpowiedziami: results_get_traces z run_id "{run}"',
   'failures.traces.header.failed': 'nieudane żądania runu {run}: {shown}',
   'failures.traces.header.all': 'żądania runu {run}: {shown}',
   'failures.traces.none.failed':
@@ -121,7 +121,7 @@ export const failuresPl = {
   'selfCheck.attempt.response': 'odpowiedź {status} celu (dane): {body}',
   'selfCheck.attempt.responseBare': 'odpowiedź {status}',
   'selfCheck.attempt.noRequest': 'check nie nazywa żądania, które padło',
-  'selfCheck.details': 'pełne nieudane żądanie: results_get_traces z execution "{run}"',
+  'selfCheck.details': 'pełne nieudane żądanie: results_get_traces z run_id "{run}"',
   'selfCheck.detailsAttempts':
-    'pełne żądania próby: results_get_traces z execution tej próby (ostatniej: "{run}")',
+    'pełne żądania próby: results_get_traces z run_id tej próby (ostatniej: "{run}")',
 };

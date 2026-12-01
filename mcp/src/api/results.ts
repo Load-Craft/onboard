@@ -289,6 +289,8 @@ export interface Percentiles {
 
 export interface RunResult {
   readonly requestsPerSecond: number | null;
+  /** Failed requests over all requests of the run, a fraction 0 to 1; null when the backend has none. */
+  readonly errorRate: number | null;
   /** The percentiles the SLA was decided on; null members when they were not measured. */
   readonly exact: Percentiles;
   readonly histogram: Percentiles;
@@ -310,6 +312,7 @@ export const RESULT_BUCKET_S = 5;
 const resultSchema = reads<ResponseOf<typeof RESULT_PATH, 'get'>>()(
   z.object({
     requests_per_second: nullable(z.number()),
+    error_rate: z.number().nullish().catch(null),
     p50: nullable(z.number()),
     p95: nullable(z.number()),
     p99: nullable(z.number()),
@@ -365,6 +368,7 @@ export async function getRunResult(
     if (metricsStoreDown(error)) {
       return {
         requestsPerSecond: null,
+        errorRate: null,
         exact: NOTHING,
         histogram: NOTHING,
         percentileSource: 'not-measured',
@@ -380,6 +384,7 @@ export async function getRunResult(
   const result = parsed.data;
   return {
     requestsPerSecond: result.requests_per_second,
+    errorRate: result.error_rate ?? null,
     exact: { p50: result.p50, p95: result.p95, p99: result.p99 },
     histogram: {
       p50: result.p50_histogram,

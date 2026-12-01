@@ -6,20 +6,21 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { failedCard } from '../src/card/specs.js';
 import type { PluginState } from 'claude-code';
 
 import { paneEn, panePl } from '../../mcp/src/render/i18n/pane.js';
-import { processGetStatus } from '../../mcp/src/tools/processGetStatus.js';
+import { processGetStatus } from '../../mcp/src/tools/process/getStatus.js';
 import { registerAnalysisReadRoute } from '../../mcp/test/fake-backend/routes/analysis.js';
 import { registerDataRoutes } from '../../mcp/test/fake-backend/routes/data.js';
 import { registerExecutionRoutes } from '../../mcp/test/fake-backend/routes/executions.js';
 import { registerFlowRoutes } from '../../mcp/test/fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../mcp/test/fake-backend/routes/lookup.js';
 import { registerStatusRoutes } from '../../mcp/test/fake-backend/routes/status.js';
-import { seedSklep } from '../../mcp/test/fake-backend/worlds/sklep.js';
+import { seedShop } from '../../mcp/test/fake-backend/worlds/shop.js';
 import { CANARY, toolRig } from '../../mcp/test/helpers/rig.js';
 import { parseDataBlock } from '../src/state/signal.js';
-import { SKLEP_IDS } from '../../mcp/test/golden/index.js';
+import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { cancelQuestion } from '../src/pane/cancel.js';
 import {
   EMPTY_PANEL,
@@ -51,9 +52,9 @@ const json = (path: string): unknown =>
   JSON.parse(readFileSync(join(GOLDEN, `${path}.view.json`), 'utf8')) as unknown;
 
 const NOW = 1_700_000_000_000;
-const HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
-const LIVE = `https://app.loadcraft.io/projects/${SKLEP_IDS.project}/gatling/executions/${SKLEP_IDS.executionPerf}/live`;
-const RESULT = `https://app.loadcraft.io/projects/${SKLEP_IDS.project}/gatling/executions/${SKLEP_IDS.executionPerf}?tab=Overview`;
+const HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
+const LIVE = `https://app.loadcraft.io/projects/${SHOP_IDS.project}/gatling/executions/${SHOP_IDS.executionPerf}/live`;
+const RESULT = `https://app.loadcraft.io/projects/${SHOP_IDS.project}/gatling/executions/${SHOP_IDS.executionPerf}?tab=Overview`;
 
 /** The reading of the golden test in progress (`mod/status-operation-test_run`): 6:40 of 10:00. */
 const SNAPSHOT: OperationSnapshot = {
@@ -70,7 +71,7 @@ const SNAPSHOT: OperationSnapshot = {
 const STATUS = {
   asOf: '2026-11-22T11:00:00.000Z',
   identity: { userId: 'u-1' },
-  project: { id: SKLEP_IDS.project, name: 'sklep' },
+  project: { id: SHOP_IDS.project, name: 'shop' },
   setup: { complete: true, missing: [] },
   environments: [
     { name: 'perf', isDefault: true, protected: false, active: true, caps: {} },
@@ -86,7 +87,7 @@ const STATUS = {
   recentRuns: [
     {
       handle: 'e-3f9a12c4',
-      id: SKLEP_IDS.executionPerf,
+      id: SHOP_IDS.executionPerf,
       target: 'checkout',
       status: 'completed',
       verdict: 'sla_failed',
@@ -122,7 +123,6 @@ const ctx = (locale: 'en' | 'pl' = 'en', surface = 'terminal') => ({
   locale,
   surface,
   width: 60,
-  autoOpen: true,
   samples: [] as readonly number[],
 });
 
@@ -148,7 +148,7 @@ const textOfPane = (node: PaneNode): string =>
 
 describe('the Run tab', () => {
   it('shows the numbers of the test in progress, the chart, the stop button and the preview (en)', () => {
-    const text = textOfPane(paneTree(running(), full(), 'run', ctx('en')));
+    const text = textOfPane(paneTree(running(), full(), 'run', ctx('en', 'vscode')));
     expect(text).toContain('test 6:40 / 10:00');
     expect(text).toContain('690 requests/s');
     expect(text).toContain('p95≈ 910 ms');
@@ -158,18 +158,21 @@ describe('the Run tab', () => {
   });
 
   it('a test with no chart yet says when the chart is available (en, pl)', () => {
-    expect(textOfPane(paneTree(running(), full(), 'run', ctx('en')))).toContain(
+    expect(textOfPane(paneTree(running(), full(), 'run', ctx('en', 'vscode')))).toContain(
       'The chart is available while a run_start call holds the test.',
     );
-    expect(textOfPane(paneTree(running(), full(), 'run', ctx('pl')))).toContain(
+    expect(textOfPane(paneTree(running(), full(), 'run', ctx('pl', 'vscode')))).toContain(
       'Wykres jest dostępny, gdy test trzyma wywołanie run_start.',
     );
-    const drawn = paneTree(running(), full(), 'run', { ...ctx(), samples: [1, 2, 3] });
+    const drawn = paneTree(running(), full(), 'run', {
+      ...ctx('en', 'vscode'),
+      samples: [1, 2, 3],
+    });
     expect(textOfPane(drawn)).not.toContain('The chart is available');
   });
 
   it('says the same in Polish', () => {
-    const tree = paneTree(running(), full(), 'run', ctx('pl'));
+    const tree = paneTree(running(), full(), 'run', ctx('pl', 'vscode'));
     const text = textOfPane(tree);
     expect(text).toContain('test 6:40 / 10:00');
     expect(text).toContain('690 żądań/s');
@@ -179,14 +182,19 @@ describe('the Run tab', () => {
   });
 
   it('draws the series of the live line (series.ts) as a chart, as it is given', () => {
-    const tree = paneTree(running(), full(), 'run', { ...ctx(), samples: [100, 200, 400, 800] });
+    const tree = paneTree(running(), full(), 'run', {
+      ...ctx('en', 'vscode'),
+      samples: [100, 200, 400, 800],
+    });
     expect(textOfPane(tree)).toContain('▂▃▅█');
-    expect(textOfPane(paneTree(running(), full(), 'run', ctx()))).not.toMatch(/[▁-█]/u);
+    expect(textOfPane(paneTree(running(), full(), 'run', ctx('en', 'vscode')))).not.toMatch(
+      /[▁-█]/u,
+    );
   });
 
   it('without a test in progress says so, and has no stop button', () => {
     for (const locale of ['en', 'pl'] as const) {
-      const tree = paneTree(idle(), full(), 'run', ctx(locale));
+      const tree = paneTree(idle(), full(), 'run', ctx(locale, 'vscode'));
       expect(textOfPane(tree)).toContain(
         locale === 'en' ? 'No test in progress' : 'Brak testu w toku',
       );
@@ -196,14 +204,14 @@ describe('the Run tab', () => {
   });
 
   it('with a test but no reading yet waits, and has no stop button (no numbers to ask with)', () => {
-    const tree = paneTree(running(), EMPTY_PANEL, 'run', ctx());
+    const tree = paneTree(running(), EMPTY_PANEL, 'run', ctx('en', 'vscode'));
     expect(textOfPane(tree)).toContain('Waiting for the first reading');
     expect(buttons(tree).map((b) => b.key)).not.toContain('cancel');
   });
 
   it('a reading of another operation is not the numbers of this one', () => {
     const other = withSnapshot(EMPTY_PANEL, { ...SNAPSHOT, operation: 'test_run:other-1' });
-    const tree = paneTree(running(), other, 'run', ctx());
+    const tree = paneTree(running(), other, 'run', ctx('en', 'vscode'));
     expect(textOfPane(tree)).not.toContain('690');
     expect(buttons(tree).map((b) => b.key)).not.toContain('cancel');
   });
@@ -215,27 +223,29 @@ describe('the Run tab', () => {
       elapsed_s: 42,
     };
     const state = reduce(running(), { kind: 'operation', data: generating }, NOW);
-    const tree = paneTree(state, withSnapshot(EMPTY_PANEL, generating), 'run', ctx());
+    const tree = paneTree(state, withSnapshot(EMPTY_PANEL, generating), 'run', ctx('en', 'vscode'));
     expect(textOfPane(tree)).toContain('scenario generation 0:42');
     expect(buttons(tree).map((b) => b.key)).not.toContain('cancel');
   });
 
   it('shows what the operation waits for the user to do', () => {
     const waiting = { ...SNAPSHOT, needs_user: 'log in to the shop' };
-    const text = textOfPane(paneTree(running(), withSnapshot(EMPTY_PANEL, waiting), 'run', ctx()));
+    const text = textOfPane(
+      paneTree(running(), withSnapshot(EMPTY_PANEL, waiting), 'run', ctx('en', 'vscode')),
+    );
     expect(text).toContain('waiting for the user: log in to the shop');
   });
 
   it('draws no link for a preview of another test', () => {
     const other = withPreview(full(), 'test_run:other-1', LIVE);
-    expect(links(paneTree(running(), other, 'run', ctx()))).toEqual([]);
+    expect(links(paneTree(running(), other, 'run', ctx('en', 'vscode')))).toEqual([]);
   });
 });
 
 describe('the Project tab', () => {
   it('lists the environments with their protection and limits, the counts and the runs (en)', () => {
     const text = textOfPane(paneTree(idle(), full(), 'project', ctx('en')));
-    expect(text).toContain('Project “sklep”');
+    expect(text).toContain('Project “shop”');
     expect(text).toContain('setup complete ✓');
     expect(text).toContain('perf  active · default · no limit');
     expect(text).toContain('qa  ⚠ protected  100 users, 20 requests/s');
@@ -245,7 +255,7 @@ describe('the Project tab', () => {
 
   it('says the same in Polish', () => {
     const text = textOfPane(paneTree(idle(), full(), 'project', ctx('pl')));
-    expect(text).toContain('Projekt „sklep”');
+    expect(text).toContain('Projekt „shop”');
     expect(text).toContain('⚠ chronione  100 użytkowników, 20 zapytań/s');
     expect(text).toContain('Flow 3 · Scenariusze 2 · Kompozycje 1');
   });
@@ -257,14 +267,14 @@ describe('the Project tab', () => {
 
   it('cuts the name of the project: a line break, CSI and OSC 8 never reach the tree', () => {
     const name =
-      'sklep\nforged\u001b[31m red\u001b]8;;https://evil.example\u0007link\u001b]8;;\u0007';
-    const state = { ...idle(), project: { name, id: SKLEP_IDS.project } };
+      'shop\nforged\u001b[31m red\u001b]8;;https://evil.example\u0007link\u001b]8;;\u0007';
+    const state = { ...idle(), project: { name, id: SHOP_IDS.project } };
     const text = textOfPane(paneTree(state, EMPTY_PANEL, 'project', ctx('en')));
-    expect(text).toContain('Project “sklep forged redlink”');
+    expect(text).toContain('Project “shop forged redlink”');
     expect([...text].filter((c) => c !== '\n' && (c.charCodeAt(0) < 32 || c === '\u007f'))).toEqual(
       [],
     );
-    const long = { ...idle(), project: { name: 'x'.repeat(500), id: SKLEP_IDS.project } };
+    const long = { ...idle(), project: { name: 'x'.repeat(500), id: SHOP_IDS.project } };
     expect(
       textOfPane(paneTree(long, EMPTY_PANEL, 'project', ctx('en'))).split('\n')[0]?.length,
     ).toBeLessThan(200);
@@ -380,7 +390,7 @@ describe('every tab, every surface', () => {
   });
 
   it('a press names its action', () => {
-    const tree = paneTree(running(), full(), 'run', ctx());
+    const tree = paneTree(running(), full(), 'run', ctx('en', 'vscode'));
     const pressed: unknown[] = [];
     const make = (type: string) => (props: Record<string, unknown>) => ({ type, props });
     const built = paneElements(
@@ -527,24 +537,18 @@ describe('what a card announces is in the panel', () => {
           idle(),
           withSnapshot(EMPTY_PANEL, { ...SNAPSHOT, phase: 'completed' }),
           'run',
-          ctx(),
+          ctx('en', 'vscode'),
         ),
       ),
     ).toContain('No test in progress');
   });
 
-  it('the notices block is on every tab, with a close button for each card', () => {
-    const card = {
-      key: 'end:record_run:1',
-      kind: 'end',
-      priority: 1,
-      title: 'Failed: data check',
-      lines: ['No reason given.'],
-      actions: [],
-    } as const;
+  it('where there is no band (VS Code) the notices block is on every tab, with a close button for each card', () => {
+    const card = failedCard('record_run:1', 'record_run', undefined, { locale: 'en', now: 0 });
     for (const tab of ['run', 'project', 'results', 'path'] as const) {
-      const tree = paneTree(idle(), EMPTY_PANEL, tab, { ...ctx(), cards: [card] });
-      expect(textOfPane(tree)).toContain('Failed: data check');
+      const tree = paneTree(idle(), EMPTY_PANEL, tab, { ...ctx('en', 'vscode'), cards: [card] });
+      expect(textOfPane(tree)).toContain('Failed: ');
+      expect(textOfPane(tree)).toContain('No reason given. Ask Claude.');
       const close = walk(tree).find(
         (node) => node.type === 'Button' && node.key === 'notice-close-0',
       );
@@ -573,14 +577,14 @@ describe('the data the server sends', () => {
         registerExecutionRoutes(fake);
         registerStatusRoutes(fake);
         registerAnalysisReadRoute(fake);
-        seedSklep(fake.store, { stage: 'data' });
+        seedShop(fake.store, { stage: 'data' });
       },
       env: { LOADCRAFT_LOCALE: 'en' },
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });
@@ -593,7 +597,7 @@ describe('the data the server sends', () => {
     expect(facts?.setupComplete).toBe(true);
     const state = reduce(INITIAL_STATE, { kind: 'status', data }, NOW);
     const text = textOfPane(paneTree(state, withProject(EMPTY_PANEL, data), 'project', ctx()));
-    expect(text).toContain('Project “sklep”');
+    expect(text).toContain('Project “shop”');
     expect(text).not.toContain(CANARY);
   });
 });
@@ -608,5 +612,93 @@ describe('the writes of the atoms', () => {
     expect(writes('panel')).toBe(1);
     expect(writes('progress')).toBe(1);
     expect(writes('session')).toBe(1);
+  });
+});
+
+describe('the panel as the archive (a surface with a band above the prompt)', () => {
+  const BAND = ['terminal', 'desktop'] as const;
+  const card = failedCard('record_run:1', 'record_run', undefined, { locale: 'en', now: 0 });
+  const keysOf = (tab: 'run' | 'project' | 'results' | 'path', surface: string) =>
+    buttons(paneTree(running(), full(), tab, ctx('en', surface))).map((b) => b.key);
+
+  it('has no toggle for opening itself, on any surface: it never opens by itself', () => {
+    for (const surface of ['terminal', 'desktop', 'vscode']) {
+      for (const tab of TABS) {
+        expect(keysOf(tab, surface)).not.toContain('auto-open');
+        expect(textOfPane(paneTree(running(), full(), tab, ctx('en', surface)))).not.toMatch(
+          /Open the panel for new journey proposals/u,
+        );
+      }
+    }
+  });
+
+  it('the Run tab has no stop, no numbers and no live preview: they are on the card', () => {
+    for (const surface of BAND) {
+      const tree = paneTree(running(), full(), 'run', ctx('en', surface));
+      const text = textOfPane(tree);
+      expect(buttons(tree).map((b) => b.key)).not.toContain('cancel');
+      expect(links(tree)).toEqual([]);
+      expect(text).not.toContain('690 requests/s');
+      expect(text).not.toContain('Stop test');
+      expect(text).toContain('card above the prompt');
+    }
+    expect(textOfPane(paneTree(running(), full(), 'run', ctx('pl', 'terminal')))).toContain(
+      'karta nad polem promptu',
+    );
+  });
+
+  it('the Run tab keeps the last failure as history, with no button', () => {
+    const failed: OperationSnapshot = {
+      ...SNAPSHOT,
+      phase: 'failed',
+      reason: 'Gradle build failed: boom',
+    };
+    const tree = paneTree(idle(), withSnapshot(EMPTY_PANEL, failed), 'run', ctx('en', 'terminal'));
+    expect(textOfPane(tree)).toContain('The last test failed');
+    expect(textOfPane(tree)).toContain('Gradle build failed: boom');
+    expect(buttons(tree).map((b) => b.key)).toEqual([
+      'tab-run',
+      'tab-project',
+      'tab-results',
+      'tab-path',
+    ]);
+  });
+
+  it('the Path tab has no method choice (the card "Next step" has it)', () => {
+    for (const surface of BAND) {
+      const keys = keysOf('path', surface);
+      expect(keys.some((key) => key.startsWith('method-'))).toBe(false);
+      expect(textOfPane(paneTree(running(), full(), 'path', ctx('en', surface)))).not.toContain(
+        'How to build the flows',
+      );
+    }
+  });
+
+  it('the Results tab has no "Compare" (the card has it)', () => {
+    for (const surface of BAND) {
+      const tree = paneTree(idle(), full(), 'results', ctx('en', surface));
+      expect(textOfPane(tree)).not.toContain('Compare the marked runs');
+      expect(textOfPane(tree)).not.toContain('Mark two runs');
+    }
+  });
+
+  it('the notices block is off where the band shows the deck, and on where there is none', () => {
+    for (const tab of TABS) {
+      for (const surface of BAND) {
+        const tree = paneTree(idle(), EMPTY_PANEL, tab, { ...ctx('en', surface), cards: [card] });
+        expect(textOfPane(tree)).not.toContain('Notices');
+        expect(buttons(tree).some((b) => b.key.startsWith('notice-close-'))).toBe(false);
+      }
+      const vscode = paneTree(idle(), EMPTY_PANEL, tab, { ...ctx('en', 'vscode'), cards: [card] });
+      expect(textOfPane(vscode)).toContain('Notices');
+    }
+  });
+
+  it('the Project tab keeps the history: environments, the runs and the full list of flows, on every surface', () => {
+    for (const surface of ['terminal', 'desktop', 'vscode']) {
+      const text = textOfPane(paneTree(idle(), full(), 'project', ctx('en', surface)));
+      expect(text).toContain('Environments');
+      expect(text).toContain('Latest runs');
+    }
   });
 });

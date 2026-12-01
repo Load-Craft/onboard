@@ -236,6 +236,36 @@ export const runPl: { readonly [K in keyof typeof runEn]: Entry } = {
   'run_save.undo.withheld':
     'Cofnięcie nie jest zachowane: środowiska, adresu ani obciążenia, które nie miały wartości, nie da się przywrócić, albo poprzednia wartość niosłaby sekret.',
   'run_save.undo.none': 'Nie ma czego cofać.',
+  // run_start
+  'run_start.card.title': 'Uruchomienie testu obciążeniowego {target} na {env}',
+  'run_start.card.protected':
+    'Środowisko CHRONIONE: „{environment}” wymaga Twojego wyraźnego „tak” przy każdym teście.',
+  'run_start.card.target': 'Cel: {kind} „{target}” pod {origin}',
+  'run_start.card.target_unknown_origin': 'Cel: {kind} „{target}”',
+  'run_start.card.environment.open': 'Środowisko: „{environment}”, {protection}, bez limitów',
+  'run_start.card.environment.limits': 'Środowisko: „{environment}”, {protection}, limity {limits}',
+  'run_start.card.protection.yes': 'chronione',
+  'run_start.card.protection.no': 'niechronione',
+  'run_start.card.load': 'Obciążenie: {label}, {shape}',
+  'run_start.card.load.clamped':
+    'Obciążenie: {label}, {shape}. Zamówione {requested}, obcięte do {effective} limitem środowiska {environment} ({limit}).',
+  'run_start.card.thresholds': 'Progi: {thresholds}',
+  'run_start.card.thresholds.none': 'Progi: brak',
+  'run_start.card.threshold.p95': 'p95 poniżej {ms} ms',
+  'run_start.card.threshold.errors': 'błędy poniżej {percent}%',
+  'run_start.card.data': 'Sprawdzenie danych przeszło: {slots}',
+  'run_start.card.data.slot': '{slot}: {have} z {need} wierszy',
+  'run_start.card.data.none': 'Sprawdzenie danych przeszło: cel nie potrzebuje wierszy',
+  'run_start.card.running':
+    'Test tego celu z tym obciążeniem już trwa ({handle}): „tak” dołącza do niego i nie uruchamia drugiego.',
+  'run_start.card.cost': '{vusers} wirtualnych użytkowników przez {duration}',
+  'run_start.card.duration': 'około {minutes} min',
+  'run_start.card.duration.unknown': 'czas trwania profilu',
+  'run_start.card.undo': 'process_cancel go zatrzymuje; wysłany ruch zostaje',
+  'error.run_start_changed.message':
+    'Cel, środowisko, jego limity, obciążenie albo dane testu {target} zmieniły się po karcie, na którą zgodziła się osoba, więc nic nie uruchomiono.',
+  'error.run_start_changed.hint':
+    'Nic nie uruchomiono. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
   // run_start_saved
   'run_start_saved.card.title': 'Start zapisanego przebiegu {name}',
   'run_start_saved.card.saved': 'Zapisany przebieg: „{name}” [{id}]',

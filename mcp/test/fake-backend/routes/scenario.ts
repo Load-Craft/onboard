@@ -8,7 +8,7 @@ import type { components } from '../../../src/http/generated/api.js';
 import type { OpOutput } from '../../../src/http/operation.js';
 import { FakeHttpError, type Fake } from '../server.js';
 import { HEALTH_CHECKS } from './healthCheck.js';
-import { SKLEP_COLLECTIONS, type SklepComposition, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopComposition, type ShopScenario } from '../worlds/shop.js';
 
 type Staleness = components['schemas']['StalenessResponse'];
 
@@ -197,10 +197,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/contract',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       return {
         status: 200,
@@ -253,10 +253,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
 
   const guard = (store: Fake['store'], params: Readonly<Record<string, string>>): void => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(params['project_id'] ?? '', `Project not found: ${params['project_id'] ?? ''}`);
     store
-      .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+      .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
       .require(params['scenario_id'] ?? '', 'Scenario not found');
   };
 
@@ -306,10 +306,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/copilot/history',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       return {
         status: 200,
@@ -329,7 +329,7 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/scenario-builder/{draft_id}/history',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       return {
         status: 200,
@@ -351,10 +351,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/export',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
       store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       const seeded = store
         .collection<{ id: string; bytes: Buffer }>(SCENARIO_EXPORTS)
@@ -409,7 +409,7 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/templates/{template_id}/instantiate',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, 'Project not found');
       const { template } = store
         .collection<StoredTemplate>(FAKE_TEMPLATES)
@@ -440,10 +440,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
     params: Readonly<Record<string, string>>,
   ): Readonly<Record<string, string>> => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(params['project_id'] ?? '', `Project not found: ${params['project_id'] ?? ''}`);
     store
-      .collection(SKLEP_COLLECTIONS.compositions)
+      .collection(SHOP_COLLECTIONS.compositions)
       .require(params['composition_id'] ?? '', 'Composition not found');
     return (
       store
@@ -476,10 +476,10 @@ export function registerScenarioReadRoutes(fake: Fake): void {
   // editing the composition in the store.
   fake.route('POST', `${COMPOSITION}/validate`, (req, store) => {
     store
-      .collection(SKLEP_COLLECTIONS.projects)
+      .collection(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
     const composition = store
-      .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+      .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
       .require(req.params.composition_id, 'Composition not found');
     return { status: 200, body: { ...composition.validation } };
   });

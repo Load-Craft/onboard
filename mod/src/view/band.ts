@@ -61,7 +61,7 @@ function known(state: ModState): state is ModState & { project: NonNullable<ModS
   return !state.isStale && state.project !== undefined && state.step >= 1 && state.step <= 8;
 }
 
-/** `sklep · perf ⚠`: the project and the environment, as the row and the status line write them. */
+/** `shop · perf ⚠`: the project and the environment, as the row and the status line write them. */
 function scope(state: ModState & { project: NonNullable<ModState['project']> }): string[] {
   const environment = state.environment;
   return environment === undefined
@@ -198,7 +198,7 @@ export function bandRow(
 
 /**
  * The step in one line, for the status line of a surface that has no band (VS Code):
- * `LoadCraft · sklep · qa ⚠ · 06 Run (5/8)`. `undefined` while there is nothing to show.
+ * `LoadCraft · shop · qa ⚠ · 06 Run (5/8)`. `undefined` while there is nothing to show.
  */
 export function statusLine(state: ModState, locale: Locale): string | undefined {
   if (!known(state)) return undefined;

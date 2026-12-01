@@ -8,14 +8,4 @@ import type { ToolDebts } from '../../helpers/moduleClosure.js';
  * layer; today's tool of the same name, where there is one, keeps its registration); a costly one sends
  * model calls or traffic. The level 1 reads left are deferred.
  */
-export const PROJECT_DEBTS: ToolDebts = {
-  project_create: 'consent_card',
-  project_set_profile: 'consent_card',
-  project_delete: 'consent_card',
-  project_save_env: 'consent_card',
-  project_check_env: 'consent_card',
-  project_import_docs: 'consent_card',
-  project_analyze_setup: 'costly',
-  project_apply_setup: 'consent_card',
-  project_connect_telemetry: 'consent_card',
-};
+export const PROJECT_DEBTS: ToolDebts = {};

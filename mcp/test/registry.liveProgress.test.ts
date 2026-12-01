@@ -15,7 +15,7 @@ import { defineTool, type Tool } from '../src/registry.js';
 import { recordOperation } from '../src/ops/operation.js';
 import { createServer } from '../src/server.js';
 import { createTestClock } from './helpers/clock.js';
-import { processGetStatus } from '../src/tools/processGetStatus.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
 
 const getStatusTool = (): Tool => processGetStatus;
 

@@ -20,34 +20,6 @@ export const QUESTION_HEADER = 'LoadCraft';
 const NAME_LIMIT = 80;
 const HANDLE_LIMIT = 140;
 
-/** A load profile, as `run_start` and the preflight carry it. */
-export interface LoadProfile {
-  readonly type: string;
-  readonly vusers: number;
-  readonly ramp?: number;
-  readonly hold?: number;
-}
-
-/** A test about to start: the preflight of the server for the arguments of the call. */
-export interface RunStartFacts {
-  readonly tool: 'run_start';
-  readonly project: string;
-  readonly target: string;
-  readonly environment: string;
-  readonly protected: boolean;
-  readonly label: string;
-  readonly requested: LoadProfile;
-  readonly effective: LoadProfile;
-  readonly capped: boolean;
-  readonly consentRequired: boolean;
-  /** Rows needed and rows there are, of the slot with the least to spare. */
-  readonly needed: number | null;
-  readonly available: number | null;
-  readonly plannedS: number | null;
-  /** The call already carries `confirm_capped: true`. */
-  readonly confirmed: boolean;
-}
-
 /** Accounts about to be created in the tested system (`data_create_accounts`): the arguments of the call. */
 export interface ProvisionAccountsFacts {
   readonly tool: 'data_create_accounts';
@@ -86,8 +58,7 @@ export interface CancelFacts {
   readonly plannedS: number | null;
 }
 
-export type ConsentFacts =
-  RunStartFacts | ProvisionAccountsFacts | DescribeFlowsFacts | CancelFacts;
+export type ConsentFacts = ProvisionAccountsFacts | DescribeFlowsFacts | CancelFacts;
 
 /** The question, its options (the yes first), and the yes label. */
 export interface Wording {
@@ -95,26 +66,8 @@ export interface Wording {
   readonly options: readonly [string, string];
 }
 
-/** Profiles whose `vusers` is an arrival rate, as the server's view counts them
- * (mcp/src/render/views/run.ts, `RATE_TYPES`). */
-const RATE_TYPES: ReadonlySet<string> = new Set(['constant', 'stress']);
-
 interface Words {
-  readonly users: (count: number) => string;
-  readonly rate: (value: string) => string;
   readonly accounts: (count: number) => string;
-  readonly runStart: (p: {
-    target: string;
-    environment: string;
-    isProtected: boolean;
-    load: string;
-    planned: string | null;
-    data: string | null;
-  }) => string;
-  readonly clamped: (requested: string, effective: string) => string;
-  readonly planned: (time: string) => string;
-  readonly data: (available: string, sign: string, needed: string) => string;
-  readonly runOptions: (capped: boolean) => readonly [string, string];
   readonly provision: (p: { accounts: string; slot: string; where: string }) => string;
   readonly namedEnvironment: (name: string, isProtected: boolean | null) => string;
   readonly defaultEnvironment: (name: string | null, isProtected: boolean | null) => string;
@@ -135,16 +88,7 @@ function plural(locale: Locale, count: number, forms: Record<string, string>): s
 }
 
 const EN: Words = {
-  users: (count) => plural('en', count, { one: 'user', other: 'users' }),
-  rate: (value) => `${value} new/s`,
   accounts: (count) => plural('en', count, { one: 'account', other: 'accounts' }),
-  runStart: (p) =>
-    `Start a test of ${p.target} on ${p.environment}${p.isProtected ? ' (protected)' : ''}: ` +
-    `${p.load}${p.planned === null ? '' : `, ${p.planned}`}${p.data === null ? '' : `, ${p.data}`}?`,
-  clamped: (requested, effective) => ` clamped from ${requested} to ${effective}`,
-  planned: (time) => `planned ${time}`,
-  data: (available, sign, needed) => `data ${available} ${sign} ${needed}`,
-  runOptions: (capped) => (capped ? ['Run clamped', "Don't run"] : ['Run', "Don't run"]),
   provision: (p) => `Create ${p.accounts} for slot ${p.slot} on ${p.where} in the tested system?`,
   namedEnvironment: (name, isProtected) => `${name}${isProtected === true ? ' (protected)' : ''}`,
   defaultEnvironment: (name, isProtected) =>
@@ -167,24 +111,8 @@ const EN: Words = {
 
 // Plural forms as the server's dictionary has them (mcp/src/render/i18n/pl.ts, `profiles.cap.users`).
 const PL: Words = {
-  users: (count) =>
-    plural('pl', count, {
-      one: 'użytkownik',
-      few: 'użytkowników',
-      many: 'użytkowników',
-      other: 'użytkownika',
-    }),
-  rate: (value) => `${value} nowych/s`,
   accounts: (count) =>
     plural('pl', count, { one: 'konto', few: 'konta', many: 'kont', other: 'konta' }),
-  runStart: (p) =>
-    `Uruchomić test ${p.target} na ${p.environment}${p.isProtected ? ' (chronione)' : ''}: ` +
-    `${p.load}${p.planned === null ? '' : `, ${p.planned}`}${p.data === null ? '' : `, ${p.data}`}?`,
-  clamped: (requested, effective) => ` przycięty z ${requested} do ${effective}`,
-  planned: (time) => `plan ${time}`,
-  data: (available, sign, needed) => `dane ${available} ${sign} ${needed}`,
-  runOptions: (capped) =>
-    capped ? ['Uruchom przycięty', 'Nie uruchamiaj'] : ['Uruchom', 'Nie uruchamiaj'],
   provision: (p) =>
     `Założyć ${p.accounts} dla slotu ${p.slot} na ${p.where} w testowanym systemie?`,
   namedEnvironment: (name, isProtected) => `${name}${isProtected === true ? ' (chronione)' : ''}`,
@@ -209,13 +137,6 @@ const WORDS: Readonly<Record<Locale, Words>> = { en: EN, pl: PL };
 
 const name = (text: string): string => inline(text, NAME_LIMIT);
 
-/** `100 users`, or `20 new/s` for an arrival-rate profile. */
-function amount(profile: LoadProfile, words: Words, locale: Locale): string {
-  return RATE_TYPES.has(profile.type)
-    ? words.rate(num(profile.vusers, locale))
-    : words.users(profile.vusers);
-}
-
 /** `e-3f9a12c4` for a test run, as the server names executions; the handle itself otherwise. */
 function shownOperation(facts: CancelFacts): string {
   const [kind, id] = facts.operation.split(':', 2);
@@ -223,33 +144,6 @@ function shownOperation(facts: CancelFacts): string {
     return inline(`e-${id.slice(0, 8).toLowerCase()}`, NAME_LIMIT);
   }
   return inline(facts.operation, HANDLE_LIMIT);
-}
-
-function runStartWording(facts: RunStartFacts, locale: Locale): Wording {
-  const words = WORDS[locale];
-  const effective = amount(facts.effective, words, locale);
-  const load = facts.capped
-    ? `${name(facts.label)}${words.clamped(num(facts.requested.vusers, locale), effective)}`
-    : `${name(facts.label)}, ${effective}`;
-  const data =
-    facts.needed === null || facts.available === null
-      ? null
-      : words.data(
-          num(facts.available, locale),
-          facts.available >= facts.needed ? '≥' : '<',
-          num(facts.needed, locale),
-        );
-  return {
-    text: words.runStart({
-      target: name(facts.target),
-      environment: name(facts.environment),
-      isProtected: facts.protected,
-      load,
-      planned: facts.plannedS === null ? null : words.planned(clock(facts.plannedS)),
-      data,
-    }),
-    options: words.runOptions(facts.capped),
-  };
 }
 
 function provisionWhere(facts: ProvisionAccountsFacts, words: Words): string {
@@ -285,8 +179,6 @@ function cancelWording(facts: CancelFacts, locale: Locale): Wording {
 export function wording(facts: ConsentFacts, locale: Locale): Wording {
   const words = WORDS[locale];
   switch (facts.tool) {
-    case 'run_start':
-      return runStartWording(facts, locale);
     case 'data_create_accounts':
       return {
         text: words.provision({
@@ -319,17 +211,6 @@ const NEXT = 'Do not retry; ask the user what to change.';
 export function denial(facts: ConsentFacts): string {
   const head = `[${DECLINED_CODE}] `;
   switch (facts.tool) {
-    case 'run_start': {
-      const effective = amount(facts.effective, EN, 'en');
-      const profile = facts.capped
-        ? `capped ${num(facts.requested.vusers, 'en')} → ${effective}`
-        : effective;
-      return (
-        `${head}The user declined to start this test (${name(facts.target)} on environment ` +
-        `${name(facts.environment)}${facts.protected ? ', protected' : ''}, profile ${profile}). ` +
-        `Nothing was started. ${NEXT}`
-      );
-    }
     case 'data_create_accounts': {
       const environment = facts.environment ?? facts.defaultEnvironment ?? null;
       const where =

@@ -8,12 +8,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { CheckRunStepView, ScenarioCheck } from '../src/render/views/selfCheckChain.js';
-import { processGetStatus } from '../src/tools/processGetStatus.js';
-import { processWait } from '../src/tools/processWait.js';
-import { scenarioCheckSelf } from '../src/tools/scenarioCheckSelf.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
+import { processWait } from '../src/tools/process/wait.js';
+import { scenarioCheckSelf } from '../src/tools/scenario/checkSelf.js';
 import { buildSelfCheckView } from '../src/tools/selfCheckStateView.js';
 import { State } from '../src/workspace/processState.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import {
   checkRunDocument,
@@ -25,19 +25,19 @@ import {
   type SelfCheckRepairDocument,
 } from './fake-backend/routes/selfCheck.js';
 import type { JobStep } from './fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, realTurn, settleClock } from './helpers/clock.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
 
 const NOW = Date.parse('2026-11-22T10:22:00Z');
-const IDS = SKLEP_WORLD_IDS;
+const IDS = SHOP_WORLD_IDS;
 const FIRST = '5d0c2a7e-9b13-4f68-a1d4-8e3b7c6f0a29';
 const SECOND = '7a1f3c9e-2b4d-4e6f-8a0c-1d3e5f7a9b2c';
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -52,7 +52,7 @@ async function rig(): Promise<Rig> {
     world: (fake) => {
       registerLookupRoutes(fake);
       checks = registerSelfCheckRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
     },
     clock: createTestClock(NOW),
     env: { LOADCRAFT_LOCALE: 'en' },

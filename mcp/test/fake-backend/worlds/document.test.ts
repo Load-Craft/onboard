@@ -11,12 +11,12 @@ import {
   registerOperationOf,
   simulationClassName,
 } from './document.js';
-import { SKLEP_COLLECTIONS, seedSklep, type SklepEndpoint } from './sklep.js';
+import { SHOP_COLLECTIONS, seedShop, type ShopEndpoint } from './shop.js';
 
 type Operation = readonly [method: string, path: string, summary: string, tag?: string];
 
 /** Operations as the fake stores them, ids `METHOD path`. */
-function operations(rows: readonly Operation[]): SklepEndpoint[] {
+function operations(rows: readonly Operation[]): ShopEndpoint[] {
   return rows.map(([method, path, summary, tag]) => ({
     id: `${method} ${path}`,
     spec_id: 'spec',
@@ -227,9 +227,9 @@ describe('isForeignDocument', () => {
 
   function withDocument(paths: Record<string, Record<string, { operationId: string }>>): Store {
     const store = createStore(createIdSource(1));
-    seedSklep(store, { stage: 'empty' });
+    seedShop(store, { stage: 'empty' });
     store
-      .collection<{ id: string; openapi_spec_id: string | null }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string; openapi_spec_id: string | null }>(SHOP_COLLECTIONS.projects)
       .insert({ id: 'p', openapi_spec_id: null });
     saveSpecification(store, 'p', { openapi: '3.0.3', paths });
     return store;
@@ -252,10 +252,10 @@ describe('isForeignDocument', () => {
 
   it('is not foreign without a document or with the world seeded', () => {
     const empty = createStore(createIdSource(1));
-    seedSklep(empty, { stage: 'empty' });
+    seedShop(empty, { stage: 'empty' });
     expect(isForeignDocument(empty, NAMED)).toBe(false);
     const world = createStore(createIdSource(1));
-    seedSklep(world, { stage: 'project' });
+    seedShop(world, { stage: 'project' });
     expect(isForeignDocument(world, ['login', 'checkout', 'get_cart'])).toBe(false);
   });
 });

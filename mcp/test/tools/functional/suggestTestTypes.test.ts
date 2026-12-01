@@ -9,8 +9,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { functionalSuggestTestTypes } from '../../../src/tools/functional/suggestTestTypes.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
@@ -18,8 +18,8 @@ import {
   type TestTypesScript,
 } from '../../fake-backend/routes/functionalProcess.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -30,7 +30,7 @@ import { BOUND } from './rig.js';
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'functional_suggest_test_types';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const DOCS = '3b9d1c2e-0001-4c00-8000-000000000001';
 const ARGS = { docs_id: DOCS } as const;
 const NOW = '2026-11-27T12:00:00.000Z';
@@ -65,7 +65,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [functionalSuggestTestTypes, processWait, processCancel],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       scriptTestTypes(fake, options.script ?? { suggestions: [SUGGESTION] });
     },
     clock: createTestClock(Date.parse(NOW)),

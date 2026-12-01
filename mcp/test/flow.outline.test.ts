@@ -15,8 +15,8 @@ import {
 } from '../src/flow/outline.js';
 import type { components } from '../src/http/generated/api.js';
 import { createIdSource, createStore } from './fake-backend/store.js';
-import { SKLEP_COLLECTIONS, seedSklep } from './fake-backend/worlds/sklep.js';
-import { goldenText, SKLEP_IDS, type GoldenRun } from './golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from './fake-backend/worlds/shop.js';
+import { goldenText, SHOP_IDS, type GoldenRun } from './golden/index.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type Block = Record<string, unknown>;
@@ -208,7 +208,7 @@ describe('buildOutline: the "zakupy" flows of the mock-up', () => {
   it('run 1: 7 steps, 4 requests, step 3 and step 7 as in the mock-up', () => {
     const outline = buildOutline(fixture('zakupy-run1'));
     expect(outline).toMatchObject({
-      flowId: SKLEP_IDS.flowZakupy,
+      flowId: SHOP_IDS.flowZakupy,
       version: 1,
       stepCount: 7,
       requestCount: 4,
@@ -226,10 +226,10 @@ describe('buildOutline: the "zakupy" flows of the mock-up', () => {
     expect(step(outline, '1').feederVars).toEqual(['email', 'password']);
   });
 
-  it('run 1 fixture is the flow of the fake world "sklep"', () => {
+  it('run 1 fixture is the flow of the fake world "shop"', () => {
     const store = createStore(createIdSource(1));
-    seedSklep(store, { stage: 'flows' });
-    const world = store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).get(SKLEP_IDS.flowZakupy);
+    seedShop(store, { stage: 'flows' });
+    const world = store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).get(SHOP_IDS.flowZakupy);
     expect(world).toEqual(fixture('zakupy-run1'));
   });
 

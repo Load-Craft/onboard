@@ -8,11 +8,11 @@ import * as z from 'zod';
 
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderSelfCheckChain, type ScenarioCheck } from '../src/render/views/selfCheckChain.js';
-import { processGetStatus } from '../src/tools/processGetStatus.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
-import { dataCreateDataset } from '../src/tools/dataCreateDataset.js';
+import { dataCreateDataset } from '../src/tools/data/createDataset.js';
 import { dataCreateAccounts } from '../src/tools/dataCreateAccounts.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerDataRoutes, seedAutoDatasets } from './fake-backend/routes/data.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerCompositionRoutes } from './fake-backend/routes/compositions.js';
@@ -20,7 +20,7 @@ import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import { registerProvisionRoutes } from './fake-backend/routes/provision.js';
 import { registerExecutionRoutes } from './fake-backend/routes/executions.js';
 import { registerStatusRoutes } from './fake-backend/routes/status.js';
-import { seedSklep, type SklepStage } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS, type ShopStage } from './fake-backend/worlds/shop.js';
 import { createTestClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
@@ -29,14 +29,14 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
 const KEYS = ['search_phrases', 'order_details', 'accounts'] as const;
 const LOCALES = ['en', 'pl'] as const;
 
-async function rig(stage: SklepStage, locale: 'en' | 'pl'): Promise<ToolRig> {
+async function rig(stage: ShopStage, locale: 'en' | 'pl'): Promise<ToolRig> {
   return toolRig({
     tools: [dataCheckReadiness, dataCreateAccounts, processGetStatus],
     world: (fake) => {
@@ -47,7 +47,7 @@ async function rig(stage: SklepStage, locale: 'en' | 'pl'): Promise<ToolRig> {
       registerExecutionRoutes(fake);
       registerProvisionRoutes(fake);
       registerCompositionRoutes(fake);
-      seedSklep(fake.store, { stage });
+      seedShop(fake.store, { stage });
       seedAutoDatasets(fake.store);
     },
     fake: {
@@ -85,8 +85,8 @@ describe.each(LOCALES)('slot key in views (%s)', (locale) => {
     const r = await rig('data', locale);
     const result = await r.call('process_get_status', {
       preflight: {
-        scenario: 'checkout',
-        environment: 'perf',
+        composition_id: 'checkout',
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'ramp_concurrency', vusers: 5000, ramp: 600 },
       },
     });
@@ -98,8 +98,8 @@ describe.each(LOCALES)('slot key in views (%s)', (locale) => {
     const r = await rig('scenario', locale);
     const result = await r.call('process_get_status', {
       preflight: {
-        scenario: 'checkout',
-        environment: 'perf',
+        composition_id: 'checkout',
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         profile: { type: 'smoke', vusers: 1 },
       },
     });

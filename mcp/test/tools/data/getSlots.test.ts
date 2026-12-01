@@ -15,13 +15,13 @@ import { registerDataWriteRoutes } from '../../fake-backend/routes/dataWrites.js
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepComposition,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopComposition,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -29,18 +29,18 @@ import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
 type SlotOptions = components['schemas']['SlotOptions'];
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
-const FRAZY = SKLEP_WORLD_IDS.feeders.frazy;
-const KONTA = SKLEP_WORLD_IDS.feeders.konta;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
+const FRAZY = SHOP_WORLD_IDS.feeders.frazy;
+const KONTA = SHOP_WORLD_IDS.feeders.konta;
 const NOW = '2026-11-26T12:00:00.000Z';
 const BASE = `/api/v1/projects/${PROJECT}/gatling`;
 
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(scenarios: Record<string, string>, composition: string | null): string {
@@ -104,7 +104,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
       registerLookupRoutes(fake);
       registerDataRoutes(fake);
       registerDataWriteRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       const slots = options.slots ?? SLOTS;
       seedSlotOptions(fake.store, SCENARIO, slots);
       // the options of a composition list slots of plain data only (its contract says role `data`)
@@ -113,11 +113,11 @@ async function rig(options: Options = {}): Promise<ToolRig> {
         COMPOSITION,
         slots.filter((entry) => entry.role === 'data'),
       );
-      fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).update(SCENARIO, {
+      fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).update(SCENARIO, {
         slot_bindings: options.bindings ?? { search_phrases: FRAZY },
         slot_binding_states: (options.states ?? []) as never,
       });
-      fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).update(COMPOSITION, {
+      fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).update(COMPOSITION, {
         slot_bindings: options.bindings ?? { search_phrases: FRAZY },
         slot_binding_states: [],
       });
@@ -128,7 +128,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     files: {
       'loadcraft/project.json': BOUND,
       'loadcraft/.cache/state.json': stateFile(
-        options.known ?? { [SKLEP_WORLD_IDS.flowPrzegladanie]: SCENARIO },
+        options.known ?? { [SHOP_WORLD_IDS.flowPrzegladanie]: SCENARIO },
         options.compositionInState === true ? COMPOSITION : null,
       ),
     },
@@ -199,8 +199,8 @@ describe('data_get_slots', () => {
     for (const known of [
       {},
       {
-        [SKLEP_WORLD_IDS.flowPrzegladanie]: SCENARIO,
-        [SKLEP_IDS.flowZakupy]: SKLEP_WORLD_IDS.scenarios.zakupy,
+        [SHOP_WORLD_IDS.flowPrzegladanie]: SCENARIO,
+        [SHOP_IDS.flowZakupy]: SHOP_WORLD_IDS.scenarios.zakupy,
       },
     ]) {
       const r = await rig({ known });

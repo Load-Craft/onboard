@@ -10,14 +10,14 @@ import { projectListTeam } from '../../../src/tools/project/listTeam.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import { registerProjectModuleRoutes, seedTeamMember } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const OWNER = '3f2a9c1e-7b45-4d68-a0e2-9c1d5b8f3e70';
 const EDITOR = '8c1d4e72-2b50-49a3-b6f1-0d7e9a3c5b18';
 const EMAIL = 'anna.kowalska@example.test';
@@ -26,7 +26,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -53,7 +53,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerProjectModuleRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       (options.seed ?? team)(fake);
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),

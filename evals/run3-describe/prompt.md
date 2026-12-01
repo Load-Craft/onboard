@@ -1,6 +1,6 @@
 ---
 name: run3-describe
-description: Run 3 of the session mock-up on the sklep repository - flows from a description walked by the LoadCraft browser. Grades flows_describe_journeys before flows_record_journeys, the account given as a file path and the plan handle taken from the result.
+description: Run 3 of the session mock-up on the shop repository - flows from a description walked by the LoadCraft browser. Grades flows_describe_journeys before flows_record_journeys, the account given as a file path and the plan handle taken from the result.
 tags: [run3]
 runs: 3
 model: claude-sonnet-5-5

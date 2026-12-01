@@ -53,6 +53,7 @@ import { CallSecretScope } from './workspace/secrets.js';
 import { runsUnderTests } from './underTests.js';
 import { UNFILLED_RESULT_SLOTS } from './workspace/logSlotDebt.js';
 import { withShownNames } from './tools/shownNames.js';
+import { observeTool } from './telemetry/seam.js';
 
 export interface ToolAnnotationHints {
   readOnlyHint?: boolean;
@@ -692,7 +693,11 @@ export function failureOf(error: unknown): Record<string, string | string[]> {
 export function registerTools(server: McpServer, tools: readonly Tool[], deps: RegistryDeps): void {
   const sorted = [...tools].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const { journal } = deps;
-  for (const tool of sorted.map((one) => (journal === undefined ? one : withLog(one, journal)))) {
+  const { telemetry } = deps.services;
+  const logged = sorted.map((one) => (journal === undefined ? one : withLog(one, journal)));
+  const registered =
+    telemetry === undefined ? logged : logged.map((one) => observeTool(one, telemetry));
+  for (const tool of registered) {
     server.registerTool(
       tool.name,
       {

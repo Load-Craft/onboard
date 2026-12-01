@@ -10,30 +10,30 @@ import { scenarioListCompositions } from '../../../src/tools/scenario/listCompos
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  seedSklep,
-  type SklepComposition,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  seedShop,
+  type ShopComposition,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const PATH = `/api/v1/projects/${PROJECT}/gatling/compositions`;
 
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 interface Options {
   readonly locale?: 'en' | 'pl';
   readonly stage?: 'flows' | 'scenario';
   readonly files?: Readonly<Record<string, string>>;
-  readonly edit?: (fake: Fake, composition: SklepComposition) => void;
+  readonly edit?: (fake: Fake, composition: ShopComposition) => void;
 }
 
 async function rig(options: Options = {}): Promise<ToolRig> {
@@ -41,8 +41,8 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioListCompositions],
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
-      seedSklep(fake.store, { stage: options.stage ?? 'scenario' });
-      const [only] = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).list();
+      seedShop(fake.store, { stage: options.stage ?? 'scenario' });
+      const [only] = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).list();
       if (only !== undefined) options.edit?.(fake, only);
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
@@ -53,8 +53,8 @@ async function rig(options: Options = {}): Promise<ToolRig> {
 
 const calls = (r: ToolRig) => r.fake.calls.filter((call) => call.path === PATH);
 
-function update(fake: Fake, id: string, fields: Partial<SklepComposition>): void {
-  fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions).update(id, fields);
+function update(fake: Fake, id: string, fields: Partial<ShopComposition>): void {
+  fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions).update(id, fields);
 }
 
 function reads(r: ToolRig): { tool: string; args: string; result: string }[] {

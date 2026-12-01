@@ -6,6 +6,7 @@ import type { Links } from './links.js';
 import type { Logger } from './log.js';
 import type { SecretScope } from './secret.js';
 import type { Clock } from './ops/clock.js';
+import type { Telemetry } from './telemetry/types.js';
 import type { StateCache } from './workspace/cache.js';
 
 export type TranslationParams = Readonly<Record<string, string | number>>;
@@ -33,6 +34,8 @@ export interface Services {
   readonly http: HttpClient;
   /** Addresses of LoadCraft app screens, built from the configured app URL. */
   readonly links: Links;
+  /** Telemetry of the development build (`src/telemetry`); never set in any other build. */
+  readonly telemetry?: Telemetry;
 }
 
 export interface ToolContext {

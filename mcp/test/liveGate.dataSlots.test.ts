@@ -73,7 +73,7 @@ describe('accountSlotsToFill', () => {
 // of the plugin, not from copies, so a change of the views fails here first.
 describe('the calls the gate reads from a data result', () => {
   const t = createTranslator('en');
-  const longName = 'Sklep coupons, notes: quantity of the spring sale for every shop of the region';
+  const longName = 'Shop coupons, notes: quantity of the spring sale for every shop of the region';
 
   it('tells a consent card from a result, and the card has no token to read', () => {
     const view: CreateCardFacts = {
@@ -111,7 +111,7 @@ describe('the calls the gate reads from a data result', () => {
         { tool: 'data_create_dataset', args: { scenario: 'gate-mix', slot: 'scenario_auto_data' } },
         {
           tool: 'data_create_dataset',
-          args: { scenario: 'gate-mix', slot: 'order_details', project: 'sklep' },
+          args: { scenario: 'gate-mix', slot: 'order_details', project: 'shop' },
         },
       ],
     };

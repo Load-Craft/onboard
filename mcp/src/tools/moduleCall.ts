@@ -111,9 +111,18 @@ export function content(
   max?: number,
   options: { readonly documentation?: boolean } = {},
 ): string {
-  const masked = maskText(ctx.secrets.scrub(text), options);
-  register(ctx, masked.secrets);
-  return inline(masked.text, max);
+  return inline(masked(ctx, text, options), max);
+}
+
+/** `content` without the one line and the cut: the text as it is, the secrets in it replaced and registered. */
+export function masked(
+  ctx: Pick<ToolContext, 'secrets'>,
+  text: string,
+  options: { readonly documentation?: boolean } = {},
+): string {
+  const result = maskText(ctx.secrets.scrub(text), options);
+  register(ctx, result.secrets);
+  return result.text;
 }
 
 /** A recorded body as a view may show it: masked, or hidden whole when the mask cannot read it. */

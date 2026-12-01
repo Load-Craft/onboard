@@ -4,6 +4,7 @@
 import type { ModuleTool } from '../moduleTool.js';
 import { dataAskCopilot } from './askCopilot.js';
 import { dataCheckDataset } from './checkDataset.js';
+import { dataCreateDataset } from './createDataset.js';
 import { dataDelete } from './delete.js';
 import { dataGenerateDataset } from './generateDataset.js';
 import { dataGetCopilotHistory } from './getCopilotHistory.js';
@@ -15,11 +16,13 @@ import { dataRegenerateColumn } from './regenerateColumn.js';
 import { dataRegenerateDataset } from './regenerateDataset.js';
 import { dataRestoreDataset } from './restoreDataset.js';
 import { dataSetSlotLabel } from './setSlotLabel.js';
+import { dataSuggestActions } from './suggestActions.js';
 import { dataUpdateDataset } from './updateDataset.js';
 
 export const tools: readonly ModuleTool[] = [
   dataAskCopilot,
   dataCheckDataset,
+  dataCreateDataset,
   dataDelete,
   dataGenerateDataset,
   dataGetCopilotHistory,
@@ -31,5 +34,6 @@ export const tools: readonly ModuleTool[] = [
   dataRegenerateDataset,
   dataRestoreDataset,
   dataSetSlotLabel,
+  dataSuggestActions,
   dataUpdateDataset,
 ];

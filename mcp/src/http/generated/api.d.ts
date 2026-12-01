@@ -4776,8 +4776,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Start GitHub device-code connection
-         * @description Upserts the project's integration (repo_url, branch, hostname) with a placeholder token, replacing any working one. No route polls GitHub for the device token, so the connection stays pending. Owner role.
+         * Connect a GitHub repository
+         * @description pat: validates and stores repo_url, branch, hostname on the project's integration. No GitHub call, an existing token is kept. status connected if a working token exists, else awaiting_token: then POST /connect/token. device_code: upserts with a placeholder token (replacing a working one) and starts the device flow; no route polls GitHub for its token. Owner role.
          */
         post: operations["connect_github_api_v1_projects__project_id__github_connect_post"];
         delete?: never;
@@ -4797,7 +4797,7 @@ export interface paths {
         put?: never;
         /**
          * Connect GitHub with a personal access token
-         * @description Token validated against api.github.com (never the integration's hostname), stored encrypted. Existing integration: token replaced, sync_status idle, repo settings kept. Otherwise created with empty repo_url, so push/pull fail until repo_url is set. Owner role.
+         * @description Token validated against api.github.com (never the integration's hostname), stored encrypted. Existing integration: token replaced, sync_status idle, repo settings kept. Repo_url and branch stored earlier by POST /connect (pat) stay. No integration yet: created with empty repo_url, so call /connect first. Owner role.
          */
         post: operations["connect_with_token_api_v1_projects__project_id__github_connect_token_post"];
         delete?: never;
@@ -9600,6 +9600,42 @@ export interface components {
             /** Repo Url */
             repo_url: string;
         };
+        /** ConnectGitHubResponse */
+        ConnectGitHubResponse: {
+            /**
+             * Branch
+             * @default
+             */
+            branch: string;
+            /** @description Only for auth_method device_code. */
+            device_code?: components["schemas"]["DeviceCodeInfo"] | null;
+            /** Integration Id */
+            integration_id: string;
+            /**
+             * Repo Url
+             * @default
+             */
+            repo_url: string;
+            /**
+             * Status
+             * @description awaiting_token: repo stored, no working token yet. connected: repo stored, working token kept. awaiting_auth: device flow started.
+             */
+            status: string;
+        };
+        /** ConnectTokenResponse */
+        ConnectTokenResponse: {
+            /** Github Login */
+            github_login: string;
+            /** Integration Id */
+            integration_id: string;
+            /** Scopes */
+            scopes?: string[];
+            /**
+             * Status
+             * @description Always connected.
+             */
+            status: string;
+        };
         /**
          * ConnectionProbeResult
          * @description Outcome of probing a single environment URL (base_url/frontend_url).
@@ -10687,6 +10723,22 @@ export interface components {
             part_key?: string | null;
             /** Source Kinds */
             source_kinds?: components["schemas"]["SuggestionSourceKind"][];
+        };
+        /** DeviceCodeInfo */
+        DeviceCodeInfo: {
+            /** Device Code */
+            device_code: string;
+            /** Expires In */
+            expires_in: number;
+            /** Interval */
+            interval: number;
+            /**
+             * User Code
+             * @description Shown to the user to enter at verification_uri.
+             */
+            user_code: string;
+            /** Verification Uri */
+            verification_uri: string;
         };
         /**
          * DiscoverResponse
@@ -39837,29 +39889,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Show user_code and verification_uri to the user. */
+            /** @description pat: status connected or awaiting_token. device_code: show device_code.user_code and verification_uri. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        device_code: {
-                            device_code: string;
-                            /** @description Seconds; 900 if GitHub omits. */
-                            expires_in: number;
-                            /** @description Seconds; 5 if GitHub omits. */
-                            interval: number;
-                            user_code: string;
-                            verification_uri: string;
-                        };
-                        integration_id: string;
-                        /** @enum {string} */
-                        status: "awaiting_auth";
-                    };
+                    "application/json": components["schemas"]["ConnectGitHubResponse"];
                 };
             };
-            /** @description auth_method pat (nothing written); GITHUB_CLIENT_ID unset; GitHub refused or unreachable. */
+            /** @description device_code only: GITHUB_CLIENT_ID unset; GitHub refused or unreachable. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -39929,14 +39968,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        github_login: string;
-                        integration_id: string;
-                        /** @description From X-OAuth-Scopes. */
-                        scopes: string[];
-                        /** @enum {string} */
-                        status: "connected";
-                    };
+                    "application/json": components["schemas"]["ConnectTokenResponse"];
                 };
             };
             /** @description GitHub rejected the token, no repo scope (fine-grained tokens report none), or GitHub unreachable. Nothing written. */

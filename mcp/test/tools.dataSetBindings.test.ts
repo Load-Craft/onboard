@@ -6,21 +6,21 @@ import { describe, expect, it } from 'vitest';
 import type { BindingsView } from '../src/render/views/data.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { dataSetBindings } from '../src/tools/dataSetBindings.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepComposition,
-  type SklepFeeder,
-  type SklepScenario,
-} from './fake-backend/worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopComposition,
+  type ShopFeeder,
+  type ShopScenario,
+} from './fake-backend/worlds/shop.js';
 import { dataCheck, dataOf, dataRig, writesOf } from './helpers/dataWorlds.js';
 import type { ToolRig } from './helpers/rig.js';
 import { leakedPieces } from './helpers/canary.js';
 
-const { zakupy: ZAKUPY, konto: KONTO } = SKLEP_WORLD_IDS.scenarios;
-const { frazy: FRAZY, zamowienia: ZAMOWIENIA } = SKLEP_WORLD_IDS.feeders;
-const PUT_COMPOSITION = `PUT /api/v1/projects/:p/gatling/compositions/${SKLEP_WORLD_IDS.composition}/slot-bindings`;
+const { zakupy: ZAKUPY, konto: KONTO } = SHOP_WORLD_IDS.scenarios;
+const { frazy: FRAZY, zamowienia: ZAMOWIENIA } = SHOP_WORLD_IDS.feeders;
+const PUT_COMPOSITION = `PUT /api/v1/projects/:p/gatling/compositions/${SHOP_WORLD_IDS.composition}/slot-bindings`;
 const putScenario = (id: string): string =>
   `PUT /api/v1/projects/:p/gatling/scenarios/${id}/slot-bindings`;
 
@@ -29,11 +29,11 @@ const rig = (locale: 'en' | 'pl' = 'en'): Promise<ToolRig> =>
 
 const compositionPicks = (r: ToolRig): Readonly<Record<string, string>> =>
   r.fake.store
-    .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
-    .require(SKLEP_WORLD_IDS.composition).slot_bindings;
+    .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
+    .require(SHOP_WORLD_IDS.composition).slot_bindings;
 
 const picksOf = (r: ToolRig, scenarioId: string): Readonly<Record<string, string>> =>
-  r.fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).require(scenarioId)
+  r.fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).require(scenarioId)
     .slot_bindings;
 
 async function bind(r: ToolRig, bindings: Record<string, string>, scenario = 'checkout') {
@@ -62,7 +62,7 @@ describe('data_set_bindings', () => {
       args: { scenario: 'checkout' },
     });
     expect(result.text).toContain('→ next: data_check_readiness scenario: "checkout"');
-    expect(dataCheck(r.workspace, SKLEP_IDS.project, 'bindings_set')).toMatchObject({ ok: true });
+    expect(dataCheck(r.workspace, SHOP_IDS.project, 'bindings_set')).toMatchObject({ ok: true });
   });
 
   it('replaces the whole map of a scenario; a slot left out loses its pick', async () => {
@@ -89,9 +89,9 @@ describe('data_set_bindings', () => {
 
   it('pins a dataset only in the members whose columns it covers', async () => {
     const r = await rig();
-    const narrow = r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).insert({
+    const narrow = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).insert({
       ...structuredClone(
-        r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).require(FRAZY),
+        r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).require(FRAZY),
       ),
       id: 'emails-only',
       name: 'emails',
@@ -107,7 +107,7 @@ describe('data_set_bindings', () => {
 
   it('refuses an unknown slot, an unknown dataset and a name two datasets share, sending nothing', async () => {
     const r = await rig();
-    const twin = r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+    const twin = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
     twin.insert({ ...structuredClone(twin.require(FRAZY)), id: 'frazy-2' });
     expect((await bind(r, { buyers: ZAMOWIENIA })).text).toContain('[slot_unknown]');
     expect((await bind(r, { order_details: 'nie ma' })).text).toContain('[dataset_unknown]');
@@ -119,7 +119,7 @@ describe('data_set_bindings', () => {
 
   it('masks a credential in the names of the datasets it lists in a refusal (FIX-74)', async () => {
     const r = await rig();
-    const feeders = r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+    const feeders = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
     const secret = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkYXRhc2V0In0.c2VudGluZWwtZGF0YXNldC1zaWc';
     feeders.update(FRAZY, { name: `frazy ${secret}` });
     const unknown = await bind(r, { order_details: 'nie ma' });
@@ -136,7 +136,7 @@ describe('data_set_bindings', () => {
     const state = JSON.parse(
       readFileSync(`${r.workspace}/loadcraft/.cache/state.json`, 'utf8'),
     ) as { process: Record<string, { log: { tool: string; undo?: { args?: unknown } }[] }> };
-    const log = state.process[SKLEP_IDS.project]?.log ?? [];
+    const log = state.process[SHOP_IDS.project]?.log ?? [];
     expect(log.at(-1)).toMatchObject({
       tool: 'data_set_bindings',
       undo: {

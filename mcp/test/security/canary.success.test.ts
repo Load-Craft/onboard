@@ -18,7 +18,7 @@ import { inline, wrap } from '../../src/render/primitives.js';
 import { createServer as createMcpServer } from '../../src/server.js';
 import { ALL_TOOLS } from '../../src/tools/index.js';
 import { taintBody } from '../fake-backend/faults.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { assertNoCanary, BACKEND_CANARY, FILE_CANARY, TOKEN_CANARY } from '../helpers/canary.js';
 import { connect } from '../helpers/mcp.js';
 import { toolRig } from '../helpers/rig.js';
@@ -95,7 +95,7 @@ describe.each(
       .find((id) => id !== undefined);
     expect(runId, 'a call named the run').toBeDefined();
     const channel = r.fake.channel('describe', {
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
       run_id: runId ?? '',
     });
     expect(channel.opened, 'the run socket was opened').toBeGreaterThan(0);

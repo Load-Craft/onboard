@@ -259,4 +259,10 @@ export const flowsEn = {
     'The walk of plan {plan} was already approved and is under way or over.',
   'error.flows_record_already_walking.hint':
     'Follow it with process_wait on {operation}; the approval is not given twice.',
+  'flows_delete.card.title': {
+    one: 'Delete flow: {names}',
+    other: 'Delete flows: {names}',
+  },
+  'flows_delete.card.undo': 'every version of the flows is deleted for good',
+  'flows_delete.card.project': 'Flows of project "{project}"',
 } as const satisfies Readonly<Record<string, Entry>>;

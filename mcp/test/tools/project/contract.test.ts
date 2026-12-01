@@ -12,9 +12,9 @@ describe('module project: the catalog and the registry agree', () => {
     expectModuleContract('project', PROJECT_DEBTS);
   });
 
-  it('the module has the 26 tools of the catalog: 17 written, 9 debts', () => {
+  it('the module has the 26 tools of the catalog: 26 written, no debt', () => {
     const entries = moduleEntries('project');
     expect(entries).toHaveLength(26);
-    expect(Object.keys(PROJECT_DEBTS)).toHaveLength(9);
+    expect(Object.keys(PROJECT_DEBTS)).toHaveLength(0);
   });
 });

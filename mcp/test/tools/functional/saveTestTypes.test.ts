@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { functionalSaveTestTypes } from '../../../src/tools/functional/saveTestTypes.js';
 import { seedCatalog, type BaseTestTypeBody } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -69,7 +69,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   });
 }
 
-const stored = (r: ToolRig) => r.fake.store.collection<TestType>(SKLEP_COLLECTIONS.testTypes);
+const stored = (r: ToolRig) => r.fake.store.collection<TestType>(SHOP_COLLECTIONS.testTypes);
 const first = (r: ToolRig): TestType => stored(r).list()[0] as TestType;
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>

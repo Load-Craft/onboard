@@ -31,8 +31,8 @@ import {
   type TokenIssue,
 } from '../../fake-backend/routes/traffic.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, type Person } from '../../helpers/consentPerson.js';
@@ -42,7 +42,7 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'traffic_create_token';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const TOKENS_PATH = '/api/v1/projects/{project_id}/production-traffic/tokens';
 const SECRET_DIR = 'loadcraft/secrets';
 const FILE = `${SECRET_DIR}/traffic-push-${ISSUED_TOKEN_ID}.env`;
@@ -82,7 +82,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [trafficCreateToken],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedTrafficTokens(fake.store, PROJECT, TOKENS);
       if (options.issue !== undefined) planTokenIssue(fake.store, PROJECT, options.issue);
       options.setup?.(fake);
@@ -93,7 +93,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       ...options.files,
     },

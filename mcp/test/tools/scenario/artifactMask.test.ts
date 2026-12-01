@@ -10,18 +10,18 @@ import { scenarioGet } from '../../../src/tools/scenario/get.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { CANARY, leakedPieces } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { toolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
 const NOW = '2026-11-27T12:00:00.000Z';
 
 const PASSWORD = 'Hunter2!x';
@@ -58,10 +58,10 @@ async function call(format?: 'data') {
     tools: [scenarioGet],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       fake.store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
-        .update(SCENARIO, { scenario_artifact: ARTIFACT } as unknown as Partial<SklepScenario>);
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
+        .update(SCENARIO, { scenario_artifact: ARTIFACT } as unknown as Partial<ShopScenario>);
     },
     clock: createTestClock(Date.parse(NOW)),
     env: { LOADCRAFT_LOCALE: 'en' },
@@ -69,7 +69,7 @@ async function call(format?: 'data') {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       'loadcraft/.cache/state.json': JSON.stringify({ schema: 3, process: { [PROJECT]: empty } }),
     },

@@ -3,14 +3,14 @@
 // read and the update of one dataset (its definition in place; the cells stay as they are sent), and
 // the generation of rows from the saved recipe (expand and regenerate, each keeping the rows that were
 // as the previous content).
-// The scenarios and the datasets are those of the sklep world; the labels and the previous contents
+// The scenarios and the datasets are those of the shop world; the labels and the previous contents
 // are seeded by a test. Registration is idempotent per fake.
 
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
 import { plantedSlotOptions } from './data.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopFeeder } from '../worlds/shop.js';
 
 const registered = new WeakSet<Fake>();
 
@@ -78,7 +78,7 @@ export function slotLabels(store: Store, scenarioId: string): Record<string, str
 
 /** What a dataset held before its last change: the fields a restore swaps with the current ones. */
 export type PreviousContent = Partial<
-  Pick<SklepFeeder, 'content' | 'record_count' | 'content_hash' | 'columns'>
+  Pick<ShopFeeder, 'content' | 'record_count' | 'content_hash' | 'columns'>
 >;
 
 export function seedPreviousContent(
@@ -105,7 +105,7 @@ export function seedFeederUsers(
 }
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 type SlotOptions = components['schemas']['SlotOptions'];
@@ -116,7 +116,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
 
   const requireScenario = (store: Store, projectId: string, scenarioId: string): void => {
     requireProject(store, projectId);
-    store.collection(SKLEP_COLLECTIONS.scenarios).require(scenarioId, 'Scenario not found');
+    store.collection(SHOP_COLLECTIONS.scenarios).require(scenarioId, 'Scenario not found');
   };
 
   fake.route(
@@ -175,7 +175,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/restore-previous',
     (req, store) => {
       requireProject(store, req.params.project_id);
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const feeder = feeders.require(req.params.feeder_id, 'Feeder not found');
       const previous = read<PreviousContent>(store, PREVIOUS, feeder.id);
       if (previous === undefined) {
@@ -198,7 +198,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}', (req, store) => {
     requireProject(store, req.params.project_id);
     const feeder = store
-      .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+      .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
       .require(req.params.feeder_id, 'Feeder not found');
     return { status: 200, body: { ...feeder } };
   });
@@ -209,7 +209,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     (req, store) => {
       requireProject(store, req.params.project_id);
       store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .require(req.params.feeder_id, 'Feeder not found');
       const users = read<FeederUser[]>(store, USERS, req.params.feeder_id) ?? [];
       return {
@@ -239,7 +239,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
       .collection<{ id: string; project_id: string }>(HUB_TURNS)
       .insert({ id: store.newId(), project_id: req.params.project_id });
     const planted = read<HubAnswer>(store, HUB_ANSWERS, req.params.project_id);
-    const [first] = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list();
+    const [first] = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list();
     return {
       status: 200,
       body: planted ?? {
@@ -260,7 +260,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}',
     (req, store) => {
       requireProject(store, req.params.project_id);
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       feeders.require(req.params.feeder_id, 'Feeder not found');
       const users = read<FeederUser[]>(store, USERS, req.params.feeder_id) ?? [];
       if (users.length > 0 && req.query['force'] !== 'true') {
@@ -280,7 +280,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
   // default, as the backend does (the cells too: `content` left out empties the dataset).
   fake.route('PUT', '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}', (req, store) => {
     requireProject(store, req.params.project_id);
-    const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+    const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
     const feeder = feeders.require(req.params.feeder_id, 'Feeder not found');
     const body = req.body as components['schemas']['UpdateFeederBody'];
     const content = body.content ?? '';
@@ -298,7 +298,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
 
   // The rows a recipe makes: one synthetic line per row; the rows that were become the previous
   // content, so `restore-previous` brings them back.
-  const generate = (store: Store, feeder: SklepFeeder, rows: number): SklepFeeder => {
+  const generate = (store: Store, feeder: ShopFeeder, rows: number): ShopFeeder => {
     if (!feeder.has_recipe) {
       throw new FakeHttpError(400, { detail: 'Feeder has no stored recipe' });
     }
@@ -310,7 +310,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     } satisfies PreviousContent);
     const header = feeder.columns.join(',');
     const line = feeder.columns.map(() => 'generated').join(',');
-    return store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(feeder.id, {
+    return store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(feeder.id, {
       content: [header, ...Array.from({ length: rows }, () => line)].join('\n'),
       record_count: rows,
       content_hash: `generated-${String(rows)}`,
@@ -324,7 +324,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     (req, store) => {
       requireProject(store, req.params.project_id);
       const feeder = store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .require(req.params.feeder_id, 'Feeder not found');
       const body = req.body as components['schemas']['ExpandFeederBody'];
       if (body.target_rows <= feeder.record_count) {
@@ -340,7 +340,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     (req, store) => {
       requireProject(store, req.params.project_id);
       const feeder = store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .require(req.params.feeder_id, 'Feeder not found');
       const body = req.body as components['schemas']['RegenerateFeederBody'];
       return {
@@ -359,7 +359,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
     (req, store) => {
       requireProject(store, req.params.project_id);
       const feeder = store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .require(req.params.feeder_id, 'Feeder not found');
       const body = req.body as components['schemas']['RegenerateFeederColumnBody'];
       const plan = read<ColumnPlan>(store, COLUMN_PLANS, feeder.id);
@@ -413,7 +413,7 @@ export function registerDataWriteRoutes(fake: Fake): void {
           .map((column) => (column === body.column_name ? value(index) : 'kept'))
           .join(','),
       );
-      const updated = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(feeder.id, {
+      const updated = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(feeder.id, {
         content: [header, ...lines].join('\n'),
         content_hash: `column-${body.column_name}-${body.source}`,
         manually_edited: true,

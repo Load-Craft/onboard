@@ -1,4 +1,4 @@
-Projekt „sklep” · Sklep API · 42 operacje · 6 obszarów
+Projekt „shop” · Shop API · 42 operacje · 6 obszarów
 analiza projektu  ████████████████████ 100%
 profil: 9 pól, 2 do sprawdzenia · logowanie: token z POST /auth/login
 profil zastosowany ✓ · walidatory 5 · typy testów 3 (do przejrzenia)

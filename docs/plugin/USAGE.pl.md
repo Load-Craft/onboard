@@ -89,7 +89,8 @@ jest zapisane; plugin sam czyta ten plik, a model nie widzi wartości. Zobacz [S
 |---|---|
 | `/loadcraft:status` | Pokazuje projekt, flowy, scenariusze, ostatnie przebiegi, trwające operacje i następny krok. |
 | `/loadcraft:doctor` | Sprawdza instalację (Node, połączenie, token, backend) i mówi, jak naprawić każdy problem. |
-| `/loadcraft-panel` | Otwiera panel boczny moda: trwający przebieg z przyciskiem **Stop test**. Zobacz [przewodnik po modzie](../../mod/docs/USER.pl.md). |
+| `/loadcraft-panel` | Otwiera panel boczny moda, archiwum: projekt, przebiegi i ostatni raport, pełne listy. Trwający test i **Stop test** są na karcie nad polem promptu (w VS Code, który jej nie ma, w panelu). Zobacz [przewodnik po modzie](../../mod/docs/USER.pl.md). |
+| `/loadcraft-compare` | Stawia nad promptem kartę z runami do porównania: zaznacz dwa runy albo jeden z bazą. Zobacz [przewodnik po modzie](../../mod/docs/USER.pl.md). |
 
 Cztery skille przygotowania (opis API, journeys, API zdarzeń, opis projektu) działają też samodzielnie: zobacz
 [przewodnik po skillach](../../skills/README.pl.md).

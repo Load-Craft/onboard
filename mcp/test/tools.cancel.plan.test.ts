@@ -10,12 +10,12 @@ import { loadConfig } from '../src/config.js';
 import { createLogger } from '../src/log.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import { renderCancel } from '../src/render/views/cancel.js';
-import { processCancel } from '../src/tools/processCancel.js';
-import { flowsDescribeJourneys } from '../src/tools/flowsDescribeJourneys.js';
-import { flowsRecordJourneys } from '../src/tools/flowsRecordJourneys.js';
-import { processWait } from '../src/tools/processWait.js';
+import { processCancel } from '../src/tools/process/cancel.js';
+import { flowsDescribeJourneys } from '../src/tools/flows/describeJourneys.js';
+import { flowsRecordJourneys } from '../src/tools/flows/recordJourneys.js';
+import { processWait } from '../src/tools/process/wait.js';
 import { createServer } from '../src/server.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import {
   registerDescribeRoutes,
   type DescribeHandles,
@@ -23,22 +23,22 @@ import {
 } from './fake-backend/routes/describe.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { assertNoCanary, FILE_CANARY } from './helpers/canary.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { connect, type CallResult } from './helpers/mcp.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
-const RUN = SKLEP_IDS.recordRun;
+const RUN = SHOP_IDS.recordRun;
 const PLAN = `r-${RUN.slice(0, 8)}`;
 const HANDLE = `record_run:${RUN}`;
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
   '.env.perf': `TEST_USER_EMAIL=user@example.com\nTEST_USER_PASSWORD=${FILE_CANARY}\n`,
 };
@@ -75,7 +75,7 @@ async function rig(setup: Setup = {}): Promise<Started> {
     world: (fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       handles = registerDescribeRoutes(fake, { runIds: [RUN], ...setup.world });
     },
   });

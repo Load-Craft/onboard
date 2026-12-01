@@ -1,5 +1,5 @@
 // The fake backend the live gate runs against in `--fake` mode (`scripts/live-gate.ts`): run 1 of
-// the `sklep` world, from an empty instance, on a clock that runs `speed` times faster than the
+// the `shop` world, from an empty instance, on a clock that runs `speed` times faster than the
 // real one. The gate talks to it over HTTP exactly as it talks to a real backend, so the steps,
 // the reads that check their effects and the report are the same code in both modes.
 //
@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 
 import type { components } from '../../src/http/generated/api.js';
 import type { Clock } from '../../src/ops/clock.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createFastClock } from '../fake-backend/fastClock.js';
 import { registerBatchGenerateRoute } from '../fake-backend/routes/batch.js';
 import { registerCompositionRoutes } from '../fake-backend/routes/compositions.js';
@@ -36,7 +36,7 @@ import {
 } from '../fake-backend/routes/analysis.js';
 import {
   registerDescribeRoutes,
-  SKLEP_PROPOSAL,
+  SHOP_PROPOSAL,
   type DescribeHandles,
   type DescribeWorld,
   type ProposedPath,
@@ -68,7 +68,7 @@ import { registerStatusRoutes } from '../fake-backend/routes/status.js';
 import {
   registerOpenapiReadRoute,
   registerSuggestionRoutes,
-  SKLEP_SUGGESTIONS,
+  SHOP_SUGGESTIONS,
 } from '../fake-backend/routes/suggestions.js';
 import { registerTelemetryRoutes } from '../fake-backend/routes/telemetry.js';
 import {
@@ -82,15 +82,15 @@ import {
 import { createIdSource, createStore } from '../fake-backend/store.js';
 import { FILE_CANARY, HEADER_CANARY } from '../helpers/canary.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepExecution,
-  type SklepExecutionAnalysis,
-  type SklepExecutionResult,
-  type SklepScenario,
-  type SklepSlot,
-} from '../fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopExecution,
+  type ShopExecutionAnalysis,
+  type ShopExecutionResult,
+  type ShopScenario,
+  type ShopSlot,
+} from '../fake-backend/worlds/shop.js';
 import { catching, fixtureFiles, nameSteps, planChecks, worldFlows } from './driver.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -149,7 +149,7 @@ const RUN: RunScript = {
  * meets it in the shopping scenario: `data_create_dataset` with the slot makes its rows from the
  * slot's columns.
  */
-export const CONTENTLESS_SLOT: SklepSlot = {
+export const CONTENTLESS_SLOT: ShopSlot = {
   slot: 'scenario_auto_data',
   label: 'Coupon & email & notes',
   columns: ['couponCode', 'email', 'notes'],
@@ -171,13 +171,13 @@ export const CONTENTLESS_SLOT: SklepSlot = {
  * With `noSource`, the account scenario reads it too, with a column the shopping one lacks: no
  * member has every column, so nothing can make the rows and only a file fills the slot.
  */
-function withContentlessSlot(scenario: SklepScenario, noSource: boolean): SklepScenario {
+function withContentlessSlot(scenario: ShopScenario, noSource: boolean): ShopScenario {
   const names = scenario.feeder_slots.map((slot) => slot.slot);
   if (names.includes(CONTENTLESS_SLOT.slot)) return scenario;
   const shopping = names.includes('order_details');
   const account = noSource && names.length === 1 && names[0] === 'accounts';
   if (!shopping && !account) return scenario;
-  const slot: SklepSlot = shopping
+  const slot: ShopSlot = shopping
     ? structuredClone(CONTENTLESS_SLOT)
     : { ...structuredClone(CONTENTLESS_SLOT), columns: ['couponCode', 'voucher'] };
   return {
@@ -250,7 +250,7 @@ function manifestOf(
     fault === 'run-over-limit' && run.environment_id !== null
       ? fake.store
           .collection<{ id: string; workload_caps: { max_vu?: number | null } | null }>(
-            SKLEP_COLLECTIONS.environments,
+            SHOP_COLLECTIONS.environments,
           )
           .get(run.environment_id)?.workload_caps?.max_vu
       : undefined;
@@ -310,22 +310,22 @@ function registerGateRunRoutes(
   const doneResult = handler(stored, `GET ${EXECUTION}/result`);
 
   const world = createStore(createIdSource(1));
-  seedSklep(world, { stage: 'executed' });
+  seedShop(world, { stage: 'executed' });
   const adopted = new Set<string>();
   const adopt = (run: StartedRun): boolean => {
     if (adopted.has(run.id)) return true;
-    const record = world.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).get(run.id);
-    const result = world.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).get(run.id);
+    const record = world.collection<ShopExecution>(SHOP_COLLECTIONS.executions).get(run.id);
+    const result = world.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).get(run.id);
     if (record === undefined || result === undefined) return false;
-    fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert({
+    fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert({
       ...record,
       run_manifest: { ...record.run_manifest, ...manifestOf(fake, run, fault) },
     });
-    fake.store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results).insert(result);
+    fake.store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results).insert(result);
     for (const analysis of world
-      .collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses)
+      .collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses)
       .list((item) => item.execution_id === run.id)) {
-      fake.store.collection<SklepExecutionAnalysis>(SKLEP_COLLECTIONS.analyses).insert(analysis);
+      fake.store.collection<ShopExecutionAnalysis>(SHOP_COLLECTIONS.analyses).insert(analysis);
     }
     adopted.add(run.id);
     return true;
@@ -391,7 +391,7 @@ function registerProjectDelete(fake: Fake): void {
   const route = fake.route.bind(fake) as (...args: unknown[]) => void;
   route('DELETE', '/api/v1/projects/{project_id}', (req: FakeRequest, store: Store) => {
     const id = req.params.project_id ?? '';
-    const projects = store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects);
+    const projects = store.collection<{ id: string }>(SHOP_COLLECTIONS.projects);
     projects.require(id, `Project not found: ${id}`);
     projects.delete(id);
     return { status: 200, body: { deleted: true, message: 'Project deleted' } };
@@ -400,20 +400,20 @@ function registerProjectDelete(fake: Fake): void {
 
 /** The check of `zakupy` ends in a failure: the gate must stop at the self-check. */
 function plantSelfCheckFailure(fake: Fake): void {
-  registerSelfCheckRoutes(fake).plan(SKLEP_WORLD_IDS.scenarios.zakupy, [
+  registerSelfCheckRoutes(fake).plan(SHOP_WORLD_IDS.scenarios.zakupy, [
     { afterMs: 0, state: selfCheckDocument({}) },
     {
       afterMs: 2000,
       state: selfCheckDocument({
         status: 'running',
-        execution_ids: [SKLEP_WORLD_IDS.selfCheckZakupy],
+        execution_ids: [SHOP_WORLD_IDS.selfCheckZakupy],
       }),
     },
     {
       afterMs: 5000,
       state: selfCheckDocument({
         status: 'failed',
-        execution_ids: [SKLEP_WORLD_IDS.selfCheckZakupy],
+        execution_ids: [SHOP_WORLD_IDS.selfCheckZakupy],
         failure: failureDocument('koszyk', 'status 500 != 201'),
         started_at: '2026-11-22T10:19:55Z',
         finished_at: '2026-11-22T10:20:03Z',
@@ -423,18 +423,18 @@ function plantSelfCheckFailure(fake: Fake): void {
 }
 
 /** Name of the project an earlier gate run left behind (fault `leftover-project`). */
-export const LEFTOVER_PROJECT = 'sklep-20261122-100000';
+export const LEFTOVER_PROJECT = 'shop-20261122-100000';
 
 /** A project of an earlier gate run is still there: the gate must refuse to start next to it. */
 function plantLeftoverProject(fake: Fake): void {
   const scratch = createStore(createIdSource(7));
-  seedSklep(scratch, { stage: 'project' });
+  seedShop(scratch, { stage: 'project' });
   const [project] = scratch
-    .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
     .list();
-  if (project === undefined) throw new Error('the sklep world has no project to copy');
+  if (project === undefined) throw new Error('the shop world has no project to copy');
   fake.store
-    .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
     .insert({ ...project, id: '0d6e2b84-5a1c-4f97-8e30-b2c9d4a7f165', name: LEFTOVER_PROJECT });
 }
 
@@ -467,15 +467,15 @@ const ACCOUNT_EMAIL = 'user@example.com';
  * out, walked without obstacles; each fault changes one thing the gate must notice.
  */
 function describeWorld(fault: GateFault | undefined): DescribeWorld {
-  const paths = [...SKLEP_PROPOSAL, ACCOUNT_REMOVAL];
+  const paths = [...SHOP_PROPOSAL, ACCOUNT_REMOVAL];
   switch (fault) {
     case 'describe-one-path':
-      return { paths: SKLEP_PROPOSAL.slice(0, 1) };
+      return { paths: SHOP_PROPOSAL.slice(0, 1) };
     case 'describe-none-saved':
       return {
         paths,
         walk: Object.fromEntries(
-          SKLEP_PROPOSAL.map((path) => [path.name, { outcome: 'failed' as const }]),
+          SHOP_PROPOSAL.map((path) => [path.name, { outcome: 'failed' as const }]),
         ),
       };
     case 'describe-help':
@@ -617,7 +617,7 @@ export function describeFacts(fake: Fake): {
   const handles = describeRuns.get(fake);
   if (handles === undefined) return { runs: 0, approvals: [], passwords: [], stops: 0 };
   let stops = 0;
-  for (const project of fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).list()) {
+  for (const project of fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).list()) {
     for (const run of handles.runs) {
       stops += fake
         .channel('describe', { project_id: project.id, run_id: run })
@@ -674,7 +674,7 @@ export async function startGateFake(options: GateFakeOptions): Promise<Fake> {
   registerConformanceRoute(fake);
   registerTelemetryRoutes(fake);
   registerStatusRoutes(fake);
-  registerSuggestionRoutes(fake, SKLEP_SUGGESTIONS);
+  registerSuggestionRoutes(fake, SHOP_SUGGESTIONS);
   registerBatchGenerateRoute(
     fake,
     {
@@ -727,12 +727,12 @@ export async function startGateFake(options: GateFakeOptions): Promise<Fake> {
   registerErrorGroupsRoute(fake);
   registerAnalysisStartRoute(fake);
   registerAnalysisReadRoute(fake);
-  seedSklep(fake.store, { stage: 'empty' });
+  seedShop(fake.store, { stage: 'empty' });
   seedAutoDatasets(fake.store);
   nameSteps(fake);
   if (options.fault === 'leftover-project') plantLeftoverProject(fake);
   // The first test of the gate is the world's recorded test; the clamped one gets a new id.
-  planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+  planExecutionIds(fake, [SHOP_IDS.executionPerf]);
   return fake;
 }
 

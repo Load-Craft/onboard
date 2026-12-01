@@ -105,7 +105,7 @@ const EXCEPTIONS: readonly Exception[] = [
     why: 'a made-up server path an error may quote, which the client must not show',
   },
   {
-    path: 'mcp/test/tools.flowsGenerateFromSuggestions.test.ts',
+    path: 'mcp/test/tools/flows/generateFromSuggestions.test.ts',
     rules: ['backend file'],
     text: /^\/srv\/app\/gen\.py$/u,
     why: 'a made-up traceback of a 5xx answer, which the tool must not show',

@@ -137,7 +137,7 @@ it('lists the notes of the bound project, each with what it applies to, in one r
     ].join('\n'),
   );
   expect(notesCalls(r).map((call) => call.path)).toEqual([
-    `/api/v1/projects/${SKLEP_IDS.project}/agent-guidance`,
+    `/api/v1/projects/${SHOP_IDS.project}/agent-guidance`,
   ]);
 });
 ```
@@ -162,7 +162,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/agent-guidance', (req, store) => {
     const projectId = req.params.project_id;
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
     const notes = store
       .collection<StoredNote>(PROJECT_NOTES)
@@ -304,7 +304,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'project',
     args: () => ({}),
     setup: (fake) => {
-      seedProjectNotes(fake.store, SKLEP_IDS.project, [
+      seedProjectNotes(fake.store, SHOP_IDS.project, [
         { text: 'Accept the cookie banner first.', scope: { kind: 'url_path', url_path: '/' } },
       ]);
     },

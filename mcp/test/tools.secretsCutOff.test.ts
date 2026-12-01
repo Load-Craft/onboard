@@ -6,18 +6,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
-import { SKLEP_IDS } from './golden/index.js';
-import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-} from './fake-backend/worlds/sklep.js';
+import { SHOP_IDS } from './golden/index.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS, type ShopFeeder } from './fake-backend/worlds/shop.js';
 import { dataRig } from './helpers/dataWorlds.js';
 import { CANARY, type ToolRig } from './helpers/rig.js';
 
 /** A dataset of `rows` accounts whose last password is the canary. */
 function addBigDataset(r: ToolRig, rows: number): void {
-  const feeders = r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+  const feeders = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
   const [template] = feeders.list();
   if (template === undefined) throw new Error('no dataset to copy');
   const lines = Array.from({ length: rows }, (_, i) =>
@@ -43,7 +39,7 @@ describe('a call that lists a dataset of many accounts', () => {
     addBigDataset(r, 1050);
     r.fake.faults.next(
       'POST',
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/compositions/${SKLEP_WORLD_IDS.composition}/feeders/preflight`,
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/compositions/${SHOP_WORLD_IDS.composition}/feeders/preflight`,
       { status: 409, body: { detail: 'Slot conflict: the slot is bound twice.' } },
     );
     const result = await r.call('data_check_readiness', { scenario: 'checkout' });

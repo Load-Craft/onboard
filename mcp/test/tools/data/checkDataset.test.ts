@@ -16,12 +16,12 @@ import { seedFeederUsers } from '../../fake-backend/routes/dataWrites.js';
 import { planProbe, probeBodies, type ProbePlan } from '../../fake-backend/routes/dataProbe.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, type Person } from '../../helpers/consentPerson.js';
@@ -31,11 +31,11 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'data_check_dataset';
-const PROJECT = SKLEP_IDS.project;
-const DATASET = SKLEP_WORLD_IDS.feeders.konta;
-const ENV = SKLEP_WORLD_IDS.environments.perf;
-const ZAKUPY = SKLEP_WORLD_IDS.scenarios.zakupy;
-const KONTO = SKLEP_WORLD_IDS.scenarios.konto;
+const PROJECT = SHOP_IDS.project;
+const DATASET = SHOP_WORLD_IDS.feeders.konta;
+const ENV = SHOP_WORLD_IDS.environments.perf;
+const ZAKUPY = SHOP_WORLD_IDS.scenarios.zakupy;
+const KONTO = SHOP_WORLD_IDS.scenarios.konto;
 const PROBE = '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/probe';
 /** The passwords of the dataset: row 1 is the one the backend signs in with. */
 const PASS1 = 'Zx9!kP2mQ7canaryPw';
@@ -59,9 +59,9 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [dataCheckDataset],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       fake.store
-        .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+        .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
         .update(DATASET, { content: CONTENT });
       if (options.unbound !== true) {
         seedFeederUsers(fake.store, DATASET, [
@@ -81,7 +81,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     },
     ...(who === null ? {} : { elicit: answering(who) }),
@@ -89,7 +89,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
 }
 
 function setProtected(fake: Fake, value: boolean): void {
-  fake.store.collection(SKLEP_COLLECTIONS.environments).update(ENV, { protected: value });
+  fake.store.collection(SHOP_COLLECTIONS.environments).update(ENV, { protected: value });
 }
 
 const ARGS = { dataset_id: DATASET, env: ENV };
@@ -292,10 +292,10 @@ describe('data_check_dataset: no password of the dataset comes out', () => {
     const r = await rig({
       setup: (fake) => {
         fake.store
-          .collection(SKLEP_COLLECTIONS.feeders)
+          .collection(SHOP_COLLECTIONS.feeders)
           .update(DATASET, { name: `accounts password: ${BACKEND_CANARY}` });
         fake.store
-          .collection(SKLEP_COLLECTIONS.environments)
+          .collection(SHOP_COLLECTIONS.environments)
           .update(ENV, { base_url: `https://user:${BACKEND_CANARY}@shop.example.test/api` });
       },
     });
@@ -472,7 +472,7 @@ describe('data_check_dataset: which scenario and slot', () => {
     expect(code(wrongSlot), wrongSlot.text).toBe('data_check_binding_unknown');
     const wrongScenario = await call(r, { ...ARGS, scenario_id: KONTO });
     expect(code(wrongScenario), wrongScenario.text).toBe('data_check_binding_unknown');
-    const notAScenario = await call(r, { ...ARGS, scenario_id: SKLEP_IDS.project });
+    const notAScenario = await call(r, { ...ARGS, scenario_id: SHOP_IDS.project });
     expect(notAScenario.isError).toBe(true);
     expect(who.asked).toEqual([]);
     expect(probes(r)).toEqual([]);
@@ -488,7 +488,7 @@ describe('data_check_dataset: which scenario and slot', () => {
   it('a database dataset is refused locally: only a file dataset is signed in with here', async () => {
     const r = await rig({
       setup: (fake) => {
-        fake.store.collection(SKLEP_COLLECTIONS.feeders).update(DATASET, { feeder_type: 'jdbc' });
+        fake.store.collection(SHOP_COLLECTIONS.feeders).update(DATASET, { feeder_type: 'jdbc' });
       },
     });
     const result = await call(r);
@@ -606,11 +606,11 @@ describe('data_check_dataset: the card, the decision and the answer', () => {
     for (const change of [
       (r: ToolRig) =>
         r.fake.store
-          .collection(SKLEP_COLLECTIONS.feeders)
+          .collection(SHOP_COLLECTIONS.feeders)
           .update(DATASET, { columns: ['email', 'password', 'extra'] }),
       (r: ToolRig) =>
         r.fake.store
-          .collection(SKLEP_COLLECTIONS.environments)
+          .collection(SHOP_COLLECTIONS.environments)
           .update(ENV, { base_url: 'https://other.example.test' }),
     ]) {
       const who = person();

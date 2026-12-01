@@ -8,6 +8,7 @@
  * report drawing of the results (`view/report.ts`).
  */
 
+import { hasBand } from '../capabilities.js';
 import { sparkline } from '../series.js';
 import type { Translator } from '../../../mcp/src/context.js';
 import type { Locale } from '../i18n.js';
@@ -30,7 +31,7 @@ import {
 } from '../pane/tabs.js';
 import { paneTexts } from '../pane/texts.js';
 import type { ModBars, ModState } from '../state/types.js';
-import type { Card } from '../card/queue.js';
+import type { CardSpec } from '../card/types.js';
 import { barsBlock } from './bars.js';
 import { noticesBlock, type CardCloseAction } from './card.js';
 import { report, verdictColor } from './report.js';
@@ -67,7 +68,6 @@ export type PaneAction =
   | { readonly kind: 'build' }
   /** No journey marked. */
   | { readonly kind: 'none' }
-  | { readonly kind: 'auto' }
   /** A filter, a preview, a mark or a group of a list (view/list.ts). */
   | ListAction
   /** The marked flows or runs sent to the agent (view/paneLists.ts). */
@@ -111,14 +111,12 @@ export interface PaneContext {
   readonly width: number;
   /** Requests per second of the test, oldest first: the series of the live line (series.ts). */
   readonly samples: readonly number[];
-  /** Whether the pane opens by itself when a test starts (the stored preference). */
-  readonly autoOpen: boolean;
   /** The bars of the long operations in progress (bars.ts), drawn above the tab; none when absent. */
   readonly bars?: ModBars;
   /** Epoch milliseconds now, for the time of a bar; required for `bars` to show. */
   readonly now?: number;
   /** The cards waiting above the prompt: the panel lists them too (see view/card.ts). */
-  readonly cards?: readonly Card[];
+  readonly cards?: readonly CardSpec[];
 }
 
 const MAX_CHART = 60;
@@ -160,28 +158,13 @@ function tabBar(active: PaneTab, t: Translator, surface: string): PaneNode {
   );
 }
 
-function autoToggle(ctx: PaneContext, t: Translator): PaneNode {
-  return {
-    type: 'Button',
-    key: 'auto-open',
-    label: t(ctx.autoOpen ? 'pane.run.auto.on' : 'pane.run.auto.off'),
-    action: { kind: 'auto' },
-    dimColor: true,
-  };
-}
-
 /** What the card of a failed test announced: that it failed and why, as far as the server said. */
 function failedRun(failure: TestFailure, ctx: PaneContext, t: Translator): PaneNode[] {
   const reason =
     failure.reason === undefined
       ? cardTexts(ctx.locale)('card.end.noReason')
       : inline(failure.reason, MAX_REASON);
-  return [
-    text(t('pane.run.failed'), { bold: true, color: 'error' }),
-    text(reason),
-    blank,
-    autoToggle(ctx, t),
-  ];
+  return [text(t('pane.run.failed'), { bold: true, color: 'error' }), text(reason)];
 }
 
 /**
@@ -208,7 +191,24 @@ function checkBlock(
   ];
 }
 
+/**
+ * The Run tab where the band shows the deck (terminal, desktop): an archive. A test in progress, its
+ * stop and its end are cards above the prompt; here stay the last failure and the last self-check.
+ */
+function archiveRunTab(
+  state: ModState,
+  panel: PanelData,
+  ctx: PaneContext,
+  t: Translator,
+): PaneNode[] {
+  const failed = panel.failure === undefined ? [] : failedRun(panel.failure, ctx, t);
+  const check = checkBlock(panel, state.operation?.kind === 'self_check', ctx, t);
+  const kept = [...failed, ...(failed.length > 0 && check.length > 0 ? [blank] : []), ...check];
+  return [...kept, ...(kept.length > 0 ? [blank] : []), text(t('pane.run.archive'), dim)];
+}
+
 function runTab(state: ModState, panel: PanelData, ctx: PaneContext, t: Translator): PaneNode[] {
+  if (hasBand(ctx.surface)) return archiveRunTab(state, panel, ctx, t);
   const operation = state.operation;
   // A test keeps the tab; any other operation leaves it to the self-check when one is known or awaited.
   const check =
@@ -219,17 +219,17 @@ function runTab(state: ModState, panel: PanelData, ctx: PaneContext, t: Translat
     // A test that failed is still said first: the view may be older than the test.
     const failed =
       operation === undefined && panel.failure !== undefined
-        ? failedRun(panel.failure, ctx, t).slice(0, -1)
+        ? [...failedRun(panel.failure, ctx, t), blank]
         : [];
-    return [...failed, ...check, blank, autoToggle(ctx, t)];
+    return [...failed, ...check];
   }
   if (operation === undefined) {
     if (panel.failure !== undefined) return failedRun(panel.failure, ctx, t);
-    return [text(t('pane.run.none'), dim), blank, autoToggle(ctx, t)];
+    return [text(t('pane.run.none'), dim)];
   }
   const { snapshot } = panel;
   if (snapshot === undefined || snapshot.operation !== operation.handle) {
-    return [text(t('pane.run.waiting'), dim), blank, autoToggle(ctx, t)];
+    return [text(t('pane.run.waiting'), dim)];
   }
   const [head = '', ...numbers] = progressParts(snapshot, ctx.locale);
   const lines: PaneNode[] = [text(head, { bold: true })];
@@ -258,7 +258,6 @@ function runTab(state: ModState, panel: PanelData, ctx: PaneContext, t: Translat
     actions.push({ type: 'Link', href, label: `${t('pane.run.preview')} ↗` });
   }
   if (actions.length > 0) lines.push(blank, box(actions));
-  lines.push(blank, autoToggle(ctx, t));
   return lines;
 }
 
@@ -359,7 +358,7 @@ function resultsTab(
       ? state.project === undefined
         ? []
         : noStatusNote(t)
-      : runsBlock(panel, t, ctx.surface !== 'vscode');
+      : runsBlock(panel, t, ctx.surface !== 'vscode', hasBand(ctx.surface));
   const known = panel.report;
   if (known === undefined) return [...runs, text(t('pane.results.none'), dim)];
   const drawn: TreeNode | undefined = report(known.data, {
@@ -590,10 +589,17 @@ function journeyRows(
 function pathTab(panel: PanelData, t: Translator, surface: string): PaneNode[] {
   const path = panel.project?.path;
   if (path === undefined) return [text(t('pane.path.none'), dim)];
+  // With a band the way to build the flows is picked on the card "Next step"; the full list of the
+  // proposals stays here, the one the card's "Full list" opens.
+  const methods = hasBand(surface)
+    ? []
+    : [
+        text(t('pane.path.methods'), dim),
+        ...FLOW_METHODS.map((method) => methodRow(method, path, panel.choice?.method, t)),
+        blank,
+      ];
   return [
-    text(t('pane.path.methods'), dim),
-    ...FLOW_METHODS.map((method) => methodRow(method, path, panel.choice?.method, t)),
-    blank,
+    ...methods,
     text(t('pane.path.journeys'), dim),
     ...journeyRows(panel, path, t, surface),
     blank,
@@ -627,7 +633,8 @@ export function paneTree(
     blank,
     ...bars,
     ...(bars.length > 0 ? [blank] : []),
-    ...noticesBlock(ctx.cards ?? [], ctx.locale),
+    // A band shows the deck itself; the list of the notices is for a surface with none.
+    ...(hasBand(ctx.surface) ? [] : noticesBlock(ctx.cards ?? [], ctx.locale)),
     ...body,
   ]);
 }

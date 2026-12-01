@@ -14,8 +14,8 @@ import { flowsGetCopilotHistory } from '../../../src/tools/flows/getCopilotHisto
 import { registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
@@ -24,8 +24,8 @@ type Message = NonNullable<
   components['schemas']['backend__api__routes__flow_copilot__HistoryResponse']['messages']
 >[number];
 
-const PROJECT = SKLEP_IDS.project;
-const ZAKUPY = SKLEP_IDS.flowZakupy;
+const PROJECT = SHOP_IDS.project;
+const ZAKUPY = SHOP_IDS.flowZakupy;
 const FLOW = `/api/v1/projects/${PROJECT}/flows/${ZAKUPY}`;
 const HISTORY = `${FLOW}/copilot/history`;
 const SUGGESTIONS = `${FLOW}/copilot/suggestions`;
@@ -34,7 +34,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -61,7 +61,7 @@ async function rig(locale: 'en' | 'pl' = 'en', ids: readonly string[] = []): Pro
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
     },
     env: { LOADCRAFT_LOCALE: locale },
     files: BOUND,
@@ -244,7 +244,7 @@ describe('flows_get_copilot_history', () => {
       { flow_id: 'zakupy', limit: 0 },
       { flow_id: 'zakupy', limit: 51 },
       { flow_id: 'zakupy', suggestions: 'yes' },
-      { flow_id: 'zakupy', project: 'sklep' },
+      { flow_id: 'zakupy', project: 'shop' },
     ]) {
       expect((await r.call('flows_get_copilot_history', args)).isError, JSON.stringify(args)).toBe(
         true,

@@ -70,6 +70,10 @@ export function supports(surface: string, site: string): boolean {
   return surfaces.includes(surface);
 }
 
+/** True where the band above the prompt shows the cards (and where the surface is not known yet). */
+export const hasBand = (surface: string | undefined): boolean =>
+  surface === undefined || supports(surface, 'AbovePrompt');
+
 /** The lowest Claude Code version that has `feature`, or `undefined` for an unknown feature. */
 export function minVersion(feature: string): string | undefined {
   return own(MIN_VERSIONS, feature) ? MIN_VERSIONS[feature] : undefined;

@@ -28,7 +28,7 @@ let tree: string;
 
 beforeEach(() => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'lc-worktrees-')));
-  repo = join(base, 'sklep');
+  repo = join(base, 'shop');
   project = join(repo, 'app');
   mkdirSync(project, { recursive: true });
   git(repo, 'init', '-q');
@@ -36,7 +36,7 @@ beforeEach(() => {
   writeFileSync(join(project, 'openapi.json'), '{}');
   git(repo, 'add', '.');
   git(repo, 'commit', '-q', '-m', 'init');
-  tree = join(base, 'sklep-qa');
+  tree = join(base, 'shop-qa');
   git(repo, 'worktree', 'add', '-q', '-b', 'qa', tree);
   writeFileSync(join(tree, 'openapi.json'), '{}');
 });
@@ -134,7 +134,7 @@ describe('openInOtherWorktree', () => {
   it('opens a file of another working tree, by an absolute or a relative path', async () => {
     const absolute = await openInOtherWorktree(project, join(tree, 'openapi.json'), 'openapi');
     expect(absolute.path).toBe(join(realpathSync(tree), 'openapi.json'));
-    const relative = await openInOtherWorktree(project, '../../sklep-qa/openapi.json', 'openapi');
+    const relative = await openInOtherWorktree(project, '../../shop-qa/openapi.json', 'openapi');
     expect(relative.path).toBe(absolute.path);
   });
 

@@ -375,7 +375,7 @@ describe('text from the backend, a model or a customer is only text', () => {
         evidence: [
           {
             quote: `${INJECTION}\n↗ https://evil.example`,
-            source: { kind: 'mcp', label: 'sklep-logs', tool: 'logs_summary' },
+            source: { kind: 'mcp', label: 'shop-logs', tool: 'logs_summary' },
             window: null,
           },
         ],

@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { dataRestoreDataset } from '../../../src/tools/data/restoreDataset.js';
 import { seedPreviousContent } from '../../fake-backend/routes/dataWrites.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopFeeder } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -15,8 +15,8 @@ import { apiCalls, BOUND, dataRig, errorCode, stateWith } from './rig.js';
 
 const TOOL = 'data_restore_dataset';
 
-const feeders = (r: ToolRig) => r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
-const firstFeeder = (r: ToolRig): SklepFeeder => feeders(r).list()[0] as SklepFeeder;
+const feeders = (r: ToolRig) => r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+const firstFeeder = (r: ToolRig): ShopFeeder => feeders(r).list()[0] as ShopFeeder;
 const content = (r: ToolRig, id: string) => {
   const feeder = feeders(r).get(id);
   return { content: feeder?.content, rows: feeder?.record_count, hash: feeder?.content_hash };
@@ -31,7 +31,7 @@ function rig(
     ...(options.files === undefined ? {} : { files: options.files }),
     seed: (fake) => {
       if (options.previous === false) return;
-      const [first] = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list();
+      const [first] = fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list();
       if (first === undefined) return;
       seedPreviousContent(fake.store, first.id, {
         content: 'email,password\na@example.test,x\n',

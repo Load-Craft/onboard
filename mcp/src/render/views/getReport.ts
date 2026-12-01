@@ -81,7 +81,12 @@ export interface ReportData {
     /** The environment's limit cut the load: what was asked for and what was sent. */
     readonly capped?: { readonly from?: number; readonly to?: number };
   };
-  readonly requests: { readonly total?: number; readonly perSecond?: number };
+  readonly requests: {
+    readonly total?: number;
+    readonly perSecond?: number;
+    /** Failed requests of the whole test in percent; absent when there is no rate or no request. */
+    readonly errorPct?: number;
+  };
   /** Absent when the percentiles were not measured. */
   readonly latency?: {
     readonly p50: number;

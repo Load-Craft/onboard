@@ -1,12 +1,12 @@
 // Telemetry-source routes of the fake backend: read, replace,
-// remove and the connection test, over the `telemetry_sources` collection of the sklep world (one
+// remove and the connection test, over the `telemetry_sources` collection of the shop world (one
 // record per project, keyed by the project id). The connection test answers with the tools the
 // test configured for the fake, like the real one lists the tools of the customer's log server.
 // Registration is idempotent per fake, so every tool test that needs the routes can call it.
 
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepTelemetrySource } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopTelemetrySource } from '../worlds/shop.js';
 
 type TelemetryTool = components['schemas']['TelemetryTool'];
 
@@ -90,7 +90,7 @@ function refuseBlockedHost(url: string): void {
 }
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 /** Registers the four routes of `…/telemetry-source`, once per fake. */
@@ -103,7 +103,7 @@ export function registerTelemetryRoutes(fake: Fake, options: TelemetryRouteOptio
   fake.route('GET', path, (req, store) => {
     requireProject(store, req.params.project_id);
     const stored = store
-      .collection<SklepTelemetrySource>(SKLEP_COLLECTIONS.telemetry)
+      .collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry)
       .get(req.params.project_id);
     if (stored === undefined) return { status: 200, body: { telemetry_source: null } };
     const source = {
@@ -119,7 +119,7 @@ export function registerTelemetryRoutes(fake: Fake, options: TelemetryRouteOptio
     requireProject(store, req.params.project_id);
     const body = req.body as components['schemas']['TelemetrySource'];
     refuseBlockedHost(body.url);
-    const collection = store.collection<SklepTelemetrySource>(SKLEP_COLLECTIONS.telemetry);
+    const collection = store.collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry);
     collection.delete(req.params.project_id);
     const source = {
       kind: 'mcp' as const,
@@ -133,7 +133,7 @@ export function registerTelemetryRoutes(fake: Fake, options: TelemetryRouteOptio
 
   fake.route('DELETE', path, (req, store) => {
     requireProject(store, req.params.project_id);
-    store.collection(SKLEP_COLLECTIONS.telemetry).delete(req.params.project_id);
+    store.collection(SHOP_COLLECTIONS.telemetry).delete(req.params.project_id);
     return { status: 204 };
   });
 

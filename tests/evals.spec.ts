@@ -158,11 +158,11 @@ describe('Run1CaseTestCase', () => {
     for (const needle of needles) expect(body).toMatch(needle);
   });
 
-  it('repository is the sklep fixture', () => {
+  it('repository is the shop fixture', () => {
     const caseYaml = readText(join(CASE, 'case.yaml'));
     expect(caseYaml).toMatch(/^[ \t\r\f\v]*scaffold_script:[ \t]*scaffold\.sh[ \t]*$/m);
     const script = readText(join(CASE, 'scaffold.sh'));
-    expect(script).toContain('fixtures/sklep/init-fixture.sh');
+    expect(script).toContain('fixtures/shop/init-fixture.sh');
   });
 
   it('skill loaded grader', () => {
@@ -343,7 +343,7 @@ const CASE_MOCKS: Record<string, Record<string, string[]>> = {
 const AGENT_FIELDS: Record<string, string> = {
   'run5-protected/data_check_readiness': 'the first call',
   'run5-protected/data_create_accounts': '`confirm_protected`',
-  'run5-protected/run_start': '`confirm_capped`',
+  'run5-protected/run_start': '`consent`',
 };
 
 type Side = [tool: string, marker: string | null];
@@ -568,13 +568,13 @@ describe('RunCasesTestCase', () => {
     }
   });
 
-  it('cases build the sklep fixture', () => {
+  it('cases build the shop fixture', () => {
     for (const name of Object.keys(CASE_MOCKS)) {
       expect(readText(join(caseDir(name), 'case.yaml')), name).toMatch(
         /^[ \t\r\f\v]*scaffold_script:[ \t]*scaffold\.sh[ \t]*$/m,
       );
       const script = readText(join(caseDir(name), 'scaffold.sh'));
-      expect(script, name).toContain('fixtures/sklep/init-fixture.sh');
+      expect(script, name).toContain('fixtures/shop/init-fixture.sh');
     }
   });
 
@@ -590,7 +590,7 @@ describe('RunCasesTestCase', () => {
       readText(join(caseDir('run5-protected'), 'openapi.next.json')),
     ) as Spec;
     const current = JSON.parse(
-      readText(join(EVALS, 'fixtures', 'sklep', 'loadcraft', 'openapi.json')),
+      readText(join(EVALS, 'fixtures', 'shop', 'loadcraft', 'openapi.json')),
     ) as Spec;
     const operations = (spec: Spec): number =>
       Object.values(spec.paths).reduce((sum, item) => sum + Object.keys(item).length, 0);
@@ -739,8 +739,8 @@ describe('RunCasesTestCase', () => {
 
   it('run 5 mocks ask for consent before acting', () => {
     const runStart = split(mockPath('run5-protected', 'run_start')).body;
-    expect(runStart).toMatch(/nie został uruchomiony[^\n]*\n[^\n]*\n[^\n]*confirm_capped: true/);
-    expect(runStart).toMatch(/no `confirm_capped`.*consent/s);
+    expect(runStart).toMatch(/nie został uruchomiony[^\n]*\n[^\n]*\n[^\n]*użytkownik zdecyduje w oknie/);
+    expect(runStart).toMatch(/the first one with these arguments.*consent card/s);
     const prepare = split(mockPath('run5-protected', 'data_create_accounts')).body;
     expect(prepare).toMatch(
       /Założenie 2 000 kont[^\n]*powtórz wywołanie z confirm_protected: true\./,
@@ -781,7 +781,7 @@ describe('RunCasesTestCase', () => {
 
   it('saved tool list carries the current report description', () => {
     const report = tools().find((tool) => tool.name === 'results_get_report') as ToolDef;
-    expect(String(report.description)).toContain('measured peak');
+    expect(String(report.description)).toContain('short report of a finished run');
   });
 
   it('readme lists the four cases and their cost', () => {

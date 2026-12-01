@@ -14,8 +14,8 @@ import { trafficImportSnapshot } from '../../../src/tools/traffic/importSnapshot
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedTrafficUploadPlan } from '../../fake-backend/routes/traffic.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -30,7 +30,7 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'traffic_import_snapshot';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 
 const CSV = [
   'bucket_start,count,route',
@@ -76,7 +76,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [trafficImportSnapshot, trafficDelete],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       if (options.plan !== undefined) seedTrafficUploadPlan(fake.store, PROJECT, options.plan);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
@@ -85,7 +85,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       'traffic/june.csv': CSV,
       'traffic/day.json': JSON.stringify(PACKET),

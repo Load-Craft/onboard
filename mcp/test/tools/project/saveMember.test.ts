@@ -16,8 +16,8 @@ import {
   type StoredMember,
 } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -26,14 +26,14 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { expectUndoApplies, loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'project_save_member';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const ANA = '7d1f3a52-8c64-4e09-b2a7-5f0c9d1e3b84';
 const BEN = '2b6e9c41-0a73-4d58-9e1f-8c3a5d7f0e62';
 const NEW = '9c4a7e10-5b28-4f63-a0d9-1e6b3c8f2a75';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 interface Options {
@@ -48,7 +48,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [projectSaveMember],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedTeamMember(fake.store, PROJECT, { id: 'm-ana', user_id: ANA, role: 'owner' }, true);
       seedTeamMember(fake.store, PROJECT, { id: 'm-ben', user_id: BEN, role: 'viewer' });
       options.seed?.(fake);

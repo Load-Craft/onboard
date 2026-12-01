@@ -448,7 +448,6 @@ describe('the panel', () => {
     surface: 'terminal',
     width: 100,
     samples: [],
-    autoOpen: true,
   };
 
   it('draws the bars above the tab, and nothing when there are none', () => {

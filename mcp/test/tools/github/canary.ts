@@ -10,18 +10,20 @@ import {
   seedGithubStatus,
 } from '../../fake-backend/routes/github.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
+
+const CONNECT = { repo: 'acme/shop-load', env_file: '.env.github' } as const;
 
 /** A link whose address, branch and history carry credentials only the mask finds. */
 function linkSecrets(fake: Fake): void {
-  seedGithubStatus(fake.store, SKLEP_IDS.project, {
+  seedGithubStatus(fake.store, SHOP_IDS.project, {
     ...LINKED,
     repo_url: `https://x-access-token:${SHAPE_CANARY}@github.com/acme/shop-load.git`,
     branch: `token=${HEADER_CANARY}`,
   });
-  seedGithubHistory(fake.store, SKLEP_IDS.project, [
+  seedGithubHistory(fake.store, SHOP_IDS.project, [
     {
       timestamp: '2026-11-25T09:00:00Z',
       operation: 'push',
@@ -35,12 +37,12 @@ function linkSecrets(fake: Fake): void {
 }
 
 // the composition of the world: the tool finds it in the list of the project, by id or by name
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
 
 /** A push preview whose paths and lines carry credentials only the mask finds. */
 function diffSecrets(fake: Fake): void {
   // a push is planned only for a project linked to a repository
-  seedGithubStatus(fake.store, SKLEP_IDS.project, LINKED);
+  seedGithubStatus(fake.store, SHOP_IDS.project, LINKED);
   seedGithubDiff(fake.store, COMPOSITION, {
     total_additions: 2,
     total_deletions: 0,
@@ -91,8 +93,8 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'project',
     args: () => ({}),
     setup: (fake) => {
-      seedGithubStatus(fake.store, SKLEP_IDS.project, LINKED);
-      seedGithubPull(fake.store, SKLEP_IDS.project, {
+      seedGithubStatus(fake.store, SHOP_IDS.project, LINKED);
+      seedGithubPull(fake.store, SHOP_IDS.project, {
         last_commit: `password=${BACKEND_CANARY}`,
         files_processed: 1,
         changes: [
@@ -154,5 +156,25 @@ export const CANARY_CASES: readonly Case[] = [
       linkSecrets(fake);
       diffSecrets(fake);
     },
+  },
+  {
+    tool: 'github_connect',
+    label: 'the card of a link whose token is read from an env file',
+    stage: 'project',
+    personSaysYes: true,
+    names: true,
+    args: () => CONNECT,
+  },
+  {
+    tool: 'github_connect',
+    label: 'a link made after the yes of the person, the answers of the backend tainted',
+    stage: 'project',
+    personSaysYes: true,
+    names: true,
+    before: async (drive) => {
+      await drive.once('github_connect', CONNECT);
+      return {};
+    },
+    args: () => CONNECT,
   },
 ];

@@ -52,9 +52,8 @@ writer of an atom, the token copied into the store, `$` destructured or copied (
 ## By design (info)
 
 - **Consent fails open.** Whenever the facts cannot be read (older server, an error) or the hook fails
-  before it asks, the call goes on and the server's own safeguards hold: clamping to the environment's
-  limits, `confirm_capped` / `confirm_protected`, and Claude Code's own permission prompt for
-  `run_start`. The mod must never be the reason a tool is blocked. A dialog the user saw and closed is
+  before it asks, the call goes on and the server's own safeguards hold: `confirm_protected` for accounts, and
+  the consent card of `run_start` in the window of the client (the mod does not guard that tool). The mod must never be the reason a tool is blocked. A dialog the user saw and closed is
   always a no (finding 1).
 - **Another mod can see the question.** `$.ui.ask` is Claude Code's AskUserQuestion; another mod the
   user installed can see or answer it. Nothing a mod can prevent; the server's safeguards stay.
@@ -66,8 +65,9 @@ writer of an atom, the token copied into the store, `$` destructured or copied (
 
 ## Other known limitations
 
-- The panel's chart of requests per second is filled only while a `run_start` call holds the test; a
-  test sent to the background has an empty chart, and `process_wait` has no live line.
+- The chart of requests per second (the card of a running test, the Run tab) is gathered from the
+  readings of the poll for every test the mod follows, whether or not a `run_start` call still holds
+  it. `process_wait` has no live line of its own: the card above the prompt is the live view.
 - The mod keeps its own copy of the list of operation kinds (`state/signal.ts`, `view/status.ts`);
   it is not kept in step with the server's list and does not know the HAR kinds (`har_generation`,
   `har_split`), so handles of those kinds are not followed.

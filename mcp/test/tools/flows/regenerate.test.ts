@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../../src/http/generated/api.js';
 import { flowsRegenerate } from '../../../src/tools/flows/regenerate.js';
 import { flowsRestoreVersion } from '../../../src/tools/flows/restoreVersion.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
   registerFlowGenerationRoutes,
@@ -22,8 +22,8 @@ import {
 } from '../../fake-backend/routes/flowGeneration.js';
 import { seedFlowVersion } from '../../fake-backend/routes/flowWrites.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -36,14 +36,14 @@ type FlowDetail = components['schemas']['FlowDetail'];
 type RegenerateFlowRequest = components['schemas']['RegenerateFlowRequest'];
 
 const TOOL = 'flows_regenerate';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = Date.parse('2026-11-27T12:00:00Z');
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -62,7 +62,7 @@ interface Options {
   readonly edit?: (flow: FlowDetail) => Partial<FlowDetail>;
 }
 
-const FLOWS = SKLEP_COLLECTIONS.flows;
+const FLOWS = SHOP_COLLECTIONS.flows;
 
 async function rig(options: Options = {}): Promise<Rig> {
   const who = options.who === undefined ? person() : options.who;
@@ -82,7 +82,7 @@ async function rig(options: Options = {}): Promise<Rig> {
         clock,
       );
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       const all = fake.store.collection<FlowDetail>(FLOWS);
       const first = all.list()[0];
       if (first === undefined) throw new Error('the world has no flow');

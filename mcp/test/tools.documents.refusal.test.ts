@@ -13,14 +13,14 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { toolRig } from './helpers/rig.js';
 
 const VALID = JSON.stringify({
   openapi: '3.0.3',
-  info: { title: 'sklep', version: '1' },
+  info: { title: 'shop', version: '1' },
   paths: { '/api/orders': { get: { responses: { '200': { description: 'ok' } } } } },
 });
 const KEY_FILE = JSON.stringify({
@@ -40,7 +40,7 @@ const rigWith = (files: Record<string, string>) =>
       registerOpenapiReadRoute(fake);
       registerApiMapRoute(fake);
       registerConformanceRoute(fake);
-      seedSklep(fake.store, { stage: 'empty' });
+      seedShop(fake.store, { stage: 'empty' });
     },
     env: { LOADCRAFT_LOCALE: 'en' },
     files,
@@ -116,7 +116,7 @@ describe('project_analyze_setup sends only API documents', () => {
   it('accepts a valid OpenAPI document', async () => {
     const r = await rigWith({ 'loadcraft/openapi.json': VALID });
     const calls = await setUpProject(r, {
-      name: 'sklep',
+      name: 'shop',
       openapi: 'loadcraft/openapi.json',
       environments: ENVIRONMENTS,
     });

@@ -19,8 +19,8 @@ import {
 import { seedDiscovery } from '../../fake-backend/routes/functionalConsentWrites.js';
 import { scriptTestTypes } from '../../fake-backend/routes/functionalProcess.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
 const FLOW_ID = '4c0e2d3f-0001-4d00-8000-000000000001';
@@ -81,7 +81,7 @@ const TEMPLATE = {
 const RUN_ID = '6e2a4f51-0001-4f00-8000-000000000001';
 const RUN = {
   id: RUN_ID,
-  project_id: SKLEP_IDS.project,
+  project_id: SHOP_IDS.project,
   status: 'failed' as const,
   execution_type: 'template' as const,
   template_id: null,
@@ -192,10 +192,10 @@ const PROJECT_TYPE_ID = '7a1b2c3d-0001-4a00-8000-000000000001';
 /** A test type of the project whose name and texts carry credentials only the mask finds. */
 function taintedProjectType(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   fake.store
-    .collection<Record<string, unknown> & { id: string }>(SKLEP_COLLECTIONS.testTypes)
+    .collection<Record<string, unknown> & { id: string }>(SHOP_COLLECTIONS.testTypes)
     .insert({
       id: PROJECT_TYPE_ID,
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
       default_count: 3,
       is_enabled: true,
       priority: 9,
@@ -211,10 +211,10 @@ const PROJECT_VALIDATOR_ID = '7a1b2c3d-0002-4b00-8000-000000000002';
 /** A validator of the project whose name and texts carry credentials only the mask finds. */
 function taintedProjectValidator(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   fake.store
-    .collection<Record<string, unknown> & { id: string }>(SKLEP_COLLECTIONS.validators)
+    .collection<Record<string, unknown> & { id: string }>(SHOP_COLLECTIONS.validators)
     .insert({
       id: PROJECT_VALIDATOR_ID,
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
       default_params: {},
       is_enabled: true,
       priority: 9,
@@ -270,12 +270,12 @@ function startRunSetup(fake: Fake): void {
   seedFunctionalRuns(fake.store, [
     {
       id: START_RUN_ID,
-      project_id: SKLEP_IDS.project,
+      project_id: SHOP_IDS.project,
       status: 'failed',
       execution_type: 'adhoc',
       template_id: null,
       template_name: null,
-      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       environment_name: null,
       triggered_by: null,
       created_at: '2026-11-22T10:00:00Z',
@@ -296,7 +296,7 @@ function startRunSetup(fake: Fake): void {
       config_snapshot: { flow_ids: [FLOW_ID], test_type_ids: [] },
     },
   ]);
-  fake.store.collection(SKLEP_COLLECTIONS.environments).update(SKLEP_WORLD_IDS.environments.perf, {
+  fake.store.collection(SHOP_COLLECTIONS.environments).update(SHOP_WORLD_IDS.environments.perf, {
     base_url: `https://user:${BACKEND_CANARY}@api.perf.example.com/x?api_key=${SHAPE_CANARY}`,
   });
 }

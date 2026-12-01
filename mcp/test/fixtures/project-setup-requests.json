@@ -8,7 +8,7 @@
       "method": "GET",
       "path": "/api/v1/search",
       "query": {
-        "q": "sklep",
+        "q": "shop",
         "limit": "50"
       }
     },
@@ -16,7 +16,7 @@
       "method": "POST",
       "path": "/api/v1/projects",
       "body": {
-        "name": "sklep",
+        "name": "shop",
         "project_type": "api",
         "environment_name": "perf",
         "base_url": "https://api.perf.example.com",
@@ -105,7 +105,7 @@
         "metadata": "{}",
         "openApiFiles": {
           "file": "openapi.json",
-          "size": 257
+          "size": 256
         }
       }
     },
@@ -195,7 +195,7 @@
       "method": "GET",
       "path": "/api/v1/search",
       "query": {
-        "q": "sklep",
+        "q": "shop",
         "limit": "50"
       }
     },
@@ -203,8 +203,8 @@
       "method": "POST",
       "path": "/api/v1/projects",
       "body": {
-        "name": "sklep",
-        "description": "Sklep API",
+        "name": "shop",
+        "description": "Shop API",
         "project_type": "api",
         "environment_name": "perf",
         "base_url": "https://api.perf.example.com",
@@ -286,7 +286,7 @@
       "method": "POST",
       "path": "/api/v1/projects/:id/setup/analyze",
       "body": {
-        "metadata": "{\"app_summary\":\"Sklep API\"}"
+        "metadata": "{\"app_summary\":\"Shop API\"}"
       }
     },
     {
@@ -363,7 +363,7 @@
       "method": "GET",
       "path": "/api/v1/search",
       "query": {
-        "q": "sklep",
+        "q": "shop",
         "limit": "50"
       }
     },
@@ -371,7 +371,7 @@
       "method": "POST",
       "path": "/api/v1/projects",
       "body": {
-        "name": "sklep",
+        "name": "shop",
         "project_type": "api",
         "environment_name": "perf",
         "base_url": "https://api.perf.example.com",
@@ -474,7 +474,7 @@
       "method": "GET",
       "path": "/api/v1/search",
       "query": {
-        "q": "sklep",
+        "q": "shop",
         "limit": "50"
       }
     },

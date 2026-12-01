@@ -1,4 +1,4 @@
-// The rig of the read tools of module run: the sklep world after its runs (the performance run
+// The rig of the read tools of module run: the shop world after its runs (the performance run
 // e-3f9a12c4 and the QA run e-8c2d4f17), the workspace bound to its project, every route set of the
 // fake backend and the routes of the module's own reads.
 

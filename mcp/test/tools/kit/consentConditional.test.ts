@@ -20,19 +20,19 @@ import { RUN_SAVE, RUN_START } from '../../../src/tools/run/meta.generated.js';
 import { DATA_CREATE_ACCOUNTS } from '../../../src/tools/data/meta.generated.js';
 import { SCENARIO_DELETE } from '../../../src/tools/scenario/meta.generated.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
-import { SKLEP_COLLECTIONS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -115,10 +115,10 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: options.tools ?? [save],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       if (options.description !== undefined) {
         fake.store
-          .collection<{ id: string; description: string }>(SKLEP_COLLECTIONS.projects)
+          .collection<{ id: string; description: string }>(SHOP_COLLECTIONS.projects)
           .update(PROJECT, { description: options.description });
       }
     },
@@ -133,7 +133,7 @@ const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;
 const projectName = (r: ToolRig): string | undefined =>
-  r.fake.store.collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects).get(PROJECT)
+  r.fake.store.collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects).get(PROJECT)
     ?.name;
 
 function drafts(r: ToolRig): string[] {
@@ -213,7 +213,7 @@ describe('conditional card: a call that meets it', () => {
     expect(card.isError, card.text).toBe(false);
     expect(card.text).toBe(
       [
-        'Consent needed (level 3) · Change the load of scheduled run "sklep": scheduled 12:30',
+        'Consent needed (level 3) · Change the load of scheduled run "shop": scheduled 12:30',
         '  new load: 80 users',
         'Can be undone: the previous values',
         'Asked on its own: the saved run has a schedule, so its next start uses this change without another question.',
@@ -242,7 +242,7 @@ describe('conditional card: a call that meets it', () => {
     const done = await r.call('run_save', { workload: '80 users' });
     expect(done.text).toBe('saved');
     expect(who.asked).toHaveLength(1);
-    expect(who.asked[0]).toContain('Change the load of scheduled run "sklep"');
+    expect(who.asked[0]).toContain('Change the load of scheduled run "shop"');
     expect(who.asked[0]).toContain('without another question');
     expect(writes(r)).toHaveLength(1);
     expect(projectName(r)).toBe('80 users');
@@ -269,7 +269,7 @@ describe('conditional card: a call that meets it', () => {
     const r = await rig({ who, description: 'scheduled 12:30' });
     who.during = () => {
       r.fake.store
-        .collection<{ id: string; description: string }>(SKLEP_COLLECTIONS.projects)
+        .collection<{ id: string; description: string }>(SHOP_COLLECTIONS.projects)
         .update(PROJECT, { description: 'scheduled 12:45' });
     };
     await r.call('run_save', { workload: '80 users' });
@@ -284,7 +284,7 @@ describe('conditional card: a call that meets it', () => {
     const r = await rig({ who, description: 'scheduled 12:30' });
     await r.call('run_save', { workload: '80 users' });
     r.fake.store
-      .collection<{ id: string; name: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects)
       .update(PROJECT, { name: 'renamed meanwhile' });
     const next = await r.call('run_save', { workload: '80 users' });
     expect(next.text).toContain('"renamed meanwhile"');
@@ -297,7 +297,7 @@ describe('conditional card: a call that meets it', () => {
     const r = await rig({ locale: 'pl', description: 'scheduled 12:30' });
     const card = await r.call('run_save', { workload: '80 users' });
     expect(card.text.split('\n').slice(0, 5)).toEqual([
-      'Potrzebna zgoda (poziom 3) · Change the load of scheduled run "sklep": scheduled 12:30',
+      'Potrzebna zgoda (poziom 3) · Change the load of scheduled run "shop": scheduled 12:30',
       '  new load: 80 users',
       'Da się cofnąć: poprzednie wartości',
       'Pytane osobno: zapisany przebieg ma harmonogram, więc następny start użyje tej zmiany bez kolejnego pytania.',

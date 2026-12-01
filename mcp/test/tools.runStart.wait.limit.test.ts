@@ -1,9 +1,10 @@
 // `run_start` after the start: the limit of one call, an abort, and a result read beside the state. The run follows a script on the test clock (see
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
+import { callStart } from './helpers/runStartCall.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { rejection, waitFor } from './helpers/async.js';
 import { settleClock } from './helpers/clock.js';
 import { NOW, PERF, rig, Structured, PERF_ARGS, gets, operations } from './helpers/runStartWait.js';
@@ -15,11 +16,11 @@ vi.setConfig({ testTimeout: 120_000 });
 describe('the wait ends at the limit, the run goes on', () => {
   it('after 100 s: running, the handle in the text, the start lines and the link in front', async () => {
     const r = await rig({ script: PERF });
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     const structured = result.outcome as Structured;
     expect(structured.status).toBe('running');
-    expect(structured.operation).toBe(`test_run:${SKLEP_IDS.executionPerf}`);
-    expect(result.text).toContain(`test_run:${SKLEP_IDS.executionPerf}`);
+    expect(structured.operation).toBe(`test_run:${SHOP_IDS.executionPerf}`);
+    expect(result.text).toContain(`test_run:${SHOP_IDS.executionPerf}`);
     expect(result.text).toContain('process_wait');
     const lines = result.text.split('\n');
     expect(lines[0]).toBe(
@@ -31,26 +32,26 @@ describe('the wait ends at the limit, the run goes on', () => {
         /^1:2\d \/ 10:00 · \d+ żądań\/s · p95≈ 500 ms · błędy 0,6%$/u.test(line),
       ),
     ).toBe(true);
-    expect(Object.keys(operations(r))).toEqual([`test_run:${SKLEP_IDS.executionPerf}`]);
+    expect(Object.keys(operations(r))).toEqual([`test_run:${SHOP_IDS.executionPerf}`]);
   });
 
   it('a shorter max_wait_s ends the wait earlier', async () => {
     const r = await rig({ script: PERF });
-    const result = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 10 }));
+    const result = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 10 }));
     expect((result.outcome as Structured).status).toBe('running');
     expect(result.text).toContain('budowanie… ');
   });
 
   it('a longer max_wait_s counts as 100 s', async () => {
     const r = await rig({ script: PERF });
-    const result = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 900 }));
+    const result = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 900 }));
     expect((result.outcome as Structured).status).toBe('running');
     expect(r.clock.now() - NOW).toBeLessThanOrEqual(101_000);
   });
 
   it('a later call finishes the run from the handle alone', async () => {
     const r = await rig({ script: { ...PERF, loadS: 100 } });
-    const first = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const first = await settleClock(r, callStart(r, PERF_ARGS));
     const operation = (first.outcome as Structured).operation;
     expect(operation).toBeDefined();
     const second = await settleClock(r, r.call('process_wait', { operation }));
@@ -65,7 +66,7 @@ describe('the wait ends at the limit, the run goes on', () => {
     // A smoke test has no planned window, so ten minutes of load is already ten minutes over.
     const smoke = { ...PERF_ARGS, profile: { type: 'smoke', vusers: 1 } };
     const r = await rig({ script: { ...PERF, loadS: 20_000 } });
-    const first = await settleClock(r, r.call('run_start', smoke));
+    const first = await settleClock(r, callStart(r, smoke));
     const operation = (first.outcome as Structured).operation;
     let result = first;
     for (let again = 0; again < 12 && !result.isError; again += 1) {
@@ -84,7 +85,7 @@ describe('an abort ends the wait, never the test', () => {
   it('sends no cancel, keeps the operation in the workspace, and the run can be waited for again', async () => {
     const r = await rig({ script: { ...PERF, loadS: 60 } });
     const controller = new AbortController();
-    const call = r.call('run_start', PERF_ARGS, { signal: controller.signal });
+    const call = callStart(r, PERF_ARGS, { signal: controller.signal });
     // Time goes on until the run is being followed, then the client gives up.
     await waitFor(() => gets(r) > 0, 'the first read of the run');
     await r.clock.advance(10_000);
@@ -93,11 +94,11 @@ describe('an abort ends the wait, never the test', () => {
 
     expect(r.fake.calls.filter((entry) => entry.path.endsWith('/cancel'))).toEqual([]);
     expect(r.fake.calls.filter((entry) => entry.method === 'DELETE')).toEqual([]);
-    expect(Object.keys(operations(r))).toEqual([`test_run:${SKLEP_IDS.executionPerf}`]);
+    expect(Object.keys(operations(r))).toEqual([`test_run:${SHOP_IDS.executionPerf}`]);
 
     const again = await settleClock(
       r,
-      r.call('process_wait', { operation: `test_run:${SKLEP_IDS.executionPerf}` }),
+      r.call('process_wait', { operation: `test_run:${SHOP_IDS.executionPerf}` }),
     );
     expect((again.outcome as Structured).status).toBe('done');
   });
@@ -108,7 +109,7 @@ describe('an abort ends the wait, never the test', () => {
 describe('the result of a run in flight is read beside the state', () => {
   it('an answer that takes 30 s costs the numbers for that long, never the state reads', async () => {
     const r = await rig({ script: { ...PERF, loadS: 60, resultDelayS: 30 } });
-    const first = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const first = await settleClock(r, callStart(r, PERF_ARGS));
     const messages = first.progress.map((entry) => entry.message ?? '');
     // While the first answer is pending the line carries the time alone.
     const running = messages.filter((message) => /^\d+:\d{2} \/ 10:00/u.test(message));
@@ -127,7 +128,7 @@ describe('the result of a run in flight is read beside the state', () => {
 
   it('a metrics store that fails leaves the time alone, and the run still ends', async () => {
     const r = await rig({ script: { ...PERF, loadS: 60, resultFails: true } });
-    const first = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const first = await settleClock(r, callStart(r, PERF_ARGS));
     const running = first.progress
       .map((entry) => entry.message ?? '')
       .filter((message) => /^\d+:\d{2} \/ 10:00/u.test(message));
@@ -142,7 +143,7 @@ describe('the result of a run in flight is read beside the state', () => {
     const r = await rig({
       script: { ...PERF, loadS: 40, series: [], final: { rps: 0, p95: 0, errorRate: 0 } },
     });
-    const first = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const first = await settleClock(r, callStart(r, PERF_ARGS));
     expect((first.outcome as Structured).status).toBe('done');
     expect(first.text).toContain('test zakończony');
   });

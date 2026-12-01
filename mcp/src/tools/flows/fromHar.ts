@@ -43,7 +43,7 @@ import { renderBuildFlows, type BuildFlowsData } from '../../render/views/buildF
 import { ChannelLost, ChannelUnavailable, openChannel } from '../../ws/channel.js';
 import { FrameParseError } from '../../ws/frames.js';
 import type { ChannelHandle } from '../../ws/channel.js';
-import { importRecording, type ImportedRecording } from '../flowsImportHar.js';
+import { importRecording, type ImportedRecording } from './importHar.js';
 import { flowsUpdate, readBuilt } from './fromSuggestions.js';
 import { shownNameOf } from '../../flow/maskOutline.js';
 

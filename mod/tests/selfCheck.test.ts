@@ -155,9 +155,10 @@ test(
       component: 'AbovePrompt',
       props: BAND_PROPS,
     });
-    expect(
-      await above.find({ type: 'Text', text: /Self-check “checkout”: step 2 failed/ }),
-    ).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /Self-check: checkout/ })).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /AI repair, round 1 of 2/ })).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /Step 2 failed \(403\) — pay/ })).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /HTTP 403/ })).toBeDefined();
     await above.unmount();
 
     await clock.advance(60_000);

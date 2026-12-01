@@ -11,11 +11,11 @@ import * as z from 'zod';
 
 import { ALL_TOOLS } from '../src/tools/index.js';
 import { VERSION } from '../src/version.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import { registerStatusRoutes } from './fake-backend/routes/status.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { toolRig } from './helpers/rig.js';
 
 const run = promisify(execFile);
@@ -36,13 +36,13 @@ describe('the real tool set', () => {
         registerLookupRoutes(fake);
         registerFlowRoutes(fake);
         registerStatusRoutes(fake);
-        seedSklep(fake.store, { stage: 'executed' });
+        seedShop(fake.store, { stage: 'executed' });
       },
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });

@@ -10,6 +10,8 @@ const CONFIGURED = { options: { api_token: 'CANARY-SECRET-7f3a' } };
 
 const PREFIX = 'mcp__plugin_loadcraft_lc__';
 const RUN_TEST = `${PREFIX}run_start`;
+const PROVISION = `${PREFIX}data_create_accounts`;
+const ACCOUNTS_ARGS = { scenario: 'checkout', environment: 'qa', slot: 'konta', count: 2000 };
 const HANDLE = 'test_run:3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
 const PROJECT = '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61';
 const RUN = '3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
@@ -20,7 +22,7 @@ const block = (data: unknown) => ({
 
 const STATUS = {
   identity: { userId: 'u-1' },
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
   environments: [{ name: 'perf', isDefault: true, protected: false, active: true, caps: {} }],
   counts: { flows: 1, scenarios: 1, compositions: 1 },
   recentRuns: [],
@@ -39,20 +41,6 @@ const SNAPSHOT = {
   live: { rps: 690, p95_ms: 910, error_pct: 0.6 },
 };
 
-const QA_CLAMPED = {
-  dry_run: true,
-  target: { kind: 'composition', name: 'checkout' },
-  environment: { name: 'qa', protected: true, limit: { max_vu: 100, max_rps: 20 } },
-  profile_label: 'Ramp load (closed)',
-  profile_requested: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
-  profile_effective: { type: 'ramp_concurrency', vusers: 100, ramp: 600 },
-  capped: true,
-  consent_required: true,
-  data: { needed: 1200, available: 2000, ready: true, slots: [], refusal: null },
-  planned_s: 600,
-  busy: null,
-};
-
 const RUN_ARGS = {
   scenario: 'checkout',
   environment: 'qa',
@@ -60,7 +48,7 @@ const RUN_ARGS = {
 };
 
 test(
-  'a second session.start starts no second poll and registers the command once',
+  'a second session.start starts no second poll and registers the commands once',
   CONFIGURED,
   async ($, on) => {
     const clock = mock.clock(on, { now: 1_000 });
@@ -93,7 +81,7 @@ test(
 
     // One poll every 5 s, as with one start.
     expect(polls).toBe(6);
-    expect(registered).toBe(1);
+    expect(registered).toBe(2);
   },
 );
 
@@ -103,21 +91,26 @@ test(
   async ($, on) => {
     mock.clock(on, { now: 1_000_000 });
     const calls: unknown[] = [];
-    on('tool.call', { tool: RUN_TEST }, ($, e) => {
+    on('tool.call', { tool: PROVISION }, ($, e) => {
       calls.push(e);
       return { result: 'the tool ran' };
     });
     on('tool.call', { tool: 'AskUserQuestion' }, () => ({
       deny: 'The user dismissed the question.',
     }));
-    on('mcp.call', () => block(QA_CLAMPED));
+    on('mcp.call', () =>
+      block({
+        ...STATUS,
+        environments: [{ name: 'qa', isDefault: false, protected: true, active: false, caps: {} }],
+      }),
+    );
     on('session.surfaces', () => {
       throw new Error('surfaces unavailable');
     });
 
-    const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    const result = await $.tool.call({ tool: PROVISION, ...ACCOUNTS_ARGS });
 
-    // The user saw the question and closed it: the test does not start behind their back.
+    // The user saw the question and closed it: the accounts are not created behind their back.
     expect(calls).toHaveLength(0);
     expect(JSON.stringify(result)).toContain('[user_declined]');
   },
@@ -264,13 +257,13 @@ test(
       const text = `Test started: ${HANDLE}\n↗ ${live}`;
       return { ref: 1, result: text, text };
     });
+    on('tool.call', { tool: PROVISION }, () => ({ result: 'the tool ran' }));
     on('tool.call', { tool: 'AskUserQuestion' }, ($, e) => {
       const [first] = e.questions;
       return { result: { answers: { [first.question]: first.options[0].label } } };
     });
     on('mcp.call', ($, e) => {
       if (e.tool === 'process_cancel') return block({});
-      if (e.args['preflight'] !== undefined) return block(QA_CLAMPED);
       if (e.args['operation'] !== undefined) return block(SNAPSHOT);
       if (e.args['result'] !== undefined) {
         return block({
@@ -284,12 +277,14 @@ test(
     });
 
     await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    // The consent atom is written by a guarded call (run_start asks in the window of the client, not here).
+    await $.tool.call({ tool: PROVISION, ...ACCOUNTS_ARGS });
     await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
     await clock.settle();
     await clock.advance(15_000);
     const pane = await $.ui.mount({
       plugin: 'loadcraft',
-      surface: 'terminal',
+      surface: 'vscode',
       component: 'Pane',
       requestId: 'loadcraft',
       props: {
@@ -300,7 +295,6 @@ test(
         scroll: { offset: 0, bodyRows: 20 },
       },
     });
-    await pane.press({ key: 'auto-open' });
     await pane.press({ key: 'cancel' });
     await clock.settle();
     await pane.unmount();
@@ -310,7 +304,7 @@ test(
     expect(written.some((item) => item.includes('"session"'))).toBe(true);
     expect(written.some((item) => item.includes('"panel"'))).toBe(true);
     expect(written.some((item) => item.includes('"progress"'))).toBe(true);
-    expect(written.some((item) => item.includes('paneAutoOpen'))).toBe(true);
+    expect(written.some((item) => item.includes('paneAutoOpen'))).toBe(false);
     expect(written.join('\n')).not.toContain('CANARY-SECRET-7f3a');
   },
 );

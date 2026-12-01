@@ -11,7 +11,7 @@
 
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import type { StoredSpec } from './setup.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
@@ -53,12 +53,12 @@ function projectOf(
   projectId: string,
 ): { id: string; openapi_spec_id?: string | null } {
   return store
-    .collection<{ id: string; openapi_spec_id?: string | null }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string; openapi_spec_id?: string | null }>(SHOP_COLLECTIONS.projects)
     .require(projectId, `Project not found: ${projectId}`);
 }
 
 function targetOf(store: Store, projectId: string, targetId: string | null | undefined): Target {
-  const specs = store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs);
+  const specs = store.collection<StoredSpec>(SHOP_COLLECTIONS.specs);
   const id = targetId ?? projectOf(store, projectId).openapi_spec_id ?? null;
   if (id === null) {
     throw new FakeHttpError(400, { detail: 'Project has no active OpenAPI spec' });
@@ -68,14 +68,14 @@ function targetOf(store: Store, projectId: string, targetId: string | null | und
   return { spec };
 }
 
-const endpointsOf = (store: Store, specId: string): SklepEndpoint[] =>
+const endpointsOf = (store: Store, specId: string): ShopEndpoint[] =>
   store
-    .collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints)
+    .collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints)
     .list((endpoint) => endpoint.spec_id === specId);
 
 function flowsOf(store: Store, projectId: string): FlowDetail[] {
   return store
-    .collection<FlowDetail>(SKLEP_COLLECTIONS.flows)
+    .collection<FlowDetail>(SHOP_COLLECTIONS.flows)
     .list((flow) => flow.project_id === projectId);
 }
 
@@ -150,7 +150,7 @@ function planOf(
     return refused('not_pinned', 'Flow has no OpenAPI spec pin; it reads the active spec');
   if (pin === target.spec.id)
     return refused('already_on_target', 'Flow is already on the target spec');
-  const source = store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs).get(pin);
+  const source = store.collection<StoredSpec>(SHOP_COLLECTIONS.specs).get(pin);
   if (source === undefined)
     return refused('source_spec_missing', `Pinned spec ${pin} no longer exists`);
 
@@ -196,7 +196,7 @@ function planOf(
     .map((item) => item.replace(':', ' '));
   const scenarios = store
     .collection<{ id: string; name: string; source_flow_id: string; source_flow_version: number }>(
-      SKLEP_COLLECTIONS.scenarios,
+      SHOP_COLLECTIONS.scenarios,
     )
     .list((scenario) => scenario.source_flow_id === flow.id)
     .map((scenario) => ({
@@ -276,7 +276,7 @@ function migrate(
   );
   const values = store.collection<StoredDiff>(VALUE_DIFFS);
   for (const diff of values.list((item) => item.flow_id === flow.id)) values.delete(diff.id);
-  return store.collection<FlowDetail>(SKLEP_COLLECTIONS.flows).update(flow.id, {
+  return store.collection<FlowDetail>(SHOP_COLLECTIONS.flows).update(flow.id, {
     blocks,
     openapi_spec_id: target.spec.id,
     source_endpoints: flow.source_endpoints.filter(
@@ -293,7 +293,7 @@ export function registerSpecMigrationRoutes(fake: Fake): void {
 
   fake.route('GET', '/api/v1/projects/{project_id}/openapi-specs', (req, store) => {
     const project = projectOf(store, req.params.project_id);
-    const specs = store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs).list();
+    const specs = store.collection<StoredSpec>(SHOP_COLLECTIONS.specs).list();
     const current = project.openapi_spec_id ?? null;
     return {
       status: 200,

@@ -13,28 +13,28 @@ import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepComposition,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopComposition,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
-const SHOP = SKLEP_WORLD_IDS.scenarios.zakupy;
+const PROJECT = SHOP_IDS.project;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
+const SHOP = SHOP_WORLD_IDS.scenarios.zakupy;
 const NOW = '2026-11-26T12:00:00.000Z';
 const PATH = `/api/v1/projects/${PROJECT}/gatling/compositions/${COMPOSITION}/validate`;
 
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(composition: string | null): string {
@@ -45,7 +45,7 @@ function stateFile(composition: string | null): string {
   return JSON.stringify(state);
 }
 
-type Validation = SklepComposition['validation'];
+type Validation = ShopComposition['validation'];
 type Issue = Validation['issue_details'][number];
 
 interface Options {
@@ -60,10 +60,10 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioCheckComposition],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       options.world?.(fake);
       if (options.validation !== undefined) {
-        const collection = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+        const collection = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
         const composition = collection.require(COMPOSITION);
         collection.update(COMPOSITION, {
           validation: { ...composition.validation, ...options.validation },
@@ -243,7 +243,7 @@ describe('scenario_check_composition', () => {
       ['composition_invalid', 'blocker'],
       ['composition_members_drifted', 'warning'],
     ]);
-    const collection = r.fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+    const collection = r.fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
     const composition = collection.require(COMPOSITION);
     collection.update(COMPOSITION, {
       validation: { ...composition.validation, is_valid: true, has_drift: false },
@@ -384,9 +384,9 @@ describe('scenario_check_composition', () => {
 });
 
 describe('scenario_check_composition: members that declare a slot differently', () => {
-  const SCENARIOS = SKLEP_WORLD_IDS.scenarios;
+  const SCENARIOS = SHOP_WORLD_IDS.scenarios;
   function colliding(fake: Fake): void {
-    const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+    const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
     const slot = (columns: string[], role: 'auth' | 'data') => ({
       slot: 'users',
       label: 'users',
@@ -421,7 +421,7 @@ describe('scenario_check_composition: members that declare a slot differently', 
     const r = await rig({
       world: (fake) => {
         colliding(fake);
-        const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+        const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
         const same = scenarios.require(SCENARIOS.przegladanie).feeder_slots;
         scenarios.update(SCENARIOS.zakupy, { feeder_slots: same });
         scenarios.update(SCENARIOS.konto, { feeder_slots: same });

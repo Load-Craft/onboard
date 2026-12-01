@@ -17,8 +17,8 @@ import {
 } from '../../fake-backend/routes/flowWrites.js';
 import { plantFinishedWalk } from '../../fake-backend/routes/redrive.js';
 import { seedWalkSnapshot } from '../../fake-backend/routes/walkImages.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import type { Case } from '../../security/canaryCases.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
@@ -38,7 +38,7 @@ function flowSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 /** The flow is at version 2 over a stored version 1; its name and description carry credentials only the mask finds. */
 function restorableFlow(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   const flows = fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);
-  const flow = flows.require(SKLEP_IDS.flowZakupy, 'flow');
+  const flow = flows.require(SHOP_IDS.flowZakupy, 'flow');
   seedFlowVersion(fake.store, flow, 1, `password: ${BACKEND_CANARY}`);
   flows.update(flow.id, { current_version: 2 });
   flowSecrets(fake);
@@ -47,7 +47,7 @@ function restorableFlow(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 /** The flow carries credentials, and so does the copilot's reply and its proposal. */
 function proposalSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   flowSecrets(fake);
-  seedCopilotAnswer(fake.store, SKLEP_IDS.flowZakupy, {
+  seedCopilotAnswer(fake.store, SHOP_IDS.flowZakupy, {
     message_id: 'm1',
     reply: `Use password: ${BACKEND_CANARY} and Authorization: Bearer ${SHAPE_CANARY}`,
     changes: [
@@ -65,7 +65,7 @@ function proposalSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void 
 /** The first flow has an open poll question whose text carries credentials only the mask finds. */
 function pollQuestion(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   const flows = fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);
-  flows.update(SKLEP_IDS.flowZakupy, {
+  flows.update(SHOP_IDS.flowZakupy, {
     needs_input: [
       {
         kind: 'poll_status',
@@ -82,7 +82,7 @@ function pollQuestion(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 function proposedChanges(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   flowSecrets(fake);
   const flows = fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);
-  flows.update(SKLEP_IDS.flowZakupy, { current_version: 2 });
+  flows.update(SHOP_IDS.flowZakupy, { current_version: 2 });
   const change = (id: string) => ({
     id,
     type: 'add' as const,
@@ -92,7 +92,7 @@ function proposedChanges(fake: Parameters<NonNullable<Case['setup']>>[0]): void 
     after: null,
     block: { id: `b-${id}`, headers: { Authorization: `Bearer ${BACKEND_CANARY}` } },
   });
-  seedCopilotTurns(fake.store, SKLEP_IDS.flowZakupy, [
+  seedCopilotTurns(fake.store, SHOP_IDS.flowZakupy, [
     {
       role: 'assistant',
       content: 'x',
@@ -100,17 +100,17 @@ function proposedChanges(fake: Parameters<NonNullable<Case['setup']>>[0]): void 
       changes: [change('c1'), change('c2')],
     },
   ]);
-  seedDroppedChanges(fake.store, SKLEP_IDS.flowZakupy, ['c2']);
-  seedLenientApply(fake.store, SKLEP_IDS.flowZakupy);
+  seedDroppedChanges(fake.store, SHOP_IDS.flowZakupy, ['c2']);
+  seedLenientApply(fake.store, SHOP_IDS.flowZakupy);
 }
 
 const OLDER_DOCS = '5c2e8a14-7d39-4b60-9f1a-3e6b0d8c4a72';
 
 /** An older docs version whose version carries credentials only the mask finds, and the flow's name too. */
 function copyTargets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
-  fake.store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs).insert({
+  fake.store.collection<StoredSpec>(SHOP_COLLECTIONS.specs).insert({
     id: OLDER_DOCS,
-    title: 'Sklep API',
+    title: 'Shop API',
     version: `2.13.0 password: ${BACKEND_CANARY}`,
     description: null,
     created_at: '2026-10-01T09:00:00Z',
@@ -127,7 +127,7 @@ const WALK_NOTE = '3f2a9c0b7d4e4a51b8c6d2e1f09a7b34';
 
 /** A walk with a note whose text carries credentials only the mask finds. */
 function walkWithSecretNote(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
-  seedWalk(fake.store, SKLEP_IDS.project, WALK);
+  seedWalk(fake.store, SHOP_IDS.project, WALK);
   seedWalkNote(fake.store, WALK, {
     id: WALK_NOTE,
     step_id: 'step-3',
@@ -141,19 +141,19 @@ const RETRY_WALK = '2481a3f0-0099-4d5b-b7a2-1f8e3c0d6a94';
 function retryableWalk(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   plantFinishedWalk(fake, {
     runId: RETRY_WALK,
-    projectId: SKLEP_IDS.project,
+    projectId: SHOP_IDS.project,
     targetUrl: `https://user:${BACKEND_CANARY}@shop.example.test/start?api_key=${SHAPE_CANARY}`,
     paths: [
       {
         name: `login password: ${BACKEND_CANARY}`,
-        flow_id: SKLEP_WORLD_IDS.flowPrzegladanie,
+        flow_id: SHOP_WORLD_IDS.flowPrzegladanie,
         flow_version: 2,
         step_count: 4,
         attempts: 1,
       },
     ],
   });
-  seedWalk(fake.store, SKLEP_IDS.project, RETRY_WALK);
+  seedWalk(fake.store, SHOP_IDS.project, RETRY_WALK);
   seedWalkNote(fake.store, RETRY_WALK, {
     id: 'canary-note',
     step_id: 'step-1',
@@ -185,7 +185,7 @@ function versionSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 }
 
 const READ_WALK = '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d';
-const WALKS_PATH = `/api/v1/projects/${SKLEP_IDS.project}/scenario-from-description/runs`;
+const WALKS_PATH = `/api/v1/projects/${SHOP_IDS.project}/scenario-from-description/runs`;
 
 /** The answers of the walk routes carry credentials in the description, the labels, the reasons and the notes. */
 function walkSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
@@ -266,7 +266,7 @@ function walkSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
   });
 }
 
-const COPILOT = `/api/v1/projects/${SKLEP_IDS.project}/flows/${SKLEP_IDS.flowZakupy}/copilot`;
+const COPILOT = `/api/v1/projects/${SHOP_IDS.project}/flows/${SHOP_IDS.flowZakupy}/copilot`;
 
 /** The conversation and the suggestions carry credentials in a message, a change and a suggestion. */
 function copilotSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
@@ -300,6 +300,60 @@ function copilotSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 }
 
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'flows_import_har',
+    label: 'recording',
+    stage: 'project',
+    args: () => ({ file: 'captures/shop.har' }),
+  },
+  {
+    tool: 'flows_suggest_journeys',
+    label: 'every answer tainted',
+    stage: 'project',
+    refusedAs: 'internal_secret_in_state',
+    args: () => ({}),
+  },
+  {
+    tool: 'flows_suggest_journeys',
+    label: 'reads tainted, progress',
+    stage: 'project',
+    readsOnly: true,
+    progress: true,
+    args: () => ({}),
+  },
+  {
+    tool: 'flows_generate_from_har',
+    label: 'from a recording, one flow',
+    stage: 'project',
+    args: () => ({ har: 'captures/shop.har', split: false, name: 'sesja' }),
+  },
+  {
+    tool: 'flows_generate_from_har',
+    label: 'from a recording, split through the HAR channel',
+    stage: 'project',
+    capabilities: ['meta', 'api_token_sockets'],
+    args: () => ({ har: 'captures/shop.har', split: true }),
+  },
+  {
+    tool: 'flows_generate_from_endpoints',
+    label: 'by hand',
+    stage: 'project',
+    args: () => ({
+      name: 'zakupy',
+      description: 'Log in, search the shop, put an item in the cart and pay for it',
+      endpoints: ['POST:/auth/login', 'GET:/products', 'POST:/cart/items', 'POST:/checkout'],
+    }),
+  },
+  {
+    tool: 'flows_generate_from_suggestions',
+    label: 'from proposals',
+    stage: 'project',
+    before: async (drive) => {
+      await drive.call('flows_suggest_journeys', {});
+      return {};
+    },
+    args: () => ({ suggestions: ['zakupy'] }),
+  },
   {
     tool: 'flows_retry_walk',
     label:
@@ -346,7 +400,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'flows_duplicate',
     label: 'a copy of a flow whose name carries credentials',
     stage: 'flows',
-    args: () => ({ flow_ids: SKLEP_IDS.flowZakupy }),
+    args: () => ({ flow_ids: SHOP_IDS.flowZakupy }),
     setup: flowSecrets,
   },
   {
@@ -354,14 +408,14 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'a copy onto an older docs version, names tainted, format data',
     stage: 'flows',
     names: true,
-    args: () => ({ flow_ids: SKLEP_IDS.flowZakupy, docs_id: OLDER_DOCS, format: 'data' }),
+    args: () => ({ flow_ids: SHOP_IDS.flowZakupy, docs_id: OLDER_DOCS, format: 'data' }),
     setup: copyTargets,
   },
   {
     tool: 'flows_merge',
     label: 'two flows, the name of the first carries credentials',
     stage: 'flows',
-    args: () => ({ flow_ids: `${SKLEP_IDS.flowZakupy},${SKLEP_WORLD_IDS.flowKonto}` }),
+    args: () => ({ flow_ids: `${SHOP_IDS.flowZakupy},${SHOP_WORLD_IDS.flowKonto}` }),
     setup: flowSecrets,
   },
   {
@@ -370,7 +424,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'flows',
     names: true,
     args: () => ({
-      flow_ids: `${SKLEP_IDS.flowZakupy},${SKLEP_WORLD_IDS.flowKonto}`,
+      flow_ids: `${SHOP_IDS.flowZakupy},${SHOP_WORLD_IDS.flowKonto}`,
       name: 'Merged',
       format: 'data',
     }),
@@ -380,7 +434,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'flows_restore_version',
     label: 'an older version of a flow whose name carries credentials',
     stage: 'flows',
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, version: 1 }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, version: 1 }),
     setup: restorableFlow,
   },
   {
@@ -388,7 +442,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the same, names tainted, format data',
     stage: 'flows',
     names: true,
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, version: 1, format: 'data' }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, version: 1, format: 'data' }),
     setup: restorableFlow,
   },
   {
@@ -440,7 +494,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'one version, auth evidence and reason tainted, format data',
     stage: 'flows',
     names: true,
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, version: 1, format: 'data' }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, version: 1, format: 'data' }),
     setup: versionSecrets,
   },
   {
@@ -461,7 +515,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'flows_get_copilot_history',
     label: 'the conversation of a flow with the copilot',
     stage: 'flows',
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy }),
     setup: copilotSecrets,
   },
   {
@@ -469,7 +523,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the suggestions, format data',
     stage: 'flows',
     names: true,
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, suggestions: true, format: 'data' }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, suggestions: true, format: 'data' }),
     setup: copilotSecrets,
   },
   {
@@ -477,7 +531,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the card of a question over a flow whose texts hold credentials',
     stage: 'flows',
     personSaysYes: true,
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, message: `why? password=${BACKEND_CANARY}` }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, message: `why? password=${BACKEND_CANARY}` }),
     setup: proposalSecrets,
   },
   {
@@ -486,10 +540,10 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'flows',
     personSaysYes: true,
     before: async (drive) => {
-      await drive.once('flows_ask_copilot', { flow_id: SKLEP_IDS.flowZakupy });
+      await drive.once('flows_ask_copilot', { flow_id: SHOP_IDS.flowZakupy });
       return {};
     },
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy }),
     setup: proposalSecrets,
   },
   {
@@ -497,7 +551,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'an answer over a flow whose name and open question carry credentials',
     stage: 'flows',
     args: () => ({
-      flow_id: SKLEP_IDS.flowZakupy,
+      flow_id: SHOP_IDS.flowZakupy,
       field: 'job.status',
       success_terminals: 'DONE',
     }),
@@ -512,7 +566,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'flows',
     names: true,
     args: () => ({
-      flow_id: SKLEP_IDS.flowZakupy,
+      flow_id: SHOP_IDS.flowZakupy,
       field: 'job.status',
       success_terminals: 'DONE',
       failure_terminals: 'FAILED',
@@ -528,7 +582,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'accept and reject over a turn whose changes carry credentials',
     stage: 'flows',
     args: () => ({
-      flow_id: SKLEP_IDS.flowZakupy,
+      flow_id: SHOP_IDS.flowZakupy,
       message_id: 'turn-1',
       accept: 'c1,c2',
     }),
@@ -540,7 +594,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'flows',
     names: true,
     args: () => ({
-      flow_id: SKLEP_IDS.flowZakupy,
+      flow_id: SHOP_IDS.flowZakupy,
       message_id: 'turn-1',
       accept: 'c1',
       reject: 'c2',
@@ -552,12 +606,12 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'flows_save',
     label: 'drop the last steps of a flow whose name and variables carry credentials',
     stage: 'flows',
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy, drop_steps: '6,7', reason: 'cut' }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy, drop_steps: '6,7', reason: 'cut' }),
     setup: (fake) => {
       flowSecrets(fake);
       fake.store
         .collection<FlowDetail>(FLOW_COLLECTIONS.flows)
-        .update(SKLEP_IDS.flowZakupy, { variables: { api_secret: BACKEND_CANARY } });
+        .update(SHOP_IDS.flowZakupy, { variables: { api_secret: BACKEND_CANARY } });
     },
   },
   {
@@ -598,7 +652,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the card of a regeneration over a flow whose texts hold credentials',
     stage: 'flows',
     personSaysYes: true,
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy }),
     setup: flowSecrets,
   },
   {
@@ -607,10 +661,28 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'flows',
     personSaysYes: true,
     before: async (drive) => {
-      await drive.once('flows_regenerate', { flow_id: SKLEP_IDS.flowZakupy });
+      await drive.once('flows_regenerate', { flow_id: SHOP_IDS.flowZakupy });
       return {};
     },
-    args: () => ({ flow_id: SKLEP_IDS.flowZakupy }),
+    args: () => ({ flow_id: SHOP_IDS.flowZakupy }),
     setup: flowSecrets,
+  },
+  {
+    tool: 'flows_delete',
+    label: 'the card of a flow and what stays behind it',
+    stage: 'executed',
+    personSaysYes: true,
+    args: () => ({ flow_ids: SHOP_IDS.flowZakupy }),
+  },
+  {
+    tool: 'flows_delete',
+    label: 'a deletion after the yes of the person',
+    stage: 'executed',
+    personSaysYes: true,
+    before: async (drive) => {
+      await drive.once('flows_delete', { flow_ids: SHOP_IDS.flowZakupy });
+      return {};
+    },
+    args: () => ({ flow_ids: SHOP_IDS.flowZakupy }),
   },
 ];

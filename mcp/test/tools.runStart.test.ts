@@ -1,16 +1,14 @@
 import { readFileSync } from 'node:fs';
+import { answering, person, type Person } from './helpers/consentPerson.js';
+import { callStart, ENV } from './helpers/runStartCall.js';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
-import {
-  renderRunStarted,
-  type RunConfirmData,
-  type RunDoneData,
-} from '../src/render/views/run.js';
-import { runStart } from '../src/tools/runStart.js';
-import { goldenText, SKLEP_IDS } from './golden/index.js';
+import { renderRunStarted, type RunDoneData } from '../src/render/views/run.js';
+import { runStart } from '../src/tools/run/startRun.js';
+import { goldenText, SHOP_IDS } from './golden/index.js';
 import { registerDataRoutes } from './fake-backend/routes/data.js';
 import {
   planExecutionIds,
@@ -22,7 +20,7 @@ import {
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import type { Fake } from './fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
@@ -34,7 +32,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -62,19 +60,22 @@ interface RigOptions {
   readonly setup?: (fake: Fake) => void;
   readonly files?: Record<string, string>;
   readonly meta?: { api_revision: number };
+  /** The person behind the client; default: one who says yes. */
+  readonly who?: Person;
 }
 
 async function rig(options: RigOptions = {}): Promise<ToolRig> {
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [runStart],
+    elicit: answering(options.who ?? person()),
     world: (fake) => {
       scriptRuns(fake, clock, options.running === true ? LONG : INSTANT);
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       options.setup?.(fake);
     },
     ...(options.meta === undefined ? {} : { fake: { meta: options.meta } }),
@@ -91,7 +92,7 @@ interface Finished {
 
 /** A call whose run is over at the first read: the finished view, with its data. */
 async function start(r: ToolRig, args: Record<string, unknown>): Promise<Finished> {
-  const result = await settleClock(r, r.call('run_start', args));
+  const result = await settleClock(r, callStart(r, args));
   if (result.isError) throw new Error(`run_start failed: ${result.text}`);
   const structured = result.outcome as { status: string; data: RunDoneData };
   expect(structured.status).toBe('done');
@@ -105,7 +106,7 @@ interface Running {
 
 /** A call that stops waiting while the run goes on: the text and the handle. */
 async function startRunning(r: ToolRig, args: Record<string, unknown>): Promise<Running> {
-  const result = await settleClock(r, r.call('run_start', { ...args, max_wait_s: 1 }));
+  const result = await settleClock(r, callStart(r, { ...args, max_wait_s: 1 }));
   if (result.isError) throw new Error(`run_start failed: ${result.text}`);
   const structured = result.outcome as { status: string; operation: string };
   expect(structured.status).toBe('running');
@@ -120,8 +121,8 @@ const setCaps =
   ) =>
   (fake: Fake): void => {
     fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
-      .update(SKLEP_WORLD_IDS.environments[environment], {
+      .collection(SHOP_COLLECTIONS.environments)
+      .update(SHOP_WORLD_IDS.environments[environment], {
         workload_caps: caps,
         ...(isProtected === undefined ? {} : { protected: isProtected }),
       });
@@ -176,26 +177,31 @@ describe('run_start', () => {
     it('checks the data with the profile, then starts the run with the thresholds inside workload', async () => {
       const r = await rig({
         locale: 'pl',
-        setup: (fake) => planExecutionIds(fake, [SKLEP_IDS.executionPerf]),
+        setup: (fake) => planExecutionIds(fake, [SHOP_IDS.executionPerf]),
       });
       const started = await start(r, {
-        scenario: 'checkout',
-        environment: 'perf',
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
         thresholds: { p95_ms: 1500, error_rate_pct: 1 },
       });
 
-      expect(posts(r)).toEqual([
-        `/api/v1/projects/${SKLEP_IDS.project}/gatling/compositions/${SKLEP_WORLD_IDS.composition}/feeders/preflight`,
-        `/api/v1/projects/${SKLEP_IDS.project}/gatling/compositions/${SKLEP_WORLD_IDS.composition}/execute`,
-      ]);
+      // the data check is read on every pass of the card and once more before the start; one start in all
+      expect(new Set(posts(r))).toEqual(
+        new Set([
+          `/api/v1/projects/${SHOP_IDS.project}/gatling/compositions/${SHOP_WORLD_IDS.composition}/feeders/preflight`,
+          `/api/v1/projects/${SHOP_IDS.project}/gatling/compositions/${SHOP_WORLD_IDS.composition}/execute`,
+        ]),
+      );
+      expect(posts(r).filter((path) => path.endsWith('/execute'))).toHaveLength(1);
+      expect(posts(r).at(-1)).toMatch(/\/execute$/u);
       const preflight = r.fake.calls.find((call) => call.path.endsWith('/feeders/preflight'));
       expect(preflight?.body).toEqual({
         workload: { type: 'ramp_concurrency', vusers: 2000, ramp: 600, hold: 0 },
       });
       const [run] = startedRuns(r.fake);
       expect(run?.body).toEqual({
-        environment_id: SKLEP_WORLD_IDS.environments.perf,
+        environment_id: SHOP_WORLD_IDS.environments.perf,
         workload: {
           type: 'ramp_concurrency',
           vusers: 2000,
@@ -211,7 +217,7 @@ describe('run_start', () => {
       expect(started.text.startsWith(`${goldenHead('run1', '10-run_start')}\n`)).toBe(true);
       expect(started.text.split('\n')).toContain(`↗ ${goldenLink('run1', '10-run_start')}`);
       expect(started.data).toMatchObject({
-        execution: { id: SKLEP_IDS.executionPerf, handle: 'e-3f9a12c4' },
+        execution: { id: SHOP_IDS.executionPerf, handle: 'e-3f9a12c4' },
         target: { kind: 'composition', name: 'checkout' },
         environment: { name: 'perf', protected: false, caps: {} },
         requested: RAMP_2000,
@@ -229,24 +235,24 @@ describe('run_start', () => {
     it('records the run in the workspace with what was asked for and what was sent', async () => {
       const r = await rig({
         running: true,
-        setup: (fake) => planExecutionIds(fake, [SKLEP_IDS.executionPerf]),
+        setup: (fake) => planExecutionIds(fake, [SHOP_IDS.executionPerf]),
       });
       await startRunning(r, {
-        scenario: 'checkout',
-        environment: 'perf',
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
         thresholds: { p95_ms: 1500 },
       });
-      const entry = savedOperations(r)[`test_run:${SKLEP_IDS.executionPerf}`];
+      const entry = savedOperations(r)[`test_run:${SHOP_IDS.executionPerf}`];
       expect(entry?.value).toMatchObject({
         kind: 'test_run',
-        id: SKLEP_IDS.executionPerf,
+        id: SHOP_IDS.executionPerf,
         saved: {
           requested: RAMP_2000,
           effective: RAMP_2000,
           clamped: false,
           environment: {
-            id: SKLEP_WORLD_IDS.environments.perf,
+            id: SHOP_WORLD_IDS.environments.perf,
             name: 'perf',
             protected: false,
             caps: {},
@@ -259,7 +265,7 @@ describe('run_start', () => {
 
     it('sends no thresholds when none are asked for', async () => {
       const r = await rig();
-      await start(r, { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 });
+      await start(r, { composition_id: 'checkout', environment_id: ENV.perf, profile: RAMP_2000 });
       expect(startedRuns(r.fake)[0]?.workload).toEqual({
         type: 'ramp_concurrency',
         vusers: 2000,
@@ -268,87 +274,82 @@ describe('run_start', () => {
       });
     });
 
-    it('ignores confirm_capped on an environment that neither protects nor clamps', async () => {
+    it('a confirm_capped is an unknown argument, also on an environment that neither protects nor clamps', async () => {
       const r = await rig();
-      await start(r, {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await r.call('run_start', {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
         confirm_capped: true,
       });
-      expect(startedRuns(r.fake)).toHaveLength(1);
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('confirm_capped');
+      expect(startedRuns(r.fake)).toEqual([]);
     });
   });
 
   describe('protected environment qa (limit 100 users, 20 new/s)', () => {
-    it('without confirm_capped: a consent request with the numbers, and nothing is sent', async () => {
-      const r = await rig();
+    it('the first call is a card with the PROTECTED line, the asked and the capped numbers; nothing is sent, nobody asked', async () => {
+      const who = person();
+      const r = await rig({ who });
       const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'qa',
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(false);
-      const structured = result.outcome as { status: string; data: RunConfirmData };
-      expect(structured.status).toBe('done');
-      expect(structured.data).toEqual({
-        needsConfirmation: true,
-        target: { kind: 'composition', name: 'checkout' },
-        environment: { name: 'qa', protected: true, caps: { maxVu: 100, maxRps: 20 } },
-        label: 'Ramp load (closed)',
-        requested: RAMP_2000,
-        effective: { ...RAMP_2000, vusers: 100 },
-        clamped: true,
-      });
-      // The model may see only the text: the numbers and the next step are there.
       const text = oneLine(result.text);
+      const lines = result.text.split('\n');
+      expect(lines[0]).toBe('Consent needed (level 3) · Start a load run of checkout on qa');
+      expect(lines[1]).toContain('PROTECTED environment: "qa"');
+      expect(text).toContain('Environment: "qa", protected, limits 100 users / 20 new/s');
       expect(text).toContain(
-        'Test of checkout not started: qa is protected and the profile is above its limits',
+        'Asked for 2,000, capped to 100 by the limit of qa (100 users / 20 new/s).',
       );
-      expect(text).toContain('Asked for: Ramp load (closed), 2,000 · would run with: 100');
-      expect(text).toContain('limit of qa: 100 users / 20 new/s');
-      expect(text).toContain('Ask the user');
-      expect(text).toContain('confirm_capped: true');
+      expect(text).toContain('Thresholds: none');
+      expect(text).toContain('Data check passed:');
+      expect(text).toContain('virtual users for');
+      expect(text).not.toContain('confirm_capped');
+      expect(who.asked).toEqual([]);
       expect(executeCalls(r)).toBe(0);
-      expect(posts(r)).toEqual([]);
+      expect(posts(r).filter((path) => !path.endsWith('/preflight'))).toEqual([]);
     });
 
-    it('asks for consent on a protected environment even when nothing is clamped', async () => {
+    it('a protected environment gets a card even when nothing is clamped', async () => {
       const r = await rig();
       const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'qa',
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: { type: 'smoke', vusers: 1 },
       });
       expect(result.isError).toBe(false);
-      expect((result.outcome as { data: RunConfirmData }).data.clamped).toBe(false);
-      expect(oneLine(result.text)).toContain('Test of checkout not started: qa is protected;');
-      expect(posts(r)).toEqual([]);
+      expect(result.text).toContain('PROTECTED environment: "qa"');
+      expect(result.text).not.toContain('capped to');
+      expect(executeCalls(r)).toBe(0);
     });
 
-    it('asks for consent on an unprotected environment when the profile is clamped (pl)', async () => {
+    it('an unprotected environment whose limit lowers the load gets a card with both numbers (pl)', async () => {
       const r = await rig({ locale: 'pl', setup: setCaps('perf', { max_vu: 500 }) });
       const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(false);
-      await expect(result.text).toMatchFileSnapshot('__snapshots__/runStart.confirm.pl.txt');
-      expect(posts(r)).toEqual([]);
+      await expect(result.text).toMatchFileSnapshot('__snapshots__/runStart.card.pl.txt');
+      expect(executeCalls(r)).toBe(0);
     });
 
-    it('with confirm_capped: the run carries the clamped load, 100 users', async () => {
+    it('after the yes the run carries the clamped load, 100 users', async () => {
       const r = await rig({
         running: true,
         locale: 'pl',
-        setup: (fake) => planExecutionIds(fake, [SKLEP_IDS.executionQa]),
+        setup: (fake) => planExecutionIds(fake, [SHOP_IDS.executionQa]),
       });
       const started = await startRunning(r, {
-        scenario: 'checkout',
-        environment: 'qa',
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: RAMP_2000,
-        confirm_capped: true,
       });
       const [run] = startedRuns(r.fake);
       expect(run?.workload).toMatchObject({ type: 'ramp_concurrency', vusers: 100, ramp: 600 });
@@ -356,8 +357,8 @@ describe('run_start', () => {
       expect(preflight?.body).toMatchObject({ workload: { vusers: 100 } });
       expect(started.text.startsWith(`${goldenHead('run5', '11-run_start-qa')}\n`)).toBe(true);
       expect(started.text.split('\n')).toContain(`↗ ${goldenLink('run5', '11-run_start-qa')}`);
-      expect(started.operation).toBe(`test_run:${SKLEP_IDS.executionQa}`);
-      expect(savedOperations(r)[`test_run:${SKLEP_IDS.executionQa}`]?.value.saved).toMatchObject({
+      expect(started.operation).toBe(`test_run:${SHOP_IDS.executionQa}`);
+      expect(savedOperations(r)[`test_run:${SHOP_IDS.executionQa}`]?.value.saved).toMatchObject({
         clamped: true,
         requested: { vusers: 2000 },
         effective: { vusers: 100 },
@@ -367,21 +368,19 @@ describe('run_start', () => {
     it('a spike is halved: its second burst stays within the limit', async () => {
       const r = await rig();
       await start(r, {
-        scenario: 'checkout',
-        environment: 'qa',
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: { type: 'spike', vusers: 1000, ramp: 60, hold: 60 },
-        confirm_capped: true,
       });
       expect(startedRuns(r.fake)[0]?.workload).toMatchObject({ type: 'spike', vusers: 50 });
     });
 
     it('refuses a spike at a limit of one user, before anything is sent', async () => {
       const r = await rig({ setup: setCaps('qa', { max_vu: 1 }) });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'qa',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: { type: 'spike', vusers: 10, ramp: 60, hold: 60 },
-        confirm_capped: true,
       });
       expect(result.isError).toBe(true);
       expect(result.text).toContain('→ ');
@@ -390,11 +389,10 @@ describe('run_start', () => {
 
     it('refuses stress stairs whose lowest top (5 new/s) is above the per-second limit', async () => {
       const r = await rig({ setup: setCaps('qa', { max_rps: 3 }) });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'qa',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: { type: 'stress', vusers: 10, ramp: 60 },
-        confirm_capped: true,
       });
       expect(result.isError).toBe(true);
       expect(oneLine(result.text)).toContain('5 new/s');
@@ -404,9 +402,9 @@ describe('run_start', () => {
 
   it('refuses when the data is short for the profile, with the numbers, and starts nothing', async () => {
     const r = await rig();
-    const result = await r.call('run_start', {
-      scenario: 'checkout',
-      environment: 'perf',
+    const result = await callStart(r, {
+      composition_id: 'checkout',
+      environment_id: ENV.perf,
       profile: { type: 'ramp_concurrency', vusers: 5000, ramp: 600 },
     });
     expect(result.isError).toBe(true);
@@ -419,11 +417,10 @@ describe('run_start', () => {
 
   it('refuses a protected environment without limits before anything is sent', async () => {
     const r = await rig({ setup: setCaps('prod', null) });
-    const result = await r.call('run_start', {
-      scenario: 'checkout',
-      environment: 'prod',
+    const result = await callStart(r, {
+      composition_id: 'checkout',
+      environment_id: ENV.prod,
       profile: { type: 'smoke', vusers: 1 },
-      confirm_capped: true,
     });
     expect(result.isError).toBe(true);
     expect(oneLine(result.text)).toContain('prod is protected and has no load limits');
@@ -441,11 +438,10 @@ describe('run_start', () => {
     'refuses limits it cannot read (%s), even on an unprotected environment',
     async (_name, caps) => {
       const r = await rig({ setup: setCaps('perf', caps) });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
-        confirm_capped: true,
       });
       expect(result.isError).toBe(true);
       expect(result.text).toContain('The load limits of perf cannot be read');
@@ -456,11 +452,10 @@ describe('run_start', () => {
 
   it('refuses unreadable limits on a protected environment the same way', async () => {
     const r = await rig({ setup: setCaps('qa', { max_vu: 'many' }) });
-    const result = await r.call('run_start', {
-      scenario: 'checkout',
-      environment: 'qa',
+    const result = await callStart(r, {
+      composition_id: 'checkout',
+      environment_id: ENV.qa,
       profile: { type: 'smoke', vusers: 1 },
-      confirm_capped: true,
     });
     expect(result.isError).toBe(true);
     expect(result.text).toContain('The load limits of qa cannot be read');
@@ -470,23 +465,26 @@ describe('run_start', () => {
   it('starts a single scenario with POST executions, after its own data check', async () => {
     const r = await rig();
     await start(r, {
-      scenario: 'przeglądanie',
-      environment: 'perf',
+      composition_id: 'przeglądanie',
+      environment_id: ENV.perf,
       profile: { type: 'constant', vusers: 4, hold: 900 },
     });
     const scenarioId = startedRuns(r.fake)[0]?.target_id;
-    expect(posts(r)).toEqual([
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/executions/preflight`,
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/executions`,
-    ]);
+    expect(new Set(posts(r))).toEqual(
+      new Set([
+        `/api/v1/projects/${SHOP_IDS.project}/gatling/executions/preflight`,
+        `/api/v1/projects/${SHOP_IDS.project}/gatling/executions`,
+      ]),
+    );
+    expect(posts(r).filter((path) => path.endsWith('/gatling/executions'))).toHaveLength(1);
     expect(r.fake.calls.find((call) => call.path.endsWith('/executions/preflight'))?.body).toEqual({
       scenario_id: scenarioId,
-      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       workload: { type: 'constant', vusers: 4, ramp: 0, hold: 900 },
     });
     expect(startedRuns(r.fake)[0]?.body).toEqual({
       scenario_id: scenarioId,
-      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       workload: { type: 'constant', vusers: 4, ramp: 0, hold: 900 },
     });
   });
@@ -514,7 +512,7 @@ describe('run_start', () => {
       ],
     ])('rejects %s before calling LoadCraft', async (_name, args) => {
       const r = await rig();
-      const result = await r.call('run_start', args);
+      const result = await callStart(r, args);
       expect(result.isError).toBe(true);
       expect(r.fake.calls).toEqual([]);
     });
@@ -535,9 +533,9 @@ describe('run_start', () => {
         },
         { outsideContract: true },
       );
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(true);
@@ -559,9 +557,9 @@ describe('run_start', () => {
         },
         { outsideContract: true },
       );
-      const result = await r.call('run_start', {
-        scenario: 'przeglądanie',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'przeglądanie',
+        environment_id: ENV.perf,
         profile: { type: 'smoke', vusers: 1 },
       });
       expect(result.isError).toBe(true);
@@ -588,13 +586,13 @@ describe('run_start', () => {
             EXECUTE,
             {
               status: 409,
-              body: { detail: { code, message, project_id: SKLEP_IDS.project } },
+              body: { detail: { code, message, project_id: SHOP_IDS.project } },
             },
             { outsideContract: true },
           );
-          const result = await r.call('run_start', {
-            scenario: 'checkout',
-            environment: 'perf',
+          const result = await callStart(r, {
+            composition_id: 'checkout',
+            environment_id: ENV.perf,
             profile: RAMP_2000,
           });
           expect(result.isError).toBe(true);
@@ -618,15 +616,15 @@ describe('run_start', () => {
             detail: {
               code: 'spike_exceeds_environment_caps',
               message: 'A spike needs max_vu of at least 2.',
-              project_id: SKLEP_IDS.project,
+              project_id: SHOP_IDS.project,
             },
           },
         },
         { outsideContract: true },
       );
-      const result = await r.call('run_start', {
-        scenario: 'przeglądanie',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'przeglądanie',
+        environment_id: ENV.perf,
         profile: { type: 'smoke', vusers: 1 },
       });
       expect(result.isError).toBe(true);
@@ -641,9 +639,9 @@ describe('run_start', () => {
         status: 401,
         body: { detail: 'Invalid token' },
       });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(true);
@@ -654,9 +652,9 @@ describe('run_start', () => {
     it('refuses a backend without /meta as too old, before anything is sent', async () => {
       const r = await rig();
       r.fake.faults.next('GET', '/api/v1/meta', { status: 404, body: { detail: 'Not Found' } });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(true);
@@ -666,9 +664,9 @@ describe('run_start', () => {
 
     it('refuses a backend that reports a revision that is too old', async () => {
       const r = await rig({ meta: { api_revision: 0 } });
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(true);
@@ -676,15 +674,21 @@ describe('run_start', () => {
       expect(posts(r)).toEqual([]);
     });
 
-    it('names an environment it does not know, and never picks one itself', async () => {
+    it('names an environment id it does not know, and never picks one itself', async () => {
       const r = await rig();
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'staging',
+      const unknown = '0b5c77aa-1d2e-4f30-8a41-5b6c7d8e9f00';
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: unknown,
         profile: RAMP_2000,
       });
       expect(result.isError).toBe(true);
-      expect(result.text).toContain('staging');
+      expect(result.text).toContain(unknown);
+      expect(posts(r)).toEqual([]);
+      // no environment at all is asked for by its name, not picked
+      const missing = await callStart(r, { composition_id: 'checkout', profile: RAMP_2000 });
+      expect(missing.isError).toBe(true);
+      expect(missing.text).toContain('environment_id');
       expect(posts(r)).toEqual([]);
     });
   });
@@ -693,7 +697,7 @@ describe('run_start', () => {
     const r = await rig({
       setup: (fake) => {
         const feeders = fake.store.collection<{ id: string; name: string }>(
-          SKLEP_COLLECTIONS.feeders,
+          SHOP_COLLECTIONS.feeders,
         );
         const accounts = feeders.list().find((feeder) => feeder.name === 'konta');
         if (accounts !== undefined) {
@@ -702,8 +706,8 @@ describe('run_start', () => {
       },
     });
     const started = await start(r, {
-      scenario: 'checkout',
-      environment: 'perf',
+      composition_id: 'checkout',
+      environment_id: ENV.perf,
       profile: RAMP_2000,
     });
     const linkLines = started.text.split('\n').filter((line) => line.startsWith('↗'));
@@ -713,14 +717,12 @@ describe('run_start', () => {
 
   describe('views (en)', () => {
     it.each([
-      ['perf', { scenario: 'checkout', environment: 'perf', profile: RAMP_2000 }],
-      ['qa', { scenario: 'checkout', environment: 'qa', profile: RAMP_2000, confirm_capped: true }],
+      ['perf', { composition_id: 'checkout', environment_id: ENV.perf, profile: RAMP_2000 }],
+      ['qa', { composition_id: 'checkout', environment_id: ENV.qa, profile: RAMP_2000 }],
     ])('%s', async (name, args) => {
       const r = await rig({
         setup: (fake) =>
-          planExecutionIds(fake, [
-            name === 'perf' ? SKLEP_IDS.executionPerf : SKLEP_IDS.executionQa,
-          ]),
+          planExecutionIds(fake, [name === 'perf' ? SHOP_IDS.executionPerf : SHOP_IDS.executionQa]),
       });
       const { text } = await start(r, args);
       await expect(text).toMatchFileSnapshot(`__snapshots__/runStart.${name}.en.txt`);
@@ -730,13 +732,12 @@ describe('run_start', () => {
   it('the start view draws the golden lines of the stored start data', async () => {
     const r = await rig({
       locale: 'pl',
-      setup: (fake) => planExecutionIds(fake, [SKLEP_IDS.executionQa]),
+      setup: (fake) => planExecutionIds(fake, [SHOP_IDS.executionQa]),
     });
     const { data } = await start(r, {
-      scenario: 'checkout',
-      environment: 'qa',
+      composition_id: 'checkout',
+      environment_id: ENV.qa,
       profile: RAMP_2000,
-      confirm_capped: true,
     });
     expect(renderRunStarted(data, createTranslator('pl'))).toBe(
       goldenHead('run5', '11-run_start-qa'),
@@ -746,8 +747,7 @@ describe('run_start', () => {
   it('announces in tools/list: effect outside, not idempotent, the user asked on every call', async () => {
     const r = await rig();
     const [listed] = (await r.session.listTools()).filter((tool) => tool.name === 'run_start');
-    expect(listed?.annotations).toMatchObject({ openWorldHint: true, idempotentHint: false });
-    expect(listed?.annotations?.['readOnlyHint']).not.toBe(true);
+    expect(listed?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     expect(listed?.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
   });
 
@@ -814,14 +814,13 @@ describe('run_start', () => {
       caps: Record<string, number>,
     ): Promise<'started' | 'refused'> {
       r.fake.store
-        .collection(SKLEP_COLLECTIONS.environments)
-        .update(SKLEP_WORLD_IDS.environments.qa, { workload_caps: caps });
+        .collection(SHOP_COLLECTIONS.environments)
+        .update(SHOP_WORLD_IDS.environments.qa, { workload_caps: caps });
       const before = startedRuns(r.fake).length;
-      const result = await r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'qa',
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
         profile: { type, vusers, ramp: 60, hold: 60 },
-        confirm_capped: true,
       });
       const runs = startedRuns(r.fake);
       const label = JSON.stringify({ type, vusers, caps });

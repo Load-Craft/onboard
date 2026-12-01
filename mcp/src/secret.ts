@@ -5,8 +5,9 @@
 
 import { inspect } from 'node:util';
 
-/** The text every masked value is replaced with. */
-export const REDACTED = '[redacted]';
+import { REDACTED } from './redacted.js';
+
+export { REDACTED };
 
 /** Holds one secret value. `reveal()` is the only way to read it. */
 export class Secret {

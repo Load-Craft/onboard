@@ -7,6 +7,7 @@
 
 import { operationEn, operationPl } from '../../../mcp/src/render/i18n/operation.js';
 import { clock, decimal, inline, type Locale } from '../../../mcp/src/render/primitives.js';
+import { safe } from '../card/safe.js';
 
 export type { Locale };
 
@@ -28,6 +29,13 @@ export interface OperationSnapshot {
   };
   /** What the operation waits for from the user. */
   readonly needs_user?: string;
+  /** What the run ran on, as the server saved it when it started (names already masked by the server). */
+  readonly target?: { readonly kind: string; readonly name: string };
+  readonly environment?: { readonly name: string; readonly protected: boolean };
+  /** The short handle of the run (`e-3f9a12c4`). */
+  readonly run?: string;
+  /** The address of the live view of the run; the card shows it only when it is one (card/specs.ts). */
+  readonly live_url?: string;
   /** Why an operation that failed failed, as the server worded it (after its mask of secrets). */
   readonly reason?: string;
 }
@@ -45,6 +53,13 @@ const SEPARATOR = ' · ';
 const MAX_WANTED = 120;
 /** What a reason of a failure is cut to. */
 export const MAX_REASON = 160;
+/**
+ * What a name of the target or of the environment is cut to (after the sieve of the cards: the server
+ * masked it already, and the mod does not keep a name it would not draw), and the longest address of a
+ * live view kept.
+ */
+const MAX_NAME = 120;
+const MAX_URL = 2_048;
 
 /** Phases a snapshot reports for an operation that has ended. */
 export const ENDED_PHASES: ReadonlySet<string> = new Set([
@@ -81,6 +96,14 @@ export function parseSnapshot(data: unknown): OperationSnapshot | undefined {
     return value === undefined ? {} : { [key]: value };
   };
   const live = isDict(data['live']) ? data['live'] : undefined;
+  const target = isDict(data['target']) ? data['target'] : undefined;
+  const environment = isDict(data['environment']) ? data['environment'] : undefined;
+  const targetKind = typeof target?.['kind'] === 'string' ? inline(target['kind'], 40) : '';
+  const targetName = typeof target?.['name'] === 'string' ? safe(target['name'], MAX_NAME) : '';
+  const environmentName =
+    typeof environment?.['name'] === 'string' ? safe(environment['name'], MAX_NAME) : '';
+  const run = typeof data['run'] === 'string' ? data['run'] : '';
+  const liveUrl = typeof data['live_url'] === 'string' ? data['live_url'] : '';
   return {
     operation,
     kind,
@@ -98,6 +121,12 @@ export function parseSnapshot(data: unknown): OperationSnapshot | undefined {
           },
         }),
     ...(typeof needsUser === 'string' && inline(needsUser) !== '' ? { needs_user: needsUser } : {}),
+    ...(targetName === '' ? {} : { target: { kind: targetKind, name: targetName } }),
+    ...(environmentName === ''
+      ? {}
+      : { environment: { name: environmentName, protected: environment?.['protected'] === true } }),
+    ...(/^e-[0-9a-f]{8}$/u.test(run) ? { run } : {}),
+    ...(liveUrl !== '' && liveUrl.length <= MAX_URL ? { live_url: liveUrl } : {}),
     ...(typeof reason === 'string' && inline(reason) !== ''
       ? { reason: inline(reason, MAX_REASON) }
       : {}),

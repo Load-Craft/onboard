@@ -1,4 +1,4 @@
-// Data routes of the fake backend, over the scenarios, composition and datasets of the sklep world:
+// Data routes of the fake backend, over the scenarios, composition and datasets of the shop world:
 // the scenario and composition detail, the dataset list (which, like the backend's, carries the
 // content of every dataset), the two read-only pre-flights and the data-hub auto-plan. Several
 // tools read the same routes, so registration is idempotent per fake.
@@ -21,13 +21,13 @@ import { hiddenFeederIds } from './dataGenerate.js';
 import type { SelfCheckDocument } from './selfCheck.js';
 import { documentIsForeign } from './suggestions.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepComposition,
-  type SklepFeeder,
-  type SklepScenario,
-  type SklepSlot,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopComposition,
+  type ShopFeeder,
+  type ShopScenario,
+  type ShopSlot,
+} from '../worlds/shop.js';
 
 type SlotVerdict = components['schemas']['SlotVerdict'];
 type SlotStatus = SlotVerdict['status'];
@@ -51,16 +51,16 @@ export const FAKE_PLAN_ACTIONS = 'fake_plan_actions';
 /** Makes the auto-plan answer with these raw actions (a test steers what `apply` meets). */
 
 /** A dataset as the list names it: every field but its cells. */
-function summaryOf(feeder: SklepFeeder): Omit<SklepFeeder, 'content'> {
-  const rest: Partial<SklepFeeder> = { ...feeder };
+function summaryOf(feeder: ShopFeeder): Omit<ShopFeeder, 'content'> {
+  const rest: Partial<ShopFeeder> = { ...feeder };
   delete rest.content;
   const audit: unknown = feeder.audit_metadata;
   if (typeof audit === 'object' && audit !== null && 'sample_rows_preview' in audit) {
     const kept: Record<string, unknown> = { ...audit };
     delete kept['sample_rows_preview'];
-    return { ...(rest as Omit<SklepFeeder, 'content'>), audit_metadata: kept as never };
+    return { ...(rest as Omit<ShopFeeder, 'content'>), audit_metadata: kept as never };
   }
-  return rest as Omit<SklepFeeder, 'content'>;
+  return rest as Omit<ShopFeeder, 'content'>;
 }
 
 /** Collection with one record (id `thread`): the conversation the data hub history answers with. */
@@ -225,32 +225,32 @@ export function setFakePreflight(
 const registered = new WeakSet<Fake>();
 
 function requireProject(store: Store, id: string): void {
-  store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
-function scenarioOf(store: Store, id: string): SklepScenario {
+function scenarioOf(store: Store, id: string): ShopScenario {
   return store
-    .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+    .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
     .require(id, 'Scenario not found');
 }
 
-function compositionOf(store: Store, id: string): SklepComposition {
+function compositionOf(store: Store, id: string): ShopComposition {
   return store
-    .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+    .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
     .require(id, 'Composition not found');
 }
 
 /** A slot of plain data (role `data`, no account verdict) whose rows do not ride in the artifact. */
-export const isContentlessDataSlot = (slot: SklepSlot): boolean =>
+export const isContentlessDataSlot = (slot: ShopSlot): boolean =>
   slot.role === 'data' && slot.identity_kind === null && !slot.generated;
 
 /** The verdict of a slot nothing is bound to. */
-export const unboundStatus = (slot: SklepSlot): SlotStatus =>
+export const unboundStatus = (slot: ShopSlot): SlotStatus =>
   slot.identity_kind === 'existing' || isContentlessDataSlot(slot) ? 'missing' : 'auto';
 
 function statusOf(
   store: Store,
-  slot: SklepSlot,
+  slot: ShopSlot,
   bindings: Readonly<Record<string, string>>,
 ): SlotStatus {
   const forced = store.collection<ForcedSlotStatus>(FAKE_SLOT_STATUS).get(slot.slot);
@@ -259,15 +259,15 @@ function statusOf(
   return unboundStatus(slot);
 }
 
-function feederOf(store: Store, id: string | undefined): SklepFeeder | undefined {
+function feederOf(store: Store, id: string | undefined): ShopFeeder | undefined {
   return id === undefined
     ? undefined
-    : store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).get(id);
+    : store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).get(id);
 }
 
 function verdict(
   store: Store,
-  slot: SklepSlot,
+  slot: ShopSlot,
   bindings: Readonly<Record<string, string>>,
 ): SlotVerdict {
   const status = statusOf(store, slot, bindings);
@@ -314,8 +314,8 @@ function checkStatus(status: SlotStatus): CheckStatus {
 }
 
 /** Slots of a composition in the order its members declare them, each once. */
-function compositionSlots(store: Store, composition: SklepComposition): SklepSlot[] {
-  const seen = new Map<string, SklepSlot>();
+function compositionSlots(store: Store, composition: ShopComposition): ShopSlot[] {
+  const seen = new Map<string, ShopSlot>();
   for (const link of composition.scenarios) {
     for (const slot of scenarioOf(store, link.scenario_id).feeder_slots) {
       if (!seen.has(slot.slot)) seen.set(slot.slot, slot);
@@ -325,7 +325,7 @@ function compositionSlots(store: Store, composition: SklepComposition): SklepSlo
 }
 
 /** The columns a composition's slot requires: those of every member that declares it. */
-function compositionColumns(store: Store, composition: SklepComposition, key: string): string[] {
+function compositionColumns(store: Store, composition: ShopComposition, key: string): string[] {
   const columns = new Set<string>();
   for (const link of composition.scenarios) {
     for (const slot of scenarioOf(store, link.scenario_id).feeder_slots) {
@@ -335,7 +335,7 @@ function compositionColumns(store: Store, composition: SklepComposition, key: st
   return [...columns];
 }
 
-function compositionBindings(store: Store, composition: SklepComposition): Record<string, string> {
+function compositionBindings(store: Store, composition: ShopComposition): Record<string, string> {
   const merged: Record<string, string> = {};
   for (const link of composition.scenarios) {
     Object.assign(merged, scenarioOf(store, link.scenario_id).slot_bindings);
@@ -345,7 +345,7 @@ function compositionBindings(store: Store, composition: SklepComposition): Recor
   // backend): a slot no pin fills reads the dataset whose
   // file is `<slot>.csv`. The fake applies it only where the slot would otherwise be missing; a
   // slot whose rows ride in the artifact stays `auto`.
-  const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list();
+  const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list();
   for (const slot of compositionSlots(store, composition)) {
     if (bound[slot.slot] !== undefined || unboundStatus(slot) !== 'missing') continue;
     const named = feeders.find((feeder) => feeder.file_name === `${slot.slot}.csv`);
@@ -354,7 +354,7 @@ function compositionBindings(store: Store, composition: SklepComposition): Recor
   return bound;
 }
 
-/** The accounts dataset a proposal would create: the sklep world names it `konta`. */
+/** The accounts dataset a proposal would create: the shop world names it `konta`. */
 const PROPOSED_NAME = 'konta';
 /** The same for a foreign document (`worlds/document.ts`): the slot's own key. */
 const proposedName = (store: Store, slot: string): string =>
@@ -381,7 +381,7 @@ function autoPlan(
       : compositionBindings(store, composition);
   const planned = slots.map((slot) => ({ slot, status: statusOf(store, slot, bindings) }));
   const missing = planned.filter((entry) => entry.status === 'missing');
-  const plainData = (slot: SklepSlot): boolean =>
+  const plainData = (slot: ShopSlot): boolean =>
     slot.role === 'data' && slot.identity_kind === null;
   const refused = missing.filter(({ slot }) => plainData(slot));
   const steered = store
@@ -424,9 +424,9 @@ function autoPlan(
 
 /** Auto-linked datasets of the generation (search phrases, order details), as the backend adds them. */
 export function seedAutoDatasets(store: Store): void {
-  const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+  const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
   const base = {
-    gatling_project_id: SKLEP_WORLD_IDS.gatlingProject,
+    gatling_project_id: SHOP_WORLD_IDS.gatlingProject,
     description: null,
     feeder_type: 'csv' as const,
     separator: ',',
@@ -442,17 +442,17 @@ export function seedAutoDatasets(store: Store): void {
     has_recipe: true,
     manually_edited: false,
     created_by: 'user@example.com',
-    auto_linked_scenario_id: SKLEP_WORLD_IDS.scenarios.zakupy,
+    auto_linked_scenario_id: SHOP_WORLD_IDS.scenarios.zakupy,
     provenance: 'auto' as const,
     audit_metadata: null,
     created_at: '2026-11-22T10:18:00Z',
     updated_at: '2026-11-22T10:18:00Z',
     strategy: 'random' as const,
   };
-  const seeds: SklepFeeder[] = [
+  const seeds: ShopFeeder[] = [
     {
       ...base,
-      id: SKLEP_WORLD_IDS.feeders.frazy,
+      id: SHOP_WORLD_IDS.feeders.frazy,
       name: 'frazy wyszukiwania',
       file_name: 'search_phrases.csv',
       record_count: 500,
@@ -463,7 +463,7 @@ export function seedAutoDatasets(store: Store): void {
     },
     {
       ...base,
-      id: SKLEP_WORLD_IDS.feeders.zamowienia,
+      id: SHOP_WORLD_IDS.feeders.zamowienia,
       name: 'zamówienia',
       file_name: 'order_details.csv',
       record_count: 2000,
@@ -485,7 +485,7 @@ export function seedAutoDatasets(store: Store): void {
  */
 export const scenarioDetailHooks = new WeakMap<
   Fake,
-  (scenario: SklepScenario) => Omit<SklepScenario, 'self_check'> & {
+  (scenario: ShopScenario) => Omit<ShopScenario, 'self_check'> & {
     self_check: SelfCheckDocument | null;
   }
 >();
@@ -529,7 +529,7 @@ export function registerDataRoutes(fake: Fake): void {
     // a dataset a generation run has not saved yet (or never will) is not in the list
     const hidden = hiddenFeederIds(store, jobs);
     const feeders = store
-      .collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders)
+      .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
       .list((feeder) => !hidden.has(feeder.id))
       .map(summaryOf);
     return { status: 200, body: { feeders, total: feeders.length } };
@@ -620,8 +620,8 @@ export function registerDataRoutes(fake: Fake): void {
 
   // One dataset with its whole content (decrypted, as the backend sends it), a page of its rows read
   // from that content, and the audit, used-in, Redis status and snippet reads.
-  const detailOf = (store: Store, id: string): SklepFeeder =>
-    store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).require(id, 'Feeder not found');
+  const detailOf = (store: Store, id: string): ShopFeeder =>
+    store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).require(id, 'Feeder not found');
   const extrasOf = (store: Store, id: string): FeederExtras =>
     store.collection<FeederExtras>(FAKE_FEEDER_EXTRAS).get(id) ?? { id };
 

@@ -202,7 +202,7 @@ describe('progress through the registry and a real client', () => {
       },
       render: () => 'ok',
     });
-    const config = loadConfig({ LOADCRAFT_API_TOKEN: 'CANARY-SECRET-7f3a' }, '/work/sklep');
+    const config = loadConfig({ LOADCRAFT_API_TOKEN: 'CANARY-SECRET-7f3a' }, '/work/shop');
     const session = await connect(
       {
         config,

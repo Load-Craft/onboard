@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { flowsRetryWalk } from '../../../src/tools/flows/retryWalk.js';
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { withStartLock } from '../../../src/tools/run/start.js';
 import { newProcess } from '../../../src/workspace/migrate.js';
 import { registerDescribeRoutes } from '../../fake-backend/routes/describe.js';
@@ -30,8 +30,8 @@ import {
   type RedrivePlan,
 } from '../../fake-backend/routes/redrive.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -48,13 +48,13 @@ import { loggedCalls } from '../../helpers/undo.js';
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'flows_retry_walk';
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const NOW = Date.parse('2026-11-28T10:00:00Z');
 const WALK = '2481a3f0-0099-4d5b-b7a2-1f8e3c0d6a94';
 const HANDLE = `r-${WALK.slice(0, 8)}`;
 const OPERATION = `record_run:${WALK}`;
-const FLOW_A = SKLEP_WORLD_IDS.flowPrzegladanie;
-const FLOW_B = SKLEP_WORLD_IDS.flowKonto;
+const FLOW_A = SHOP_WORLD_IDS.flowPrzegladanie;
+const FLOW_B = SHOP_WORLD_IDS.flowKonto;
 const UNKNOWN_WALK = '2481a3f0-0aaa-4d5b-b7a2-1f8e3c0d6a94';
 
 const PATHS: readonly PlantedPath[] = [
@@ -80,7 +80,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     'loadcraft/project.json': JSON.stringify({
       schema: 1,
       url: 'https://app.loadcraft.io',
-      project: { id: PROJECT, name: 'sklep' },
+      project: { id: PROJECT, name: 'shop' },
     }),
   };
   if (options.state === true) {
@@ -98,7 +98,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       registerDescribeRoutes(fake);
       registerFlowWriteRoutes(fake);
       registerRedriveRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
+      seedShop(fake.store, { stage: 'flows' });
       plantFinishedWalk(fake, {
         runId: WALK,
         projectId: PROJECT,

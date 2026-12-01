@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import type { StatusData } from '../../mcp/src/render/views/getStatus.js';
-import { processGetStatus } from '../../mcp/src/tools/processGetStatus.js';
-import { runStart } from '../../mcp/src/tools/runStart.js';
-import { processWait } from '../../mcp/src/tools/processWait.js';
-import { SKLEP_IDS } from '../../mcp/test/golden/index.js';
+import { processGetStatus } from '../../mcp/src/tools/process/getStatus.js';
+import { runStart } from '../../mcp/src/tools/run/startRun.js';
+import { processWait } from '../../mcp/src/tools/process/wait.js';
+import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { registerAnalysisReadRoute } from '../../mcp/test/fake-backend/routes/analysis.js';
 import { registerDataRoutes } from '../../mcp/test/fake-backend/routes/data.js';
 import {
@@ -21,9 +21,11 @@ import {
 import { registerFlowRoutes } from '../../mcp/test/fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../mcp/test/fake-backend/routes/lookup.js';
 import { registerStatusRoutes } from '../../mcp/test/fake-backend/routes/status.js';
-import { seedSklep } from '../../mcp/test/fake-backend/worlds/sklep.js';
+import { seedShop } from '../../mcp/test/fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from '../../mcp/test/helpers/clock.js';
 import { CANARY, toolRig } from '../../mcp/test/helpers/rig.js';
+import { answering, person } from '../../mcp/test/helpers/consentPerson.js';
+import { callStart, ENV } from '../../mcp/test/helpers/runStartCall.js';
 import type { PluginState } from 'claude-code';
 
 import { reduce } from '../src/state/reduce.js';
@@ -36,7 +38,7 @@ const declaredFromState: Declared = INITIAL_STATE;
 const stateFromDeclared: ModState = declaredFromState;
 
 const PREFIX = 'mcp__plugin_loadcraft_lc__';
-const HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
+const HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
 const NOW = 1_700_000_000_000;
 
 const golden = (path: string): string =>
@@ -55,7 +57,7 @@ const STATUS: StatusData = {
   asOf: '2026-11-22T11:00:00.000Z',
   identity: { userId: 'u-1' },
   compat: { backendVersion: '2.4.0', apiRevision: 7, plugin: '1.0.0' },
-  project: { id: SKLEP_IDS.project, name: 'sklep' },
+  project: { id: SHOP_IDS.project, name: 'shop' },
   setup: { complete: true, missing: [] },
   environments: [
     { name: 'perf', isDefault: true, protected: false, active: false, caps: {} },
@@ -65,7 +67,7 @@ const STATUS: StatusData = {
   recentRuns: [
     {
       handle: 'e-3f9a12c4',
-      id: SKLEP_IDS.executionPerf,
+      id: SHOP_IDS.executionPerf,
       target: 'checkout',
       status: 'completed',
       when: '2026-11-22T10:00:00.000Z',
@@ -180,7 +182,7 @@ describe('reduce: the data block of process_get_status', () => {
   it('takes project, environment, step and last run from an empty state', () => {
     const state = reduce(INITIAL_STATE, statusSignal(STATUS), NOW);
     expect(state).toEqual({
-      project: { name: 'sklep', id: SKLEP_IDS.project },
+      project: { name: 'shop', id: SHOP_IDS.project },
       environment: { name: 'qa', protected: true },
       step: 7,
       done: [1, 2, 3, 4, 5, 6],
@@ -476,24 +478,25 @@ describe('the data the server sends', () => {
         registerExecutionRoutes(fake);
         registerStatusRoutes(fake);
         registerAnalysisReadRoute(fake);
-        seedSklep(fake.store, { stage: 'data' });
-        planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+        seedShop(fake.store, { stage: 'data' });
+        planExecutionIds(fake, [SHOP_IDS.executionPerf]);
       },
       clock,
+      elicit: answering(person()),
       env: { LOADCRAFT_LOCALE: 'en' },
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: SKLEP_IDS.project, name: 'sklep' },
+          project: { id: SHOP_IDS.project, name: 'shop' },
         }),
       },
     });
     const started = await settleClock(
       r,
-      r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
         max_wait_s: 1,
       }),
@@ -506,7 +509,7 @@ describe('the data the server sends', () => {
     const status = await r.call('process_get_status', { format: 'data' });
     const data = parseDataBlock({ content: [{ type: 'text', text: status.text }] });
     const fromStatus = reduce(INITIAL_STATE, statusSignal(data), NOW);
-    expect(fromStatus.project).toEqual({ name: 'sklep', id: SKLEP_IDS.project });
+    expect(fromStatus.project).toEqual({ name: 'shop', id: SHOP_IDS.project });
     expect(fromStatus.operation?.handle).toBe(HANDLE);
     expect(fromStatus.step).toBeGreaterThan(0);
 

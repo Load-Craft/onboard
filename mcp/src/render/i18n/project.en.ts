@@ -288,4 +288,10 @@ export const projectEn = {
     'The profile of project "{name}" or the fields differ from the card the user agreed to, so nothing was written.',
   'error.project_profile_changed.hint':
     'Nothing was written. Call again for a card of the current state.',
+  'project_delete.card.title': {
+    one: 'Delete project: {names}',
+    other: 'Delete projects: {names}',
+  },
+  'project_delete.card.undo':
+    'each project goes for good with its flows, scenarios, compositions, docs, environments, datasets and runs',
 } as const satisfies Readonly<Record<string, Entry>>;

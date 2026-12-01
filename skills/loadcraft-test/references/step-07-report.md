@@ -28,7 +28,7 @@ Lead with the verdict in the user's language, then the thresholds as the user se
 
 ## 4. A capped test
 
-When the report says the environment limited the load, or step 6 ran with `confirm_capped`:
+When the report says the environment limited the load, or the card of step 6 said the load was capped:
 
 - Say plainly that this result says nothing about the full load. A pass here does not mean the system handles the number of users the user asked about; a fail means only that it missed the thresholds under the smaller load.
 - Name the capped load next to the planned one, and the environment that capped it.

@@ -309,4 +309,12 @@ export const flowsPl: { readonly [K in keyof typeof flowsEn]: Entry } = {
     'Przejście planu {plan} zostało już zatwierdzone i trwa albo się skończyło.',
   'error.flows_record_already_walking.hint':
     'Śledź je przez process_wait na {operation}; zatwierdzenie nie jest dawane dwa razy.',
+  'flows_delete.card.title': {
+    one: 'Usunięcie flowu: {names}',
+    few: 'Usunięcie flowów: {names}',
+    many: 'Usunięcie flowów: {names}',
+    other: 'Usunięcie flowu: {names}',
+  },
+  'flows_delete.card.undo': 'każda wersja flowów jest usuwana na stałe',
+  'flows_delete.card.project': 'Flowy projektu „{project}”',
 };

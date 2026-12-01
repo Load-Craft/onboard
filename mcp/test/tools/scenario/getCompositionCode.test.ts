@@ -13,15 +13,15 @@ import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { DEFAULT_PROJECT_FILES, seedCompositionFiles } from '../../fake-backend/routes/scenario.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_WORLD_IDS, seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_WORLD_IDS, seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
+const PROJECT = SHOP_IDS.project;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
 const NOW = '2026-11-26T12:00:00.000Z';
 const BASE = `/api/v1/projects/${PROJECT}/gatling/compositions/${COMPOSITION}`;
 const SCALA = 'src/gatling/scala/Simulation.scala';
@@ -29,7 +29,7 @@ const SCALA = 'src/gatling/scala/Simulation.scala';
 const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 function stateFile(composition: string | null): string {
@@ -51,7 +51,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioGetCompositionCode],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       if (options.files !== undefined) seedCompositionFiles(fake, COMPOSITION, options.files);
     },
     clock: createTestClock(Date.parse(NOW)),

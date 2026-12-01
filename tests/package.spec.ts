@@ -297,7 +297,7 @@ const KNOWN_IDENTIFIERS = new Set([
   'env_vars',
   'demo',
 ]);
-const MOD_COMMANDS = new Set(['loadcraft-panel']);
+const MOD_COMMANDS = new Set(['loadcraft-panel', 'loadcraft-compare']);
 
 function doc(path: string): string {
   return readFileSync(join(PACK_ROOT, path), 'utf8');

@@ -8,7 +8,7 @@ import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError } from '../store.js';
 import type { Fake } from '../server.js';
 import type { Store } from '../store.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 
 type Recipe = components['schemas']['IngestRecipe'];
 type TokenList = components['schemas']['IngestTokenList'];
@@ -306,7 +306,7 @@ export function registerTrafficRoutes(fake: Fake): void {
   registered.add(fake);
   const project = (store: Store, projectId: string): void => {
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
   };
   fake.route('GET', '/api/v1/projects/{project_id}/production-traffic/recipe', (req, store) => {

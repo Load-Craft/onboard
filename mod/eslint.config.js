@@ -24,7 +24,7 @@ export default tseslint.config(
   { ignores: ['register.js', 'types/', 'node_modules/'] },
   {
     // The hooks module and its pure code: typed rules, from mod/tsconfig.json.
-    files: ['src/**/*.ts', 'test/**/*.ts'],
+    files: ['src/**/*.ts', 'test/**/*.ts', 'stories/**/*.ts'],
     extends: [js.configs.recommended, ...tseslint.configs.recommendedTypeChecked],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
@@ -33,6 +33,30 @@ export default tseslint.config(
       ...KEPT,
       '@typescript-eslint/no-floating-promises': 'error',
       '@typescript-eslint/no-unused-vars': ['error', { ignoreRestSiblings: true }],
+    },
+  },
+  {
+    // The UI gallery never reaches the backend: no import of the server's HTTP client, the readers of
+    // its answers, its configuration or its sockets (mcp/test/architecture.stories.test.ts reads the
+    // sources for the same).
+    files: ['stories/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/mcp/src/http/**',
+                '**/mcp/src/api/**',
+                '**/mcp/src/config*',
+                '**/mcp/src/ws/**',
+              ],
+              message: 'The gallery draws static data and calls no server.',
+            },
+          ],
+        },
+      ],
     },
   },
   {

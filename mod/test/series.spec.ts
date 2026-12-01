@@ -147,10 +147,19 @@ describe('withProgress', () => {
     expect(other.samples).toEqual([5]);
   });
 
-  it('draws nothing for a call that is not open, and for an operation of another kind', () => {
-    expect(withProgress(INITIAL_PROGRESS, { kind: 'snapshot', snapshot: running(100) })).toBe(
-      INITIAL_PROGRESS,
-    );
+  it('gathers the series with no call open (the test goes on after run_start returns), and takes no operation of another kind', () => {
+    const alone = withProgress(INITIAL_PROGRESS, { kind: 'snapshot', snapshot: running(100) });
+    expect(alone.call).toBeUndefined();
+    expect(alone.samples).toEqual([100]);
+    expect(withProgress(alone, { kind: 'snapshot', snapshot: running(300) }).samples).toEqual([
+      100, 300,
+    ]);
+    expect(
+      withProgress(INITIAL_PROGRESS, {
+        kind: 'snapshot',
+        snapshot: running(100, { kind: 'analysis', operation: 'analysis:1' }),
+      }),
+    ).toBe(INITIAL_PROGRESS);
     expect(
       withProgress(opened, {
         kind: 'snapshot',
@@ -168,12 +177,23 @@ describe('withProgress', () => {
     expect(ended).toEqual({ call: 'toolu_1', samples: [] });
     expect(withProgress(live, { kind: 'end' })).toEqual({ call: 'toolu_1', samples: [] });
     expect(withProgress(opened, { kind: 'end' })).toBe(opened);
+    // With no call open the empty progress is the initial one, and an empty one is not written again.
+    const alone = withProgress(INITIAL_PROGRESS, { kind: 'snapshot', snapshot: running(100) });
+    expect(withProgress(alone, { kind: 'end' })).toBe(INITIAL_PROGRESS);
+    expect(
+      withProgress(alone, { kind: 'snapshot', snapshot: running(1, { phase: 'cancelled' }) }),
+    ).toBe(INITIAL_PROGRESS);
+    expect(withProgress(INITIAL_PROGRESS, { kind: 'end' })).toBe(INITIAL_PROGRESS);
   });
 
   it('closes only the call it was opened for', () => {
     const live = withProgress(opened, { kind: 'snapshot', snapshot: running(100) });
     expect(withProgress(live, { kind: 'close', call: 'toolu_9' })).toBe(live);
-    expect(withProgress(live, { kind: 'close', call: 'toolu_1' })).toBe(INITIAL_PROGRESS);
+    // The test goes on after its call returned: the series and the last reading stay, the call goes.
+    const returned = withProgress(live, { kind: 'close', call: 'toolu_1' });
+    expect(returned).toEqual({ samples: [100], snapshot: live.snapshot });
+    expect(returned.call).toBeUndefined();
+    expect(withProgress(opened, { kind: 'close', call: 'toolu_1' })).toEqual(INITIAL_PROGRESS);
     expect(withProgress(INITIAL_PROGRESS, { kind: 'close', call: 'toolu_1' })).toBe(
       INITIAL_PROGRESS,
     );

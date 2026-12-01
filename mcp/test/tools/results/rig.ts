@@ -1,4 +1,4 @@
-// The rig of the tools of module results: the sklep world after its runs, the workspace bound to
+// The rig of the tools of module results: the shop world after its runs, the workspace bound to
 // its project, the routes of every set (the resolver lists the runs of a project), and the state
 // file of the workspace written as the plugin writes it.
 
@@ -10,11 +10,7 @@ import { newProcess } from '../../../src/workspace/migrate.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake, FakeCall } from '../../fake-backend/server.js';
-import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepExecution,
-} from '../../fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_COLLECTIONS, type ShopExecution } from '../../fake-backend/worlds/shop.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { OTHER, PROJECT, RUN } from './fixtures.js';
@@ -24,7 +20,7 @@ export const NOW = '2026-11-26T12:00:00.000Z';
 export const BOUND = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 export const STATE_PATH = 'loadcraft/.cache/state.json';
@@ -56,7 +52,7 @@ export function stateFile(seed: ProcessSeed, checked = true): string {
  * handle among the runs of the project.
  */
 function seedOtherRun(fake: Fake): void {
-  const executions = fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+  const executions = fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
   if (executions.get(OTHER) !== undefined) return;
   const run = executions.require(RUN);
   executions.insert({
@@ -80,7 +76,7 @@ export async function resultsRig(options: ResultsRigOptions): Promise<ToolRig> {
     tools: options.tools,
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       seedOtherRun(fake);
       options.seed?.(fake);
     },

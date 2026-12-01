@@ -77,19 +77,16 @@ import {
 } from '../src/render/views/projectProfile.js';
 import {
   renderDelete,
-  renderDeleteQuestion,
-  type DeleteCardData,
-  type DeleteFacts,
   type DeleteChoiceData,
   type DeleteDoneData,
 } from '../src/render/views/deletion.js';
+import { cardViewFlowsDelete, type FlowsDeleteFacts } from '../src/render/flows/delete.js';
+import { cardViewProjectDelete, type ProjectDeleteFacts } from '../src/render/project/delete.js';
 import { renderRunPlan, type ProfilesData } from '../src/render/views/runPlan.js';
 import {
   renderRunProgress,
-  renderRunConfirm,
   renderRunDone,
   renderRunStarted,
-  type RunConfirmData,
   type RunDoneData,
   type RunProgress,
   type RunStartData,
@@ -204,7 +201,7 @@ const STATUS_BASE: Omit<StatusData, 'section'> = {
   asOf: '2026-11-22T12:00:00Z',
   identity: { userId: 'user@example.com' },
   compat: { backendVersion: '2.41.0', apiRevision: 7, plugin: '0.1.0' },
-  project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+  project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
   setup: { complete: false, missing: ['profile', 'validators'] },
   environments: [
     { name: 'staging', isDefault: true, protected: false, active: true, caps: { maxVu: 50 } },
@@ -472,7 +469,7 @@ const RUN_TEST_START: RunStartData = {
 
 /** The setup block after an analysis of a document (the mock-up's first run). */
 const APPLIED_SETUP: SetupResult = {
-  docs: { title: 'Sklep API', operations: 42, areas: 6 },
+  docs: { title: 'Shop API', operations: 42, areas: 6 },
   analysis: 'analyzed',
   analysisPct: 100,
   fieldsTotal: 9,
@@ -672,7 +669,7 @@ const CASES: readonly ViewCase[] = [
     view: 'setTelemetrySource',
     name: 'every reason',
     data: {
-      label: 'sklep-logs',
+      label: 'shop-logs',
       connected: true,
       tools: [
         { name: 'logs_summary', eligible: true, enabled: true },
@@ -938,7 +935,7 @@ const CASES: readonly ViewCase[] = [
         { quote: 'pool exhausted', source: { kind: 'run' }, window: null },
         {
           quote: 'timeout',
-          source: { kind: 'mcp', label: 'sklep-logs', tool: 'logs' },
+          source: { kind: 'mcp', label: 'shop-logs', tool: 'logs' },
           window: null,
         },
       ],
@@ -1633,22 +1630,6 @@ const CASES: readonly ViewCase[] = [
   },
   {
     view: 'run',
-    name: 'consent request for a clamped spike on qa',
-    data: {
-      needsConfirmation: true,
-      target: RUN_TEST_START.target,
-      environment: RUN_TEST_START.environment,
-      label: RUN_TEST_START.label,
-      requested: RUN_TEST_START.requested,
-      effective: RUN_TEST_START.effective,
-      clamped: true,
-      note: 'second_burst_doubles',
-    } satisfies RunConfirmData,
-    render: renderRunConfirm,
-    notText: RUN_TEST_NOT_TEXT.filter((path) => path !== 'thresholds.*.type'),
-  },
-  {
-    view: 'run',
     name: 'clamped spike on qa',
     data: RUN_TEST_START,
     render: renderRunStarted,
@@ -1853,7 +1834,7 @@ const CASES: readonly ViewCase[] = [
     view: 'projectSetup',
     name: 'project_create: a project adopted',
     data: {
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep', reused: true },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop', reused: true },
       created: false,
       adopted: true,
     } satisfies ProjectCreateData,
@@ -1928,7 +1909,7 @@ const CASES: readonly ViewCase[] = [
     view: 'projectSetup',
     name: 'project_apply_setup: a profile to check, a missing step, conformance',
     data: {
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
       setup: {
         ...APPLIED_SETUP,
         complete: false,
@@ -1971,7 +1952,7 @@ const CASES: readonly ViewCase[] = [
     view: 'projectProfile',
     name: 'project_get: the profile, unsure fields, stats, setup, log server',
     data: {
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
       profile: {
         app_architecture: 'spa',
         api_protocol: 'rest',
@@ -1997,7 +1978,7 @@ const CASES: readonly ViewCase[] = [
     name: 'project_set_profile: the consent card',
     data: {
       n: 1,
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
       changes: [{ field: 'app_architecture', current: 'mobile', value: 'spa' }],
       unchanged: ['has_pagination'],
       stillUncertain: ['auth_method'],
@@ -2013,7 +1994,7 @@ const CASES: readonly ViewCase[] = [
     view: 'projectProfile',
     name: 'project_set_profile: the fields written',
     data: {
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
       n: 1,
       fields: ['app_architecture'],
       changes: [{ field: 'app_architecture', current: 'mobile', value: 'spa' }],
@@ -2025,16 +2006,15 @@ const CASES: readonly ViewCase[] = [
   },
   {
     view: 'deletion',
-    name: 'project_delete: the card with what goes with each project',
+    name: 'project_delete: the consent card with what goes with each project',
     data: {
-      needsConfirmation: true,
-      tool: 'project_delete',
       kind: 'project',
-      scope: 'project:delete',
+      names: 'shop',
+      count: 1,
       items: [
         {
           id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61',
-          name: 'sklep',
+          name: 'shop',
           counts: {
             flows: { n: 3, more: false },
             scenarios: { n: 100, more: true },
@@ -2046,23 +2026,24 @@ const CASES: readonly ViewCase[] = [
           },
         },
       ],
-      bound: 'sklep',
+      bound: 'shop',
       testsUnknown: true,
-      confirm: '3f9a12c4b7e1d0a5',
-      renewed: 'changed',
-    } satisfies DeleteCardData,
-    render: renderDelete,
-    notText: ['tool', 'kind', 'scope', 'renewed'],
+    } satisfies ProjectDeleteFacts,
+    render: (data: ProjectDeleteFacts, t: Translator) => {
+      const card = cardViewProjectDelete(data, t);
+      return [card.title, ...card.lines, card.undo].join('\n');
+    },
+    // the joined names are the slot of the log entry: the card prints each project by itself
+    notText: ['kind', 'names'],
   },
   {
     view: 'deletion',
-    name: 'flows_delete: the card with each flow and what stays',
+    name: 'flows_delete: the consent card with each flow and what stays',
     data: {
-      needsConfirmation: true,
-      tool: 'flows_delete',
       kind: 'flow',
-      scope: 'flows:delete',
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      names: 'zakupy',
+      count: 1,
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
       items: [
         {
           id: 'a7d2e914-3c5b-4e8f-b061-9f4c2d7e8a35',
@@ -2072,58 +2053,13 @@ const CASES: readonly ViewCase[] = [
         },
       ],
       stays: { scenarios: { n: 1, more: false }, compositions: null },
-      confirm: '3f9a12c4b7e1d0a5',
-    } satisfies DeleteCardData,
-    render: renderDelete,
-    notText: ['tool', 'kind', 'scope', 'project.id'],
-  },
-  {
-    view: 'deletion',
-    name: 'the question the client asks the person before a deletion of flows',
-    data: {
-      tool: 'flows_delete',
-      kind: 'flow',
-      scope: 'flows:delete',
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
-      items: [
-        {
-          id: 'a7d2e914-3c5b-4e8f-b061-9f4c2d7e8a35',
-          name: 'zakupy',
-          version: 3,
-          at: '2026-11-25T08:30:00Z',
-        },
-      ],
-      stays: { scenarios: { n: 1, more: false }, compositions: null },
-    } satisfies DeleteFacts,
-    render: renderDeleteQuestion,
-    notText: ['tool', 'kind', 'scope', 'project.id'],
-  },
-  {
-    view: 'deletion',
-    name: 'the question the client asks the person before a deletion of a project',
-    data: {
-      tool: 'project_delete',
-      kind: 'project',
-      scope: 'project:delete',
-      items: [
-        {
-          id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61',
-          name: 'sklep',
-          counts: {
-            flows: { n: 3, more: false },
-            scenarios: null,
-            compositions: { n: 1, more: false },
-            docs: { n: 2, more: false },
-            environments: { n: 4, more: false },
-            datasets: null,
-            runs: { n: 100, more: true },
-          },
-        },
-      ],
-      bound: 'sklep',
-    } satisfies DeleteFacts,
-    render: renderDeleteQuestion,
-    notText: ['tool', 'kind', 'scope'],
+      testsUnknown: true,
+    } satisfies FlowsDeleteFacts,
+    render: (data: FlowsDeleteFacts, t: Translator) => {
+      const card = cardViewFlowsDelete(data, t);
+      return [card.title, ...card.lines, card.undo].join('\n');
+    },
+    notText: ['kind', 'names', 'project.id'],
   },
   {
     view: 'deletion',
@@ -2160,8 +2096,8 @@ const CASES: readonly ViewCase[] = [
     data: {
       kind: 'project',
       count: 1,
-      names: 'sklep',
-      deleted: [{ id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' }],
+      names: 'shop',
+      deleted: [{ id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' }],
       failed: ['0f3c9a51-7d2e-4b84-a6c1-9e5d2b7f3a08'],
       unbound: true,
     } satisfies DeleteDoneData,
@@ -2185,7 +2121,7 @@ const CASES: readonly ViewCase[] = [
         },
       ],
       failed: [],
-      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'sklep' },
+      project: { id: '5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61', name: 'shop' },
     } satisfies DeleteDoneData,
     render: renderDelete,
     notText: ['kind', 'names', 'project.id'],

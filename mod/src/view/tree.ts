@@ -14,13 +14,27 @@ export interface TextProps {
   readonly color?: ThemeColor;
   readonly bold?: true;
   readonly dimColor?: true;
-  readonly wrap?: 'wrap' | 'truncate-end';
+  /** Reverse video: the colour becomes the background (a badge). */
+  readonly inverse?: true;
+  /** Digits of one width, so that a column of numbers lines up in a proportional font. */
+  readonly tabular?: true;
+  readonly underline?: true;
+  readonly wrap?: 'wrap' | 'truncate-end' | 'truncate-middle';
 }
 
 export interface BoxProps {
   readonly flexDirection?: 'row' | 'column';
   readonly columnGap?: number;
   readonly paddingLeft?: number;
+  /** How the children share a row: pushed to the start, to the end, or one to each edge. */
+  readonly justifyContent?: 'flex-start' | 'flex-end' | 'space-between';
+  /** Columns the box takes (a fixed column of a grid, or the whole row). */
+  readonly width?: number;
+  readonly minWidth?: number;
+  readonly flexGrow?: number;
+  /** 0: never gives way; 1: gives way (its text is cut) when the row is too narrow. */
+  readonly flexShrink?: number;
+  readonly flexWrap?: 'nowrap' | 'wrap';
 }
 
 export interface TreeText {

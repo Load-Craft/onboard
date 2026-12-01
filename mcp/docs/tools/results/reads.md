@@ -11,11 +11,18 @@ and the log templates are the catalog's, through `meta.generated.ts`):
 | `results_export_report`    | read        | `readOnlyHint: false`, `destructiveHint: false` |
 | `results_check_production` | read        | `readOnlyHint: true`                            |
 | `results_compare_runs`     | read        | `readOnlyHint: true`                            |
+| `results_get_report`       | read        | `readOnlyHint: true`                            |
+| `results_get_traces`       | read+secret | `readOnlyHint: true`                            |
 
 `results_export_report` writes files into the workspace only, so it is in variant B of the install guide and not in the variant of
-reads (`update:shared`). `results_get_report` and `results_get_traces` of today are not changed here.
+reads (`update:shared`). `results_get_traces` is in neither variant of the install guide: it shows what a test sent and what the
+target answered (secret, shows traffic content).
 `results_get_errors` moved from today's registry: its view and its data are the same, and the arguments are the catalog's (`run_id`
-replaces `execution`; the project is the bound one, so `project` is gone).
+replaces `execution`; the project is the bound one, so `project` is gone). `results_get_report` moved the same way: its view and
+its data are the same; the names and texts of the target in its data (`failure`, request `name`, threshold `label`, backend `text` of the
+comparison) pass `thirdParty()` as `maskNames` did. `results_get_traces` moved the same way (`run_id` replaces `execution`, `project` is
+gone; limits, masks, views and data unchanged): the request `name` of a list passes `thirdParty()` as `maskNames` did; the bodies,
+address, step and error are masked where the trace is read (`failures.ts`).
 
 ## Arguments (exactly the catalog's)
 
@@ -24,21 +31,28 @@ replaces `execution`; the project is the bound one, so `project` is gone).
   handle the project's recent runs lack). The project is the bound one (`projectIdOf`, else `no_project`).
 - `results_get_request`: `request` (1–300, the name as the run has it, `POST /checkout`); `include?: ["series"]`.
 - `results_get_logs`: `level?` one of `error | warn | info | debug` (only lines of that level); `limit?` 1–200, default 50.
+- `results_get_traces`: `trace?` 1–32 hexadecimal characters (one request in full; the other filters are then ignored);
+  `failed_only?` boolean, default true; `request?` 1–300; `limit?` 1–100 (failed requests in full: default 5, at most 20; a list:
+  default 30, at most 100).
 - `results_get_errors`: `hash?` 1–120 (one error group, as an earlier list names it; without it every group).
 - `results_export_report`: `overwrite?` boolean, default false.
 - `results_compare_runs`: `compare_to?` a run reference or `baseline` (default `choices.run.compare_to`, same validation);
   `include?: ["errors"]`.
+- `results_get_report`: `compare_to?` a run reference or `baseline` (default `choices.run.compare_to`, same validation); without any,
+  the report has no comparison.
 
 ## Operations
 
-| tool             | requests, in order                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| get_request      | `GET …/executions/{id}/endpoints/{name}` (the name encoded by the client); the percentiles route is not called             |
-| get_logs         | `GET …/executions/{id}/logs?limit=<limit>[&level=<level>]`                                                                 |
-| get_errors       | `GET …/executions/{id}/errors`, or with `hash` `GET …/executions/{id}/errors/{hash}` (a hash the run lacks is `not_found`) |
-| export_report    | `GET …/executions/{id}/report/{filepath}` per file, from `index.html`; the report index route is not called                |
-| check_production | `GET …/production-overlay`, then `GET …/think-time-verdict` (best effort: any API error is `unavailable`)                  |
-| compare_runs     | with `baseline`: `GET …/baseline` first; then `GET …/executions/compare?a=<other>&b=<run>` (delta = b − a)                 |
+| tool             | requests, in order                                                                                                                                                                                                                                                          |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| get_request      | `GET …/executions/{id}/endpoints/{name}` (the name encoded by the client); the percentiles route is not called                                                                                                                                                              |
+| get_logs         | `GET …/executions/{id}/logs?limit=<limit>[&level=<level>]`                                                                                                                                                                                                                  |
+| get_errors       | `GET …/executions/{id}/errors`, or with `hash` `GET …/executions/{id}/errors/{hash}` (a hash the run lacks is `not_found`)                                                                                                                                                  |
+| get_traces       | `GET …/executions/{id}/traces?limit=<limit>[&status=error][&request_name=<request>]`, then with `failed_only` one `GET …/traces/{trace_id}` per failed request (a trace gone from the store is skipped); with `trace` only the detail; the error-traces route is not called |
+| export_report    | `GET …/executions/{id}/report/{filepath}` per file, from `index.html`; the report index route is not called                                                                                                                                                                 |
+| check_production | `GET …/production-overlay`, then `GET …/think-time-verdict` (best effort: any API error is `unavailable`)                                                                                                                                                                   |
+| report_of_run    | `GET …/executions/{id}`, then `…/result`, `…/endpoints`, `…/errors` (the error groups are best effort); with `compare_to`: `GET …/baseline` first when it is `baseline`, then the earlier run's reads and `GET …/executions/compare?a=<other>&b=<run>`                      |
+| compare_runs     | with `baseline`: `GET …/baseline` first; then `GET …/executions/compare?a=<other>&b=<run>` (delta = b − a)                                                                                                                                                                  |
 
 New error codes (texts in `render/i18n/en.ts`, `pl.ts`): `report_not_archived {run}`, `not_a_production_run {run}`,
 `no_baseline {run}`, `report_exists {run, path}`. Otherwise existing codes: `not_found`, `missing_argument`, `compare_same_run`,

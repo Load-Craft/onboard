@@ -12,13 +12,13 @@ import { scenarioSaveComposition } from '../../../src/tools/scenario/saveComposi
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepComposition,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopComposition,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -27,15 +27,15 @@ import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js'
 import { loggedCalls } from '../../helpers/undo.js';
 
 const TOOL = 'scenario_save_composition';
-const PROJECT = SKLEP_IDS.project;
-const COMPOSITION = SKLEP_WORLD_IDS.composition;
-const { przegladanie: BROWSE, zakupy: SHOP, konto: ACCOUNT } = SKLEP_WORLD_IDS.scenarios;
+const PROJECT = SHOP_IDS.project;
+const COMPOSITION = SHOP_WORLD_IDS.composition;
+const { przegladanie: BROWSE, zakupy: SHOP, konto: ACCOUNT } = SHOP_WORLD_IDS.scenarios;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -47,8 +47,8 @@ interface Options {
 }
 
 const compositionsOf = (fake: Fake) =>
-  fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
-const compositionOf = (r: ToolRig, id = COMPOSITION): SklepComposition =>
+  fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+const compositionOf = (r: ToolRig, id = COMPOSITION): ShopComposition =>
   compositionsOf(r.fake).require(id, 'composition');
 /** The shares of the members, by scenario name, in percent. */
 const sharesOf = (r: ToolRig, id = COMPOSITION): Record<string, number> =>
@@ -65,7 +65,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [scenarioSaveComposition],
     world: (fake: Fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       options.seed?.(compositionsOf(fake));
       options.world?.(fake);
     },
@@ -480,7 +480,7 @@ describe('scenario_save_composition: secrets', () => {
 
 /** The sign-up (shop) and the sign-in (browse) members both name the slot `users`, with other columns and identity. */
 function collidingUsers(fake: Fake): void {
-  const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+  const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
   const slot = (columns: string[], identity: 'fresh' | 'existing') => ({
     slot: 'users',
     label: 'users',

@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 
 type Outcome = 'complete' | { readonly error: string } | 'silent';
 
@@ -99,7 +99,7 @@ export function registerFunctionalProcessRoutes(fake: Fake): void {
   registered.add(fake);
 
   const requireProject = (store: Store, id: string): void => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+    store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
   };
 
   const startTestTypes = (
@@ -117,7 +117,7 @@ export function registerFunctionalProcessRoutes(fake: Fake): void {
     let created: Record<string, unknown>[] = [];
     if (mode === 'generate') {
       const testTypes = store.collection<Record<string, unknown> & { id: string }>(
-        SKLEP_COLLECTIONS.testTypes,
+        SHOP_COLLECTIONS.testTypes,
       );
       created = (script.created ?? []).map((name, index) =>
         testTypes.insert({

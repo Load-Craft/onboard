@@ -94,6 +94,59 @@
       }
     },
     {
+      "name": "data_create_dataset",
+      "title": "Create a dataset",
+      "description": "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "description": "Name of the new dataset; default: the suggestion's name, or the slot's label for a file. The rows of a slot are always named \"<slot> data\" by LoadCraft.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "scenario": {
+            "description": "Composition or scenario whose slot the dataset is for (with file, or alone with slot).",
+            "type": "string"
+          },
+          "slot": {
+            "description": "Key of the data slot whose columns the dataset gets, as the data plan shows it.",
+            "type": "string",
+            "minLength": 1
+          },
+          "file": {
+            "description": "CSV file of the project directory (path relative to it, .csv up to 2 MB) whose header holds the columns of the slot; the server reads it, the passwords never pass through you.",
+            "type": "string",
+            "minLength": 1
+          },
+          "rules": {
+            "description": "Handle of column rules a data_suggest_actions result printed (data_suggestion:<id>/<n>).",
+            "type": "string",
+            "minLength": 1
+          },
+          "rows": {
+            "description": "Rows to make from rules or from the slot; default: what the suggestion or the slot needs.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "data_delete",
       "title": "Delete a dataset",
       "description": "Delete datasets (ids). force=true also deletes ones still in use.",
@@ -501,6 +554,37 @@
           }
         },
         "required": ["slot", "label"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_suggest_actions",
+      "title": "Suggest the test data of a scenario",
+      "description": "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes asks the hub.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "description": "Name of a composition or a scenario of the project."
+          },
+          "environment": {
+            "description": "Environment the data is for; default: the default environment.",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["scenario"],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

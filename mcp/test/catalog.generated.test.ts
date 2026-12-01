@@ -288,8 +288,8 @@ describe('CURRENT_TO_TOOLS: mapa dzisiejszych nazw na nowe', () => {
     'list_profiles',
   ];
 
-  it("has exactly the 35 tools of surface-baseline.json: today's, renamed, from the splits done and added", () => {
-    expect(baseline.tools).toHaveLength(34);
+  it("has exactly the 3 tools of surface-baseline.json: today's, renamed, from the splits done and added", () => {
+    expect(baseline.tools).toHaveLength(3);
     // A tool renamed 1:1 is in the surface under its new name (the first element of the map), a
     // split already done under the names of all its tools.
     const shipped = keys.flatMap((name): string[] => {
@@ -313,7 +313,42 @@ describe('CURRENT_TO_TOOLS: mapa dzisiejszych nazw na nowe', () => {
     expect(added.every((name) => (TOOL_NAMES as readonly string[]).includes(name))).toBe(true);
     // a tool of today written again as a tool of a module leaves the baseline of today's surface
     // (its pinned entry is in test/fixtures/surface/<module>.json now)
-    const movedToModules = ['flows_get', 'project_get', 'results_get_errors'];
+    const movedToModules = [
+      'results_get_report',
+      'flows_get',
+      'project_get',
+      'results_get_errors',
+      'process_wait',
+      'run_plan',
+      'flows_delete',
+      'run_start',
+      'project_delete',
+      'results_get_traces',
+      'project_set_profile',
+      'process_get_status',
+      'scenario_check_self',
+      'scenario_suggest_split',
+      'data_create_dataset',
+      'project_import_docs',
+      'results_analyze_run',
+      'scenario_generate',
+      'project_apply_setup',
+      'project_analyze_setup',
+      'flows_generate_from_suggestions',
+      'project_check_env',
+      'flows_generate_from_endpoints',
+      'project_save_env',
+      'flows_generate_from_har',
+      'project_connect_telemetry',
+      'project_create',
+      'flows_record_journeys',
+      'flows_suggest_journeys',
+      'flows_import_har',
+      'process_cancel',
+      'flows_migrate_docs',
+      'data_suggest_actions',
+      'flows_describe_journeys',
+    ];
     expect(
       [...new Set([...shipped, ...added])].filter((name) => !movedToModules.includes(name)).sort(),
     ).toEqual([...baseline.tools.map((t) => t.name), ...helpers].sort());

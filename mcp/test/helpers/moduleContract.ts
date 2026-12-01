@@ -180,6 +180,15 @@ export function cardCovers(entry: RawEntry): boolean {
     entry.requires_user_interaction === true &&
     entry.secret === true &&
     entry.class.includes('secret');
+  // a tool that takes a secret IN (reads it from a file, sends it on): level 3, reason secret, not a tool that issues one,
+  // the marker set (`takesSecretIn`)
+  const forSecretIn =
+    consent.level === 3 &&
+    consent.level3_reason === 'secret' &&
+    consent.target_traffic === null &&
+    consent.by_argument === null &&
+    consent.escalate_to_3.length === 0 &&
+    entry.requires_user_interaction === true;
   // a tool that probes the target with a credential: level 2, level 3 on a protected environment (`asksForProbe`)
   const forProbe =
     consent.level === 2 &&
@@ -193,7 +202,7 @@ export function cardCovers(entry: RawEntry): boolean {
     entry.class.includes('secret');
   return (
     ((forSecret || forProbe) && entry.install_allow !== true) ||
-    ((fixed || conditional || lowered || forRun) &&
+    ((fixed || conditional || lowered || forRun || forSecretIn) &&
       entry.secret !== true &&
       !entry.class.includes('secret') &&
       entry.install_allow !== true)
@@ -235,12 +244,19 @@ export function expectCatalogEntry(tool: ModuleTool): void {
   if (found === undefined) return;
   const { module, entry } = found;
   expect(tool.module, `${tool.name}: module`).toBe(module);
-  expect(tool.description, `${tool.name}: description`).toBe(entry.description);
-  expect(tool.annotations, `${tool.name}: annotations`).toEqual(expectedAnnotations(entry));
-  expect(
-    tool.meta?.['anthropic/requiresUserInteraction'] === true,
-    `${tool.name}: anthropic/requiresUserInteraction`,
-  ).toBe(expectedUserInteraction(entry));
+  // A tool of the transitional consent mode (kit/transitionalConsent.ts) keeps today's description,
+  // annotations, marker and arguments until its card is written; what the catalog gives it (name,
+  // module, class, level, card and log templates, undo, operations) is checked all the same.
+  if (tool.transitional !== true) {
+    expect(tool.description, `${tool.name}: description`).toBe(entry.description);
+  }
+  if (tool.transitional !== true) {
+    expect(tool.annotations, `${tool.name}: annotations`).toEqual(expectedAnnotations(entry));
+    expect(
+      tool.meta?.['anthropic/requiresUserInteraction'] === true,
+      `${tool.name}: anthropic/requiresUserInteraction`,
+    ).toBe(expectedUserInteraction(entry));
+  }
   expect(tool.catalog.class, `${tool.name}: class`).toBe(entry.class);
   expect(tool.catalog.consent.level, `${tool.name}: consent level`).toBe(entry.consent.level);
   expect(tool.catalog.consent.card, `${tool.name}: card template`).toEqual(entry.consent.card);
@@ -251,7 +267,11 @@ export function expectCatalogEntry(tool: ModuleTool): void {
     `${tool.name}: operations`,
   ).toEqual(entry.operations.map((operation) => operation.operationId));
   const schema = inputSchemaOf(tool);
-  expect(schema.additionalProperties, `${tool.name}: the input is strict`).toBe(false);
+  // transitional: today's input as is; strict when written on the card
+  if (tool.transitional !== true) {
+    expect(schema.additionalProperties, `${tool.name}: the input is strict`).toBe(false);
+  }
+  if (tool.transitional === true) return;
   // the names are the catalog's, exactly, and `format`; none named by the catalog: only `format`
   const named = entry.arguments ?? [];
   expect(

@@ -5,7 +5,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import { TEAM_MEMBERS, type StoredMember } from './project.js';
 
 const registered = new WeakSet<Fake>();
@@ -23,7 +23,7 @@ export function registerProjectWriteRoutes(fake: Fake): void {
 
   const requireProject = (store: Store, id: string): void => {
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(id, `Project not found: ${id}`);
   };
 

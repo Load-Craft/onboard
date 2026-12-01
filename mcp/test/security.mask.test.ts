@@ -186,14 +186,14 @@ describe('Masker: a secret the view cut short (`…`)', () => {
 
 describe('Masker: a secret as inline() shows it on one line', () => {
   it.each([
-    ['a tab', 'Pw\tSklep-2026!', 'Pw Sklep-2026!'],
+    ['a tab', 'Pw\tShop-2026!', 'Pw Shop-2026!'],
     ['two spaces', 'correct  horse battery', 'correct horse battery'],
     ['a line break', 'line one\nline two', 'line one line two'],
     ['spaces at the ends', '  padded secret  ', 'padded secret'],
     ['a zero-width space', 'ab\u200bcdefgh1Zq', 'abcdefgh1Zq'],
-    ['a right-to-left override', 'Pw\u202eSklep-2026', 'PwSklep-2026'],
-    ['a bell', 'Pw\u0007Sklep-2026', 'PwSklep-2026'],
-    ['an escape sequence', 'Pw\u001b[31mSklep-2026', 'PwSklep-2026'],
+    ['a right-to-left override', 'Pw\u202eShop-2026', 'PwShop-2026'],
+    ['a bell', 'Pw\u0007Shop-2026', 'PwShop-2026'],
+    ['an escape sequence', 'Pw\u001b[31mShop-2026', 'PwShop-2026'],
   ])('masks the value with %s in its one-line form', (_name, secret, shown) => {
     const masker = new Masker();
     masker.add(secret);
@@ -264,7 +264,7 @@ describe('Masker: a short secret is masked as a word, never inside one (D5)', ()
  * unit is the shortest of several runs, taken before and after the measured work.
  */
 function workUnit(): number {
-  const words = Array.from({ length: 5000 }, (_, i) => `Pw-sklep-${String(i).padStart(6, '0')}!x`);
+  const words = Array.from({ length: 5000 }, (_, i) => `Pw-shop-${String(i).padStart(6, '0')}!x`);
   let best = Number.POSITIVE_INFINITY;
   for (let run = 0; run < 5; run += 1) {
     const started = performance.now();
@@ -284,21 +284,21 @@ function timed(work: () => void): { elapsed: number; unit: number } {
 }
 
 describe('Masker: many registered values', () => {
-  // Accounts a tool creates share a long prefix (`Pw-sklep-000123!x`): the cost of a text must not
+  // Accounts a tool creates share a long prefix (`Pw-shop-000123!x`): the cost of a text must not
   // grow with the number of values that share the characters it holds.
-  const SHARED = Array.from({ length: 5000 }, (_, i) => `Pw-sklep-${String(i).padStart(6, '0')}!x`);
+  const SHARED = Array.from({ length: 5000 }, (_, i) => `Pw-shop-${String(i).padStart(6, '0')}!x`);
 
   it('masks 5000 values that share a prefix in 100 KB of text that hits it everywhere', () => {
     const masker = new Masker();
     for (const value of SHARED) masker.add(value);
     // Every value once, then the shared head without a whole value, up to 100 KB.
     let text = SHARED.join(' ');
-    while (text.length < 100_000) text += ' Pw-sklep-00';
+    while (text.length < 100_000) text += ' Pw-shop-00';
     let out = '';
     const { elapsed, unit } = timed(() => {
       out = masker.text(text);
     });
-    expect(out).not.toContain('Pw-sklep-000123!x');
+    expect(out).not.toContain('Pw-shop-000123!x');
     expect(out.split(REDACTED)).toHaveLength(SHARED.length + 1);
     expect(elapsed).toBeLessThan(100 * unit);
   });
@@ -319,11 +319,11 @@ describe('Masker: many registered values', () => {
     // The data of a view is scrubbed string by string before it is drawn: a dataset registers up to
     // a thousand passwords (some twenty forms each) and a view holds thousands of short strings.
     const masker = new Masker();
-    const values = Array.from({ length: 1000 }, (_, i) => `pw-${String(i).padStart(4, '0')}-sklep`);
+    const values = Array.from({ length: 1000 }, (_, i) => `pw-${String(i).padStart(4, '0')}-shop`);
     for (const value of values) masker.add(value);
     const strings = Array.from(
       { length: 5000 },
-      (_, i) => `step ${String(i)} of the checkout journey for sklep, ok`,
+      (_, i) => `step ${String(i)} of the checkout journey for shop, ok`,
     );
     const { elapsed, unit } = timed(() => {
       for (const text of strings) masker.text(text);

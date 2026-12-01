@@ -10,12 +10,12 @@ import {
   seedTrafficTokens,
 } from '../../fake-backend/routes/traffic.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
 /** A recipe and a token whose texts carry credentials only the mask finds. */
 function recipeSecrets(fake: Fake): void {
-  seedTrafficRecipe(fake.store, SKLEP_IDS.project, {
+  seedTrafficRecipe(fake.store, SHOP_IDS.project, {
     ...SAMPLE_RECIPE,
     curl: `curl -H "Authorization: Bearer ${SHAPE_CANARY}" https://lc.example.test/push`,
     warning: `password=${BACKEND_CANARY}`,
@@ -35,7 +35,7 @@ function recipeSecrets(fake: Fake): void {
       },
     ],
   });
-  seedTrafficTokens(fake.store, SKLEP_IDS.project, [
+  seedTrafficTokens(fake.store, SHOP_IDS.project, [
     {
       id: '0d0c7034-0005-4000-8000-000000000001',
       label: `secret=${SHAPE_CANARY}`,
@@ -52,7 +52,7 @@ function recipeSecrets(fake: Fake): void {
 
 /** A snapshot whose label, timezone, source and checksum carry credentials only the mask finds. */
 function snapshotSecrets(fake: Fake): void {
-  seedTrafficSnapshots(fake.store, SKLEP_IDS.project, [
+  seedTrafficSnapshots(fake.store, SHOP_IDS.project, [
     sampleSnapshot({
       token_label: `token=${HEADER_CANARY}`,
       timezone: `password=${BACKEND_CANARY}`,

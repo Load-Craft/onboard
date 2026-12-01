@@ -1,7 +1,7 @@
 // Account provisioning routes of the fake backend: the project's probe consent, a new dataset, the
 // provision call of a dataset and the saving of a scenario's slot bindings; also the two ways a
 // dataset is made without a model (from per-column rules, and from the columns of a scenario's
-// slot). They work over the scenarios and datasets of the sklep world; the datasets list route is
+// slot). They work over the scenarios and datasets of the shop world; the datasets list route is
 // the one of `data.ts`.
 //
 // A test steers the answers through one record of the `FAKE_PROVISION` collection (id `config`):
@@ -12,13 +12,13 @@
 import { FakeHttpError, type Fake, type Store } from '../server.js';
 import {
   defaultProtocolConfig,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-  type SklepFeederStrategy,
-  type SklepScenario,
-  type SklepSlot,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+  type ShopFeederStrategy,
+  type ShopScenario,
+  type ShopSlot,
+} from '../worlds/shop.js';
 import {
   currentOperations,
   registerCandidatesOf,
@@ -185,7 +185,7 @@ const LOGIN_NAME = /e-?mail|user(name)?|login/iu;
  * unless the slot is plain data, any column of a slot that signs in with existing accounts. The
  * fake's short form of `_is_never_fabricated` .
  */
-function neverFabricated(column: string, slot: SklepSlot): boolean {
+function neverFabricated(column: string, slot: ShopSlot): boolean {
   // A slot of new identities (`fresh`) invents the e-mail, the login and the password of the account
   // its flow creates; a token, a key or a card number it never invents.
   if (slot.identity_kind === 'fresh') return TRUE_SECRET_NAME.test(column);
@@ -209,10 +209,10 @@ export function generatedContent(columns: readonly string[], rows: number): stri
 }
 
 /** A dataset record with the defaults of a dataset someone created; `fields` override them. */
-export function newFeeder(id: string, fields: Partial<SklepFeeder>): SklepFeeder {
+export function newFeeder(id: string, fields: Partial<ShopFeeder>): ShopFeeder {
   return {
     id,
-    gatling_project_id: SKLEP_WORLD_IDS.gatlingProject,
+    gatling_project_id: SHOP_WORLD_IDS.gatlingProject,
     name: 'dataset',
     description: null,
     feeder_type: 'csv',
@@ -245,13 +245,13 @@ export function newFeeder(id: string, fields: Partial<SklepFeeder>): SklepFeeder
   };
 }
 
-function feederOf(store: Store, id: string): SklepFeeder {
-  return store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).require(id, 'Feeder not found');
+function feederOf(store: Store, id: string): ShopFeeder {
+  return store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).require(id, 'Feeder not found');
 }
 
 function environmentName(store: Store, id: string | null | undefined): string {
   const environments = store.collection<{ id: string; name: string; is_default: boolean }>(
-    SKLEP_COLLECTIONS.environments,
+    SHOP_COLLECTIONS.environments,
   );
   if (id == null) {
     const found = environments.list().find((item) => item.is_default);
@@ -284,7 +284,7 @@ export function gatlingProjectBody(
 
 function baseGatlingProject(projectId: string, probesEnabled: boolean) {
   return {
-    id: SKLEP_WORLD_IDS.gatlingProject,
+    id: SHOP_WORLD_IDS.gatlingProject,
     project_id: projectId,
     base_url: 'https://api.perf.example.com',
     default_headers: {},
@@ -326,7 +326,7 @@ export function registerProvisionRoutes(fake: Fake): void {
       fields: {},
     };
   const requireSettings = (store: Store, projectId: string): StoredHttpSettings => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(projectId);
+    store.collection(SHOP_COLLECTIONS.projects).require(projectId);
     const found = settingsOf(store, projectId);
     if (found.missing) throw new FakeHttpError(404, { detail: 'Gatling project not found' });
     return found;
@@ -353,13 +353,13 @@ export function registerProvisionRoutes(fake: Fake): void {
 
   // The first use of the settings: the fields of the body become the settings of the project.
   fake.route('POST', '/api/v1/projects/{project_id}/gatling/setup', (req, store) => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+    store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
     const settings = store.collection<StoredHttpSettings>(HTTP_SETTINGS);
     const existing = settingsOf(store, req.params.project_id);
     if (!existing.missing && settings.get(req.params.project_id) !== undefined) {
       return {
         status: 200,
-        body: { id: SKLEP_WORLD_IDS.gatlingProject, message: 'Gatling project already exists' },
+        body: { id: SHOP_WORLD_IDS.gatlingProject, message: 'Gatling project already exists' },
       };
     }
     settings.delete(req.params.project_id);
@@ -370,7 +370,7 @@ export function registerProvisionRoutes(fake: Fake): void {
     });
     return {
       status: 200,
-      body: { id: SKLEP_WORLD_IDS.gatlingProject, message: 'Gatling project created' },
+      body: { id: SHOP_WORLD_IDS.gatlingProject, message: 'Gatling project created' },
     };
   });
 
@@ -405,12 +405,12 @@ export function registerProvisionRoutes(fake: Fake): void {
   });
 
   fake.route('POST', '/api/v1/projects/{project_id}/gatling/feeders', (req, store) => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+    store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
     const body = req.body as {
       name: string;
       feeder_type?: string;
       columns?: string[] | null;
-      strategy?: SklepFeederStrategy;
+      strategy?: ShopFeederStrategy;
       file_name?: string | null;
       content?: string;
     };
@@ -428,7 +428,7 @@ export function registerProvisionRoutes(fake: Fake): void {
         ],
       });
     }
-    const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+    const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
     const created = feeders.insert(
       newFeeder(`created-feeder-${String(feeders.list().length + 1)}`, {
         name: body.name,
@@ -448,7 +448,7 @@ export function registerProvisionRoutes(fake: Fake): void {
     'PUT',
     '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/content',
     (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const feeder = feederOf(store, req.params.feeder_id);
       const body = req.body as { content: string; file_name?: string | null };
       const revisions = store.collection<FeederRevision>(FEEDER_REVISIONS);
@@ -457,7 +457,7 @@ export function registerProvisionRoutes(fake: Fake): void {
         feeder_id: feeder.id,
         rows: feeder.record_count,
       });
-      const replaced = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(feeder.id, {
+      const replaced = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(feeder.id, {
         content: body.content,
         record_count: dataRows(body.content),
         manually_edited: true,
@@ -471,7 +471,7 @@ export function registerProvisionRoutes(fake: Fake): void {
     'POST',
     '/api/v1/projects/{project_id}/gatling/feeders/generate-from-rules',
     (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const body = req.body as {
         name: string;
         columns: { column_name: string }[];
@@ -492,7 +492,7 @@ export function registerProvisionRoutes(fake: Fake): void {
         columns: body.columns.map((column) => column.column_name),
         row_count: body.row_count ?? 100,
       });
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const created = feeders.insert(
         newFeeder(`generated-feeder-${String(generations.list().length)}`, {
           name: body.name,
@@ -513,9 +513,9 @@ export function registerProvisionRoutes(fake: Fake): void {
     'POST',
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slots/{slot}/generate-feeder',
     (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(req.params.scenario_id, 'Scenario not found');
       const key = req.params.slot;
       const slot = scenario.feeder_slots.find((candidate) => candidate.slot === key);
@@ -550,9 +550,9 @@ export function registerProvisionRoutes(fake: Fake): void {
         row_count: rows,
         enrich_with_llm: body.enrich_with_llm ?? false,
       });
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const name = `${key} data`;
-      const fields: Partial<SklepFeeder> = {
+      const fields: Partial<ShopFeeder> = {
         name,
         file_name: `${key}.csv`,
         content: generatedContent(slot.columns, rows),
@@ -575,7 +575,7 @@ export function registerProvisionRoutes(fake: Fake): void {
     'POST',
     '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/provision',
     async (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const hold = holds.get(store);
       if (hold !== undefined) {
         // The hold is the test's own gate: the clock may move while the fake waits for it.
@@ -596,7 +596,7 @@ export function registerProvisionRoutes(fake: Fake): void {
       const environment = environmentName(store, body.environment_id);
       const target = store
         .collection<{ id: string; name: string; protected?: boolean }>(
-          SKLEP_COLLECTIONS.environments,
+          SHOP_COLLECTIONS.environments,
         )
         .list()
         .find((item) => item.name === environment);
@@ -646,7 +646,7 @@ export function registerProvisionRoutes(fake: Fake): void {
       const aborted = config.abortAtBatch === number;
       const failed = aborted ? body.count : Math.min(config.failPerBatch, body.count);
       const created = body.count - failed;
-      const feeders = store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       if (created > 0) feeders.update(feeder.id, { record_count: feeder.record_count + created });
       const report = {
         requested: body.count,
@@ -681,8 +681,8 @@ export function registerProvisionRoutes(fake: Fake): void {
     'PUT',
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slot-bindings',
     (req, store) => {
-      store.collection(SKLEP_COLLECTIONS.projects).require(req.params.project_id);
-      const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
+      const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       const scenario = scenarios.require(req.params.scenario_id, 'Scenario not found');
       const { bindings } = req.body as { bindings: Record<string, string> };
       scenarios.update(scenario.id, {

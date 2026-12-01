@@ -16,7 +16,7 @@
     "planned": { "type": "ramp_concurrency", "vusers": 2000, "ramp": 600 },
     "peak": { "unavailable": "no_capability" }
   },
-  "requests": { "total": 412300, "perSecond": 690 },
+  "requests": { "total": 412300, "perSecond": 690, "errorPct": 0.601504 },
   "latency": { "p50": 180, "p95": 1120, "p99": 2900 },
   "errors": [
     { "status": 504, "label": "Gateway Timeout", "count": 2480, "endpoint": "POST /checkout" }

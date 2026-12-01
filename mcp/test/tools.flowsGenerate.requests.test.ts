@@ -11,12 +11,12 @@ import { describe, expect, it } from 'vitest';
 
 import { CURRENT_TO_TOOLS, TOOL_NAMES, type ToolName } from '../src/catalog.generated.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
-import { flowsGenerateFromEndpoints } from '../src/tools/flowsGenerateFromEndpoints.js';
-import { flowsGenerateFromHar } from '../src/tools/flowsGenerateFromHar.js';
-import { flowsGenerateFromSuggestions } from '../src/tools/flowsGenerateFromSuggestions.js';
-import { flowsImportHar } from '../src/tools/flowsImportHar.js';
-import { flowsSuggestJourneys } from '../src/tools/flowsSuggestJourneys.js';
-import { processWait } from '../src/tools/processWait.js';
+import { flowsGenerateFromEndpoints } from '../src/tools/flows/generateFromEndpoints.js';
+import { flowsGenerateFromHar } from '../src/tools/flows/generateFromHar.js';
+import { flowsGenerateFromSuggestions } from '../src/tools/flows/generateFromSuggestions.js';
+import { flowsImportHar } from '../src/tools/flows/importHar.js';
+import { flowsSuggestJourneys } from '../src/tools/flows/suggestJourneys.js';
+import { processWait } from '../src/tools/process/wait.js';
 import { requestsOf, WAYS, type Way, type WayRecord } from './helpers/flowsGenerate.js';
 
 const RECORDED = JSON.parse(

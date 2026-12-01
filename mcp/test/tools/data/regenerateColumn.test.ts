@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { dataRegenerateColumn } from '../../../src/tools/data/regenerateColumn.js';
 import { dataRestoreDataset } from '../../../src/tools/data/restoreDataset.js';
 import { seedColumnPlan } from '../../fake-backend/routes/dataWrites.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopFeeder } from '../../fake-backend/worlds/shop.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -29,8 +29,8 @@ import { BOUND, dataRig, errorCode, PROJECT, stateWith } from './rig.js';
 const TOOL = 'data_regenerate_column';
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJyZWdlbiJ9.c2VudGluZWwtcmVnZW4tc2ln';
 
-const feeders = (r: ToolRig) => r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
-const firstFeeder = (r: ToolRig): SklepFeeder => feeders(r).list()[0] as SklepFeeder;
+const feeders = (r: ToolRig) => r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+const firstFeeder = (r: ToolRig): ShopFeeder => feeders(r).list()[0] as ShopFeeder;
 /** The writes the backend saw; the guess of the generators is a POST that only reads. */
 const writes = (r: ToolRig) =>
   writesOf(r, PROJECT).filter((call) => !call.endsWith('/generators/guess'));
@@ -42,7 +42,7 @@ const regenerations = (r: ToolRig) =>
 interface Options {
   readonly who?: Person | null;
   readonly locale?: 'en' | 'pl';
-  readonly seed?: (feeder: SklepFeeder, all: ReturnType<typeof feeders>) => void;
+  readonly seed?: (feeder: ShopFeeder, all: ReturnType<typeof feeders>) => void;
   readonly files?: Record<string, string>;
 }
 
@@ -54,7 +54,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     ...(who === null ? {} : { elicit: answering(who) }),
     ...(options.files === undefined ? {} : { files: options.files }),
     seed: (fake) => {
-      const all = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const all = fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const [first] = all.list();
       if (first !== undefined) options.seed?.(first, all);
     },

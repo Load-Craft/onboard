@@ -15,7 +15,7 @@ import { listScenarios } from '../src/api/lookup.js';
 import { createTranslator } from '../src/render/i18n/index.js';
 import { createResolver, type Resolver } from '../src/resolve/handles.js';
 import { writeBinding } from '../src/workspace/binding.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { assertNoCanary, CANARY, leakedPieces, SHAPE_CANARY } from './helpers/canary.js';
 import { createTestClock } from './helpers/clock.js';
 import { noopSecretScope } from './helpers/scope.js';
@@ -23,20 +23,20 @@ import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import { startFake, type Fake } from './fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepComposition,
-  type SklepExecution,
-  type SklepScenario,
-  type SklepStage,
-} from './fake-backend/worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopComposition,
+  type ShopExecution,
+  type ShopScenario,
+  type ShopStage,
+} from './fake-backend/worlds/shop.js';
 import type { components } from '../src/http/generated/api.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type ProjectDetail = components['schemas']['ProjectDetail'];
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 
 interface World {
   readonly fake: Fake;
@@ -47,12 +47,12 @@ interface World {
   called(path: string): number;
 }
 
-async function world(stage: SklepStage = 'executed'): Promise<World> {
+async function world(stage: ShopStage = 'executed'): Promise<World> {
   const clock = createTestClock(Date.UTC(2026, 10, 22, 10));
   const fake = await startFake({ clock });
   registerLookupRoutes(fake);
   registerFlowRoutes(fake);
-  seedSklep(fake.store, { stage });
+  seedShop(fake.store, { stage });
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'lc-handles-')));
   onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   const config = loadConfig(
@@ -116,8 +116,8 @@ function clone<T extends { id: string }>(w: World, collection: string, id: strin
 describe('project', () => {
   it('without input takes the binding of the workspace and sends nothing', async () => {
     const w = await world();
-    writeBinding(w.root, { url: w.ctx.config.appUrl, project: { id: PROJECT, name: 'sklep' } });
-    expect(await w.resolver.project()).toEqual({ id: PROJECT, name: 'sklep' });
+    writeBinding(w.root, { url: w.ctx.config.appUrl, project: { id: PROJECT, name: 'shop' } });
+    expect(await w.resolver.project()).toEqual({ id: PROJECT, name: 'shop' });
     expect(w.fake.calls).toEqual([]);
   });
 
@@ -131,7 +131,7 @@ describe('project', () => {
 
   it('takes a UUID as it is and reads the name from the project', async () => {
     const w = await world();
-    expect(await w.resolver.project(PROJECT.toUpperCase())).toEqual({ id: PROJECT, name: 'sklep' });
+    expect(await w.resolver.project(PROJECT.toUpperCase())).toEqual({ id: PROJECT, name: 'shop' });
     expect(w.called('/api/v1/projects')).toBe(0);
   });
 
@@ -143,7 +143,7 @@ describe('project', () => {
 
   it('finds a name by exact match, ignoring case, in the project list', async () => {
     const w = await world();
-    expect(await w.resolver.project('SkLeP')).toEqual({ id: PROJECT, name: 'sklep' });
+    expect(await w.resolver.project('ShOp')).toEqual({ id: PROJECT, name: 'shop' });
     const [call] = w.fake.calls;
     expect(call?.path).toBe('/api/v1/projects');
     expect(call?.query).toEqual({ limit: '100', offset: '0' });
@@ -152,13 +152,13 @@ describe('project', () => {
   it('finds the oldest project among more than a hundred, reading page after page', async () => {
     const w = await world();
     for (let n = 1; n <= 130; n += 1) {
-      clone<ProjectDetail>(w, SKLEP_COLLECTIONS.projects, PROJECT, {
-        name: `sklep-${String(n)}`,
-        description: 'sklep',
+      clone<ProjectDetail>(w, SHOP_COLLECTIONS.projects, PROJECT, {
+        name: `shop-${String(n)}`,
+        description: 'shop',
         updated_at: '2026-12-01T10:00:00Z',
       });
     }
-    expect(await w.resolver.project('sklep')).toEqual({ id: PROJECT, name: 'sklep' });
+    expect(await w.resolver.project('shop')).toEqual({ id: PROJECT, name: 'shop' });
     const pages = w.fake.calls.filter((call) => call.path === '/api/v1/projects');
     expect(pages.map((call) => call.query['offset'])).toEqual(['0', '100']);
   });
@@ -169,20 +169,20 @@ describe('project', () => {
     expect(error.code).toBe('not_found');
     expect(error.text).toContain('project');
     expect(error.text).toContain('"skle"');
-    expect(error.text).toContain('sklep');
+    expect(error.text).toContain('shop');
   });
 
   it('nothing found at all says the list is empty', async () => {
     const w = await world('empty');
-    const error = await failure(w, w.resolver.project('sklep'));
+    const error = await failure(w, w.resolver.project('shop'));
     expect(error.code).toBe('not_found');
-    expect(error.text).toContain('"sklep"');
+    expect(error.text).toContain('"shop"');
   });
 
   it('two projects with the same name are ambiguous, with both candidates', async () => {
     const w = await world();
-    const twin = clone<ProjectDetail>(w, SKLEP_COLLECTIONS.projects, PROJECT, { name: 'Sklep' });
-    const error = await failure(w, w.resolver.project('sklep'));
+    const twin = clone<ProjectDetail>(w, SHOP_COLLECTIONS.projects, PROJECT, { name: 'Shop' });
+    const error = await failure(w, w.resolver.project('shop'));
     expect(error.code).toBe('ambiguous');
     expect(error.text).toContain(PROJECT);
     expect(error.text).toContain(twin.id);
@@ -190,15 +190,15 @@ describe('project', () => {
 
   it('asks once during one tool call, whatever the name and its letter case', async () => {
     const w = await world();
-    await w.resolver.project('sklep');
-    await w.resolver.project('SKLEP');
+    await w.resolver.project('shop');
+    await w.resolver.project('SHOP');
     await failure(w, w.resolver.project('nope'));
     expect(w.called('/api/v1/projects')).toBe(1);
   });
 
   it('never puts the token into a result or an error', async () => {
     const w = await world();
-    const found = await w.resolver.project('sklep');
+    const found = await w.resolver.project('shop');
     const error = await failure(w, w.resolver.project('nope'));
     assertNoCanary(found, error);
   });
@@ -223,40 +223,40 @@ const KINDS: readonly NamedKind[] = [
   {
     label: 'environment',
     kind: 'environment',
-    collection: SKLEP_COLLECTIONS.environments,
+    collection: SHOP_COLLECTIONS.environments,
     path: `/api/v1/projects/${PROJECT}/environments`,
     hit: 'PERF',
-    id: SKLEP_WORLD_IDS.environments.perf,
+    id: SHOP_WORLD_IDS.environments.perf,
     names: ['perf', 'qa', 'dev', 'prod'],
     call: (r, project, name) => r.environment(project, name),
   },
   {
     label: 'flow',
     kind: 'flow',
-    collection: SKLEP_COLLECTIONS.flows,
+    collection: SHOP_COLLECTIONS.flows,
     path: `/api/v1/projects/${PROJECT}/flows`,
     hit: 'Zakupy',
-    id: SKLEP_IDS.flowZakupy,
+    id: SHOP_IDS.flowZakupy,
     names: ['zakupy', 'przeglądanie', 'konto'],
     call: (r, project, name) => r.flow(project, name),
   },
   {
     label: 'scenario',
     kind: 'scenario',
-    collection: SKLEP_COLLECTIONS.scenarios,
+    collection: SHOP_COLLECTIONS.scenarios,
     path: `/api/v1/projects/${PROJECT}/gatling/scenarios`,
     hit: 'ZAKUPY',
-    id: SKLEP_WORLD_IDS.scenarios.zakupy,
+    id: SHOP_WORLD_IDS.scenarios.zakupy,
     names: ['zakupy', 'przeglądanie', 'konto'],
     call: (r, project, name) => r.scenario(project, name),
   },
   {
     label: 'composition',
     kind: 'composition',
-    collection: SKLEP_COLLECTIONS.compositions,
+    collection: SHOP_COLLECTIONS.compositions,
     path: `/api/v1/projects/${PROJECT}/gatling/compositions`,
     hit: 'Checkout',
-    id: SKLEP_WORLD_IDS.composition,
+    id: SHOP_WORLD_IDS.composition,
     names: ['checkout'],
     call: (r, project, name) => r.composition(project, name),
   },
@@ -345,7 +345,7 @@ describe('a list of more than ten names', () => {
   it('shows ten and says how many more there are', async () => {
     const w = await world();
     for (let n = 1; n <= 12; n += 1) {
-      clone<FlowDetail>(w, SKLEP_COLLECTIONS.flows, SKLEP_IDS.flowZakupy, {
+      clone<FlowDetail>(w, SHOP_COLLECTIONS.flows, SHOP_IDS.flowZakupy, {
         name: `flow-${String(n)}`,
       });
     }
@@ -376,12 +376,12 @@ describe('scenario list', () => {
       ]);
     }
     const zakupy = w.fake.store
-      .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
-      .require(SKLEP_WORLD_IDS.scenarios.zakupy);
+      .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
+      .require(SHOP_WORLD_IDS.scenarios.zakupy);
     expect(scenarios.find((s) => s.id === zakupy.id)).toEqual({
       id: zakupy.id,
       name: 'zakupy',
-      source_flow_id: SKLEP_IDS.flowZakupy,
+      source_flow_id: SHOP_IDS.flowZakupy,
       current_version: zakupy.current_version,
     });
   });
@@ -391,7 +391,7 @@ describe('execution', () => {
   it('takes e- and the first eight characters', async () => {
     const w = await world();
     expect(await w.resolver.execution(PROJECT, 'e-3f9a12c4')).toEqual({
-      id: SKLEP_IDS.executionPerf,
+      id: SHOP_IDS.executionPerf,
       name: 'e-3f9a12c4',
     });
   });
@@ -399,10 +399,10 @@ describe('execution', () => {
   it('takes the bare prefix, a longer prefix and any letter case', async () => {
     const w = await world();
     for (const input of ['3f9a12c4', '3F9A12C4', 'E-3f9a12c4', '3f9a12c4-6b7d', ' e-3f9a12c4 ']) {
-      expect((await w.resolver.execution(PROJECT, input)).id).toBe(SKLEP_IDS.executionPerf);
+      expect((await w.resolver.execution(PROJECT, input)).id).toBe(SHOP_IDS.executionPerf);
     }
     expect((await w.resolver.execution(PROJECT, 'e-c7702e5a')).id).toBe(
-      SKLEP_IDS.selfCheckExecution,
+      SHOP_IDS.selfCheckExecution,
     );
   });
 
@@ -447,27 +447,22 @@ describe('execution', () => {
 
   it('a prefix of two executions is ambiguous until it is longer', async () => {
     const w = await world();
-    const twin = clone<SklepExecution>(
-      w,
-      SKLEP_COLLECTIONS.executions,
-      SKLEP_IDS.executionPerf,
-      {},
-    );
-    w.fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).delete(twin.id);
+    const twin = clone<ShopExecution>(w, SHOP_COLLECTIONS.executions, SHOP_IDS.executionPerf, {});
+    w.fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).delete(twin.id);
     const sibling = '3f9a12c4-ffff-4e21-a8f3-0c5d9e7b1a99';
     w.fake.store
-      .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
+      .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
       .insert({ ...twin, id: sibling });
     const error = await failure(w, w.resolver.execution(PROJECT, 'e-3f9a12c4'));
     expect(error.code).toBe('ambiguous');
-    expect(error.text).toContain(SKLEP_IDS.executionPerf);
+    expect(error.text).toContain(SHOP_IDS.executionPerf);
     expect(error.text).toContain(sibling);
     expect((await w.resolver.execution(PROJECT, '3f9a12c4-ffff')).id).toBe(sibling);
   });
 
   it('shortExecution gives e- and eight characters', async () => {
     const w = await world();
-    expect(w.resolver.shortExecution(SKLEP_IDS.executionPerf)).toBe('e-3f9a12c4');
+    expect(w.resolver.shortExecution(SHOP_IDS.executionPerf)).toBe('e-3f9a12c4');
   });
 });
 
@@ -476,7 +471,7 @@ describe('runScenarioTarget', () => {
     const w = await world();
     expect(await w.resolver.runScenarioTarget(PROJECT, 'Checkout')).toEqual({
       kind: 'composition',
-      id: SKLEP_WORLD_IDS.composition,
+      id: SHOP_WORLD_IDS.composition,
       name: 'checkout',
     });
   });
@@ -485,30 +480,30 @@ describe('runScenarioTarget', () => {
     const w = await world();
     expect(await w.resolver.runScenarioTarget(PROJECT, 'konto')).toEqual({
       kind: 'scenario',
-      id: SKLEP_WORLD_IDS.scenarios.konto,
+      id: SHOP_WORLD_IDS.scenarios.konto,
       name: 'konto',
     });
   });
 
   it('a name in both asks for a clearer one and shows both', async () => {
     const w = await world();
-    const twin = clone<SklepComposition>(
+    const twin = clone<ShopComposition>(
       w,
-      SKLEP_COLLECTIONS.compositions,
-      SKLEP_WORLD_IDS.composition,
+      SHOP_COLLECTIONS.compositions,
+      SHOP_WORLD_IDS.composition,
       { name: 'zakupy' },
     );
     const error = await failure(w, w.resolver.runScenarioTarget(PROJECT, 'zakupy'));
     expect(error.code).toBe('ambiguous');
     expect(error.text).toContain(twin.id);
-    expect(error.text).toContain(SKLEP_WORLD_IDS.scenarios.zakupy);
+    expect(error.text).toContain(SHOP_WORLD_IDS.scenarios.zakupy);
     expect(error.text).toMatch(/composition/);
     expect(error.text).toMatch(/scenario/);
   });
 
   it('an unknown name lists the names of both kinds, each once', async () => {
     const w = await world();
-    clone<SklepComposition>(w, SKLEP_COLLECTIONS.compositions, SKLEP_WORLD_IDS.composition, {
+    clone<ShopComposition>(w, SHOP_COLLECTIONS.compositions, SHOP_WORLD_IDS.composition, {
       name: 'zakupy',
     });
     const error = await failure(w, w.resolver.runScenarioTarget(PROJECT, 'nope'));
@@ -573,8 +568,8 @@ describe('project and run target: a credential in a name from the backend', () =
     'project not_found and ambiguous are masked (%s)',
     async (secret) => {
       const w = await world();
-      clone<ProjectDetail>(w, SKLEP_COLLECTIONS.projects, PROJECT, { name: named(secret) });
-      clone<ProjectDetail>(w, SKLEP_COLLECTIONS.projects, PROJECT, { name: named(secret) });
+      clone<ProjectDetail>(w, SHOP_COLLECTIONS.projects, PROJECT, { name: named(secret) });
+      clone<ProjectDetail>(w, SHOP_COLLECTIONS.projects, PROJECT, { name: named(secret) });
       const missing = await shown(w, w.resolver.project('nie-ma'));
       const twins = await shown(w, w.resolver.project(named(secret)));
       expect(twins.code).toBe('ambiguous');
@@ -588,11 +583,11 @@ describe('project and run target: a credential in a name from the backend', () =
     'run target not_found and ambiguous are masked (%s)',
     async (secret) => {
       const w = await world();
-      const scenarios = SKLEP_COLLECTIONS.scenarios;
-      clone<{ id: string }>(w, scenarios, SKLEP_WORLD_IDS.scenarios.zakupy, {
+      const scenarios = SHOP_COLLECTIONS.scenarios;
+      clone<{ id: string }>(w, scenarios, SHOP_WORLD_IDS.scenarios.zakupy, {
         name: named(secret),
       });
-      clone<{ id: string }>(w, SKLEP_COLLECTIONS.compositions, SKLEP_WORLD_IDS.composition, {
+      clone<{ id: string }>(w, SHOP_COLLECTIONS.compositions, SHOP_WORLD_IDS.composition, {
         name: named(secret),
       });
       const missing = await shown(w, w.resolver.runScenarioTarget(PROJECT, 'nie-ma'));

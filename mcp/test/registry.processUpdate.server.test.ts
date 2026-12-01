@@ -4,6 +4,8 @@
 // what depends on it, and the end of an operation (done, failed, cancelled, lost) is written to its
 // row by the tool that ends it, with its log entry.
 
+import { answering, person } from './helpers/consentPerson.js';
+import { callStart } from './helpers/runStartCall.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -13,14 +15,14 @@ import { describe, expect, it, vi } from 'vitest';
 import type { components } from '../src/http/generated/api.js';
 import { createLogger } from '../src/log.js';
 import { defineTool, type Tool } from '../src/registry.js';
-import { flowsGenerateFromEndpoints } from '../src/tools/flowsGenerateFromEndpoints.js';
-import { processCancel } from '../src/tools/processCancel.js';
-import { runStart } from '../src/tools/runStart.js';
-import { processWait } from '../src/tools/processWait.js';
+import { flowsGenerateFromEndpoints } from '../src/tools/flows/generateFromEndpoints.js';
+import { processCancel } from '../src/tools/process/cancel.js';
+import { runStart } from '../src/tools/run/startRun.js';
+import { processWait } from '../src/tools/process/wait.js';
 import type { StateCache } from '../src/workspace/cache.js';
 import { createProcessStore } from '../src/workspace/reducer.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import {
   registerApiMapRoute,
   registerConformanceRoute,
@@ -39,7 +41,7 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { planSetup, registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { BOUND, NOW, PERF, PERF_ARGS, untilEnd } from './helpers/runStartWait.js';
@@ -49,8 +51,8 @@ vi.setConfig({ testTimeout: 120_000 });
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT: string = SKLEP_IDS.project;
-const RUN_HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
+const PROJECT: string = SHOP_IDS.project;
+const RUN_HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
 
 interface Check {
   ok: boolean | null;
@@ -106,17 +108,17 @@ function setupWorld(fake: Fake): void {
   registerOpenapiReadRoute(fake);
   registerApiMapRoute(fake);
   registerConformanceRoute(fake);
-  seedSklep(fake.store, { stage: 'empty' });
+  seedShop(fake.store, { stage: 'empty' });
 }
 
 const OPENAPI = JSON.stringify({
   openapi: '3.0.3',
-  info: { title: 'Sklep API', version: '2.14.0' },
+  info: { title: 'Shop API', version: '2.14.0' },
   paths: { '/items': { get: { operationId: 'listItems' } } },
 });
 
 const SETUP_ARGS = {
-  name: 'sklep',
+  name: 'shop',
   openapi: 'loadcraft/openapi.json',
   environments: [{ name: 'perf', api: 'api.perf.example.com', default: true }],
 };
@@ -184,8 +186,8 @@ describe('the project setup writes the project into the process', () => {
   it('the analysis invalidates neither the connection test nor its own verdict', async () => {
     const r = await toolRig({ tools: SETUP_TOOLS, world: setupWorld });
     const calls = await setUpProject(r, {
-      name: 'sklep',
-      description: 'Sklep API',
+      name: 'shop',
+      description: 'Shop API',
       environments: SETUP_ARGS.environments,
     });
     expect(calls.apply?.isError, calls.apply?.text).toBe(false);
@@ -201,7 +203,7 @@ describe('the project setup writes the project into the process', () => {
     // a repeated analysis of the set-up project keeps both verdicts
     const again = await settleClock(
       r,
-      r.call('project_analyze_setup', { description: 'Sklep API' }),
+      r.call('project_analyze_setup', { description: 'Shop API' }),
     );
     expect(again.isError, again.text).toBe(false);
     const after = processOf(r, boundId(r));
@@ -306,10 +308,10 @@ function flowsRig(world: { failure?: string; cancelled?: boolean } = {}): Promis
       const url = new URL('./fixtures/flows/zakupy-run2-reczne.json', import.meta.url);
       const flow = {
         ...(JSON.parse(readFileSync(url, 'utf8')) as FlowDetail),
-        id: SKLEP_IDS.flowZakupy,
+        id: SHOP_IDS.flowZakupy,
       };
       registerFlowGenerationRoutes(fake, { flow, ...world }, clock);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
     },
     clock,
     files: BOUND,
@@ -346,7 +348,7 @@ describe('a build of flows writes the flows into the process', () => {
     });
     expect(built.isError, built.text).toBe(false);
     const after = processOf(r);
-    expect(after.ids.flow_ids).toEqual([SKLEP_IDS.flowZakupy]);
+    expect(after.ids.flow_ids).toEqual([SHOP_IDS.flowZakupy]);
     expect(checkOf(after, 'flows', 'flows_built')).toMatchObject({
       ok: true,
       by: 'flows_generate_from_endpoints',
@@ -387,7 +389,7 @@ describe('a build of flows writes the flows into the process', () => {
     }
     expect(structured(result).status).toBe('done');
     const p = processOf(r);
-    expect(p.ids.flow_ids).toEqual([SKLEP_IDS.flowZakupy]);
+    expect(p.ids.flow_ids).toEqual([SHOP_IDS.flowZakupy]);
     expect(checkOf(p, 'flows', 'flows_built')).toMatchObject({ ok: true, by: 'process_wait' });
     // the row keeps the tool that started the operation
     expect(p.operations).toEqual([
@@ -483,11 +485,12 @@ function runRig(script: RunScript, watch?: Watch): Promise<ToolRig> {
       registerFlowRoutes(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
+      seedShop(fake.store, { stage: 'data' });
       scriptRuns(fake, clock, script);
-      planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+      planExecutionIds(fake, [SHOP_IDS.executionPerf]);
     },
     clock,
+    elicit: answering(person()),
     env: { LOADCRAFT_LOCALE: 'en' },
     files: BOUND,
   });
@@ -528,7 +531,7 @@ describe('the end of an operation is written by the tool that ends it', () => {
   it('a stopped test: cancel writes the row as cancelled, in one write with its entry', async () => {
     const watch: Watch = { handle: RUN_HANDLE, deletes: 0, missing: 0 };
     const r = await runRig(PERF, watch);
-    const first = await settleClock(r, r.call(runStart.name, { ...PERF_ARGS, max_wait_s: 5 }));
+    const first = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
     expect(structured(first).operation).toBe(RUN_HANDLE);
     expect(rowOf(r)).toMatchObject({ status: 'running' });
     const before = processOf(r).rev;

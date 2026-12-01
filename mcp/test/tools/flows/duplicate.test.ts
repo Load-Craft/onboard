@@ -14,8 +14,8 @@ import { registerFlowWriteRoutes } from '../../fake-backend/routes/flowWrites.js
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { StoredSpec } from '../../fake-backend/routes/setup.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep, SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop, SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -24,9 +24,9 @@ import { expectUndoDeletes, loggedCalls } from '../../helpers/undo.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
-const PROJECT = SKLEP_IDS.project;
-const ZAKUPY = SKLEP_IDS.flowZakupy;
-const PRZEGLADANIE = SKLEP_WORLD_IDS.flowPrzegladanie;
+const PROJECT = SHOP_IDS.project;
+const ZAKUPY = SHOP_IDS.flowZakupy;
+const PRZEGLADANIE = SHOP_WORLD_IDS.flowPrzegladanie;
 const OLD_DOCS = '5c2e8a14-7d39-4b60-9f1a-3e6b0d8c4a72';
 const MISSING_DOCS = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 const MISSING_FLOW = '00000000-0000-4000-8000-000000000000';
@@ -35,7 +35,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -52,10 +52,10 @@ async function rig(options: Options = {}): Promise<ToolRig> {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
       registerFlowWriteRoutes(fake);
-      seedSklep(fake.store, { stage: 'flows' });
-      fake.store.collection<StoredSpec>(SKLEP_COLLECTIONS.specs).insert({
+      seedShop(fake.store, { stage: 'flows' });
+      fake.store.collection<StoredSpec>(SHOP_COLLECTIONS.specs).insert({
         id: OLD_DOCS,
-        title: 'Sklep API',
+        title: 'Shop API',
         version: '2.13.0',
         description: null,
         created_at: '2026-10-01T09:00:00Z',
@@ -123,7 +123,7 @@ describe('flows_duplicate', () => {
     );
     const copy = flowsOf(r).find((flow) => flow.name === 'zakupy on 2.13');
     expect(copy?.openapi_spec_id).toBe(OLD_DOCS);
-    expect(flowOf(r, ZAKUPY).openapi_spec_id).toBe(SKLEP_WORLD_IDS.spec);
+    expect(flowOf(r, ZAKUPY).openapi_spec_id).toBe(SHOP_WORLD_IDS.spec);
     expect(posts(r)).toEqual([`${ZAKUPY}/duplicate-for-spec`]);
     expect(r.fake.calls.find((call) => call.path.endsWith('duplicate-for-spec'))?.body).toEqual({
       target_spec_id: OLD_DOCS,
@@ -275,7 +275,7 @@ describe('flows_duplicate', () => {
         fake.store.collection(FLOW_COLLECTIONS.flows).update(ZAKUPY, {
           name: `zakupy Authorization: Bearer ${SHAPE_CANARY}`,
         });
-        fake.store.collection(SKLEP_COLLECTIONS.specs).update(OLD_DOCS, {
+        fake.store.collection(SHOP_COLLECTIONS.specs).update(OLD_DOCS, {
           version: `2.13.0 password: ${BACKEND_CANARY}`,
         });
       },

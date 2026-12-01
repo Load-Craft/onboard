@@ -9,8 +9,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { processCancel } from '../../../src/tools/processCancel.js';
-import { processWait } from '../../../src/tools/processWait.js';
+import { processCancel } from '../../../src/tools/process/cancel.js';
+import { processWait } from '../../../src/tools/process/wait.js';
 import { withStartLock } from '../../../src/tools/run/start.js';
 import { scenarioRegenerate } from '../../../src/tools/scenario/regenerate.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
@@ -21,8 +21,8 @@ import {
   type RegenerationScript,
 } from '../../fake-backend/routes/scenarioRegenerate.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { SKLEP_COLLECTIONS, seedSklep, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import {
   BACKEND_CANARY,
   CANARY,
@@ -39,9 +39,9 @@ import { loggedCalls } from '../../helpers/undo.js';
 vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'scenario_regenerate';
-const PROJECT = SKLEP_IDS.project;
-const SCENARIO = SKLEP_WORLD_IDS.scenarios.przegladanie;
-const FLOW = SKLEP_WORLD_IDS.flowPrzegladanie;
+const PROJECT = SHOP_IDS.project;
+const SCENARIO = SHOP_WORLD_IDS.scenarios.przegladanie;
+const FLOW = SHOP_WORLD_IDS.flowPrzegladanie;
 const NOW = Date.parse('2026-11-28T10:00:00Z');
 const REGENERATE = '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/regenerate-async';
 
@@ -64,7 +64,7 @@ async function rig(options: Options = {}): Promise<Rig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       regen = registerScenarioRegenerateRoutes(fake);
       if (options.script !== undefined) regen.script(SCENARIO, options.script);
       options.setup?.(fake);
@@ -75,7 +75,7 @@ async function rig(options: Options = {}): Promise<Rig> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     },
     ...(who === null ? {} : { elicit: answering(who) }),
@@ -103,7 +103,7 @@ const kept = (r: ToolRig): string[] => {
 };
 const scenarioRow = (r: ToolRig) =>
   r.fake.store
-    .collection<{ id: string; name: string; current_version: number }>(SKLEP_COLLECTIONS.scenarios)
+    .collection<{ id: string; name: string; current_version: number }>(SHOP_COLLECTIONS.scenarios)
     .require(SCENARIO);
 const operationRows = (r: ToolRig): { handle: string; status: string }[] => {
   if (!existsSync(stateFile(r))) return [];
@@ -171,8 +171,8 @@ describe('scenario_regenerate: the card', () => {
     const r = await rig({
       setup: (fake) => {
         fake.store
-          .collection(SKLEP_COLLECTIONS.environments)
-          .update(SKLEP_WORLD_IDS.environments.perf, { protected: true });
+          .collection(SHOP_COLLECTIONS.environments)
+          .update(SHOP_WORLD_IDS.environments.perf, { protected: true });
       },
     });
     const lines = (await call(r)).text.split('\n');
@@ -417,7 +417,7 @@ describe('scenario_regenerate: the world changing', () => {
       'the version of the scenario',
       (r: Rig) => {
         r.fake.store
-          .collection(SKLEP_COLLECTIONS.scenarios)
+          .collection(SHOP_COLLECTIONS.scenarios)
           .update(SCENARIO, { current_version: 5 });
       },
     ],
@@ -431,8 +431,8 @@ describe('scenario_regenerate: the world changing', () => {
       'the default environment',
       (r: Rig) => {
         r.fake.store
-          .collection(SKLEP_COLLECTIONS.environments)
-          .update(SKLEP_WORLD_IDS.environments.perf, { base_url: 'https://other.example.test' });
+          .collection(SHOP_COLLECTIONS.environments)
+          .update(SHOP_WORLD_IDS.environments.perf, { base_url: 'https://other.example.test' });
       },
     ],
   ] as const)(
@@ -475,7 +475,7 @@ describe('scenario_regenerate: the world changing', () => {
         last = reads();
       }
       expect(steady).toBeGreaterThanOrEqual(10);
-      r.fake.store.collection(SKLEP_COLLECTIONS.scenarios).update(SCENARIO, { current_version: 7 });
+      r.fake.store.collection(SHOP_COLLECTIONS.scenarios).update(SCENARIO, { current_version: 7 });
       release();
       await held;
       const result = await pending;
@@ -504,14 +504,14 @@ describe('scenario_regenerate: texts and secrets', () => {
     const r = await rig({
       setup: (fake) => {
         fake.store
-          .collection(SKLEP_COLLECTIONS.scenarios)
+          .collection(SHOP_COLLECTIONS.scenarios)
           .update(SCENARIO, { name: `login password: ${BACKEND_CANARY}` });
         fake.store.collection(FLOW_COLLECTIONS.flows).update(FLOW, {
           name: `flow Authorization: Bearer ${SHAPE_CANARY}`,
         });
         fake.store
-          .collection(SKLEP_COLLECTIONS.environments)
-          .update(SKLEP_WORLD_IDS.environments.perf, {
+          .collection(SHOP_COLLECTIONS.environments)
+          .update(SHOP_WORLD_IDS.environments.perf, {
             base_url: `https://user:${BACKEND_CANARY}@shop.example.test/api?api_key=${SHAPE_CANARY}`,
           });
       },

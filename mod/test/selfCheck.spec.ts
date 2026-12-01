@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { CheckRunStepView, ScenarioCheck } from '../../mcp/src/render/views/selfCheckChain.js';
 import { buildSelfCheckView } from '../../mcp/src/tools/selfCheckStateView.js';
 import { isStepQuestion, stepMessage } from '../src/pane/choice.js';
-import { checkCards } from '../src/card/make.js';
+import { checkCards } from '../src/card/specs.js';
 import {
   checkEntryKeys,
   checkListId,
@@ -128,7 +128,6 @@ const ctx = (locale: 'en' | 'pl' = 'en', width = 90, surface = 'terminal') => ({
   locale,
   surface,
   width,
-  autoOpen: true,
   samples: [] as readonly number[],
 });
 
@@ -148,7 +147,8 @@ const runTab = (
   locale: 'en' | 'pl' = 'en',
   state: ModState = INITIAL_STATE,
   width = 90,
-) => paneTree(state, panel, 'run', ctx(locale, width));
+  surface = 'terminal',
+) => paneTree(state, panel, 'run', ctx(locale, width, surface));
 const drawn = (
   checks: readonly ScenarioCheck[],
   locale: 'en' | 'pl' = 'en',
@@ -478,9 +478,13 @@ describe('the Run tab around the self-check', () => {
       ...INITIAL_STATE,
       operation: { handle: 'test_run:t-1', kind: 'test_run', tool: 'run_start', startedAt: NOW },
     };
-    expect(text(runTab(panelOf(facts([check({ status: 'running' })])), 'en', state))).not.toContain(
-      'Self-check',
-    );
+    // Where there is no band the tab is the live view; with one the test is the card's, the check is kept.
+    expect(
+      text(runTab(panelOf(facts([check({ status: 'running' })])), 'en', state, 90, 'vscode')),
+    ).not.toContain('Self-check');
+    expect(
+      text(runTab(panelOf(facts([check({ status: 'running' })])), 'en', state, 90, 'terminal')),
+    ).toContain('Self-check');
   });
 
   it('draws in both languages with theme colors only', () => {
@@ -531,34 +535,36 @@ describe('the data the mod reads', () => {
   });
 });
 
-describe('the card of a failure', () => {
-  it('a step that failed while the AI repairs is a card that shows the Run tab', () => {
+describe('the card of a self-check, from the view the server writes', () => {
+  it('a step that failed while the AI repairs is a card with the question about the step and the way to the Run tab', () => {
     const read = facts([
       check({ status: 'repairing', failure: FAILURE, runs: [run(FIRST, 1, 'failed', FAILED_RUN)] }),
     ]);
-    const [card, ...rest] = checkCards(read, 'en', NOW);
+    const [card, ...rest] = checkCards(read, { locale: 'en', now: NOW });
     expect(rest).toEqual([]);
-    expect(card?.kind).toBe('check');
-    expect(card?.title).toBe('Self-check “checkout”: step 2 failed — AI repair in progress');
-    expect(card?.actions.map((action) => action.effect)).toEqual([
-      { kind: 'pane', tab: 'run' },
-      { kind: 'close' },
-    ]);
+    expect(card?.key).toBe('check:sc-0123456789ab:s-0');
+    expect(card?.title).toBe('Self-check: checkout');
+    expect(card?.meta?.context?.[0]).toBe('perf');
+    expect(card?.buttons.map((button) => button.id)).toEqual(['step', 'show', 'hide']);
+    expect(card?.buttons.map((button) => button.action.kind)).toEqual(['ask', 'pane', 'dismiss']);
+    expect(card?.buttons[0]?.label).toBe('Ask about step 2');
   });
 
-  it('a check that did not pass is a card; one that passed or runs is none', () => {
+  it('a check that did not pass is a card that stays, one that runs is an info card, one that passed a success', () => {
     const failed = facts([
       check({ status: 'failed', failure: FAILURE, runs: [run(FIRST, 1, 'failed', FAILED_RUN)] }),
     ]);
-    expect(checkCards(failed, 'pl', NOW)[0]?.title).toBe('Self-check „checkout” nie przeszedł');
-    expect(checkCards(facts([check({ status: 'running' })]), 'en', NOW)).toEqual([]);
-    expect(
-      checkCards(
-        facts([check({ status: 'passed', runs: [run(FIRST, 1, 'passed', PASSED_RUN)] })]),
-        'en',
-        NOW,
-      ),
-    ).toEqual([]);
+    const [card] = checkCards(failed, { locale: 'pl', now: NOW });
+    expect(card?.title).toBe('Samosprawdzenie nie przeszło: checkout');
+    expect(card?.role).toBe('failure');
+    expect(card?.key.endsWith(':end')).toBe(true);
+    const running = checkCards(facts([check({ status: 'running' })]), { locale: 'en', now: NOW });
+    expect(running.map((item) => item.role)).toEqual(['info']);
+    const passed = checkCards(
+      facts([check({ status: 'passed', runs: [run(FIRST, 1, 'passed', PASSED_RUN)] })]),
+      { locale: 'en', now: NOW },
+    );
+    expect(passed.map((item) => item.role)).toEqual(['success']);
   });
 });
 

@@ -58,11 +58,10 @@ const STATUS = {
 const withPath = (path: unknown): PanelData => withProject(EMPTY_PANEL, { ...STATUS, path });
 const known = (): PanelData => withProject(EMPTY_PANEL, STATUS);
 
-const ctx = (locale: 'en' | 'pl' = 'en', surface = 'terminal') => ({
+const ctx = (locale: 'en' | 'pl' = 'en', surface = 'vscode') => ({
   locale,
   surface,
   width: 60,
-  autoOpen: true,
   samples: [] as readonly number[],
 });
 
@@ -79,7 +78,7 @@ const textOfPane = (node: PaneNode): string =>
       : node.type === 'Input'
         ? `${node.label} ${node.value}`
         : node.children.map(textOfPane).join(node.props.flexDirection === 'row' ? '  ' : '\n');
-const draw = (panel: PanelData, locale: 'en' | 'pl' = 'en', surface = 'terminal') =>
+const draw = (panel: PanelData, locale: 'en' | 'pl' = 'en', surface = 'vscode') =>
   paneTree(INITIAL_STATE, panel, 'path', ctx(locale, surface));
 const keys = (panel: PanelData): string[] => buttons(draw(panel)).map((b) => b.key);
 
@@ -390,7 +389,7 @@ describe('the Path tab: the journeys', () => {
   });
 
   it('the counter and the build come right under the filter, above the rows; g builds', () => {
-    const tree = draw(withJourneyMarks(known(), ['Checkout']));
+    const tree = draw(withJourneyMarks(known(), ['Checkout']), 'en', 'terminal');
     const order = walk(tree).flatMap((node) =>
       node.type === 'Button' || node.type === 'Input' ? [node.key] : [],
     );
@@ -410,11 +409,27 @@ describe('the Path tab: the journeys', () => {
   });
 
   it('the hotkeys of the list do not take the digits of the tabs', () => {
-    const tree = draw(known());
+    const tree = draw(known(), 'en', 'terminal');
     const hotkeys = buttons(tree).flatMap((b) => (b.hotkey === undefined ? [] : [b.hotkey]));
     expect(hotkeys.filter((key) => /^\d$/u.test(key))).toEqual(['1', '2', '3', '4']);
     expect(new Set(hotkeys).size).toBe(hotkeys.length);
     expect(walk(tree).find((node) => node.type === 'Input')).not.toHaveProperty('autoFocus');
+  });
+
+  it('with a band above the prompt the tab is the full list: no method choice (the card has it), the journeys stay', () => {
+    for (const surface of ['terminal', 'desktop']) {
+      const tree = draw(known(), 'en', surface);
+      const all = buttons(tree).map((b) => b.key);
+      expect(all.filter((key) => key.startsWith('method-'))).toEqual([]);
+      expect(textOfPane(tree)).not.toContain('How to build the flows');
+      expect(textOfPane(tree)).toContain('Checkout');
+      expect(all).toContain('journey-0');
+      expect(
+        walk(tree).some((node) => node.type === 'Input' && node.key === 'journey-filter'),
+      ).toBe(true);
+    }
+    const vscode = buttons(draw(known(), 'en', 'vscode')).map((b) => b.key);
+    expect(vscode.some((key) => key.startsWith('method-'))).toBe(true);
   });
 
   it('a built journey can still be marked by hand', () => {

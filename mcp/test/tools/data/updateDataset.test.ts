@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { dataUpdateDataset } from '../../../src/tools/data/updateDataset.js';
-import { SKLEP_COLLECTIONS, type SklepFeeder } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopFeeder } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, FILE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -21,15 +21,15 @@ import { PROJECT, BOUND, dataRig, errorCode, stateWith } from './rig.js';
 const TOOL = 'data_update_dataset';
 const ROWS = ['email,password', 'anna@example.test,Pw-FILE-1', 'jan@example.test,Pw-FILE-2', ''];
 
-const feeders = (r: ToolRig) => r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
-const firstFeeder = (r: ToolRig): SklepFeeder => feeders(r).list()[0] as SklepFeeder;
+const feeders = (r: ToolRig) => r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+const firstFeeder = (r: ToolRig): ShopFeeder => feeders(r).list()[0] as ShopFeeder;
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 
 interface Options {
   readonly who?: Person | null;
   readonly locale?: 'en' | 'pl';
   readonly rows?: string;
-  readonly seed?: (feeder: SklepFeeder, all: ReturnType<typeof feeders>) => void;
+  readonly seed?: (feeder: ShopFeeder, all: ReturnType<typeof feeders>) => void;
   readonly files?: Record<string, string>;
 }
 
@@ -45,7 +45,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       ...options.files,
     },
     seed: (fake) => {
-      const all = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+      const all = fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const [first] = all.list();
       if (first !== undefined) options.seed?.(first, all);
     },

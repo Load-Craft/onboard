@@ -1,5 +1,5 @@
 // Flow read routes of the fake backend: list, detail and one version, over the `flows` collection
-// the world "sklep" fills and a `flow_versions` collection a test fills. The list and the detail
+// the world "shop" fills and a `flow_versions` collection a test fills. The list and the detail
 // carry `spec_status` the way the backend computes it for these two routes only: `unpinned` without a
 // pin, `current` when pinned to the project's active docs version (or the project has none),
 // `outdated` otherwise. `withoutSpecStatus` makes them answer as an older backend does (null). Answers and 404 texts

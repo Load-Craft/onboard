@@ -16,8 +16,8 @@ import {
 import { registerScenarioRoutes } from '../fake-backend/routes/scenarios.js';
 import { registerSelfCheckRoutes } from '../fake-backend/routes/selfCheck.js';
 import type { Fake, FakeCall } from '../fake-backend/server.js';
-import { seedSklep, type SklepStage } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop, type ShopStage } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { createTestClock, settleClock } from './clock.js';
 import { toolRig, type RigCallResult } from './rig.js';
 
@@ -26,7 +26,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 const THREE = ['przeglądanie', 'zakupy', 'konto'];
@@ -104,8 +104,8 @@ function world(way: Way, hold: { runs: () => string[] }) {
     const generation = registerScenarioRoutes(fake);
     hold.runs = () => generation.runs().map((run) => run.runId);
     registerCompositionRoutes(fake);
-    const stage: SklepStage = way === 'generate-existing' ? 'scenario' : 'flows';
-    seedSklep(fake.store, { stage });
+    const stage: ShopStage = way === 'generate-existing' ? 'scenario' : 'flows';
+    seedShop(fake.store, { stage });
   };
 }
 

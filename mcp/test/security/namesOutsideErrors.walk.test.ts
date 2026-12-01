@@ -8,26 +8,26 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { flowsDescribeJourneys } from '../../src/tools/flowsDescribeJourneys.js';
-import { flowsRecordJourneys } from '../../src/tools/flowsRecordJourneys.js';
-import { processWait } from '../../src/tools/processWait.js';
+import { flowsDescribeJourneys } from '../../src/tools/flows/describeJourneys.js';
+import { flowsRecordJourneys } from '../../src/tools/flows/recordJourneys.js';
+import { processWait } from '../../src/tools/process/wait.js';
 import {
   registerDescribeRoutes,
-  SKLEP_PROPOSAL,
+  SHOP_PROPOSAL,
   type DescribeHandles,
 } from '../fake-backend/routes/describe.js';
 import { registerFlowRoutes } from '../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { seedShop } from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { FILE_CANARY, leakedPieces } from '../helpers/canary.js';
 import { createTestClock, settleClock } from '../helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
 
-const RUN = SKLEP_IDS.recordRun;
+const RUN = SHOP_IDS.recordRun;
 const PLAN = `r-${RUN.slice(0, 8)}`;
 const HANDLE = `record_run:${RUN}`;
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ3YWxrIn0.c2VudGluZWwtd2Fsay1zaWduYXR1cmU';
 const SIGNATURE = 'c2VudGluZWwtd2Fsay1zaWduYXR1cmU';
 /** Any piece of the token: a view that cuts a long line keeps its start. */
@@ -47,14 +47,14 @@ async function rig(): Promise<{ r: ToolRig; handles: DescribeHandles }> {
       'loadcraft/project.json': JSON.stringify({
         schema: 1,
         url: 'https://app.loadcraft.io',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
       '.env.perf': `TEST_USER_EMAIL=user@example.com\nTEST_USER_PASSWORD=${FILE_CANARY}\n`,
     },
     world: (fake) => {
       registerLookupRoutes(fake);
       registerFlowRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       // the credential only in what the browser agent says at each step: it reaches the call
       // through the frames of the walk alone
       handles = registerDescribeRoutes(fake, {
@@ -112,6 +112,6 @@ describe('a credential in the name of a path of the walk (FIX-77)', () => {
       expect(leaks(text)).toEqual([]);
     }
     // the approval went to the planner with the paths as it proposed them
-    expect(handles.approvals).toEqual([SKLEP_PROPOSAL.map((path) => ({ ...path }))]);
+    expect(handles.approvals).toEqual([SHOP_PROPOSAL.map((path) => ({ ...path }))]);
   });
 });

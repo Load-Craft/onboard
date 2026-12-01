@@ -10,3 +10,6 @@ mcp/gate-reports/
 evals/results/
 # The session file a case with context.history_file resumes: the run writes its transcript beside history.jsonl.
 evals/*/[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*.jsonl
+
+# The observed development plugin (mcp: npm run build:obs): generated, never committed.
+dev/obs/plugin/

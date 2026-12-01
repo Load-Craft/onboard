@@ -10,11 +10,7 @@ import type { ResponseOf } from '../../../src/contract/reads.js';
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import {
-  SKLEP_COLLECTIONS,
-  type SklepExecution,
-  type SklepExecutionResult,
-} from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopExecution, type ShopExecutionResult } from '../worlds/shop.js';
 import { registerErrorGroupsRoute } from './analysis.js';
 import { requireRun } from './executionOwner.js';
 
@@ -69,7 +65,7 @@ export function seedTraces(
   items: readonly FakeTraceInput[],
 ): void {
   registerTraceRoutes(fake);
-  const executions = fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+  const executions = fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
   const [template] = executions.list();
   if (executions.get(executionId) === undefined && template !== undefined) {
     executions.insert({ ...template, id: executionId });
@@ -197,7 +193,7 @@ export function registerTraceRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/executions/{execution_id}/errors/{error_hash}',
     (req, store) => {
       const result = store
-        .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
+        .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
         .get(req.params.execution_id);
       const group = result?.errors.find((item) => item.error_hash === req.params.error_hash);
       if (group === undefined) throw new FakeHttpError(404, { detail: 'Error group not found' });

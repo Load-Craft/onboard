@@ -19,7 +19,7 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake, FakeCall } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { SETUP_TOOLS, setUpProject, type SetupArgs } from './helpers/projectSetup.js';
 import { toolRig, type RigCallResult } from './helpers/rig.js';
 import { CURRENT_TO_TOOLS, TOOL_NAMES, type ToolName } from '../src/catalog.generated.js';
@@ -42,7 +42,7 @@ function openapiDocument(commit: string): string {
   }
   return JSON.stringify({
     openapi: '3.0.3',
-    info: { title: 'Sklep API', version: '2.14.0', 'x-loadcraft-source': { commit } },
+    info: { title: 'Shop API', version: '2.14.0', 'x-loadcraft-source': { commit } },
     paths,
   });
 }
@@ -63,18 +63,18 @@ const WAYS: readonly [string, 'empty' | 'project', SetupArgs][] = [
   [
     'docs-empty',
     'empty',
-    { name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS },
+    { name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS },
   ],
   [
     'description-empty',
     'empty',
-    { name: 'sklep', description: 'Sklep API', environments: ENVIRONMENTS },
+    { name: 'shop', description: 'Shop API', environments: ENVIRONMENTS },
   ],
-  ['nothing-empty', 'empty', { name: 'sklep', environments: ENVIRONMENTS }],
+  ['nothing-empty', 'empty', { name: 'shop', environments: ENVIRONMENTS }],
   [
     'docs-project',
     'project',
-    { name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS },
+    { name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS },
   ],
 ];
 
@@ -86,7 +86,7 @@ function world(stage: 'empty' | 'project') {
     registerOpenapiReadRoute(fake);
     registerApiMapRoute(fake);
     registerConformanceRoute(fake);
-    seedSklep(fake.store, { stage });
+    seedShop(fake.store, { stage });
   };
 }
 

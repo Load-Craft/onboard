@@ -92,7 +92,7 @@ const leakyPending = defineTool({
       status: 'running' as const,
       operation: `op-${CANARY}`,
       data: { message: `progress ${CANARY}`, note: `note ${TOKEN}` },
-      links: [ctx.services.links.flow('sklep', CANARY)],
+      links: [ctx.services.links.flow('shop', CANARY)],
     });
   },
   render: () => '',

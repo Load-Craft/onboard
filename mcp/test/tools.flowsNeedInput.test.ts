@@ -4,6 +4,8 @@
 // `flows_get` reads the items from the flow itself; `run_start` shows the open warning before it
 // starts. It is a warning: nothing is blocked, also when items are definite.
 
+import { answering, person } from './helpers/consentPerson.js';
+import { callStart, ENV } from './helpers/runStartCall.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -11,10 +13,10 @@ import { describe, expect, it } from 'vitest';
 
 import type { components } from '../src/http/generated/api.js';
 import { flowsGet } from '../src/tools/flows/get.js';
-import { processGetStatus } from '../src/tools/processGetStatus.js';
-import { projectSaveEnv } from '../src/tools/projectSaveEnv.js';
-import { runStart } from '../src/tools/runStart.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { processGetStatus } from '../src/tools/process/getStatus.js';
+import { projectSaveEnv } from '../src/tools/project/saveEnv.js';
+import { runStart } from '../src/tools/run/startRun.js';
+import { SHOP_IDS } from './golden/index.js';
 import { registerAnalysisReadRoute } from './fake-backend/routes/analysis.js';
 import { registerDataRoutes } from './fake-backend/routes/data.js';
 import {
@@ -26,7 +28,7 @@ import { FLOW_COLLECTIONS, registerFlowRoutes } from './fake-backend/routes/flow
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerStatusRoutes } from './fake-backend/routes/status.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
@@ -37,7 +39,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
@@ -60,6 +62,7 @@ async function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   const clock = createTestClock(NOW);
   return toolRig({
     tools: [processGetStatus, flowsGet, runStart, projectSaveEnv],
+    elicit: answering(person()),
     world: (fake) => {
       scriptRuns(fake, clock, {
         startsAtS: 0,
@@ -76,8 +79,8 @@ async function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
       registerAnalysisReadRoute(fake);
       registerDataRoutes(fake);
       registerExecutionRoutes(fake);
-      seedSklep(fake.store, { stage: 'data' });
-      planExecutionIds(fake, [SKLEP_IDS.executionPerf]);
+      seedShop(fake.store, { stage: 'data' });
+      planExecutionIds(fake, [SHOP_IDS.executionPerf]);
     },
     clock,
     env: { LOADCRAFT_LOCALE: locale },
@@ -103,7 +106,7 @@ function problems(r: ToolRig): StateProblem[] {
   const state = JSON.parse(
     readFileSync(join(r.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
   ) as { process: Record<string, { problems: StateProblem[] }> };
-  return (state.process[SKLEP_IDS.project]?.problems ?? []).filter(
+  return (state.process[SHOP_IDS.project]?.problems ?? []).filter(
     (problem) => problem.code === 'flows_need_input',
   );
 }
@@ -113,8 +116,8 @@ const flat = (text: string): string => text.replace(/\s+/gu, ' ');
 describe('flows_need_input', () => {
   it('the status records one warning from the counts of the list and shows it', async () => {
     const r = await rig();
-    leave(r, SKLEP_IDS.flowZakupy, [DEFINITE, DOUBT]);
-    leave(r, SKLEP_WORLD_IDS.flowKonto, [DOUBT]);
+    leave(r, SHOP_IDS.flowZakupy, [DEFINITE, DOUBT]);
+    leave(r, SHOP_WORLD_IDS.flowKonto, [DOUBT]);
     const result = await r.call('process_get_status', {});
     expect(result.isError, result.text).toBe(false);
     expect(flat(result.text)).toMatch(
@@ -125,13 +128,13 @@ describe('flows_need_input', () => {
     expect(more).toEqual([]);
     expect(warning).toMatchObject({ severity: 'warning', definite_count: 1 });
     expect([...(warning?.flow_ids ?? [])].sort()).toEqual(
-      [SKLEP_IDS.flowZakupy, SKLEP_WORLD_IDS.flowKonto].sort(),
+      [SHOP_IDS.flowZakupy, SHOP_WORLD_IDS.flowKonto].sort(),
     );
     // the same reading again changes nothing; answered items close the warning
     await r.call('process_get_status', {});
     expect(problems(r)).toEqual([warning]);
-    leave(r, SKLEP_IDS.flowZakupy, []);
-    leave(r, SKLEP_WORLD_IDS.flowKonto, []);
+    leave(r, SHOP_IDS.flowZakupy, []);
+    leave(r, SHOP_WORLD_IDS.flowKonto, []);
     const clean = await r.call('process_get_status', {});
     expect(clean.text).not.toContain('open generator questions');
     expect(problems(r)).toEqual([]);
@@ -139,25 +142,25 @@ describe('flows_need_input', () => {
 
   it('flows_get reads the items from the flow itself, not from a version snapshot', async () => {
     const r = await rig();
-    leave(r, SKLEP_IDS.flowZakupy, [DEFINITE]);
+    leave(r, SHOP_IDS.flowZakupy, [DEFINITE]);
     const result = await r.call('flows_get', { flow_id: 'zakupy' });
     expect(result.isError, result.text).toBe(false);
     expect(flat(result.text)).toMatch(/"Checkout" will get 401/u);
     expect(r.fake.calls.some((call) => call.path.includes('/versions/'))).toBe(false);
     expect(problems(r)).toMatchObject([
-      { flow_ids: [SKLEP_IDS.flowZakupy], definite_count: 1, severity: 'warning' },
+      { flow_ids: [SHOP_IDS.flowZakupy], definite_count: 1, severity: 'warning' },
     ]);
   });
 
   it('run_start warns about the open warning and still starts the run', async () => {
     const r = await rig();
-    leave(r, SKLEP_IDS.flowZakupy, [DEFINITE]);
+    leave(r, SHOP_IDS.flowZakupy, [DEFINITE]);
     await r.call('process_get_status', {});
     const result = await settleClock(
       r,
-      r.call('run_start', {
-        scenario: 'checkout',
-        environment: 'perf',
+      callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
         profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
       }),
     );
@@ -170,7 +173,7 @@ describe('flows_need_input', () => {
 
   it('saving fixed headers closes the warning; the next reading opens it for items still open', async () => {
     const r = await rig();
-    leave(r, SKLEP_IDS.flowZakupy, [
+    leave(r, SHOP_IDS.flowZakupy, [
       { kind: 'static_credential', field: 'x-api-key', question: 'Which key?', why: '' },
     ]);
     await r.call('process_get_status', {});

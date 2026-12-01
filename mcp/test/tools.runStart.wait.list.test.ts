@@ -1,6 +1,7 @@
 // `run_start` after the start: the views from stored data and the list of runs that cannot be read to the end. The run follows a script on the test clock (see
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
+import { callStart } from './helpers/runStartCall.js';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
@@ -12,7 +13,7 @@ import {
   type RunProgress,
 } from '../src/render/views/run.js';
 import { foreignRunRow, seedForeignRun } from './fake-backend/routes/executions.js';
-import { SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { assertNoCanary } from './helpers/canary.js';
 import { type ToolRig } from './helpers/rig.js';
@@ -97,7 +98,7 @@ describe('the views of a run, from stored data', () => {
 });
 
 describe('run_start when the list of runs cannot be read to the end', () => {
-  const perf = SKLEP_WORLD_IDS.environments.perf;
+  const perf = SHOP_WORLD_IDS.environments.perf;
   const LIST = '/api/v1/projects/{project_id}/gatling/executions';
   const RUNNING = 'bbbbbbbb-1111-4222-8333-444444444444';
   const posts = (r: ToolRig): number =>
@@ -107,7 +108,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
 
   /** The call is refused with the code, nothing started, and no secret in anything it showed. */
   async function refused(r: ToolRig, code: string): Promise<string> {
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.isError).toBe(true);
     expect(result.text).toContain(`[${code}]`);
     expect(posts(r)).toBe(0);
@@ -168,7 +169,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
     async (_name, fault) => {
       const r = await rig({ script: PERF });
       r.fake.faults.next('GET', LIST, fault, { outsideContract: true });
-      const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+      const result = await settleClock(r, callStart(r, PERF_ARGS));
       expect(result.isError).toBe(true);
       expect(result.text).not.toContain('test zakończony');
       expect(posts(r)).toBe(0);
@@ -219,7 +220,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
       await refused(r, 'run_occupancy_unknown');
       return;
     }
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.isError).toBe(false);
     expect(posts(r)).toBe(1);
   });
@@ -227,7 +228,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
   it('the unknown occupancy of a full page says why and what to check', async () => {
     const r = await rig({ script: PERF });
     fullPage(r, 30);
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.text).toContain('page_too_recent');
     expect(result.text).toContain('process_get_status');
     expect(result.text).not.toMatch(/rare|rzadki/iu);
@@ -281,7 +282,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
       },
       { outsideContract: true },
     );
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.isError).toBe(true);
     expect(posts(r)).toBe(0);
   });
@@ -331,7 +332,7 @@ describe('run_start when the list of runs cannot be read to the end', () => {
   it('a complete list with finished rows only is a free environment', async () => {
     const r = await rig({ script: PERF });
     seedForeignRun(r.fake, { id: RUNNING, status: 'completed', environment_id: perf });
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.isError).toBe(false);
     expect(posts(r)).toBe(1);
   });

@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Sklep API",
+    "title": "Shop API",
     "version": "2.15.0",
     "x-loadcraft-source": {
       "commit": "DEVELOP_COMMIT",

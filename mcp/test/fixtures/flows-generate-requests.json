@@ -32,7 +32,7 @@
                 "50b1ba7d-377f-4b38-a7e0-477f7e64c7ab"
               ],
               "pattern_type": "semantic",
-              "tags": ["sklep", "mcp-:tag"]
+              "tags": ["shop", "mcp-:tag"]
             },
             {
               "basket_id": "b2",
@@ -43,7 +43,7 @@
                 "8fa892ec-0edf-4a8b-af6d-f58e12a15eb0"
               ],
               "pattern_type": "semantic",
-              "tags": ["sklep", "mcp-:tag"]
+              "tags": ["shop", "mcp-:tag"]
             },
             {
               "basket_id": "b3",
@@ -54,7 +54,7 @@
                 "d4fed798-a38a-4e62-91ed-4fcbf559bd40"
               ],
               "pattern_type": "semantic",
-              "tags": ["sklep", "mcp-:tag"]
+              "tags": ["shop", "mcp-:tag"]
             }
           ],
           "skip_validators": false

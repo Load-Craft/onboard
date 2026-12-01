@@ -144,7 +144,7 @@ async function ready($: Dollar, clock: ReturnType<typeof mock.clock>) {
 }
 
 async function open($: Dollar, clock: ReturnType<typeof mock.clock>, tab: string) {
-  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
   await ui.press({ key: `tab-${tab}` });
   await clock.settle();
   await ui.redraw();
@@ -287,7 +287,7 @@ test(
     await clock.settle();
 
     expect(seen.prompts).toHaveLength(1);
-    expect(seen.prompts[0]).toContain('execution "e-11111111"');
+    expect(seen.prompts[0]).toContain('run_id "e-11111111"');
     expect(seen.prompts[0]).toContain('compare_to "e-22222222"');
     expect(seen.prompts[0]).toContain('not consent');
     expect(await ui.find({ key: 'runs-compare' })).toBeUndefined();

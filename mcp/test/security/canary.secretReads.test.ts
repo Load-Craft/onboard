@@ -7,7 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
 import type { Fake } from '../fake-backend/server.js';
 import { BACKEND_CANARY } from '../helpers/canary.js';
 import { CASES, callUnderTest, envSecret, runBefore, start, type Case } from './canaryCases.js';
@@ -16,7 +16,7 @@ vi.setConfig({ testTimeout: 120_000 });
 
 /** Every project keeps a secret variable and a secret fixed header. */
 function projectSecret(fake: Fake): void {
-  const projects = fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects);
+  const projects = fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.projects);
   for (const { id } of projects.list()) {
     projects.update(id, {
       variables: { api_secret: BACKEND_CANARY },
@@ -28,8 +28,8 @@ function projectSecret(fake: Fake): void {
 /** The composition keeps a fixed header with a key in it. */
 function compositionSecret(fake: Fake): void {
   fake.store
-    .collection(SKLEP_COLLECTIONS.compositions)
-    .update(SKLEP_WORLD_IDS.composition, { global_headers: { 'X-Api-Key': BACKEND_CANARY } });
+    .collection(SHOP_COLLECTIONS.compositions)
+    .update(SHOP_WORLD_IDS.composition, { global_headers: { 'X-Api-Key': BACKEND_CANARY } });
 }
 
 /** A case of the main suite, by tool and label. */

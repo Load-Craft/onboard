@@ -10,8 +10,8 @@ import { LoadcraftApiError } from '../../src/http/apiError.js';
 import { inline, wrap } from '../../src/render/primitives.js';
 import { CANARY, toolRig } from '../helpers/rig.js';
 
-const PASSPHRASE = 'correct horse battery staple sklep 2026';
-const TABBED = 'Pw\tSklep-2026!';
+const PASSPHRASE = 'correct horse battery staple shop 2026';
+const TABBED = 'Pw\tShop-2026!';
 
 const echo = defineTool({
   name: 'reshape_echo',
@@ -65,7 +65,7 @@ describe('a secret the view reshapes is masked before it is reshaped', () => {
     const r = await toolRig({ tools: [echo] });
     const result = await r.call('reshape_echo', { mode: 'inline' });
     expect(result.text).toContain('[redacted]');
-    expect(result.text).not.toContain('Sklep-2026');
+    expect(result.text).not.toContain('Shop-2026');
   });
 
   it('a token cut by the 300-character quote of an unknown backend code', async () => {

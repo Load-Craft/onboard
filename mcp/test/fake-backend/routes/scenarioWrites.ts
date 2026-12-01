@@ -4,7 +4,7 @@
 // (a test seeds them with `seedScenarioVersions`). Registration is idempotent per fake.
 
 import { FakeHttpError, type Fake } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepComposition, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopComposition, type ShopScenario } from '../worlds/shop.js';
 import { SCENARIO_VERSIONS } from './scenario.js';
 
 interface StoredVersion {
@@ -18,8 +18,8 @@ interface StoredVersion {
 
 /** The artifact with its self-check cleared, as a restore leaves it. */
 function withoutSelfCheck(
-  artifact: SklepScenario['scenario_artifact'],
-): SklepScenario['scenario_artifact'] {
+  artifact: ShopScenario['scenario_artifact'],
+): ShopScenario['scenario_artifact'] {
   const copy = structuredClone(artifact);
   copy.generation_metadata.self_check = null;
   return copy;
@@ -39,9 +39,9 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
     (req, store) => {
       const { project_id: projectId, scenario_id: scenarioId, version } = req.params;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
-      const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       const scenario = scenarios.require(scenarioId, 'Scenario not found');
       const versions = store.collection<StoredVersion>(SCENARIO_VERSIONS);
       const source = versions.list(
@@ -54,7 +54,7 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
         throw new FakeHttpError(409, { detail: 'The version has no artifact snapshot' });
       }
       const next = scenario.current_version + 1;
-      const artifact = withoutSelfCheck(source.artifact as SklepScenario['scenario_artifact']);
+      const artifact = withoutSelfCheck(source.artifact as ShopScenario['scenario_artifact']);
       const restored = scenarios.update(scenarioId, {
         scenario_artifact: artifact,
         current_version: next,
@@ -80,16 +80,16 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
     (req, store) => {
       const { project_id: projectId, composition_id: compositionId, link_id: linkId } = req.params;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
-      const compositions = store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+      const compositions = store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
       const composition = compositions.require(compositionId, 'Composition not found');
       const link = composition.scenarios.find((item) => item.link_id === linkId);
       if (link === undefined) {
         throw new FakeHttpError(404, { detail: `Scenario link not found: ${linkId}` });
       }
       const scenario = store
-        .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+        .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
         .require(link.scenario_id, `Scenario not found: ${link.scenario_id}`);
       const updated = compositions.update(compositionId, {
         scenarios: composition.scenarios.map((item) =>
@@ -118,9 +118,9 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
     (req, store) => {
       const { project_id: projectId, composition_id: compositionId } = req.params;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
-      const compositions = store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+      const compositions = store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
       const composition = compositions.require(compositionId, 'Composition not found');
       const spec = (req.body as { test_type_spec: Record<string, unknown> }).test_type_spec;
       const types = [
@@ -173,16 +173,16 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
-      const scenarios = store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+      const scenarios = store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
       scenarios.require(req.params.scenario_id, 'Scenario not found');
       scenarios.delete(req.params.scenario_id);
       const versions = store.collection<StoredVersion>(SCENARIO_VERSIONS);
       for (const version of versions.list((row) => row.scenario_id === req.params.scenario_id)) {
         versions.delete(version.id);
       }
-      const compositions = store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+      const compositions = store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
       for (const composition of compositions.list()) {
         compositions.update(composition.id, {
           scenarios: composition.scenarios.filter(
@@ -199,9 +199,9 @@ export function registerScenarioWriteRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/gatling/compositions/{composition_id}',
     (req, store) => {
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(req.params.project_id, `Project not found: ${req.params.project_id}`);
-      const compositions = store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+      const compositions = store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
       compositions.require(req.params.composition_id, 'Composition not found');
       compositions.delete(req.params.composition_id);
       return { status: 204 };

@@ -121,7 +121,7 @@ test(
     world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'tab-path' });
 
@@ -150,7 +150,7 @@ test(
     const seen = world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     await ui.press({ key: 'tab-path' });
 
     await ui.press({ key: 'method-docs' });
@@ -174,7 +174,7 @@ test(
     const seen = world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     await ui.press({ key: 'tab-path' });
 
     await ui.press({ key: 'journey-2' });
@@ -209,7 +209,7 @@ test(
     const seen = world(on, { rejectPrompt: true });
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     await ui.press({ key: 'tab-path' });
 
     await ui.press({ key: 'method-har' });
@@ -231,7 +231,7 @@ test(
       isInteractive: true,
       cwd: '/work',
     });
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'tab-path' });
 
@@ -255,7 +255,7 @@ test(
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
     const before = seen.serverCalls.length;
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
 
     await ui.press({ key: 'tab-path' });
     await ui.press({ key: 'journey-0' });
@@ -274,20 +274,24 @@ test('every surface draws the tab', CONFIGURED, async ($, on) => {
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
     const ui = await $.ui.mount({ ...PANE, surface });
     await ui.press({ key: 'tab-path' });
-    expect(await ui.find({ key: 'method-docs' })).toBeDefined();
+    // The way is picked on the card where there is a band; the tab keeps the full list of journeys.
+    expect((await ui.find({ key: 'method-docs' })) !== undefined).toBe(surface === 'vscode');
     await ui.unmount();
   }
 });
 
 test(
-  'proposals that came back open the panel on the Path tab, without taking the keys',
+  'proposals that came back do not open the panel: the card above the prompt is where the pick is made',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    expect(seen.opens).toEqual([{ id: 'loadcraft' }]);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    expect(seen.opens).toEqual([]);
+    expect(seen.toasts.some((text) => text.includes('/loadcraft-panel'))).toBe(false);
+    // The Path tab is still there for whoever opens it: the full list with its filter.
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    await ui.press({ key: 'tab-path' });
     expect(await ui.find({ key: 'journey-filter' })).toBeDefined();
     expect(await ui.find({ key: 'method-docs' })).toBeDefined();
     await ui.unmount();
@@ -301,7 +305,8 @@ test(
     world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    await ui.press({ key: 'tab-path' });
     await ui.press({ key: 'journey-0' });
     await ui.input({ key: 'journey-filter', text: 'token', kind: 'change' });
 
@@ -322,7 +327,8 @@ test(
     const seen = world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    await ui.press({ key: 'tab-path' });
     await ui.input({ key: 'journey-filter', text: 'pay', kind: 'change' });
     await ui.press({ key: 'journey-open-0' });
 
@@ -350,7 +356,7 @@ test('a refusal of flows_suggest_journeys never opens the panel', CONFIGURED, as
 });
 
 test(
-  'proposals that come through process_wait (a long refinement) open the panel too',
+  'proposals that come through process_wait (a long refinement) do not open the panel either',
   CONFIGURED,
   async ($, on) => {
     let journeys: unknown[] = [];
@@ -362,24 +368,24 @@ test(
     journeys = JOURNEYS;
     await $.tool.call({ tool: `${PREFIX}process_wait` });
     await clock.settle();
-    expect(seen.opens).toEqual([{ id: 'loadcraft' }]);
-    // the same proposals read again do not open it a second time
+    expect(seen.opens).toEqual([]);
+    expect(seen.toasts.some((text) => text.includes('/loadcraft-panel'))).toBe(false);
     await $.tool.call({ tool: `${PREFIX}process_wait` });
     await clock.settle();
-    expect(seen.opens).toHaveLength(1);
+    expect(seen.opens).toEqual([]);
   },
 );
 
 test(
-  'a pane that could not be drawn leaves the tab as it was and tells how to open it',
+  'a terminal too narrow for the pane is not told about it: nothing tries to open it',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, { unplaced: true });
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    expect(seen.opens).toHaveLength(1);
-    expect(seen.toasts.some((text) => text.includes('/loadcraft-panel'))).toBe(true);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    expect(seen.opens).toEqual([]);
+    expect(seen.toasts).toEqual([]);
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
     expect(await ui.find({ key: 'journey-filter' })).toBeUndefined();
     await ui.unmount();
   },
@@ -393,7 +399,8 @@ test(
     world(on, { status: () => ({ ...STATUS, path: { ...STATUS.path, journeys } }) });
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    await ui.press({ key: 'tab-path' });
     await ui.input({ key: 'journey-filter', text: 'zzz', kind: 'change' });
     expect(await ui.find({ type: 'Text', text: /Nothing matches the filter/ })).toBeDefined();
     journeys = [...JOURNEYS, { name: 'Refund', pattern: 'semantic', steps: ['Ask'] }];
@@ -412,7 +419,8 @@ test(
     world(on);
     const clock = mock.clock(on, { now: 1_000 });
     await ready($, clock);
-    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' });
+    const ui = await $.ui.mount({ ...PANE, surface: 'vscode' });
+    await ui.press({ key: 'tab-path' });
     for (const text of ['t', 'to', 'tok', 'toke', 'token']) {
       await ui.input({ key: 'journey-filter', text, kind: 'change' });
     }

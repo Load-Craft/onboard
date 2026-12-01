@@ -3,11 +3,11 @@
 
 import type { Case } from '../../security/canaryCases.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepComposition,
-  type SklepScenario,
-} from '../../fake-backend/worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopComposition,
+  type ShopScenario,
+} from '../../fake-backend/worlds/shop.js';
 import {
   seedCompositionFiles,
   seedCopilotHistory,
@@ -20,7 +20,7 @@ import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canar
 
 /** A scenario whose name and description carry credentials only the mask finds. */
 function scenarioSecrets(fake: Fake): void {
-  const collection = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+  const collection = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
   const [first] = collection.list();
   if (first === undefined) return;
   collection.update(first.id, {
@@ -29,13 +29,13 @@ function scenarioSecrets(fake: Fake): void {
     scenario_artifact: {
       ...first.scenario_artifact,
       headers: { 'x-api-key': HEADER_CANARY },
-    } as SklepScenario['scenario_artifact'],
+    } as ShopScenario['scenario_artifact'],
   });
 }
 
 /** Versions whose reason and stored artifact carry credentials only the mask finds. */
 function versionSecrets(fake: Fake): void {
-  seedScenarioVersions(fake, SKLEP_WORLD_IDS.scenarios.przegladanie, [
+  seedScenarioVersions(fake, SHOP_WORLD_IDS.scenarios.przegladanie, [
     {
       version: 1,
       change_reason: `password: ${BACKEND_CANARY}`,
@@ -49,7 +49,7 @@ function versionSecrets(fake: Fake): void {
 
 /** A conversation whose messages carry credentials only the mask finds. */
 function conversationSecrets(fake: Fake): void {
-  seedCopilotHistory(fake, SKLEP_WORLD_IDS.scenarios.przegladanie, [
+  seedCopilotHistory(fake, SHOP_WORLD_IDS.scenarios.przegladanie, [
     { role: 'user', content: `my password: ${BACKEND_CANARY}` },
     { role: 'assistant', content: `Authorization: Bearer ${SHAPE_CANARY}` },
   ]);
@@ -57,8 +57,8 @@ function conversationSecrets(fake: Fake): void {
 
 /** The scenario is at version 2 over a stored version 1; its name carries credentials only the mask finds. */
 function restorableScenario(fake: Fake): void {
-  const id = SKLEP_WORLD_IDS.scenarios.przegladanie;
-  const collection = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
+  const id = SHOP_WORLD_IDS.scenarios.przegladanie;
+  const collection = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
   const scenario = collection.require(id, 'scenario');
   seedScenarioVersions(fake, id, [
     {
@@ -76,11 +76,11 @@ function restorableScenario(fake: Fake): void {
 
 /** A composition whose name and members' scenario names carry credentials, two members drifted. */
 function driftedComposition(fake: Fake): void {
-  const scenarios = fake.store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios);
-  for (const id of Object.values(SKLEP_WORLD_IDS.scenarios))
+  const scenarios = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
+  for (const id of Object.values(SHOP_WORLD_IDS.scenarios))
     scenarios.update(id, { current_version: 3 });
-  const compositions = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
-  const composition = compositions.require(SKLEP_WORLD_IDS.composition, 'composition');
+  const compositions = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+  const composition = compositions.require(SHOP_WORLD_IDS.composition, 'composition');
   compositions.update(composition.id, {
     name: `mix Authorization: Bearer ${SHAPE_CANARY}`,
     scenarios: composition.scenarios.map((link, index) => ({
@@ -95,8 +95,8 @@ function driftedComposition(fake: Fake): void {
 
 /** A composition with a load test, whose name and dataset names carry credentials, and a dataset that is short of rows. */
 function typedComposition(fake: Fake): void {
-  const compositions = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
-  const composition = compositions.require(SKLEP_WORLD_IDS.composition, 'composition');
+  const compositions = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+  const composition = compositions.require(SHOP_WORLD_IDS.composition, 'composition');
   compositions.update(composition.id, {
     name: `mix Authorization: Bearer ${SHAPE_CANARY}`,
     test_type_spec: { type: 'load_test', target_users: 10, duration_seconds: 60 },
@@ -104,7 +104,7 @@ function typedComposition(fake: Fake): void {
       ...link,
       feeder_bindings: [
         {
-          feeder_id: SKLEP_WORLD_IDS.feeders.frazy,
+          feeder_id: SHOP_WORLD_IDS.feeders.frazy,
           feeder_name: `products password: ${BACKEND_CANARY}`,
           file_name: 'products.csv',
           required_row_count: 5,
@@ -150,7 +150,7 @@ function templateSecrets(fake: Fake): void {
 
 /** A composition whose name and description carry credentials only the mask finds. */
 function compositionSecrets(fake: Fake): void {
-  const collection = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+  const collection = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
   const [first] = collection.list();
   if (first === undefined) return;
   collection.update(first.id, {
@@ -162,7 +162,7 @@ function compositionSecrets(fake: Fake): void {
 
 /** Compositions whose names carry credentials only the mask finds. */
 function taintCompositionNames(fake: Fake): void {
-  const collection = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+  const collection = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
   for (const composition of collection.list()) {
     collection.update(composition.id, {
       name: `login password: ${BACKEND_CANARY} Authorization: Bearer ${SHAPE_CANARY}`,
@@ -172,7 +172,7 @@ function taintCompositionNames(fake: Fake): void {
 
 /** A generated project whose file text and path carry credentials only the mask finds. */
 function codeSecrets(fake: Fake): void {
-  seedCompositionFiles(fake, SKLEP_WORLD_IDS.composition, {
+  seedCompositionFiles(fake, SHOP_WORLD_IDS.composition, {
     'src/Simulation.scala': [
       `val auth = "Authorization: Bearer ${SHAPE_CANARY}"`,
       `val password = "${BACKEND_CANARY}"`,
@@ -184,8 +184,8 @@ function codeSecrets(fake: Fake): void {
 
 /** A composition whose stored check is not valid and whose messages carry credentials. */
 function checkSecrets(fake: Fake): void {
-  const collection = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
-  const composition = collection.require(SKLEP_WORLD_IDS.composition);
+  const collection = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+  const composition = collection.require(SHOP_WORLD_IDS.composition);
   collection.update(composition.id, {
     validation: {
       ...composition.validation,
@@ -206,13 +206,36 @@ function checkSecrets(fake: Fake): void {
 
 export const CANARY_CASES: readonly Case[] = [
   {
+    tool: 'scenario_check_self',
+    label: 'two scenarios',
+    stage: 'data',
+    args: () => ({ scenarios: ['zakupy', 'konto'] }),
+  },
+  {
+    tool: 'scenario_generate',
+    label: 'generation',
+    stage: 'flows',
+    args: () => ({
+      name: 'checkout',
+      flows: ['przeglądanie', 'zakupy', 'konto'],
+      proportions: { przeglądanie: 40, zakupy: 50, konto: 10 },
+      data_mix: 'normal',
+    }),
+  },
+  {
+    tool: 'scenario_suggest_split',
+    label: 'proposal',
+    stage: 'flows',
+    args: () => ({ name: 'checkout', flows: ['przeglądanie', 'zakupy', 'konto'] }),
+  },
+  {
     tool: 'scenario_regenerate',
     label:
       'the card of a regeneration of a scenario whose names, reason and environment carry credentials',
     stage: 'scenario',
     personSaysYes: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       change_reason: `retry with password=${BACKEND_CANARY}`,
     }),
     setup: scenarioSecrets,
@@ -224,11 +247,11 @@ export const CANARY_CASES: readonly Case[] = [
     personSaysYes: true,
     before: async (drive) => {
       await drive.once('scenario_regenerate', {
-        scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+        scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       });
       return {};
     },
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie }),
     setup: scenarioSecrets,
   },
   {
@@ -236,7 +259,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'a stress test over a composition whose names carry credentials',
     stage: 'scenario',
     args: () => ({
-      composition_id: SKLEP_WORLD_IDS.composition,
+      composition_id: SHOP_WORLD_IDS.composition,
       type: 'stress_test',
       spec: { target_users: 1000, duration_seconds: 300 },
     }),
@@ -248,7 +271,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      composition_id: SKLEP_WORLD_IDS.composition,
+      composition_id: SHOP_WORLD_IDS.composition,
       type: 'stress_test',
       spec: { target_users: 1000, duration_seconds: 300 },
       format: 'data',
@@ -259,7 +282,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'scenario_update_pins',
     label: 'drifted members of a composition whose names carry credentials',
     stage: 'scenario',
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: driftedComposition,
   },
   {
@@ -267,14 +290,14 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the same, names tainted, format data',
     stage: 'scenario',
     names: true,
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition, format: 'data' }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition, format: 'data' }),
     setup: driftedComposition,
   },
   {
     tool: 'scenario_restore_version',
     label: 'an older version of a scenario whose name carries credentials',
     stage: 'scenario',
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie, version: 1 }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie, version: 1 }),
     setup: restorableScenario,
   },
   {
@@ -283,7 +306,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       version: 1,
       format: 'data',
     }),
@@ -309,7 +332,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the scenario with the contract, drift and artifact',
     stage: 'scenario',
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       include: ['contract', 'drift', 'artifact'],
     }),
     setup: scenarioSecrets,
@@ -320,7 +343,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       include: ['artifact'],
       format: 'data',
     }),
@@ -330,7 +353,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'scenario_get_versions',
     label: 'the list of versions',
     stage: 'scenario',
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie }),
     setup: versionSecrets,
   },
   {
@@ -339,7 +362,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       version: 1,
       format: 'data',
     }),
@@ -349,7 +372,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'scenario_get_copilot_history',
     label: "a scenario's conversation",
     stage: 'scenario',
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie }),
     setup: conversationSecrets,
   },
   {
@@ -357,7 +380,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the same, names tainted, format data',
     stage: 'scenario',
     names: true,
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie, format: 'data' }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie, format: 'data' }),
     setup: conversationSecrets,
   },
   {
@@ -365,7 +388,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the exported ZIP is saved; its answer is a file',
     stage: 'scenario',
     fileAnswer: true,
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie }),
   },
   {
     tool: 'scenario_get_templates',
@@ -414,7 +437,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'scenario_get_composition',
     label: 'the composition with secret headers and tainted texts',
     stage: 'scenario',
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: compositionSecrets,
   },
   {
@@ -422,7 +445,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'format data, names tainted',
     stage: 'scenario',
     names: true,
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition, format: 'data' }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition, format: 'data' }),
     setup: compositionSecrets,
   },
   {
@@ -431,7 +454,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       name: 'Renamed',
       tags: 'one, two',
     }),
@@ -448,7 +471,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'executed',
     personSaysYes: true,
     names: true,
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie }),
     setup: (fake) => {
       scenarioSecrets(fake);
       taintCompositionNames(fake);
@@ -461,10 +484,10 @@ export const CANARY_CASES: readonly Case[] = [
     personSaysYes: true,
     names: true,
     before: async (drive) => {
-      await drive.once('scenario_delete', { composition_id: SKLEP_WORLD_IDS.composition });
+      await drive.once('scenario_delete', { composition_id: SHOP_WORLD_IDS.composition });
       return {};
     },
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: taintCompositionNames,
   },
   {
@@ -472,7 +495,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the tree with credentials in a path',
     stage: 'scenario',
     names: true,
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: codeSecrets,
   },
   {
@@ -481,7 +504,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     names: true,
     args: () => ({
-      composition_id: SKLEP_WORLD_IDS.composition,
+      composition_id: SHOP_WORLD_IDS.composition,
       path: 'src/Simulation.scala',
       format: 'data',
     }),
@@ -491,7 +514,7 @@ export const CANARY_CASES: readonly Case[] = [
     tool: 'scenario_check_composition',
     label: 'a composition whose check messages carry credentials',
     stage: 'scenario',
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: checkSecrets,
   },
   {
@@ -499,7 +522,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'format data, names tainted',
     stage: 'scenario',
     names: true,
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition, format: 'data' }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition, format: 'data' }),
     setup: checkSecrets,
   },
   {
@@ -508,7 +531,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     personSaysYes: true,
     args: () => ({
-      composition_id: SKLEP_WORLD_IDS.composition,
+      composition_id: SHOP_WORLD_IDS.composition,
       members: { przeglądanie: 60, zakupy: 40 },
     }),
     setup: compositionSecrets,
@@ -521,19 +544,19 @@ export const CANARY_CASES: readonly Case[] = [
     names: true,
     before: async (drive) => {
       await drive.once('scenario_save_composition', {
-        composition_id: SKLEP_WORLD_IDS.composition,
+        composition_id: SHOP_WORLD_IDS.composition,
         members: {
-          [SKLEP_WORLD_IDS.scenarios.przegladanie]: 60,
-          [SKLEP_WORLD_IDS.scenarios.zakupy]: 40,
+          [SHOP_WORLD_IDS.scenarios.przegladanie]: 60,
+          [SHOP_WORLD_IDS.scenarios.zakupy]: 40,
         },
       });
       return {};
     },
     args: () => ({
-      composition_id: SKLEP_WORLD_IDS.composition,
+      composition_id: SHOP_WORLD_IDS.composition,
       members: {
-        [SKLEP_WORLD_IDS.scenarios.przegladanie]: 60,
-        [SKLEP_WORLD_IDS.scenarios.zakupy]: 40,
+        [SHOP_WORLD_IDS.scenarios.przegladanie]: 60,
+        [SHOP_WORLD_IDS.scenarios.zakupy]: 40,
       },
     }),
     setup: compositionSecrets,
@@ -543,7 +566,7 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'the card of a build over a composition whose texts hold credentials',
     stage: 'scenario',
     personSaysYes: true,
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: compositionSecrets,
   },
   {
@@ -554,11 +577,11 @@ export const CANARY_CASES: readonly Case[] = [
     names: true,
     before: async (drive) => {
       await drive.once('scenario_compile_composition', {
-        composition_id: SKLEP_WORLD_IDS.composition,
+        composition_id: SHOP_WORLD_IDS.composition,
       });
       return {};
     },
-    args: () => ({ composition_id: SKLEP_WORLD_IDS.composition }),
+    args: () => ({ composition_id: SHOP_WORLD_IDS.composition }),
     setup: compositionSecrets,
   },
   {
@@ -567,7 +590,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     personSaysYes: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       message: 'What should be fixed?',
       profile: { type: 'ramp', vusers: 10 },
     }),
@@ -581,12 +604,12 @@ export const CANARY_CASES: readonly Case[] = [
     names: true,
     before: async (drive) => {
       await drive.once('scenario_ask_copilot', {
-        scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+        scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
         review: true,
       });
       return {};
     },
-    args: () => ({ scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie, review: true }),
+    args: () => ({ scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie, review: true }),
     setup: restorableScenario,
   },
   {
@@ -595,7 +618,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'scenario',
     personSaysYes: true,
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       reference_source: 'openapi',
       reference_id: 'spec-0001',
     }),
@@ -608,14 +631,14 @@ export const CANARY_CASES: readonly Case[] = [
     personSaysYes: true,
     before: async (drive) => {
       await drive.once('scenario_check_drift', {
-        scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+        scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
         reference_source: 'openapi',
         reference_id: 'spec-0001',
       });
       return {};
     },
     args: () => ({
-      scenario_id: SKLEP_WORLD_IDS.scenarios.przegladanie,
+      scenario_id: SHOP_WORLD_IDS.scenarios.przegladanie,
       reference_source: 'openapi',
       reference_id: 'spec-0001',
     }),

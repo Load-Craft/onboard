@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { defineTool } from '../src/registry.js';
 
 import { createLogger } from '../src/log.js';
-import { projectCreate } from '../src/tools/projectCreate.js';
+import { projectCreate } from '../src/tools/project/create.js';
 import { NEW_KEY } from '../src/workspace/processState.js';
 import { createProcessStore } from '../src/workspace/reducer.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
@@ -25,7 +25,7 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake } from './fake-backend/server.js';
-import { seedSklep } from './fake-backend/worlds/sklep.js';
+import { seedShop } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
 
@@ -40,7 +40,7 @@ const STATUS = defineTool({
   render: () => 'ok',
 });
 
-const ARGS = { name: 'sklep', environment: { name: 'perf', api: 'api.perf.example.com' } };
+const ARGS = { name: 'shop', environment: { name: 'perf', api: 'api.perf.example.com' } };
 
 interface StateFile {
   bound_project_id?: string;
@@ -61,7 +61,7 @@ const world = (fake: Fake): void => {
   registerOpenapiReadRoute(fake);
   registerApiMapRoute(fake);
   registerConformanceRoute(fake);
-  seedSklep(fake.store, { stage: 'empty' });
+  seedShop(fake.store, { stage: 'empty' });
 };
 
 const statePath = (r: ToolRig): string => join(r.workspace, 'loadcraft', '.cache', 'state.json');
@@ -113,7 +113,7 @@ describe('one process key', () => {
       JSON.stringify({
         schema: 1,
         url: r.config.appUrl,
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     );
 
@@ -137,7 +137,7 @@ describe('one process key', () => {
       JSON.stringify({
         schema: 1,
         url: 'https://other-instance.example.com',
-        project: { id: PROJECT, name: 'sklep' },
+        project: { id: PROJECT, name: 'shop' },
       }),
     );
 
@@ -154,7 +154,7 @@ describe('one process key', () => {
     mkdirSync(join(r.workspace, 'loadcraft'), { recursive: true });
     writeFileSync(
       join(r.workspace, 'loadcraft', 'project.json'),
-      JSON.stringify({ schema: 1, url: r.config.appUrl, project: { id: PROJECT, name: 'sklep' } }),
+      JSON.stringify({ schema: 1, url: r.config.appUrl, project: { id: PROJECT, name: 'shop' } }),
     );
 
     await settleClock(r, r.call('process_get_status', {}), { limitMs: 120_000 });

@@ -12,11 +12,17 @@ import {
   seedSavedRuns,
   seedUsage,
 } from '../../fake-backend/routes/run.js';
-import { SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
-const RUN = SKLEP_IDS.executionPerf;
+const RUN = SHOP_IDS.executionPerf;
+
+const PLAN = {
+  composition_id: 'checkout',
+  environment_id: SHOP_WORLD_IDS.environments.perf,
+  target_users: 2000,
+} as const;
 
 const PROFILE = {
   id: '5a1b2c3d-0001-4a00-8000-000000000001',
@@ -36,7 +42,7 @@ const PROFILE = {
 const SAVED = {
   id: '7b1c2d3e-0001-4b00-8000-000000000001',
   name: `nightly password: ${BACKEND_CANARY}`,
-  project_id: SKLEP_IDS.project,
+  project_id: SHOP_IDS.project,
   scenario_id: null,
   composite_id: null,
   environment_id: null,
@@ -62,10 +68,10 @@ const SAVED = {
 /** A saved run of the checkout composition on perf whose texts, address and bindings carry credentials. */
 const STARTABLE = {
   ...SAVED,
-  composite_id: SKLEP_WORLD_IDS.composition,
-  environment_id: SKLEP_WORLD_IDS.environments.perf,
+  composite_id: SHOP_WORLD_IDS.composition,
+  environment_id: SHOP_WORLD_IDS.environments.perf,
   workload: { type: 'ramp_concurrency', vusers: 2000, ramp: 600, hold: 0 },
-  feeder_bindings: { [`slot ${BACKEND_CANARY}`]: SKLEP_WORLD_IDS.feeders.konta },
+  feeder_bindings: { [`slot ${BACKEND_CANARY}`]: SHOP_WORLD_IDS.feeders.konta },
 };
 
 /** A run that is over at the first read. */
@@ -355,5 +361,22 @@ export const CANARY_CASES: readonly Case[] = [
     setup: (fake) => {
       seedSavedRuns(fake.store, [SAVED]);
     },
+  },
+  {
+    tool: 'run_plan',
+    label: 'profiles',
+    stage: 'data',
+    args: () => PLAN,
+  },
+  {
+    tool: 'run_plan',
+    label: 'profiles with the data check, the refused check quotes a secret of the environment',
+    stage: 'data',
+    setup: (fake) =>
+      fake.store
+        .collection(SHOP_COLLECTIONS.environments)
+        .update(SHOP_WORLD_IDS.environments.perf, { variables: { api_secret: BACKEND_CANARY } }),
+    failOptions: { methods: ['POST'], path: /\/feeders\/preflight$/u, quoteBackend: true },
+    args: () => ({ ...PLAN, include_data: true }),
   },
 ];

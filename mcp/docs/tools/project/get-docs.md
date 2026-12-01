@@ -40,13 +40,13 @@ version, description, source address and protocol names are the project's own te
 ## Text view
 
 ```
-OpenAPI documentation "Sklep API" v2.14.0 (active)
+OpenAPI documentation "Shop API" v2.14.0 (active)
 id: 0e6b4a91-3d27-4c58-9f10-7a2e5d8b3c64
 OpenAPI 3.0.3, 24 endpoints, uploaded 2026-11-20
 Documentation of the shop API
 ```
 
-The list is `3 OpenAPI versions:` and one line per version (`1. "Sklep API" v2.14.0 (active, current) 24 endpoints,
+The list is `3 OpenAPI versions:` and one line per version (`1. "Shop API" v2.14.0 (active, current) 24 endpoints,
 2026-11-20, <id>`). No documentation is one line.
 
 ## State

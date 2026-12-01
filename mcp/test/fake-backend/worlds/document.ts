@@ -1,32 +1,32 @@
-// World built from the uploaded API documentation, for a document that is not the `sklep` world's
+// World built from the uploaded API documentation, for a document that is not the `shop` world's
 // (the stand-alone fake run against a customer's own `loadcraft/openapi.json`). Everything here is
 // derived, deterministically, from the operations of the project's current specification and from
 // the flows built over them: the same document always gives the same journeys, scenarios, checks
-// and run records. No model, no network. Records take the shape of the `sklep` world's (cloned from
+// and run records. No model, no network. Records take the shape of the `shop` world's (cloned from
 // its stages and rewritten), so the routes answer in the contract's shapes.
 //
 // `isForeignDocument` tells the two worlds apart: a document is foreign when the operations the
-// `sklep` world's journeys name are not all in it. That is the case in which the `sklep` answers
-// cannot be built, so a document the `sklep` world works with keeps its behaviour.
+// `shop` world's journeys name are not all in it. That is the case in which the `shop` answers
+// cannot be built, so a document the `shop` world works with keeps its behaviour.
 
 import type { components } from '../../../src/http/generated/api.js';
 import { currentSpec, operationsOf } from '../routes/setup.js';
 import { createIdSource, createStore, type Store } from '../store.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepAnalysisDocument,
-  type SklepEndpoint,
-  type SklepEndpointRow,
-  type SklepExecution,
-  type SklepExecutionAnalysis,
-  type SklepExecutionResult,
-  type SklepScenario,
-  type SklepSelfCheck,
-  type SklepSlot,
-  type SklepTimePoint,
-} from './sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopAnalysisDocument,
+  type ShopEndpoint,
+  type ShopEndpointRow,
+  type ShopExecution,
+  type ShopExecutionAnalysis,
+  type ShopExecutionResult,
+  type ShopScenario,
+  type ShopSelfCheck,
+  type ShopSlot,
+  type ShopTimePoint,
+} from './shop.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
@@ -34,15 +34,15 @@ type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 // ---- which world ---------------------------------------------------------------------------
 
 /** Operations of the current specification of the store's project (none without one). */
-export function currentOperations(store: Store): SklepEndpoint[] {
-  const [project] = store.collection<{ id: string }>(SKLEP_COLLECTIONS.projects).list();
+export function currentOperations(store: Store): ShopEndpoint[] {
+  const [project] = store.collection<{ id: string }>(SHOP_COLLECTIONS.projects).list();
   const spec = project === undefined ? undefined : currentSpec(store, project.id);
   return spec === undefined ? [] : operationsOf(store, spec.id);
 }
 
 /**
  * The project's current document has operations and lacks one of `operationIds` (the operations
- * the `sklep` world's journeys are made of).
+ * the `shop` world's journeys are made of).
  */
 export function isForeignDocument(store: Store, operationIds: readonly string[]): boolean {
   const operations = currentOperations(store);
@@ -62,7 +62,7 @@ const ORDER_AREA = /(cart|basket|order|checkout|booking|reservation|loan|payment
 const AUTH_AREA = /^(auth|authentication|security|sessions?|login|tokens?)$/iu;
 
 /** The area of an operation: its first tag, else the first meaningful segment of its path. */
-export function areaOf(operation: Pick<SklepEndpoint, 'tags' | 'path'>): string {
+export function areaOf(operation: Pick<ShopEndpoint, 'tags' | 'path'>): string {
   const tag = operation.tags.find((candidate) => candidate.trim() !== '');
   if (tag !== undefined) return tag;
   const segment = operation.path
@@ -84,7 +84,7 @@ const ACCOUNT_COLLECTION = /\/(customers|users|members|accounts)\/?$/iu;
  * The operation that creates an account, as `METHOD:/path`: a POST on a register or sign-up path,
  * else a POST on a collection of customers, users, members or accounts; the public side first.
  */
-export function registerOperationOf(operations: readonly SklepEndpoint[]): string | undefined {
+export function registerOperationOf(operations: readonly ShopEndpoint[]): string | undefined {
   const posts = publicFirst(operations.filter((op) => op.method === 'POST'));
   const found =
     posts.find((op) => REGISTER_PATH.test(op.path)) ??
@@ -93,7 +93,7 @@ export function registerOperationOf(operations: readonly SklepEndpoint[]): strin
 }
 
 /** POST operations that could create an account, as the backend offers them when none is known. */
-export function registerCandidatesOf(operations: readonly SklepEndpoint[]): string[] {
+export function registerCandidatesOf(operations: readonly ShopEndpoint[]): string[] {
   return publicFirst(operations.filter((op) => op.method === 'POST'))
     .filter((op) => !isLoginRequest(op.method, op.path))
     .slice(0, 5)
@@ -104,7 +104,7 @@ const endsWithParameter = (path: string): boolean => /\}\/?$/u.test(path);
 const isAdminPath = (path: string): boolean => /(^|\/)admin(\/|$)/iu.test(path);
 
 /** Operations of the public side first, the admin ones after, each in document order. */
-function publicFirst(ops: readonly SklepEndpoint[]): SklepEndpoint[] {
+function publicFirst(ops: readonly ShopEndpoint[]): ShopEndpoint[] {
   return [
     ...ops.filter((op) => !isAdminPath(op.path)),
     ...ops.filter((op) => isAdminPath(op.path)),
@@ -171,10 +171,10 @@ function ranked<T>(items: readonly T[], score: (item: T) => number): T[] {
 }
 
 /** Journeys of a document, from its tags and paths. Empty for a document without operations. */
-export function documentJourneys(operations: readonly SklepEndpoint[]): DocumentSuggestions {
+export function documentJourneys(operations: readonly ShopEndpoint[]): DocumentSuggestions {
   const logins = operations.filter((op) => isLoginRequest(op.method, op.path));
   const loginIds = new Set(logins.map((op) => op.id));
-  const groups = new Map<string, SklepEndpoint[]>();
+  const groups = new Map<string, ShopEndpoint[]>();
   for (const op of operations) {
     const area = areaOf(op);
     groups.set(area, [...(groups.get(area) ?? []), op]);
@@ -184,7 +184,7 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
     .filter((area) => area.ops.length > 0 && !AUTH_AREA.test(area.name));
 
   /** The login closest to `path` (longest shared path prefix), the first one on a tie. */
-  const loginFor = (path: string): SklepEndpoint | undefined =>
+  const loginFor = (path: string): ShopEndpoint | undefined =>
     ranked(logins, (login) => commonPrefix(login.path, path))[0];
 
   const journeys: DocumentJourney[] = [];
@@ -200,7 +200,7 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
   };
 
   /** A list and its item (`/things`, `/things/{id}`), the public side before the admin one. */
-  const browseSteps = (ops: readonly SklepEndpoint[]): SklepEndpoint[] => {
+  const browseSteps = (ops: readonly ShopEndpoint[]): ShopEndpoint[] => {
     const gets = publicFirst(ops.filter((op) => op.method === 'GET'));
     for (const list of gets.filter((op) => !op.path.includes('{'))) {
       const item = gets.find(
@@ -213,7 +213,7 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
     }
     return [];
   };
-  const browse = (area: { name: string; ops: SklepEndpoint[] }): void => {
+  const browse = (area: { name: string; ops: ShopEndpoint[] }): void => {
     const steps = browseSteps(area.ops);
     add({
       name: `browse ${area.name}`,
@@ -255,7 +255,7 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
       (area) => area.ops.filter((op) => isWrite(op.method)).length,
     )[0]?.ops.find((op) => op.method === 'POST');
     const steps = [login, list, post, update, follow].filter(
-      (op): op is SklepEndpoint => op !== undefined,
+      (op): op is ShopEndpoint => op !== undefined,
     );
     add({
       name: `${post === undefined ? 'update' : 'create'} ${writeArea.name}`,
@@ -283,7 +283,7 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
       (op) => (op.method === 'PUT' || op.method === 'PATCH') && op.path === accountRead.path,
     );
     const steps = [accountLogin, accountRead, update].filter(
-      (op): op is SklepEndpoint => op !== undefined,
+      (op): op is ShopEndpoint => op !== undefined,
     );
     add({
       name: /^accounts?$/iu.test(accountArea.name) ? 'account' : `account ${accountArea.name}`,
@@ -343,11 +343,11 @@ export function documentJourneys(operations: readonly SklepEndpoint[]): Document
 
 let templateStore: Store | undefined;
 
-/** The `sklep` world after its last stage: the records every derived record is cloned from. */
+/** The `shop` world after its last stage: the records every derived record is cloned from. */
 function templates(): Store {
   if (templateStore === undefined) {
     templateStore = createStore(createIdSource(1));
-    seedSklep(templateStore, { stage: 'executed' });
+    seedShop(templateStore, { stage: 'executed' });
   }
   return templateStore;
 }
@@ -361,7 +361,7 @@ function template<T extends { id: string }>(collection: string, id: string): T {
 /** The slot of the accounts a scenario that logs in reads its credentials from. */
 export const ACCOUNTS_SLOT = 'accounts';
 
-function accountsSlot(): SklepSlot {
+function accountsSlot(): ShopSlot {
   return {
     slot: ACCOUNTS_SLOT,
     label: 'User accounts',
@@ -389,7 +389,7 @@ function pauseMeans(flow: Pick<FlowDetail, 'blocks'>): number[] {
 }
 
 /** A self-check document that waits for the given slots. */
-export function waitingCheck(scenarioVersion: number, slots: readonly string[]): SklepSelfCheck {
+export function waitingCheck(scenarioVersion: number, slots: readonly string[]): ShopSelfCheck {
   return {
     status: 'waiting_for_data',
     scenario_version: scenarioVersion,
@@ -410,7 +410,7 @@ export function passedCheck(
   scenarioVersion: number,
   runId: string,
   window: { start: string; end: string },
-): SklepSelfCheck {
+): ShopSelfCheck {
   return {
     status: 'passed',
     scenario_version: scenarioVersion,
@@ -441,10 +441,10 @@ export interface DocumentScenarioInput {
  * `accounts` slot and its check waits for them; any other one carries no slot. The check
  * document is set by the caller (`withCheck`) once it knows whether a run was made.
  */
-export function documentScenario(input: DocumentScenarioInput): SklepScenario {
-  const base = template<SklepScenario>(
-    SKLEP_COLLECTIONS.scenarios,
-    SKLEP_WORLD_IDS.scenarios.przegladanie,
+export function documentScenario(input: DocumentScenarioInput): ShopScenario {
+  const base = template<ShopScenario>(
+    SHOP_COLLECTIONS.scenarios,
+    SHOP_WORLD_IDS.scenarios.przegladanie,
   );
   const requests = requestsOf(input.flow);
   const logsIn = requests.some((request) => isLoginRequest(request.method, request.path));
@@ -504,7 +504,7 @@ export function documentScenario(input: DocumentScenarioInput): SklepScenario {
 }
 
 /** The scenario with this check document in both places the backend keeps it. */
-export function withCheck(scenario: SklepScenario, check: SklepSelfCheck): SklepScenario {
+export function withCheck(scenario: ShopScenario, check: ShopSelfCheck): ShopScenario {
   return {
     ...scenario,
     self_check: check,
@@ -541,7 +541,7 @@ function row(
   ko: number,
   p50: number,
   durationS: number,
-): SklepEndpointRow {
+): ShopEndpointRow {
   const p95 = Math.round(p50 * 2.2);
   const p99 = Math.round(p50 * 4);
   const ok = count - ko;
@@ -577,9 +577,9 @@ interface Totals {
   readonly mean: number;
 }
 
-function totalsOf(rows: readonly SklepEndpointRow[]): Totals {
+function totalsOf(rows: readonly ShopEndpointRow[]): Totals {
   const total = rows.reduce((sum, item) => sum + item.count, 0);
-  const weighted = (pick: (item: SklepEndpointRow) => number): number =>
+  const weighted = (pick: (item: ShopEndpointRow) => number): number =>
     total === 0
       ? 0
       : Math.round(rows.reduce((sum, item) => sum + pick(item) * item.count, 0) / total);
@@ -595,14 +595,14 @@ function totalsOf(rows: readonly SklepEndpointRow[]): Totals {
 
 function resultOf(
   id: string,
-  rows: readonly SklepEndpointRow[],
+  rows: readonly ShopEndpointRow[],
   durationS: number,
-  errors: SklepExecutionResult['errors'],
-  series: SklepTimePoint[],
-): SklepExecutionResult {
-  const base = template<SklepExecutionResult>(
-    SKLEP_COLLECTIONS.results,
-    SKLEP_WORLD_IDS.executionPerf,
+  errors: ShopExecutionResult['errors'],
+  series: ShopTimePoint[],
+): ShopExecutionResult {
+  const base = template<ShopExecutionResult>(
+    SHOP_COLLECTIONS.results,
+    SHOP_WORLD_IDS.executionPerf,
   );
   const totals = totalsOf(rows);
   const ok = totals.total - totals.ko;
@@ -657,7 +657,7 @@ const numberOrNull = (value: unknown): number | null =>
 
 export interface SelfCheckRunInput {
   readonly id: string;
-  readonly scenario: SklepScenario;
+  readonly scenario: ShopScenario;
   readonly requests: readonly FlowRequest[];
   readonly environment: EnvironmentResponse | undefined;
   /** Clock time the check started. */
@@ -666,13 +666,13 @@ export interface SelfCheckRunInput {
 
 /** The run of a passed self-check: one user, one pass, every request answered. */
 export function selfCheckRun(input: SelfCheckRunInput): {
-  execution: SklepExecution;
-  result: SklepExecutionResult;
+  execution: ShopExecution;
+  result: ShopExecutionResult;
   window: { start: string; end: string };
 } {
-  const base = template<SklepExecution>(
-    SKLEP_COLLECTIONS.executions,
-    SKLEP_WORLD_IDS.selfCheckExecution,
+  const base = template<ShopExecution>(
+    SHOP_COLLECTIONS.executions,
+    SHOP_WORLD_IDS.selfCheckExecution,
   );
   const rows = input.requests.map((request, index) => {
     const ms = baseMs(request, index);
@@ -688,7 +688,7 @@ export function selfCheckRun(input: SelfCheckRunInput): {
     start: iso(input.startMs),
     end: iso(input.startMs + Math.ceil(durationS) * 1000),
   };
-  const execution: SklepExecution = {
+  const execution: ShopExecution = {
     ...base,
     id: input.id,
     scenario_id: input.scenario.id,
@@ -728,7 +728,7 @@ export interface LoadRunInput {
   readonly targetId: string;
   /** Scenario id → share of the traffic (0..1), with the requests of its flow. */
   readonly members: readonly {
-    readonly scenario: SklepScenario;
+    readonly scenario: ShopScenario;
     readonly share: number;
     readonly requests: readonly FlowRequest[];
   }[];
@@ -769,14 +769,11 @@ interface Threshold {
 
 /** The finished record of a load test of the document: its run, its result and its analysis. */
 export function loadRun(input: LoadRunInput): {
-  execution: SklepExecution;
-  result: SklepExecutionResult;
-  analysis: SklepExecutionAnalysis;
+  execution: ShopExecution;
+  result: ShopExecutionResult;
+  analysis: ShopExecutionAnalysis;
 } {
-  const base = template<SklepExecution>(
-    SKLEP_COLLECTIONS.executions,
-    SKLEP_WORLD_IDS.executionPerf,
-  );
+  const base = template<ShopExecution>(SHOP_COLLECTIONS.executions, SHOP_WORLD_IDS.executionPerf);
   const durationS = Math.max(1, Math.round((input.endMs - input.startMs) / 1000));
   const total = Math.max(1, Math.round(input.rps * durationS * 0.6));
 
@@ -845,7 +842,7 @@ export function loadRun(input: LoadRunInput): {
   const totals = totalsOf(rows);
   const slowRow = rows.find((item) => item.name === slowest);
   const errorHash = 'http-503';
-  const errors: SklepExecutionResult['errors'] =
+  const errors: ShopExecutionResult['errors'] =
     slowRow === undefined || slowRow.ko_count === 0
       ? []
       : [
@@ -865,7 +862,7 @@ export function loadRun(input: LoadRunInput): {
         ];
 
   // Five-second points of the ramp: the slowest request slows down in the last third.
-  const series: SklepTimePoint[] = [];
+  const series: ShopTimePoint[] = [];
   for (let elapsed = 0; elapsed < durationS; elapsed += 5) {
     const rps = Math.round((elapsed / durationS) * input.rps * 100) / 100;
     const late = elapsed >= durationS * 0.6;
@@ -920,7 +917,7 @@ export function loadRun(input: LoadRunInput): {
   });
   const failed = assertions.some((assertion) => !assertion.passed);
   const workload = input.workload;
-  const execution: SklepExecution = {
+  const execution: ShopExecution = {
     ...base,
     id: input.id,
     scenario_id: input.kind === 'scenario' ? input.targetId : null,
@@ -980,9 +977,9 @@ export function loadRun(input: LoadRunInput): {
     },
   };
 
-  const analysisBase = template<SklepExecutionAnalysis>(
-    SKLEP_COLLECTIONS.analyses,
-    SKLEP_WORLD_IDS.analysis,
+  const analysisBase = template<ShopExecutionAnalysis>(
+    SHOP_COLLECTIONS.analyses,
+    SHOP_WORLD_IDS.analysis,
   );
   const slowP95 = slowRow?.p95_histogram ?? totals.p95;
   const offset = (fraction: number): string => {
@@ -992,8 +989,8 @@ export function loadRun(input: LoadRunInput): {
   const summary =
     `The slowest request is ${slowest}: its p95 is ${String(slowP95)} ms and ` +
     `${String(slowRow?.ko_count ?? 0)} of its requests end with 503 in the last third of the ramp.`;
-  const document: Omit<SklepAnalysisDocument, 'external_evidence'> & {
-    external_evidence: SklepAnalysisDocument['external_evidence'] | null;
+  const document: Omit<ShopAnalysisDocument, 'external_evidence'> & {
+    external_evidence: ShopAnalysisDocument['external_evidence'] | null;
   } = {
     ...analysisBase.analysis,
     verdict: failed ? 'fail' : 'pass',
@@ -1051,7 +1048,7 @@ export function loadRun(input: LoadRunInput): {
     summary,
     analysis: document,
     generated_at: iso(input.endMs + 60_000),
-  } as SklepExecutionAnalysis;
+  } as ShopExecutionAnalysis;
 
   const vusers = workload === null ? null : numberOrNull(workload['vusers']);
   return {

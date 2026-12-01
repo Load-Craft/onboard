@@ -1,6 +1,7 @@
 // Migration of the state file from schema 1 (cache sections only) to schema 3 (process state + cache
 // sections), and what the cache does with a file it finds in either schema. The fixture is a file a
 // previous plugin version left behind with a test run in flight.
+import { callStart } from './helpers/runStartCall.js';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,7 +15,7 @@ import { migrateState } from '../src/workspace/migrate.js';
 import { LIMITS, NEW_KEY, State } from '../src/workspace/processState.js';
 import { releaseLock, tryAcquire } from '../src/workspace/lock.js';
 import { createProcessStore } from '../src/workspace/reducer.js';
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { CANARY } from './helpers/canary.js';
 import { settleClock } from './helpers/clock.js';
 import { NOW, PERF, PERF_ARGS, rig as runRig } from './helpers/runStartWait.js';
@@ -26,7 +27,7 @@ const FIXTURE = readFileSync(
   new URL('./fixtures/state/schema1-operation-in-flight.json', import.meta.url),
   'utf8',
 );
-const HANDLE = `test_run:${SKLEP_IDS.executionPerf}`;
+const HANDLE = `test_run:${SHOP_IDS.executionPerf}`;
 const SERIES = 'accounts-series:a1';
 
 type Json = Record<string, unknown>;
@@ -151,10 +152,10 @@ describe('migrateState', () => {
     expect(state.harSessions).toEqual(iso(old['harSessions']));
     const drafts = state.drafts as Json;
     expect(drafts['checkout']).toEqual(iso(old['drafts'])['checkout']);
-    const load = (old['runLoads'] as Json)[SKLEP_IDS.executionPerf] as { savedAt: number };
-    expect(state.runLoads[SKLEP_IDS.executionPerf]).toEqual({
+    const load = (old['runLoads'] as Json)[SHOP_IDS.executionPerf] as { savedAt: number };
+    expect(state.runLoads[SHOP_IDS.executionPerf]).toEqual({
       savedAt: new Date(load.savedAt).toISOString(),
-      value: { run_id: SKLEP_IDS.executionPerf, requested_vu: 5000, effective_vu: 2000 },
+      value: { run_id: SHOP_IDS.executionPerf, requested_vu: 5000, effective_vu: 2000 },
     });
     expect(state.callProgress).toEqual({});
     expect(Object.keys(drafts).some((key) => key.startsWith('@'))).toBe(false);
@@ -201,7 +202,7 @@ describe('a schema 3 file written before the cache sections carried ISO times', 
   const early = (): Json => ({
     schema: 3,
     process: {},
-    suggestions: { [SKLEP_IDS.project]: { savedAt: MS, value: { journeys: ['checkout'] } } },
+    suggestions: { [SHOP_IDS.project]: { savedAt: MS, value: { journeys: ['checkout'] } } },
     harSessions: { 'rec-1': 'bare' },
     drafts: {
       'provision:ds-1': { savedAt: MS + 1, value: { baseline: 2, count: 10 } },
@@ -211,7 +212,7 @@ describe('a schema 3 file written before the cache sections carried ISO times', 
 
   it('stamps savedAt given in milliseconds as ISO', () => {
     const state = State.parse(migrateState(early()));
-    expect(state.suggestions[SKLEP_IDS.project]).toEqual({
+    expect(state.suggestions[SHOP_IDS.project]).toEqual({
       savedAt: new Date(MS).toISOString(),
       value: { journeys: ['checkout'] },
     });
@@ -302,7 +303,7 @@ describe('the cache on a file in the old schema', () => {
     const entry = c.get('operations', HANDLE);
     expect((entry?.value as { kind: string }).kind).toBe('test_run');
     expect(c.entries('operations').map(([key]) => key)).toEqual([HANDLE]);
-    expect(c.get('runLoads', SKLEP_IDS.executionPerf)?.value).toMatchObject({ effective_vu: 2000 });
+    expect(c.get('runLoads', SHOP_IDS.executionPerf)?.value).toMatchObject({ effective_vu: 2000 });
     expect(c.get('drafts', 'checkout')).toBeDefined();
     expect(readFileSync(file(), 'utf8')).toBe(FIXTURE);
   });
@@ -322,7 +323,7 @@ describe('the cache on a file in the old schema', () => {
     const c = cache();
     expect(c.get('operations', HANDLE)).toEqual((legacy()['operations'] as Json)[HANDLE]);
     expect(c.get('suggestions', 'other')?.value).toEqual({ n: 1 });
-    expect(c.get('suggestions', SKLEP_IDS.project)).toBeDefined();
+    expect(c.get('suggestions', SHOP_IDS.project)).toBeDefined();
   });
 
   it('a second pass over the migrated file changes nothing but what is written', async () => {
@@ -784,7 +785,7 @@ describe('wait on a handle saved before the migration', () => {
   it('finishes the operation, and the file is in schema 3 afterwards', async () => {
     const r = await runRig({ script: PERF });
     // The run exists in the backend; what the old plugin version had saved about it is put back as the file.
-    const started = await settleClock(r, r.call('run_start', { ...PERF_ARGS, max_wait_s: 5 }));
+    const started = await settleClock(r, callStart(r, { ...PERF_ARGS, max_wait_s: 5 }));
     expect(started.isError, started.text).toBe(false);
     const stateFile = join(r.workspace, 'loadcraft', '.cache', 'state.json');
     writeFileSync(stateFile, FIXTURE);
@@ -820,6 +821,6 @@ describe('wait on a handle saved before the migration', () => {
     expect(Object.keys(state.opPayloads)).not.toContain(HANDLE);
     expect(Object.keys(state.drafts)).not.toContain(SERIES);
     expect(Object.keys((after['legacy'] as Json)['operations'] as Json)).toContain(SERIES);
-    expect(Object.keys(state.suggestions)).toEqual([SKLEP_IDS.project]);
+    expect(Object.keys(state.suggestions)).toEqual([SHOP_IDS.project]);
   });
 });

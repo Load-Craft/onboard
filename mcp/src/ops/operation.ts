@@ -24,6 +24,7 @@ import type { ChannelHandle, ClientMessage, ReconnectPolicy } from '../ws/channe
 import { FrameParseError } from '../ws/frames.js';
 import type { Channel, ParsedFrame } from '../ws/frames.js';
 import type { ChannelParams } from '../ws/url.js';
+import { observeWait } from '../telemetry/seam.js';
 import { abortError } from './clock.js';
 import { pollUntil } from './poll.js';
 import { createWriteChain, type WriteChain } from './writeChain.js';
@@ -138,6 +139,13 @@ export interface KindSnapshot {
   };
   /** What the operation waits for from the user, when it does. */
   readonly needsUser?: string;
+  /** What the operation ran on, from the data it saved when it started (names masked, one short line each). */
+  readonly target?: { readonly kind: string; readonly name: string };
+  readonly environment?: { readonly name: string; readonly protected: boolean };
+  /** The short handle of the run, as the report and the lists name it (`e-3f9a12c4`). */
+  readonly run?: string;
+  /** The address of the live view of the run. */
+  readonly liveUrl?: string;
   /** Why an operation that failed failed, in one clean line; absent when no reason is known. */
   readonly reason?: string;
   /** The view of a self-check as the state file section holds it, read now (never written by a snapshot). */
@@ -159,6 +167,10 @@ export interface OperationSnapshot {
     readonly error_pct: number | null;
   };
   readonly needs_user?: string;
+  readonly target?: { readonly kind: string; readonly name: string };
+  readonly environment?: { readonly name: string; readonly protected: boolean };
+  readonly run?: string;
+  readonly live_url?: string;
   readonly reason?: string;
   readonly selfCheck?: Readonly<Record<string, unknown>>;
 }
@@ -408,6 +420,10 @@ export function defineOperationKind<S, D, V, C extends Channel = Channel>(
               },
             }),
         ...(shown.needsUser === undefined ? {} : { needs_user: shown.needsUser }),
+        ...(shown.target === undefined ? {} : { target: shown.target }),
+        ...(shown.environment === undefined ? {} : { environment: shown.environment }),
+        ...(shown.run === undefined ? {} : { run: shown.run }),
+        ...(shown.liveUrl === undefined ? {} : { live_url: shown.liveUrl }),
         ...(shown.reason === undefined ? {} : { reason: shown.reason }),
         ...(shown.selfCheck === undefined ? {} : { selfCheck: shown.selfCheck }),
       };
@@ -706,7 +722,18 @@ async function followChannel<S, D, V, C extends Channel>(
  * its REST recovery), reports progress, and returns the kind's final outcome — or, after
  * `maxWaitS`, `{status: 'running', operation}` so that `process_wait` can continue later.
  */
-export async function awaitOperation<S, D, V, C extends Channel>(
+export function awaitOperation<S, D, V, C extends Channel>(
+  ctx: OperationContext,
+  kind: OperationKind<S, D, V, C>,
+  id: string,
+  opts: AwaitOptions<V, S, C>,
+): Promise<OperationOutcome<D>> {
+  const { telemetry } = ctx.services;
+  const wait = (): Promise<OperationOutcome<D>> => waitForOperation(ctx, kind, id, opts);
+  return telemetry === undefined ? wait() : observeWait(telemetry, kind.kind, ctx, wait);
+}
+
+async function waitForOperation<S, D, V, C extends Channel>(
   ctx: OperationContext,
   kind: OperationKind<S, D, V, C>,
   id: string,

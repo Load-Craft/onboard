@@ -13,8 +13,8 @@ import {
   seedProjectNotes,
 } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -23,7 +23,7 @@ import { expectUndoRestores, loggedCalls } from '../../helpers/undo.js';
 
 type Entry = components['schemas']['AgentGuidanceEntry'];
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const PAGE_NOTE = '3f2a9c0b7d4e4a51b8c6d2e1f09a7b34';
 const STEP_NOTE = '9b1d7e45c3a24f08a6e2d5b17c0f8a93';
 const STEP_NOTE_NO_PAGE = '5e8c2a74d1b94a36b0f7c3e9a1d62b58';
@@ -33,7 +33,7 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -68,7 +68,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerProjectModuleRoutes(fake);
-      seedSklep(fake.store, { stage: 'project' });
+      seedShop(fake.store, { stage: 'project' });
       seedProjectNotes(fake.store, PROJECT, options.notes ?? NOTES);
     },
     clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),

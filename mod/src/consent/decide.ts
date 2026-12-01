@@ -4,7 +4,7 @@
  * Pure functions, no `$`: register.ts reads the facts, asks, and acts on the verdict.
  *
  * 1. `consentPlan`: is this call one to guard, and what must be read first (`process_get_status`, the
- *    read-only call meant for the mod: `preflight` for run_start, `operation` for process_cancel).
+ *    read-only call meant for the mod: `operation` for process_cancel).
  * 2. `readFacts`: the facts from that answer and the call; none when the server did not give
  *    them, and then the mod steps aside and the server's own guard holds.
  * 3. `decide`: pass, or ask with the numbers. A consent the user gave for the same facts less than
@@ -24,9 +24,7 @@ import {
   type CancelFacts,
   type ConsentFacts,
   type DescribeFlowsFacts,
-  type LoadProfile,
   type ProvisionAccountsFacts,
-  type RunStartFacts,
 } from './texts.js';
 import type { Locale } from '../../../mcp/src/render/primitives.js';
 
@@ -35,7 +33,6 @@ export { DECLINED_CODE };
 
 /** The tools whose calls wait for the user's consent, by their short names. */
 export const CONSENT_TOOLS = [
-  'run_start',
   'data_create_accounts',
   'flows_describe_journeys',
   'process_cancel',
@@ -90,11 +87,6 @@ const count = (value: unknown): number | undefined =>
 const isTool = (tool: string | undefined): tool is ConsentTool =>
   (CONSENT_TOOLS as readonly (string | undefined)[]).includes(tool);
 
-function withProject(call: Readonly<Record<string, unknown>>): Record<string, unknown> {
-  const project = text(call['project']);
-  return project === undefined ? {} : { project };
-}
-
 /** What to read before deciding on this call; `undefined` when the call needs no consent. */
 export function consentPlan(
   tool: string | undefined,
@@ -102,29 +94,15 @@ export function consentPlan(
 ): ConsentPlan | undefined {
   if (!isTool(tool)) return undefined;
   switch (tool) {
-    case 'run_start': {
-      const scenario = text(call['scenario']);
-      const environment = text(call['environment']);
-      const profile = call['profile'];
-      // A call the server would refuse for its shape is left to the server.
-      if (scenario === undefined || environment === undefined || !isRecord(profile)) {
-        return undefined;
-      }
-      return {
-        tool,
-        call,
-        read: {
-          preflight: { scenario, environment, profile },
-          ...withProject(call),
-          format: 'data',
-        },
-      };
-    }
     case 'data_create_accounts': {
       // The only tool that creates accounts; the other data tools (plan, file of accounts,
       // datasets, bindings) do not. The names are those of the tool's input, which refuses any other spelling of them.
       if (text(call['slot']) === undefined || count(call['count']) === undefined) return undefined;
-      return { tool, call, read: { ...withProject(call), format: 'data' } };
+      // The status reads the project this workspace is bound to; a call that names another project
+      // has no read, so the environment stays unknown (not protected is never assumed).
+      return text(call['project']) === undefined
+        ? { tool, call, read: { format: 'data' } }
+        : { tool, call };
     }
     case 'flows_describe_journeys': {
       // The fields follow the tool's planned input (account.from_env, email_key, password_key);
@@ -142,64 +120,7 @@ export function consentPlan(
   }
 }
 
-function asProfile(value: unknown): LoadProfile | undefined {
-  if (!isRecord(value)) return undefined;
-  const type = text(value['type']);
-  const vusers = count(value['vusers']);
-  if (type === undefined || vusers === undefined) return undefined;
-  const ramp = count(value['ramp']);
-  const hold = count(value['hold']);
-  return {
-    type,
-    vusers,
-    ...(ramp === undefined ? {} : { ramp }),
-    ...(hold === undefined ? {} : { hold }),
-  };
-}
-
 const orNull = (value: number | undefined): number | null => value ?? null;
-
-function runStartFacts(plan: ConsentPlan, data: unknown): RunStartFacts | undefined {
-  if (!isRecord(data) || data['dry_run'] !== true) return undefined;
-  const target = isRecord(data['target']) ? text(data['target']['name']) : undefined;
-  const environment = data['environment'];
-  if (target === undefined || !isRecord(environment)) return undefined;
-  const environmentName = text(environment['name']);
-  const isProtected = environment['protected'];
-  const label = typeof data['profile_label'] === 'string' ? data['profile_label'] : undefined;
-  const requested = asProfile(data['profile_requested']);
-  const effective = asProfile(data['profile_effective']);
-  const capped = data['capped'];
-  const consentRequired = data['consent_required'];
-  const facts = isRecord(data['data']) ? data['data'] : {};
-  if (
-    environmentName === undefined ||
-    typeof isProtected !== 'boolean' ||
-    label === undefined ||
-    requested === undefined ||
-    effective === undefined ||
-    typeof capped !== 'boolean' ||
-    typeof consentRequired !== 'boolean'
-  ) {
-    return undefined;
-  }
-  return {
-    tool: 'run_start',
-    project: text(plan.call['project']) ?? '',
-    target,
-    environment: environmentName,
-    protected: isProtected,
-    label,
-    requested,
-    effective,
-    capped,
-    consentRequired,
-    needed: orNull(count(facts['needed'])),
-    available: orNull(count(facts['available'])),
-    plannedS: orNull(count(data['planned_s'])),
-    confirmed: plan.call['confirm_capped'] === true,
-  };
-}
 
 interface KnownEnvironment {
   readonly name: string;
@@ -288,8 +209,6 @@ function cancelFacts(plan: ConsentPlan, data: unknown): CancelFacts | undefined 
  */
 export function readFacts(plan: ConsentPlan, data: unknown): ConsentFacts | undefined {
   switch (plan.tool) {
-    case 'run_start':
-      return runStartFacts(plan, data);
     case 'data_create_accounts':
       return provisionAccountsFacts(plan, data);
     case 'flows_describe_journeys':
@@ -305,15 +224,6 @@ export function readFacts(plan: ConsentPlan, data: unknown): ConsentFacts | unde
  */
 export function consentKey(facts: ConsentFacts): string {
   switch (facts.tool) {
-    case 'run_start':
-      return JSON.stringify([
-        facts.project,
-        facts.target,
-        facts.environment,
-        facts.protected,
-        facts.capped,
-        facts.effective,
-      ]);
     case 'data_create_accounts':
       return JSON.stringify([
         facts.project,
@@ -338,9 +248,6 @@ export function consentKey(facts: ConsentFacts): string {
 /** Whether the server will answer this call with a request for consent, so the call comes again. */
 function repeatExpected(facts: ConsentFacts): boolean {
   switch (facts.tool) {
-    case 'run_start':
-      // The server asks exactly when the preflight says consent is required.
-      return facts.consentRequired && !facts.confirmed;
     case 'data_create_accounts':
       // An environment known not to be protected gets its accounts at once.
       return facts.protected !== false && !facts.confirmed;
@@ -352,10 +259,6 @@ function repeatExpected(facts: ConsentFacts): boolean {
 
 function needsQuestion(facts: ConsentFacts): boolean {
   switch (facts.tool) {
-    case 'run_start':
-      // Claude Code asks before every run_start anyway; the mod asks only when it has numbers
-      // that dialog does not show: a protected environment or a clamped profile.
-      return facts.consentRequired;
     case 'process_cancel':
       return facts.phase === null || !ENDED.has(facts.phase);
     case 'data_create_accounts':

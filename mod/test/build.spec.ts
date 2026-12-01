@@ -67,18 +67,21 @@ describe('mod/register.js', () => {
     // (about 39 KB with its own texts), and the result drawings with the texts they draw with
     // (about 47 KB: report, outline, diagnosis, split, tree and `results.ts`), the side panel
     // (about 21 KB: tabs, cancel question, its texts), the list of the panel with its filter, preview and
-    // groups (about 13 KB, view/list.ts and the Path tab), the cards above the prompt (about 17 KB: queue, the
-    // cards of the end of an operation, of old documentation and of profile fields, their drawing and
-    // actions, the texts), the lists of the status channel (about 25 KB: flows, steps, runs, their
+    // groups (about 13 KB, view/list.ts and the Path tab), the cards above the prompt (about 82 KB since
+    // CARDS-E1: the card component (view about 24 KB, the sieve with the server's shape mask about
+    // 29 KB, deck and actions about 8 KB), the makers of the cards with their fixed questions (about
+    // 14 KB) and their texts in both languages (about 7 KB)), the lists of the status channel (about 25 KB: flows, steps, runs, their
     // reads, drawing and fixed messages, the texts in both languages), the self-check of the Run tab (about 21 KB:
-    // the view read with the bars, its states, steps and attempts on the common list, the card of a failure, the
-    // question about a step, the texts in both languages) and the progress line of MOD-08 (estimate). The
+    // the view read with the bars, its states, steps and attempts on the common list, the question
+    // about a step, the texts in both languages) and the progress line of MOD-08 (estimate). The
     // server's whole dictionaries, which it must not pull in, are about 150 KB.
     // The limit is this project's own guard, not a platform limit (nothing in the mods reference or
-    // types states one). The built file is minified for whitespace only, about 203 KB with the self-check
-    // (156 KB when this was set): 220 KB leaves room for about one more view, and still fails at once if a
-    // whole server dictionary (about 150 KB) is imported by mistake.
-    expect(Buffer.byteLength(text)).toBeLessThan(220_000);
+    // types states one). The built file is minified for whitespace only, about 280 KB with the card
+    // component (201 KB before it, 156 KB when this was set). CARDS-E5 raised it from 300 KB to 350 KB
+    // on purpose: the list to choose from with its marks and pages and the card of the next step grew the
+    // file from 299 KB to about 318 KB. A whole server dictionary (about 150 KB) imported by mistake
+    // still fails it at once.
+    expect(Buffer.byteLength(text)).toBeLessThan(350_000);
     expect(text).toContain('Dokumentacja API');
     // Keys the mod never uses, from views of other tools: a whole dictionary would carry them.
     for (const foreign of [

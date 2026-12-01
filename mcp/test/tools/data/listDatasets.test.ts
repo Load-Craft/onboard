@@ -11,25 +11,25 @@ import { registerDataRoutes } from '../../fake-backend/routes/data.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  seedSklep,
-  type SklepFeeder,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  seedShop,
+  type ShopFeeder,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
-const FEEDERS = SKLEP_WORLD_IDS.feeders;
+const PROJECT = SHOP_IDS.project;
+const FEEDERS = SHOP_WORLD_IDS.feeders;
 
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: PROJECT, name: 'sklep' },
+    project: { id: PROJECT, name: 'shop' },
   }),
 };
 
@@ -37,7 +37,7 @@ interface Options {
   readonly locale?: 'en' | 'pl';
   readonly stage?: 'scenario' | 'data';
   readonly files?: Readonly<Record<string, string>>;
-  readonly edit?: (fake: Fake, feeders: readonly SklepFeeder[]) => void;
+  readonly edit?: (fake: Fake, feeders: readonly ShopFeeder[]) => void;
 }
 
 async function rig(options: Options = {}): Promise<ToolRig> {
@@ -46,8 +46,8 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerDataRoutes(fake);
-      seedSklep(fake.store, { stage: options.stage ?? 'data' });
-      options.edit?.(fake, fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).list());
+      seedShop(fake.store, { stage: options.stage ?? 'data' });
+      options.edit?.(fake, fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).list());
     },
     clock: createTestClock(Date.parse('2026-11-26T12:00:00Z')),
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
@@ -70,10 +70,10 @@ const reads = (r: ToolRig): LogRead[] => {
 };
 
 function renameFirst(name: string) {
-  return (fake: Fake, feeders: readonly SklepFeeder[]): void => {
+  return (fake: Fake, feeders: readonly ShopFeeder[]): void => {
     const [first] = feeders;
     if (first === undefined) return;
-    fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders).update(first.id, { name });
+    fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(first.id, { name });
   };
 }
 
@@ -154,7 +154,7 @@ describe('data_list_datasets', () => {
   it('shows 50 datasets of 60 and 30 columns of 40, and says how many there are', async () => {
     const r = await rig({
       edit: (fake, feeders) => {
-        const collection = fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
+        const collection = fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
         const [first] = feeders;
         if (first === undefined) return;
         collection.update(first.id, {

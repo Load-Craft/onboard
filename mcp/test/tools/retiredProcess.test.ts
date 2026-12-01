@@ -9,17 +9,17 @@ import { describe, expect, it } from 'vitest';
 
 import { CATALOG } from '../../src/catalog.generated.js';
 import { ALL_TOOLS } from '../../src/tools/index.js';
-import { processGetStatus } from '../../src/tools/processGetStatus.js';
-import { SKLEP_IDS } from '../golden/index.js';
+import { processGetStatus } from '../../src/tools/process/getStatus.js';
+import { SHOP_IDS } from '../golden/index.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
-import { seedSklep } from '../fake-backend/worlds/sklep.js';
+import { seedShop } from '../fake-backend/worlds/shop.js';
 import { createTestClock } from '../helpers/clock.js';
 import { answering, person } from '../helpers/consentPerson.js';
 import { toolRig } from '../helpers/rig.js';
 import { trafficImportSnapshot } from '../../src/tools/traffic/importSnapshot.js';
 
 const RETIRED = ['process_answer', 'process_set_decision'];
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 
 describe('process_answer and process_set_decision are retired', () => {
   it('no tool of the server and no entry of the catalog has either name', () => {
@@ -60,14 +60,14 @@ describe('no approval covers another call', () => {
       tools: [trafficImportSnapshot],
       world: (fake) => {
         registerAllRoutes(fake);
-        seedSklep(fake.store, { stage: 'project' });
+        seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-29T12:00:00Z')),
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: PROJECT, name: 'sklep' },
+          project: { id: PROJECT, name: 'shop' },
         }),
         'traffic/a.csv': CSV,
         'traffic/b.csv': `${CSV}2026-06-01T00:00:00Z,4,POST /other\n`,
@@ -101,14 +101,14 @@ describe('an old state file with pending cards', () => {
       tools: [processGetStatus],
       world: (fake) => {
         registerAllRoutes(fake);
-        seedSklep(fake.store, { stage: 'project' });
+        seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-29T12:00:00Z')),
       files: {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: PROJECT, name: 'sklep' },
+          project: { id: PROJECT, name: 'shop' },
         }),
       },
     });

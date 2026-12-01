@@ -134,7 +134,7 @@ it('answers no_project when the workspace is bound to none', async () => {
     stage: 'project',
     args: () => ({}),
     setup: (fake) => {
-      seedProjectNotes(fake.store, SKLEP_IDS.project, [
+      seedProjectNotes(fake.store, SHOP_IDS.project, [
         {
           text: `Use the key. Authorization: Bearer ${SHAPE_CANARY} password: ${BACKEND_CANARY}`,
           scope: { kind: 'url_path', url_path: '/' },

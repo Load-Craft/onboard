@@ -20,8 +20,6 @@ import type { SelfCheckFacts } from './selfCheck.js';
 export const PANE_ID = 'loadcraft';
 /** The slash command that opens the pane. */
 export const PANE_COMMAND = 'loadcraft-panel';
-/** The preference "open the pane when a test starts", in `$.store`. */
-export const AUTO_OPEN_KEY = 'paneAutoOpen';
 
 export const TABS = ['run', 'project', 'results', 'path'] as const;
 export type PaneTab = (typeof TABS)[number];

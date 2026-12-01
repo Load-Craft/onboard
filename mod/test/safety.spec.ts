@@ -62,7 +62,7 @@ const COMPONENTS: ReadonlySet<string> = new Set([
   'Pane',
 ]);
 /** The atoms of `$.state`, each written from one function only. */
-const ATOMS = ['session', 'progress', 'bars', 'panel', 'consent', 'cards'] as const;
+const ATOMS = ['session', 'progress', 'bars', 'panel', 'consent', 'deck'] as const;
 
 /** What a mod must never touch: network, files, programs, secrets, the model, other tools. */
 const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
@@ -464,7 +464,10 @@ describe('Z1: a pick of the Path tab and a question of a card are the only texts
       );
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) {
-        const fn = enclosing(call);
+        // The caller is the named function around the call (a card asks from inside the effects of
+        // its press, an arrow function within pressCard).
+        let fn = enclosing(call);
+        while (fn !== undefined && !ts.isFunctionDeclaration(fn)) fn = enclosing(fn);
         const caller = fn !== undefined && ts.isFunctionDeclaration(fn) ? fn.name?.text : undefined;
         expect(['pressPane', 'pressCard'], `${name}: ${call.getText().slice(0, 100)}`).toContain(
           caller,
@@ -478,13 +481,32 @@ describe('Z1: a pick of the Path tab and a question of a card are the only texts
               ['methodMessage', 'journeysMessage', ...LIST_MESSAGES].includes(text.expression.text),
             `${name}: ${call.getText().slice(0, 100)}`,
           ).toBe(true);
+        } else if (text?.getText() === 'question') {
+          // The question of a card is the text of its button only when `cardQuestion` knows it as one
+          // of the fixed questions (with a handle that is one); any other text is refused.
+          const effect = enclosing(call);
+          expect(effect?.getText()).toMatch(
+            /const question\s*=\s*cardQuestion\(\w+\);\s*if\s*\(question\s*===\s*(?:undefined|void 0)\)\s*return refuse\(\);/u,
+          );
         } else {
-          // The message of a card is made by `askMessage` from a fixed topic; it is the local `message`
-          // of pressCard, which returns when `askMessage` gives none.
-          expect(text?.getText()).toBe('message');
-          const fn = enclosing(call);
-          expect(fn?.getText()).toMatch(
-            /const message\s*=\s*askMessage\(action\.effect\);\s*if\s*\(message\s*===\s*(?:undefined|void 0)\)\s*return;/u,
+          // K9, a pick of the card of the next step: the very message of the Path tab, from a function
+          // the card names. A way is one of the four (`isFlowMethod`, else the press is refused); the
+          // journeys are the names of the status the marks of the card meet (`journeysToBuild`), never
+          // a name the card holds. K10, "Compare" on the card of the runs: the message of the Results
+          // tab for the two marked runs the list of the project still holds (`pairOf`, else refused).
+          const effect = enclosing(call)?.getText() ?? '';
+          const made =
+            text !== undefined && ts.isCallExpression(text) ? text.expression.getText() : '';
+          expect(
+            ['methodMessage', 'journeysMessage', 'compareMessage'],
+            `${name}: ${call.getText().slice(0, 100)}`,
+          ).toContain(made);
+          expect(effect).toMatch(
+            made === 'methodMessage'
+              ? /if\s*\(!isFlowMethod\(method\)\)\s*return refuse\(\);/u
+              : made === 'compareMessage'
+                ? /const pair\s*=\s*pairOf\([\s\S]*?if\s*\(pair\s*===\s*(?:undefined|void 0)\)\s*throw new Error\(/u
+                : /const \w+\s*=\s*journeysToBuild\(/u,
           );
         }
       }
@@ -503,22 +525,29 @@ describe('Z1: a pick of the Path tab and a question of a card are the only texts
 });
 
 describe('Z1: the questions a card puts to Claude are fixed texts', () => {
-  const make = readFileSync(join(SRC, 'card', 'make.ts'), 'utf8');
-  const queue = readFileSync(join(SRC, 'card', 'queue.ts'), 'utf8');
+  const specs = readFileSync(join(SRC, 'card', 'specs.ts'), 'utf8');
 
-  it('the state holds a topic and a handle, never a text', () => {
-    expect(queue).toMatch(/readonly kind: 'ask'; readonly topic: 'why'; readonly handle: string/u);
-    expect(queue).toMatch(/readonly kind: 'ask'; readonly topic: 'migrate'/u);
-    expect(queue).not.toMatch(/readonly message\b/u);
+  it('cardQuestion lets through only a fixed text, with a handle only when it is one', () => {
+    const body = /export function cardQuestion[\s\S]*?\n\}\n/u.exec(specs)?.[0] ?? '';
+    expect(body).toContain('if (FIXED_QUESTIONS.includes(text)) return text;');
+    // The fixed texts without a handle are exactly these five, each a constant of this file.
+    expect(
+      /const FIXED_QUESTIONS: readonly string\[\] = \[\s*PREVIEW_MESSAGE,\s*PROFILE_MESSAGE,\s*ENV_MESSAGE,\s*ENV_WHY_MESSAGE,\s*DATA_MESSAGE,?\s*\];/u.test(
+        specs,
+      ),
+    ).toBe(true);
+    expect(body).toContain('...(isHandle(named) ? [whyMessage(named)] : [])');
+    expect(body).toMatch(
+      /isRunHandle\(named\)\s*\?\s*\[\s*reportMessage\(named\),\s*baselineMessage\(named\),\s*slaMessage\(named\),\s*checkMessage\(named\),\s*\.\.\.\(isStepQuestion\(named, step\) \? \[stepQuestion\(named, step\)\] : \[\]\),?\s*\]/u,
+    );
+    expect(body).toContain('return made.includes(text) ? text : undefined;');
   });
 
-  it('askMessage has the two topics, each a fixed text, and a handle goes in only when it is one', () => {
-    const body = /export function askMessage[\s\S]*?\n\}\n/u.exec(make)?.[0] ?? '';
-    expect(body).toContain("effect.topic === 'migrate'");
-    expect(body).toContain('isHandle(effect.handle) ? whyMessage(effect.handle) : undefined');
-    // Every message says that it is a question and not a consent.
-    expect(make.match(/\$\{NOT_CONSENT\}/gu)).toHaveLength(2);
-    expect(make).toContain("const NOT_CONSENT = 'It is a question, not consent");
+  it('every question says that it is a question and not a consent', () => {
+    // whyMessage, reportMessage, baselineMessage, slaMessage, PREVIEW_MESSAGE, PROFILE_MESSAGE, ENV_MESSAGE,
+    // ENV_WHY_MESSAGE, DATA_MESSAGE, checkMessage and stepQuestion.
+    expect(specs.match(/\$\{NOT_CONSENT\}/gu)).toHaveLength(11);
+    expect(specs).toContain("import { LIMIT, NOT_CONSENT, safe } from './safe.js';");
   });
 });
 
@@ -768,17 +797,15 @@ describe('the hooks and calls that claude plugin validate lists', () => {
         ts.isCallExpression(node) && dollarChain(node.expression) === '$.store.set',
     );
     // The keys of the cards go through one helper, which is called with the two known keys only.
-    expect(stores.map((node) => node.arguments[0]?.getText()).sort()).toEqual([
-      'AUTO_OPEN_KEY',
-      'name',
-    ]);
+    expect(stores.map((node) => node.arguments[0]?.getText()).sort()).toEqual(['name']);
     const remembered = nodes(REGISTER_TS.file).filter(
       (node): node is Ts.CallExpression =>
         ts.isCallExpression(node) &&
         ts.isIdentifier(node.expression) &&
         node.expression.text === 'rememberKeys',
     );
-    expect(remembered.map((node) => node.arguments[1]?.getText()).sort()).toEqual([
+    // closeCard (the panel's close) and pressCard (a button of the card) both keep closed keys.
+    expect([...new Set(remembered.map((node) => node.arguments[1]?.getText()))].sort()).toEqual([
       'CARDS_CLOSED_KEY',
       'CARDS_TOLD_KEY',
     ]);

@@ -18,11 +18,7 @@ import {
 } from '../../fake-backend/routes/run.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
-import {
-  SKLEP_COLLECTIONS,
-  seedSklep,
-  type SklepExecution,
-} from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, seedShop, type ShopExecution } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -90,8 +86,8 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [runDelete],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
-      const runs = fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+      seedShop(fake.store, { stage: 'executed' });
+      const runs = fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
       if (runs.get(OTHER) === undefined) {
         runs.insert({ ...runs.require(RUN), id: OTHER, created_at: '2026-11-21T09:00:00Z' });
       }
@@ -113,7 +109,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   });
 }
 
-const runs = (r: ToolRig) => r.fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
+const runs = (r: ToolRig) => r.fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const code = (result: RigCallResult): string | undefined =>
   result.isError ? /^\[([a-z_]+)\]/u.exec(result.text)?.[1] : undefined;
@@ -362,7 +358,7 @@ describe('run_delete: arguments, checks and the backend', () => {
     const r = await rig({
       seed: (fake) => {
         fake.store
-          .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
+          .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
           .update(RUN, { status: 'running' as 'completed' });
       },
     });

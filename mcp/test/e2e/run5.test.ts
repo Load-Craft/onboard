@@ -15,17 +15,18 @@ import { startedRuns, type RunScript, type StartedRun } from '../fake-backend/ro
 import type { Fake } from '../fake-backend/server.js';
 import { createIdSource, createStore, type StoredRecord } from '../fake-backend/store.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepExecution,
-  type SklepExecutionResult,
-} from '../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../golden/index.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  type ShopExecution,
+  type ShopExecutionResult,
+} from '../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../golden/index.js';
 import {
+  environmentId,
   fixtureFiles,
   runScript,
   setupSteps,
-  sklepOpenapi,
+  shopOpenapi,
   worldFlows,
   type ScriptOptions,
   type Step,
@@ -57,17 +58,17 @@ type Loose = StoredRecord & Record<string, unknown>;
  */
 function finishQa(fake: Fake, run: StartedRun): void {
   const scratch = createStore(createIdSource(1));
-  seedSklep(scratch, { stage: 'executed' });
+  seedShop(scratch, { stage: 'executed' });
   const perf = scratch
-    .collection<SklepExecution>(SKLEP_COLLECTIONS.executions)
-    .require(SKLEP_IDS.executionPerf);
+    .collection<ShopExecution>(SHOP_COLLECTIONS.executions)
+    .require(SHOP_IDS.executionPerf);
   const assertion = (index: number, actual: number) => {
     const found = perf.sla_verdict?.assertions[index];
     if (found === undefined) throw new Error('the perf run has two assertions');
     return { ...found, actual, passed: true, samples: 10_900 };
   };
   if (perf.sla_verdict === null) throw new Error('the perf run has a verdict');
-  fake.store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).insert({
+  fake.store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).insert({
     ...perf,
     id: run.id,
     run_exit_code: 0,
@@ -89,8 +90,8 @@ function finishQa(fake: Fake, run: StartedRun): void {
   });
   const unmeasured: Loose = {
     ...scratch
-      .collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results)
-      .require(SKLEP_IDS.executionPerf),
+      .collection<ShopExecutionResult>(SHOP_COLLECTIONS.results)
+      .require(SHOP_IDS.executionPerf),
     id: run.id,
     total_requests: 10_900,
     ok_requests: 10_900,
@@ -112,14 +113,14 @@ function finishQa(fake: Fake, run: StartedRun): void {
     errors: [],
     time_series_data: [],
   };
-  fake.store.collection<Loose>(SKLEP_COLLECTIONS.results).insert(unmeasured);
+  fake.store.collection<Loose>(SHOP_COLLECTIONS.results).insert(unmeasured);
 }
 
 const STEPS: readonly Step[] = [
-  ...setupSteps({ name: 'sklep', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
+  ...setupSteps({ name: 'shop', openapi: 'loadcraft/openapi.json', environments: ENVIRONMENTS }),
   {
     tool: 'project_connect_telemetry',
-    args: { label: 'sklep-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
+    args: { label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' },
     expect: '02-project_connect_telemetry',
   },
   {
@@ -183,30 +184,35 @@ const STEPS: readonly Step[] = [
   },
   {
     tool: 'run_plan',
-    args: { scenario: 'checkout', environment: 'qa', target_users: 2000 },
+    // the id of `qa` is the one the project got when its environments were saved
+    args: () => ({
+      composition_id: 'checkout',
+      environment_id: environmentId('qa'),
+      target_users: 2000,
+    }),
     expect: '09a-run_plan-qa',
   },
   // The profile is above the limit of `qa`: nothing is started until the user agreed to the clamp.
   {
     tool: 'run_start',
-    args: {
-      scenario: 'checkout',
-      environment: 'qa',
+    args: () => ({
+      composition_id: 'checkout',
+      environment_id: environmentId('qa'),
       profile: RAMP_2000,
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
-    },
+    }),
     expect: '11-run_start-qa',
-    contains: 'confirm_capped: true',
+    cardOnly: true,
+    contains: 'Środowisko CHRONIONE: „qa”',
   },
   {
     tool: 'run_start',
-    args: {
-      scenario: 'checkout',
-      environment: 'qa',
+    args: () => ({
+      composition_id: 'checkout',
+      environment_id: environmentId('qa'),
       profile: RAMP_2000,
       thresholds: { p95_ms: 400, error_rate_pct: 1 },
-      confirm_capped: true,
-    },
+    }),
     expect: '11-run_start-qa',
   },
 ];
@@ -214,7 +220,7 @@ const STEPS: readonly Step[] = [
 /** The report of the test on `qa`; the golden text has no link line. */
 const REPORT: Step = {
   tool: 'results_get_report',
-  args: { execution: 'e-8c2d4f17' },
+  args: { run_id: 'e-8c2d4f17' },
   expect: '12-results_get_report-qa',
   unlinked: true,
 };
@@ -226,11 +232,11 @@ const OPTIONS: ScriptOptions = {
     plans: worldFlows().map((flow) => ({ name: flow.name, flow })),
   },
   split: SPLIT,
-  executionIds: [SKLEP_IDS.executionQa],
+  executionIds: [SHOP_IDS.executionQa],
   // The repository holds the description the project was made from and the next revision of it.
   files: {
-    ...fixtureFiles(sklepOpenapi({ commit: PREVIOUS })),
-    'loadcraft/openapi.next.json': sklepOpenapi({
+    ...fixtureFiles(shopOpenapi({ commit: PREVIOUS })),
+    'loadcraft/openapi.next.json': shopOpenapi({
       commit: CURRENT,
       extra: true,
       version: '2.15.0',
@@ -301,7 +307,7 @@ describe('run 5 on the fake backend (protected qa)', () => {
       workload: { type: 'ramp_concurrency', vusers: 100, ramp: 600 },
     });
     const [started] = startedRuns(rig.fake);
-    expect(started?.id).toBe(SKLEP_IDS.executionQa);
+    expect(started?.id).toBe(SHOP_IDS.executionQa);
     expect(started?.workload).toMatchObject({ vusers: 100 });
     // Every feeder check of the run saw the clamped load, not the asked one.
     const preflights = rig.fake.calls.filter((call) => call.path.endsWith('/feeders/preflight'));

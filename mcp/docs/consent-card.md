@@ -41,7 +41,7 @@ call 2  the same args ──► card(ctx, args) again ──► the saved card m
 ## One mechanism, reused
 
 The block adds no second mechanism. It joins the two files today's tools use, the way
-`src/tools/delete/card.ts` does for `project_delete` and `flows_delete`:
+the first deletion cards did for `project_delete` and `flows_delete` (their token store, `src/tools/delete/card.ts`, is gone: both deletions are on this block):
 
 | Need                            | Existing code                                                   |
 | ------------------------------- | --------------------------------------------------------------- |
@@ -55,7 +55,7 @@ Differences from the first level-2 cards, on purpose: no `confirm` argument (tho
 model, so the model could confirm itself; they are gone: `flows_migrate_docs`, `project_set_profile`,
 `data_create_dataset`, `data_suggest_actions` and the approval of the split of `flows_record_journeys` all ask in the
 dialog of the client now, and `cardGate` and `consumeCard` were removed); here the token never leaves the server and
-only keys the question. The deletions keep a token the model repeats, but the yes is the dialog's alone. No group grant (a
+only keys the question. The deletions (`project_delete`, `flows_delete`) have no token either: the model repeats the same call, and the yes is the dialog's alone. No group grant (a
 yes covers one write); the card keeps two hashes (arguments, facts) and no value, so the state file holds no text
 of the card.
 

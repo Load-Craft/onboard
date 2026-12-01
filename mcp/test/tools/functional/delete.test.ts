@@ -17,7 +17,7 @@ import {
   seedTemplates,
   type RunDetailBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, SHAPE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
@@ -176,9 +176,9 @@ function rig(options: Options = {}): Promise<ToolRig> {
 
 const writes = (r: ToolRig) => writesOf(r, PROJECT);
 const projectTypes = (r: ToolRig) =>
-  r.fake.store.collection<{ id: string; effective_name: string }>(SKLEP_COLLECTIONS.testTypes);
+  r.fake.store.collection<{ id: string; effective_name: string }>(SHOP_COLLECTIONS.testTypes);
 const projectValidators = (r: ToolRig) =>
-  r.fake.store.collection<{ id: string; effective_name: string }>(SKLEP_COLLECTIONS.validators);
+  r.fake.store.collection<{ id: string; effective_name: string }>(SHOP_COLLECTIONS.validators);
 const has = (r: ToolRig, key: string, id: string): boolean =>
   (read<{ id: string }[]>(r.fake.store, key) ?? []).some((item) => item.id === id);
 const code = (result: RigCallResult): string | undefined =>

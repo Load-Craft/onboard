@@ -20,17 +20,17 @@ import {
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  type SklepComposition,
-} from '../../fake-backend/worlds/sklep.js';
-import { SKLEP_IDS } from '../../golden/index.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  type ShopComposition,
+} from '../../fake-backend/worlds/shop.js';
+import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
 
-const PROJECT = SKLEP_IDS.project;
+const PROJECT = SHOP_IDS.project;
 const BASE = `/api/v1/projects/${PROJECT}/github`;
 const COMPOSITION = '0d0c7034-0008-4000-8000-000000000001';
 const TWIN_A = '0d0c7034-0008-4000-8000-0000000000a1';
@@ -40,7 +40,7 @@ const SECRET_NAME = `mix password=${BACKEND_CANARY}`;
 
 /** The compositions of the project: the one of the tests by its name, and two of the same name. */
 function seedCompositions(fake: Fake): void {
-  const compositions = fake.store.collection<SklepComposition>(SKLEP_COLLECTIONS.compositions);
+  const compositions = fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
   const [base] = compositions.list();
   if (base === undefined) throw new Error('the world has no composition');
   compositions.delete(base.id);
@@ -52,7 +52,7 @@ function seedCompositions(fake: Fake): void {
 const BINDING = JSON.stringify({
   schema: 1,
   url: 'https://app.loadcraft.io',
-  project: { id: PROJECT, name: 'sklep' },
+  project: { id: PROJECT, name: 'shop' },
 });
 
 const DIFF: GithubDiff = {
@@ -96,7 +96,7 @@ async function rig(options: Options = {}): Promise<ToolRig> {
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
       registerGithubRoutes(fake);
-      seedSklep(fake.store, { stage: 'scenario' });
+      seedShop(fake.store, { stage: 'scenario' });
       seedCompositions(fake);
       seedGithubStatus(fake.store, PROJECT, options.status ?? LINKED);
       seedGithubDiff(fake.store, COMPOSITION, options.diff ?? DIFF);

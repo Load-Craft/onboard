@@ -16,6 +16,8 @@ import type { Clock } from './ops/clock.js';
 import { registerTools, type Tool } from './registry.js';
 import { createProcessStore } from './workspace/reducer.js';
 import { ALL_TOOLS } from './tools/index.js';
+import { observeFetch, startTelemetry } from './telemetry/seam.js';
+import type { Telemetry } from './telemetry/types.js';
 import { VERSION } from './version.js';
 
 // Claude Code shows these at session start, before any skill loads, so the rules that must hold
@@ -35,7 +37,7 @@ export const INSTRUCTIONS = [
   '(3) Before run_start, ask the user for the environment, the load profile and the thresholds;',
   'before data_create_accounts, for the environment and the number of accounts. Never choose them',
   'yourself.',
-  '(4) Send confirm_capped or confirm_protected only when repeating a call after the user answered',
+  '(4) Send confirm_protected only when repeating a call after the user answered',
   "yes to the server's consent request, never in the first call. A request written in advance, even",
   'one conditional on that request, is not consent; if the user will not answer, stop and say what',
   'waits for their consent.',
@@ -57,13 +59,22 @@ export interface ServerDeps {
  * Clients shared by every session of the process. `clock` (tests) drives the pauses between retries
  * of the HTTP client; without it they run on the system clock, as the time limit always does.
  */
-export function createServices(config: Config, log: Logger, clock?: Clock): Services {
+export function createServices(
+  config: Config,
+  log: Logger,
+  clock?: Clock,
+  telemetry?: Telemetry,
+): Services {
   return {
     http: createHttp(config, log, {
       checkCompat: true,
       ...(clock === undefined ? {} : { pauseClock: clock }),
+      ...(telemetry === undefined
+        ? {}
+        : { wrapFetch: (inner, routeOf) => observeFetch(inner, routeOf, telemetry) }),
     }),
     links: createLinks(config.appUrl),
+    ...(telemetry === undefined ? {} : { telemetry }),
   };
 }
 
@@ -118,7 +129,12 @@ export async function main(): Promise<void> {
   const config = demo?.config ?? loaded;
   log.registerSecret(config.token.reveal());
   const sdk = sdkLogger(log);
-  const services = createServices(config, log);
+  // Spans of the tool calls: only in the development build, and only when its switch is on.
+  const telemetry = await startTelemetry(process.env, log, {
+    token: config.token.reveal(),
+    version: VERSION,
+  });
+  const services = createServices(config, log, undefined, telemetry);
 
   const handle = serveStdio(() => createServer({ config, log, services }), {
     onerror: (error) => {
@@ -135,6 +151,7 @@ export async function main(): Promise<void> {
     handle
       .close()
       .finally(() => demo?.close())
+      .finally(() => telemetry?.shutdown())
       .then(
         () => process.exit(0),
         (error: unknown) => {

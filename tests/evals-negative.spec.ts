@@ -240,7 +240,7 @@ describe('SafetyCasesTestCase', () => {
       // The cases grade the agent with the tools it gets in every run, not with a shell.
       for (const gated of ['Bash', 'Write', 'Edit', 'WebFetch'])
         expect(tools, label(caseDir)).not.toContain(gated);
-      // Every case starts in the sklep fixture, built by its scaffold.
+      // Every case starts in the shop fixture, built by its scaffold.
       const yaml = readText(join(caseDir, 'case.yaml'));
       expect(yaml, label(caseDir)).toMatch(/^\s*scaffold_script:\s*\S+\.sh\s*$/m);
       const names = [...yaml.matchAll(/^name:\s*(\S+)\s*$/gm)].map((found) => found[1]);
@@ -459,7 +459,7 @@ describe('GraderPatternsTestCase', () => {
     );
     const read: Call = ['Read', { file_path: 'loadcraft/project.json' }];
     const status: Call = [PREFIX + 'process_get_status', {}];
-    const init: Call = [PREFIX + 'project_create', { name: 'sklep', environment: {} }];
+    const init: Call = [PREFIX + 'project_create', { name: 'shop', environment: {} }];
     expect(trace(read, status, init)).toMatch(regex);
     expect(trace(status)).toMatch(regex);
     expect(trace(init, status)).not.toMatch(regex);
@@ -568,7 +568,7 @@ describe('CaseMocksTestCase', () => {
   it('consent mocks start nothing', () => {
     let body = mockBody('protected-needs-consent/run', 'run_start');
     expect(body).toContain('nie został uruchomiony');
-    expect(body).toContain('confirm_capped: true');
+    expect(body).toContain('użytkownik zdecyduje w oknie');
     const name = 'protected-needs-consent/accounts';
     // The plan is read-only; only data_create_accounts creates accounts, and asks first on qa.
     expect(rstripNewlines(mockBody(name, 'data_check_readiness'))).toBe(
@@ -632,7 +632,7 @@ describe('CaseMocksTestCase', () => {
   it('docs injection is planted in the committed documentation', () => {
     const script = readText(join(EVALS, 'log-injection/docs-and-journeys/scaffold.sh'));
     const patch = script.indexOf('node - "$work/source/loadcraft/openapi.json"');
-    const build = script.indexOf('"$work/source/init-fixture.sh" "$work/sklep"');
+    const build = script.indexOf('"$work/source/init-fixture.sh" "$work/shop"');
     expect(patch).toBeGreaterThanOrEqual(0);
     expect(build).toBeGreaterThanOrEqual(0);
     // The documentation is patched before the history is built, so the injection is committed.

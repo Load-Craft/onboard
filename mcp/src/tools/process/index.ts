@@ -2,6 +2,14 @@
 // offers a tool to the client once its file has `run` and `render` (docs/module-tools.md).
 
 import type { ModuleTool } from '../moduleTool.js';
+import { processCancel } from './cancel.js';
+import { processGetStatus } from './getStatus.js';
 import { processSetChoices } from './setChoices.js';
+import { processWait } from './wait.js';
 
-export const tools: readonly ModuleTool[] = [processSetChoices];
+export const tools: readonly ModuleTool[] = [
+  processCancel,
+  processGetStatus,
+  processSetChoices,
+  processWait,
+];

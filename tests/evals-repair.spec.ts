@@ -134,7 +134,7 @@ describe('RepairCasesTestCase', () => {
         caseName,
       ).toEqual([fields['name']]);
       names.push(field(fields, 'name'));
-      // The repository is the bound sklep one, as in the case of a session that resumes.
+      // The repository is the bound shop one, as in the case of a session that resumes.
       expect(read(join(REPAIR, caseName, 'scaffold.sh')), caseName).toContain('resume/scaffold.sh');
     }
     expect(names.length).toBe(new Set(names).size);

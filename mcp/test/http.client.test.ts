@@ -152,7 +152,7 @@ function client(token: string = CANARY): HttpClient {
 }
 
 const project = {
-  name: 'sklep',
+  name: 'shop',
   base_url: 'https://example.com',
   environment_name: 'staging',
   project_type: 'api' as const,
@@ -183,7 +183,7 @@ describe('createHttp: requests', () => {
   });
 
   it('returns a compressed JSON answer decoded', async () => {
-    const payload = { items: [{ name: 'sklep' }], total: 1 };
+    const payload = { items: [{ name: 'shop' }], total: 1 };
     backend.handle((_req, res) => {
       const body = gzipSync(JSON.stringify(payload));
       res

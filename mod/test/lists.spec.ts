@@ -397,7 +397,7 @@ describe('the messages the actions put into the conversation', () => {
   it('compare: two handles, the newer one as the report, the older as compare_to', () => {
     const text = compareMessage('e-11111111', 'e-3f9a12c4');
     expect(text).toContain('results_get_report');
-    expect(text).toMatch(/execution "e-3f9a12c4"/u);
+    expect(text).toMatch(/run_id "e-3f9a12c4"/u);
     expect(text).toMatch(/compare_to "e-11111111"/u);
     expect(text).toContain('not consent');
   });

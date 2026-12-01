@@ -20,7 +20,7 @@ import {
   type ProjectCreateData,
   type SaveEnvData,
 } from '../src/render/views/projectSetup.js';
-import { goldenText, SKLEP_IDS } from './golden/index.js';
+import { goldenText, SHOP_IDS } from './golden/index.js';
 import {
   registerApiMapRoute,
   registerConformanceRoute,
@@ -30,7 +30,7 @@ import { registerProjectRoutes } from './fake-backend/routes/projects.js';
 import { registerSetupRoutes } from './fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from './fake-backend/routes/suggestions.js';
 import type { Fake, FakeCall } from './fake-backend/server.js';
-import { seedSklep, SKLEP_WORLD_IDS } from './fake-backend/worlds/sklep.js';
+import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import {
   SETUP_TOOLS,
   setUpProject,
@@ -47,7 +47,7 @@ const ENVIRONMENTS = [
 ];
 
 const DOCS_ARGS: SetupArgs = {
-  name: 'sklep',
+  name: 'shop',
   openapi: 'loadcraft/openapi.json',
   environments: ENVIRONMENTS,
 };
@@ -59,7 +59,7 @@ const TEST_CONNECTION =
 
 const DOCUMENT = JSON.stringify({
   openapi: '3.0.3',
-  info: { title: 'Sklep API', version: '2.14.0', 'x-loadcraft-source': { commit: 'a41f9c2' } },
+  info: { title: 'Shop API', version: '2.14.0', 'x-loadcraft-source': { commit: 'a41f9c2' } },
   paths: { '/items': { get: { operationId: 'listItems' } } },
 });
 
@@ -71,7 +71,7 @@ function world(stage: 'empty' | 'project') {
     registerOpenapiReadRoute(fake);
     registerApiMapRoute(fake);
     registerConformanceRoute(fake);
-    seedSklep(fake.store, { stage });
+    seedShop(fake.store, { stage });
   };
 }
 
@@ -121,9 +121,9 @@ describe('project_apply_setup: documentation and conformance', () => {
   it('shows the title, operations and areas of the API map in the header', async () => {
     const r = await rig('project');
     const calls = await run(r);
-    expect(calls.create.text).toBe('Projekt „sklep” · istniejący');
+    expect(calls.create.text).toBe('Projekt „shop” · istniejący');
     expect(calls.apply?.text.split('\n')[0]).toBe(
-      'Projekt „sklep” · Sklep API · 42 operacje · 6 obszarów',
+      'Projekt „shop” · Shop API · 42 operacje · 6 obszarów',
     );
     expect(callsTo(r, 'GET', '/api-map')).toHaveLength(1);
   });
@@ -145,7 +145,7 @@ describe('project_check_env: conformance against the documentation the project h
     );
     const posts = callsTo(r, 'POST', '/conformance');
     expect(posts).toHaveLength(1);
-    expect(posts[0]?.path).toContain(SKLEP_WORLD_IDS.environments.perf);
+    expect(posts[0]?.path).toContain(SHOP_WORLD_IDS.environments.perf);
     expect(lineWith(text, 'qa ')).toBeUndefined();
   });
 
@@ -222,14 +222,14 @@ describe('project_check_env: conformance against the documentation the project h
 describe('project_apply_setup: documentation, continued', () => {
   it('leaves out the map and the conformance when there is no documentation', async () => {
     const r = await rig('empty');
-    const calls = await run(r, { name: 'sklep', environments: ENVIRONMENTS });
+    const calls = await run(r, { name: 'shop', environments: ENVIRONMENTS });
     expect(callsTo(r, 'GET', '/api-map')).toHaveLength(0);
     expect(callsTo(r, 'POST', '/conformance')).toHaveLength(0);
     const text = calls.apply?.text ?? '';
     const project = /projects\/([0-9a-f-]{36})\//.exec(text)?.[1];
     expect(project).toBeDefined();
     const inWorld = (shown: string): string =>
-      `${shown.replaceAll(project ?? '', SKLEP_IDS.project)}\n`;
+      `${shown.replaceAll(project ?? '', SHOP_IDS.project)}\n`;
     expect(inWorld(calls.analyze?.text ?? '')).toBe(
       goldenText('run4', '01d-project_analyze_setup-without-docs'),
     );
@@ -359,14 +359,14 @@ describe('project setup: views against the golden texts', () => {
   });
 
   it('en: the same views in English', () => {
-    expect(renderProjectCreate(create, en)).toBe('Project “sklep”');
+    expect(renderProjectCreate(create, en)).toBe('Project “shop”');
     expect(renderSaveEnv(saved, en).split('\n')[0]).toBe('perf ★  default');
     expect(renderCheckEnv(checked, en)).toBe(
       'connection ok: perf, qa, dev, prod (API and frontend)',
     );
     expect(renderAnalyzeSetup(analyzed, en)).toContain('→ next: project_apply_setup with analysis');
     expect(renderApplySetup(apply, en).split('\n')[0]).toBe(
-      'Project “sklep” · Sklep API · 42 operations · 6 areas',
+      'Project “shop” · Shop API · 42 operations · 6 areas',
     );
   });
 
@@ -376,9 +376,9 @@ describe('project setup: views against the golden texts', () => {
         { ...create, project: { ...create.project, reused: true }, created: false, adopted: true },
         pl,
       ),
-    ).toBe('Projekt „sklep” · istniejący');
+    ).toBe('Projekt „shop” · istniejący');
     expect(unwrapped(renderAnalyzeSetup(analyzed, pl))).toContain(
-      `project_apply_setup z analysis "setup_analysis:${SKLEP_IDS.setupAnalysis}"`,
+      `project_apply_setup z analysis "setup_analysis:${SHOP_IDS.setupAnalysis}"`,
     );
     expect(renderAnalyzeSetup({ analysis: 'kept', fieldsTotal: 0, needsReview: [] }, pl)).toContain(
       'project_apply_setup bez analysis',

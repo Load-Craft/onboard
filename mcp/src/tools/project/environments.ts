@@ -144,7 +144,7 @@ export interface PlannedEnvironment {
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
-/** `https://host/` → `https://host`: the form the backend stores and the sklep world uses. */
+/** `https://host/` → `https://host`: the form the backend stores. */
 function canonical(url: URL): string {
   const { href } = url;
   return href.endsWith('/') && url.search === '' && url.hash === '' ? href.slice(0, -1) : href;

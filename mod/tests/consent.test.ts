@@ -14,44 +14,18 @@ const RUN_TEST = `${PREFIX}run_start`;
 const PROVISION_ACCOUNTS = `${PREFIX}data_create_accounts`;
 const DESCRIBE_FLOWS = `${PREFIX}flows_describe_journeys`;
 const CANCEL = `${PREFIX}process_cancel`;
+const ACCOUNTS_ARGS = {
+  scenario: 'checkout',
+  environment: 'qa',
+  slot: 'konta',
+  count: 2000,
+};
 const HANDLE = 'test_run:3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
 
 const RUN_ARGS = {
   scenario: 'checkout',
   environment: 'qa',
   profile: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
-};
-
-const QA_CLAMPED = {
-  dry_run: true,
-  target: { kind: 'composition', name: 'checkout' },
-  environment: {
-    name: 'qa',
-    protected: true,
-    limit: { max_vu: 100, max_rps: 20 },
-  },
-  profile_label: 'Ramp load (closed)',
-  profile_requested: { type: 'ramp_concurrency', vusers: 2000, ramp: 600 },
-  profile_effective: { type: 'ramp_concurrency', vusers: 100, ramp: 600 },
-  capped: true,
-  consent_required: true,
-  data: {
-    needed: 1200,
-    available: 2000,
-    ready: true,
-    slots: [],
-    refusal: null,
-  },
-  planned_s: 600,
-  busy: null,
-};
-
-const PERF_FREE = {
-  ...QA_CLAMPED,
-  environment: { name: 'perf', protected: false },
-  profile_effective: QA_CLAMPED.profile_requested,
-  capped: false,
-  consent_required: false,
 };
 
 const SNAPSHOT = {
@@ -129,53 +103,41 @@ const YES = (labels: readonly string[]) => labels[0] ?? '';
 const NO = (labels: readonly string[]) => labels[1] ?? '';
 
 test(
-  'a yes lets the very call through to the tool, arguments untouched',
+  'run_start is not asked about by the mod: its own card asks the person in the window of the client',
   CONFIGURED,
   async ($, on) => {
-    const seen = world(on, { tool: RUN_TEST, facts: QA_CLAMPED, answer: YES });
+    const seen = world(on, { tool: RUN_TEST, facts: STATUS, answer: NO });
 
     const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
 
-    expect(seen.questions).toHaveLength(1);
-    expect(seen.questions[0].question).toContain('clamped from 2,000 to 100 users');
+    expect(seen.questions).toHaveLength(0);
+    expect(seen.reads).toEqual([]);
     expect(seen.calls).toHaveLength(1);
     expect(seen.calls[0]).toMatchObject({ tool: RUN_TEST, ...RUN_ARGS });
-    expect(Object.keys(seen.calls[0]).filter((key) => key.startsWith('confirm'))).toEqual([]);
     expect(result).toMatchObject({ result: 'the tool ran' });
-    // The facts came from process_get_status, read-only, with the arguments of the call.
-    expect(seen.reads).toEqual([
-      {
-        server: 'plugin:loadcraft:lc',
-        tool: 'process_get_status',
-        args: { preflight: RUN_ARGS, format: 'data', from_panel: true },
-      },
-    ]);
   },
 );
 
 test(
-  'a no refuses the call: the tool never runs and the model reads why',
+  'a yes lets the very call through to the tool, arguments untouched',
   CONFIGURED,
   async ($, on) => {
-    const seen = world(on, { tool: RUN_TEST, facts: QA_CLAMPED, answer: NO });
+    const seen = world(on, { tool: PROVISION_ACCOUNTS, facts: STATUS, answer: YES });
 
-    const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    const result = await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
-    expect(seen.calls).toHaveLength(0);
-    expect(JSON.stringify(result)).toContain(
-      '[user_declined] The user declined to start this test (checkout on environment qa, protected, profile capped 2,000 → 100 users). Nothing was started. Do not retry; ask the user what to change.',
-    );
+    expect(seen.questions).toHaveLength(1);
+    expect(seen.calls).toHaveLength(1);
+    expect(seen.calls[0]).toMatchObject({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
+    expect(Object.keys(seen.calls[0]).filter((key) => key.startsWith('confirm'))).toEqual([]);
+    expect(result).toMatchObject({ result: 'the tool ran' });
   },
 );
 
 test('a typed answer that is not the yes label refuses the call', CONFIGURED, async ($, on) => {
-  const seen = world(on, {
-    tool: RUN_TEST,
-    facts: QA_CLAMPED,
-    answer: 'ok, go ahead',
-  });
+  const seen = world(on, { tool: PROVISION_ACCOUNTS, facts: STATUS, answer: 'ok, go ahead' });
 
-  const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+  const result = await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
   expect(seen.calls).toHaveLength(0);
   expect(JSON.stringify(result)).toContain('[user_declined]');
@@ -193,33 +155,29 @@ test(
     });
     let pick = NO;
     world(on, {
-      tool: RUN_TEST,
-      facts: QA_CLAMPED,
+      tool: PROVISION_ACCOUNTS,
+      facts: STATUS,
       answer: (labels) => pick(labels),
       clock: false,
     });
     const clock = mock.clock(on, { now: 1_000_000 });
 
     // A refused call never reaches the hook that records the session, not even in the background.
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
     await clock.settle();
     expect(writes).toEqual([]);
 
     pick = YES;
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
     await clock.settle();
     expect(writes).toEqual(['consent', 'session']);
   },
 );
 
 test('a closed dialog refuses the call while someone could answer', CONFIGURED, async ($, on) => {
-  const seen = world(on, {
-    tool: RUN_TEST,
-    facts: QA_CLAMPED,
-    answer: undefined,
-  });
+  const seen = world(on, { tool: PROVISION_ACCOUNTS, facts: STATUS, answer: undefined });
 
-  const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+  const result = await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
   expect(seen.questions).toHaveLength(1);
   expect(seen.calls).toHaveLength(0);
@@ -231,44 +189,17 @@ test(
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, {
-      tool: RUN_TEST,
-      facts: QA_CLAMPED,
+      tool: PROVISION_ACCOUNTS,
+      facts: STATUS,
       answer: undefined,
       surfaces: [],
     });
 
-    const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    const result = await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
     expect(seen.calls).toHaveLength(1);
-    expect(seen.calls[0]).toMatchObject({ tool: RUN_TEST, ...RUN_ARGS });
+    expect(seen.calls[0]).toMatchObject({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
     expect(result).toMatchObject({ result: 'the tool ran' });
-  },
-);
-
-test(
-  'without the facts (an older server, an error) the call goes on unasked',
-  CONFIGURED,
-  async ($, on) => {
-    const seen = world(on, { tool: RUN_TEST, factsFail: true, answer: NO });
-
-    const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
-
-    expect(seen.questions).toHaveLength(0);
-    expect(seen.calls).toHaveLength(1);
-    expect(result).toMatchObject({ result: 'the tool ran' });
-  },
-);
-
-test(
-  'a test within the limits of an unprotected environment is not asked about',
-  CONFIGURED,
-  async ($, on) => {
-    const seen = world(on, { tool: RUN_TEST, facts: PERF_FREE, answer: NO });
-
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS, environment: 'perf' });
-
-    expect(seen.questions).toHaveLength(0);
-    expect(seen.calls).toHaveLength(1);
   },
 );
 
@@ -276,49 +207,31 @@ test('a hook that fails before next lets the call through (.catch)', CONFIGURED,
   // No clock: the hook's `$.clock.now()` rejects with "no implementation", after the facts and
   // before any question.
   const seen = world(on, {
-    tool: RUN_TEST,
-    facts: QA_CLAMPED,
+    tool: PROVISION_ACCOUNTS,
+    facts: STATUS,
     answer: NO,
     clock: false,
   });
 
-  const result = await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+  const result = await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
   expect(seen.questions).toHaveLength(0);
   expect(seen.calls).toHaveLength(1);
   expect(result).toMatchObject({ result: 'the tool ran' });
 });
 
-test(
-  'the repeat with confirm_capped after a yes is not asked again, once',
-  CONFIGURED,
-  async ($, on) => {
-    const seen = world(on, { tool: RUN_TEST, facts: QA_CLAMPED, answer: YES });
-
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS, confirm_capped: true });
-    expect(seen.questions).toHaveLength(1);
-    expect(seen.calls).toHaveLength(2);
-    expect(seen.calls[1]).toMatchObject({ confirm_capped: true });
-
-    // The consent was used: the next call with the same facts asks again.
-    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS, confirm_capped: true });
-    expect(seen.questions).toHaveLength(2);
-  },
-);
-
 test('a consent older than ten minutes is asked again', CONFIGURED, async ($, on) => {
   const seen = world(on, {
-    tool: RUN_TEST,
-    facts: QA_CLAMPED,
+    tool: PROVISION_ACCOUNTS,
+    facts: STATUS,
     answer: YES,
     clock: false,
   });
   const clock = mock.clock(on, { now: 1_000_000 });
 
-  await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
   await clock.advance(10 * 60 * 1000);
-  await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS, confirm_capped: true });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS, confirm_protected: true });
 
   expect(seen.questions).toHaveLength(2);
 });
@@ -326,14 +239,14 @@ test('a consent older than ten minutes is asked again', CONFIGURED, async ($, on
 test('a no leaves no consent behind', CONFIGURED, async ($, on) => {
   let answer = 'No';
   const seen = world(on, {
-    tool: RUN_TEST,
-    facts: QA_CLAMPED,
+    tool: PROVISION_ACCOUNTS,
+    facts: STATUS,
     answer: (labels) => (answer === 'No' ? labels[1] : labels[0]),
   });
 
-  await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
   answer = 'Yes';
-  await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS, confirm_capped: true });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS, confirm_protected: true });
 
   expect(seen.questions).toHaveLength(2);
   expect(seen.calls).toHaveLength(1);

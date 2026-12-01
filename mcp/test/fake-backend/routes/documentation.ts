@@ -3,13 +3,13 @@
 //. Both read the operations of the stored specification, so they answer
 // from the same records as `GET …/openapi`. Registration is idempotent per fake.
 //
-// The conformance probe of the sklep world finds every GET operation on the target and leaves the
-// other methods unprobed, which is the report the perf environment of the sklep world carries.
+// The conformance probe of the shop world finds every GET operation on the target and leaves the
+// other methods unprobed, which is the report the perf environment of the shop world carries.
 // A test that needs another report queues it with `fake.faults.next`.
 
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { currentSpec, operationsOf, saveSpecification } from './setup.js';
 
 type ApiMapResponse = components['schemas']['ApiMapResponse'];
@@ -39,7 +39,7 @@ export function registerOpenapiUploadRoute(fake: Fake): void {
     '/api/v1/projects/{project_id}/openapi/upload',
     (req, store) => {
       const projectId = req.params.project_id;
-      const projects = store.collection<ProjectDetail>(SKLEP_COLLECTIONS.projects);
+      const projects = store.collection<ProjectDetail>(SHOP_COLLECTIONS.projects);
       projects.require(projectId, `Project not found: ${projectId}`);
       const file = req.files.find((item) => item.field === 'file');
       if (file === undefined) throw new FakeHttpError(400, { detail: 'No file provided' });
@@ -60,7 +60,7 @@ export function registerOpenapiUploadRoute(fake: Fake): void {
 }
 
 /** Operations of the project's current specification, without the methods the map leaves out. */
-function operations(store: Store, specId: string): SklepEndpoint[] {
+function operations(store: Store, specId: string): ShopEndpoint[] {
   return operationsOf(store, specId).filter((endpoint) => !NOT_OPERATIONS.has(endpoint.method));
 }
 
@@ -88,13 +88,11 @@ export function seedAreaPrefixes(
   collection.insert({ id: projectId, prefixes: [...prefixes].sort() });
 }
 
-const whole = (endpoint: SklepEndpoint): string => `${endpoint.method} ${endpoint.path}`;
+const whole = (endpoint: ShopEndpoint): string => `${endpoint.method} ${endpoint.path}`;
 
 /** The map of the project: the saved prefixes make the areas, else the first tags do. */
 function apiMapOf(store: Store, projectId: string): ApiMapResponse {
-  store
-    .collection(SKLEP_COLLECTIONS.projects)
-    .require(projectId, `Project not found: ${projectId}`);
+  store.collection(SHOP_COLLECTIONS.projects).require(projectId, `Project not found: ${projectId}`);
   const spec = currentSpec(store, projectId);
   if (spec === undefined) {
     throw new FakeHttpError(404, {
@@ -103,7 +101,7 @@ function apiMapOf(store: Store, projectId: string): ApiMapResponse {
   }
   const all = operations(store, spec.id);
   const saved = savedAreaPrefixes(store, projectId);
-  const areaOf = (endpoint: SklepEndpoint): string =>
+  const areaOf = (endpoint: ShopEndpoint): string =>
     endpoint.tags[0] ?? endpoint.path.split('/')[1] ?? '';
   const detected = [...new Set(all.map(areaOf))];
   const base = {
@@ -115,7 +113,7 @@ function apiMapOf(store: Store, projectId: string): ApiMapResponse {
       subject: 'selection' as const,
       whole_api_chars: 30000,
     },
-    digest: 'sklep-map',
+    digest: 'shop-map',
     preview: false,
     title: spec.title,
     total_operations: all.length,
@@ -215,10 +213,10 @@ export function registerConformanceRoute(fake: Fake): void {
     (req, store) => {
       const { project_id: projectId, environment_id: id } = req.params;
       store
-        .collection(SKLEP_COLLECTIONS.projects)
+        .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       const environment = store
-        .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+        .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
         .require(id, `Environment not found: ${id}`);
       const spec = currentSpec(store, projectId);
       const all = spec === undefined ? [] : operations(store, spec.id);

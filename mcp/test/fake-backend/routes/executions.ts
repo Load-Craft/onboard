@@ -7,7 +7,7 @@
 import type { Clock } from '../../../src/ops/clock.js';
 import type { Fake } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepComposition, type SklepScenario } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopComposition, type ShopScenario } from '../worlds/shop.js';
 import { read as readRunModule, type SavedRunBody, type Seeded } from './run.js';
 
 /** Collection of the runs started through these routes (status stays `pending`). */
@@ -76,7 +76,7 @@ function checkWorkload(workload: unknown): Record<string, unknown> | null {
 }
 
 function requireProject(fake: Fake, id: string): void {
-  fake.store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+  fake.store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
 
 function start(fake: Fake, kind: StartedRun['kind'], targetId: string, raw: unknown): StartedRun {
@@ -84,7 +84,7 @@ function start(fake: Fake, kind: StartedRun['kind'], targetId: string, raw: unkn
   const environmentId = typeof body.environment_id === 'string' ? body.environment_id : null;
   if (environmentId !== null) {
     fake.store
-      .collection(SKLEP_COLLECTIONS.environments)
+      .collection(SHOP_COLLECTIONS.environments)
       .require(environmentId, `Environment not found: ${environmentId}`);
   }
   const workload = checkWorkload(body.workload);
@@ -112,7 +112,7 @@ export function registerExecutionRoutes(fake: Fake): void {
     (req, store) => {
       requireProject(fake, req.params.project_id);
       store
-        .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+        .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
         .require(req.params.composition_id, 'Composition not found');
       const run = start(fake, 'composition', req.params.composition_id, req.body);
       return {
@@ -161,7 +161,7 @@ export function registerExecutionRoutes(fake: Fake): void {
     const body = isObject(req.body) ? req.body : {};
     const scenarioId = typeof body.scenario_id === 'string' ? body.scenario_id : '';
     store
-      .collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios)
+      .collection<ShopScenario>(SHOP_COLLECTIONS.scenarios)
       .require(scenarioId, 'Scenario not found');
     const run = start(fake, 'scenario', scenarioId, body);
     return {
@@ -397,7 +397,7 @@ export interface ForeignRun {
  * list with the manifest that names its environment (absent while the manifest is not written).
  */
 export function seedForeignRun(fake: Fake, run: ForeignRun): void {
-  fake.store.collection(SKLEP_COLLECTIONS.executions).insert(foreignRunRow(run));
+  fake.store.collection(SHOP_COLLECTIONS.executions).insert(foreignRunRow(run));
 }
 
 /** The row of the project's run list for a run somebody else started. */

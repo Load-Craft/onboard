@@ -6,7 +6,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { OpOutput } from '../../../src/http/operation.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
-import { SKLEP_COLLECTIONS, type SklepEndpoint } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { operationsOf, type StoredSpec } from './setup.js';
 
 type AgentGuidanceEntry = components['schemas']['AgentGuidanceEntry'];
@@ -95,12 +95,12 @@ export function seedEndpointExtras(
 }
 
 /** The endpoint of the specification, or the 404 the backend answers. */
-function endpointOf(store: Store, specId: string, endpointId: string): SklepEndpoint {
+function endpointOf(store: Store, specId: string, endpointId: string): ShopEndpoint {
   store
-    .collection<{ id: string }>(SKLEP_COLLECTIONS.specs)
+    .collection<{ id: string }>(SHOP_COLLECTIONS.specs)
     .require(specId, `OpenAPI spec not found: ${specId}`);
   const found = store
-    .collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints)
+    .collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints)
     .require(endpointId, `Endpoint not found: ${endpointId}`);
   if (found.spec_id !== specId) {
     throw new FakeHttpError(404, { detail: `Endpoint not found: ${endpointId}` });
@@ -112,7 +112,7 @@ function extrasOf(store: Store, endpointId: string): StoredExtras | undefined {
   return store.collection<StoredExtras>(ENDPOINT_EXTRAS).get(endpointId);
 }
 
-function endpointDetail(store: Store, endpoint: SklepEndpoint): EndpointDetail {
+function endpointDetail(store: Store, endpoint: ShopEndpoint): EndpointDetail {
   return {
     id: endpoint.id,
     method: endpoint.method.toLowerCase() as EndpointDetail['method'],
@@ -291,21 +291,21 @@ export function seedEnvironment(
     last_conformance: null,
     ...fields,
   };
-  return store.collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments).insert(record);
+  return store.collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments).insert(record);
 }
 
 function requireStoredProject(store: Store, id: string): void {
   store
-    .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
     .require(id, `Project not found: ${id}`);
 }
 
 function environmentOf(store: Store, projectId: string, id: string): EnvironmentResponse {
   store
-    .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+    .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
     .require(projectId, `Project not found: ${projectId}`);
   const found = store
-    .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
     .require(id, `Environment not found: ${id}`);
   if (found.project_id !== projectId) {
     throw new FakeHttpError(400, { detail: 'Environment does not belong to this project' });
@@ -335,7 +335,7 @@ function effectiveOf(store: Store, env: EnvironmentResponse): EffectiveEnvironme
     env.parent_environment_id == null
       ? undefined
       : store
-          .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+          .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
           .get(env.parent_environment_id);
   return {
     environment_id: env.id,
@@ -415,7 +415,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/agent-guidance', (req, store) => {
     const projectId = req.params.project_id;
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
     const notes = store
       .collection<StoredNote>(PROJECT_NOTES)
@@ -477,10 +477,10 @@ export function registerProjectModuleRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/environments/default', (req, store) => {
     const projectId = req.params.project_id;
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.projects)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
     const found = store
-      .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+      .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
       .list((env) => env.project_id === projectId && env.is_default)[0];
     if (found === undefined) {
       throw new FakeHttpError(404, { detail: 'No default environment for this project' });
@@ -514,7 +514,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
   // routes, over the versions `seedAsyncSpec` stores.
   fake.route('GET', '/api/v1/openapi-specs/{spec_id}', (req, store) => {
     const spec = store
-      .collection<StoredSpec>(SKLEP_COLLECTIONS.specs)
+      .collection<StoredSpec>(SHOP_COLLECTIONS.specs)
       .require(req.params.spec_id, `OpenAPI spec not found: ${req.params.spec_id}`);
     return { status: 200, body: openapiById(store, spec) };
   });
@@ -546,7 +546,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
       const projectId = req.params.project_id;
       requireStoredProject(store, projectId);
       const spec = store
-        .collection<StoredSpec & { project_id?: string }>(SKLEP_COLLECTIONS.specs)
+        .collection<StoredSpec & { project_id?: string }>(SHOP_COLLECTIONS.specs)
         .require(req.params.spec_id, `OpenAPI spec not found: ${req.params.spec_id}`);
       if (spec.project_id !== undefined && spec.project_id !== projectId) {
         throw new FakeHttpError(400, {
@@ -554,7 +554,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
         });
       }
       const updated = store
-        .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+        .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
         .update(projectId, { openapi_spec_id: spec.id });
       return { status: 200, body: updated };
     },
@@ -580,7 +580,7 @@ export function registerProjectModuleRoutes(fake: Fake): void {
         versions.update(entry.id, { is_current: entry.id === spec.id });
       }
       const updated = store
-        .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+        .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
         .update(projectId, { asyncapi_spec_id: spec.id });
       return { status: 200, body: updated };
     },
@@ -590,10 +590,10 @@ export function registerProjectModuleRoutes(fake: Fake): void {
   // in lower case), one with its detail, and its binding metadata (method in upper case).
   fake.route('GET', '/api/v1/openapi-specs/{spec_id}/endpoints', (req, store) => {
     store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.specs)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.specs)
       .require(req.params.spec_id, `OpenAPI spec not found: ${req.params.spec_id}`);
     const endpoints = store
-      .collection<SklepEndpoint>(SKLEP_COLLECTIONS.endpoints)
+      .collection<ShopEndpoint>(SHOP_COLLECTIONS.endpoints)
       .list((endpoint) => endpoint.spec_id === req.params.spec_id)
       .map((endpoint) => ({
         id: endpoint.id,

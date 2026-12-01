@@ -132,7 +132,7 @@ describe('run_get', () => {
         'loadcraft/project.json': JSON.stringify({
           schema: 1,
           url: 'https://app.loadcraft.io',
-          project: { id: dataProject(), name: 'sklep' },
+          project: { id: dataProject(), name: 'shop' },
         }),
         [STATE_PATH]: stateFile({ ids: { run_id: RUN } }),
       },

@@ -20,7 +20,7 @@ import {
   seedTemplates,
   type RunDetailBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS, SKLEP_WORLD_IDS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import {
   expectModuleCoverage,
   operationOf,
@@ -131,7 +131,7 @@ function seed(r: ToolRig): void {
     // a finished run of this flow on an environment, which `functional_start_run` can repeat
     {
       ...run(RETRYABLE),
-      environment_id: SKLEP_WORLD_IDS.environments.perf,
+      environment_id: SHOP_WORLD_IDS.environments.perf,
       flow_versions: { [FLOW]: 1 },
       config_snapshot: { flow_ids: [FLOW], test_type_ids: [] },
     },
@@ -215,7 +215,7 @@ function seed(r: ToolRig): void {
       ...stamp,
     },
   ]);
-  const [validator] = store.collection<{ id: string }>(SKLEP_COLLECTIONS.validators).list();
+  const [validator] = store.collection<{ id: string }>(SHOP_COLLECTIONS.validators).list();
   const id = validator?.id ?? '';
   seedAnalytics.dashboard(store, {
     period_days: 30,
@@ -351,9 +351,9 @@ describe('module functional: the tests call every operation of the written tools
       elicit: answering(person()),
     });
     seed(r);
-    const [firstType] = r.fake.store.collection<{ id: string }>(SKLEP_COLLECTIONS.testTypes).list();
+    const [firstType] = r.fake.store.collection<{ id: string }>(SHOP_COLLECTIONS.testTypes).list();
     const [firstValidator] = r.fake.store
-      .collection<{ id: string }>(SKLEP_COLLECTIONS.validators)
+      .collection<{ id: string }>(SHOP_COLLECTIONS.validators)
       .list();
     const validator = firstValidator?.id ?? '';
     const calls: [string, Record<string, unknown>][] = [
@@ -410,7 +410,7 @@ describe('module functional: the tests call every operation of the written tools
       ...twice('functional_start_run', {
         flow_ids: FLOW,
         test_type_ids: firstType?.id ?? '',
-        env: SKLEP_WORLD_IDS.environments.perf,
+        env: SHOP_WORLD_IDS.environments.perf,
       }),
       ...twice('functional_start_run', { retry_of: RETRYABLE }),
       ...consentCalls(firstType?.id ?? '', validator),

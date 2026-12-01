@@ -1,4 +1,4 @@
-// Read-only lookups the handle resolver relies on, answered from the collections of the sklep
+// Read-only lookups the handle resolver relies on, answered from the collections of the shop
 // world: the project list and detail, and the project's environments, scenarios, compositions and
 // executions. The scenario list carries the full artifact, as the backend's list does. The flow list
 // is registered once, by `registerFlowRoutes` (`routes/flows.ts`); a test that resolves flows
@@ -8,11 +8,11 @@ import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { scenarioReadHooks } from './data.js';
 import {
-  SKLEP_COLLECTIONS,
-  type SklepComposition,
-  type SklepExecution,
-  type SklepScenario,
-} from '../worlds/sklep.js';
+  SHOP_COLLECTIONS,
+  type ShopComposition,
+  type ShopExecution,
+  type ShopScenario,
+} from '../worlds/shop.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
 type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
@@ -31,7 +31,7 @@ function newestFirst<T>(items: readonly T[], at: (item: T) => string): T[] {
 
 function requireProject(store: Store, id: string): void {
   store
-    .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+    .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
     .require(id, `Project not found: ${id}`);
 }
 
@@ -42,7 +42,7 @@ export function registerLookupRoutes(fake: Fake): void {
     const active = req.query['is_active'];
     const all = newestFirst(
       store
-        .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+        .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
         .list((project) => active === undefined || String(project.is_active) === active),
       (project) => project.updated_at,
     );
@@ -67,7 +67,7 @@ export function registerLookupRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}', (req, store) => ({
     status: 200,
     body: store
-      .collection<ProjectDetail>(SKLEP_COLLECTIONS.projects)
+      .collection<ProjectDetail>(SHOP_COLLECTIONS.projects)
       .require(req.params.project_id, `Project not found: ${req.params.project_id}`),
   }));
 
@@ -76,10 +76,10 @@ export function registerLookupRoutes(fake: Fake): void {
     const projectId = req.params.project_id;
     requireProject(store, projectId);
     const flows = store
-      .collection<{ id: string; project_id: string }>(SKLEP_COLLECTIONS.flows)
+      .collection<{ id: string; project_id: string }>(SHOP_COLLECTIONS.flows)
       .list((flow) => flow.project_id === projectId);
     const runs = newestFirst(
-      store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).list(),
+      store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).list(),
       (run) => run.completed_at,
     );
     const passed = runs.filter((run) => run.run_exit_code === 0).length;
@@ -99,7 +99,7 @@ export function registerLookupRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/environments', (req, store) => {
     requireProject(store, req.params.project_id);
     const items = store
-      .collection<EnvironmentResponse>(SKLEP_COLLECTIONS.environments)
+      .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
       .list((e) => e.project_id === req.params.project_id);
     return { status: 200, body: { items, total: items.length } };
   });
@@ -109,7 +109,7 @@ export function registerLookupRoutes(fake: Fake): void {
     scenarioReadHooks.get(fake)?.();
     const limit = limitOf(req.query['limit'], LIST_DEFAULT_LIMIT);
     const scenarios = newestFirst(
-      store.collection<SklepScenario>(SKLEP_COLLECTIONS.scenarios).list(),
+      store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).list(),
       (scenario) => scenario.updated_at,
     ).slice(0, limit);
     return { status: 200, body: { scenarios, total: scenarios.length } };
@@ -121,7 +121,7 @@ export function registerLookupRoutes(fake: Fake): void {
     const wanted = req.query['status'];
     const compositions = newestFirst(
       store
-        .collection<SklepComposition>(SKLEP_COLLECTIONS.compositions)
+        .collection<ShopComposition>(SHOP_COLLECTIONS.compositions)
         .list((composition) => wanted === undefined || composition.status === wanted),
       (composition) => composition.updated_at,
     ).slice(0, limit);
@@ -132,7 +132,7 @@ export function registerLookupRoutes(fake: Fake): void {
     requireProject(store, req.params.project_id);
     const limit = limitOf(req.query['limit'], LIST_DEFAULT_LIMIT);
     const executions = newestFirst(
-      store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions).list(),
+      store.collection<ShopExecution>(SHOP_COLLECTIONS.executions).list(),
       (execution) => execution.created_at,
     ).slice(0, limit);
     return { status: 200, body: { executions, total: executions.length } };

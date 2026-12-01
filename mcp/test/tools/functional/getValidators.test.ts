@@ -11,7 +11,7 @@ import {
   type EnforcementBody,
   type ValidatorBody,
 } from '../../fake-backend/routes/functional.js';
-import { SKLEP_COLLECTIONS } from '../../fake-backend/worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -102,7 +102,7 @@ function rig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
 }
 
 const validators = (r: ToolRig) =>
-  r.fake.store.collection<ValidatorBody>(SKLEP_COLLECTIONS.validators);
+  r.fake.store.collection<ValidatorBody>(SHOP_COLLECTIONS.validators);
 
 describe('functional_get_validators', () => {
   it('carries its catalog entry: description, class, level, annotations, card and log templates', () => {

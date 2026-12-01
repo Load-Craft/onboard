@@ -1,5 +1,5 @@
 // The comparison of two runs of the fake backend (`GET …/gatling/executions/compare`),
-// derived from the executions and results of the sklep
+// derived from the executions and results of the shop
 // world: the twelve metrics as `{a, b, delta}`, the load compared from the run manifests, and the
 // overall answer as a conjunction over the facts that are known (null when nothing differs and
 // something could not be read). A test may pin the answer for one pair (`seedComparison`).
@@ -7,11 +7,7 @@
 
 import type { Fake, Store, SuccessBody } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import {
-  SKLEP_COLLECTIONS,
-  type SklepExecution,
-  type SklepExecutionResult,
-} from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS, type ShopExecution, type ShopExecutionResult } from '../worlds/shop.js';
 
 const registered = new WeakSet<Fake>();
 
@@ -70,7 +66,7 @@ function delta(a: number | null, b: number | null): number | null {
 }
 
 /** The load of the two manifests: null when either has none, else whether they are equal. */
-function sameWorkload(a: SklepExecution, b: SklepExecution): boolean | null {
+function sameWorkload(a: ShopExecution, b: ShopExecution): boolean | null {
   const first = a.run_manifest.workload;
   const second = b.run_manifest.workload;
   if (first === null || second === null) return null;
@@ -87,8 +83,8 @@ export function registerCompareRoute(fake: Fake): void {
   registered.add(fake);
 
   fake.route('GET', '/api/v1/projects/{project_id}/gatling/executions/compare', (req, store) => {
-    const executions = store.collection<SklepExecution>(SKLEP_COLLECTIONS.executions);
-    const results = store.collection<SklepExecutionResult>(SKLEP_COLLECTIONS.results);
+    const executions = store.collection<ShopExecution>(SHOP_COLLECTIONS.executions);
+    const results = store.collection<ShopExecutionResult>(SHOP_COLLECTIONS.results);
     const ids = [req.query.a, req.query.b].map((id) => id ?? '');
     const pinned = store
       .collection<StoredComparison>(SEEDED_COMPARISONS)

@@ -473,7 +473,7 @@ export const en = {
   'error.protected_environment_requires_acknowledgement.message':
     'This environment is protected: a run needs the explicit consent of the user.',
   'error.protected_environment_requires_acknowledgement.hint':
-    'Ask the user whether to run against this environment; only after a yes, repeat the call with confirm_capped: true.',
+    'Ask the user whether to run against this environment; repeat the same call and the user decides in the dialog.',
   'error.workload_exceeds_environment_caps.message':
     'The environment limits do not allow this load. Backend said: "{detail}"',
   'error.workload_exceeds_environment_caps.hint':
@@ -672,6 +672,20 @@ export const en = {
     'config.{key} is not a setting of source {source}; it takes: {allowed}',
   'error.invalid_arguments.rule.regenerate_column_config_none':
     'config.{key} is not a setting of source {source}; it takes none',
+  'error.invalid_arguments.rule.github_connect_repo':
+    'repo must be owner/name or an https address on github.com (https://github.com/owner/name), without a login, query or fragment',
+  'error.invalid_arguments.rule.github_connect_branch':
+    'branch is not a branch name (no spaces, control characters, or any of ~ ^ : ? * [ \\)',
+  'error.invalid_arguments.rule.flows_delete_one_of': 'give flow_ids or names, not both',
+  'error.invalid_arguments.rule.flows_delete_none': 'name the flows: flow_ids or names',
+  'error.invalid_arguments.rule.flows_delete_too_many': 'one call names at most 100 flows',
+  'error.invalid_arguments.rule.flows_delete_ids': 'flow_ids are ids (uuids) separated by commas',
+  'error.invalid_arguments.rule.project_delete_one_of': 'give ids or names, not both',
+  'error.invalid_arguments.rule.project_delete_none': 'name the projects: ids or names',
+  'error.invalid_arguments.rule.project_delete_too_many':
+    'one card names at most 5 projects; split them over several calls',
+  'error.invalid_arguments.rule.project_delete_ids':
+    'ids are project ids (uuids) separated by commas',
   'error.invalid_arguments.rule.regenerate_column_hint':
     'config.hint must be a text of 1 to 200 characters',
   'error.invalid_arguments.rule.regenerate_column_values':
@@ -1544,16 +1558,6 @@ export const en = {
   'runStart.data.slotNone': '{label}: no usable dataset ({status})',
   'runStart.data.notReady': 'the data check did not pass',
   'runStart.started': 'test started · {label} · {shape}',
-  'runStart.confirm.head': 'Test of {target} not started: {reason}; nothing was sent.',
-  'runStart.confirm.numbers':
-    'Asked for: {profile}, {requested} · would run with: {effective} · limit of {environment}: {limit}',
-  'runStart.confirm.next':
-    'Ask the user, and only after a yes repeat the call with the same arguments and confirm_capped: true.',
-  'runStart.confirm.protected': '{environment} is protected',
-  'runStart.confirm.clamped':
-    'the profile is above the limits of {environment} and will be clamped',
-  'runStart.confirm.both':
-    '{environment} is protected and the profile is above its limits, so it will be clamped',
   'migrateDocs.capabilityAdvice':
     ' Until then a scenario built from these flows reads the docs version they are pinned to.',
   'migrateDocs.nothing':

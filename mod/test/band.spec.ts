@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { en } from '../../mcp/src/render/i18n/en.js';
 import { pl } from '../../mcp/src/render/i18n/pl.js';
-import { SKLEP_IDS } from '../../mcp/test/golden/index.js';
+import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { reduce } from '../src/state/reduce.js';
 import { INITIAL_STATE, type ModState } from '../src/state/types.js';
 import { ACCENT, bandRow, bandTree, statusLine, type Tree } from '../src/view/band.js';
@@ -59,7 +59,7 @@ function status(
     asOf: '2026-11-22T11:00:00.000Z',
     identity: { userId: 'u-1' },
     compat: { backendVersion: '2.4.0', apiRevision: 7, plugin: '1.0.0' },
-    project: { id: SKLEP_IDS.project, name: options.project ?? 'sklep' },
+    project: { id: SHOP_IDS.project, name: options.project ?? 'shop' },
     setup: { complete: true, missing: [] },
     environments: [
       {
@@ -94,7 +94,7 @@ function status(
 const stateOf = (data: unknown): ModState => reduce(INITIAL_STATE, { kind: 'status', data }, NOW);
 
 const STEP_2 = stateOf(status('setup_incomplete'));
-const STEP_6 = stateOf(status('no_runs', { operation: `test_run:${SKLEP_IDS.executionPerf}` }));
+const STEP_6 = stateOf(status('no_runs', { operation: `test_run:${SHOP_IDS.executionPerf}` }));
 const STEP_8 = stateOf(status('all_done'));
 
 type Run = { text: string; props: Record<string, string | number | boolean> };
@@ -141,21 +141,21 @@ describe('band: the steps', () => {
   it('step 2 in Polish: 01 done, 02 current, the rest ahead (full names when they fit)', () => {
     const tree = bandTree(STEP_2, 'pl', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · sklep · perf  ✓ 01 Dokumentacja API  02 Projekt  03 Flow  04 Scenariusz  05 Dane testowe  06 Uruchomienie  07 Raport  08 Diagnoza',
+      'LoadCraft · shop · perf  ✓ 01 Dokumentacja API  02 Projekt  03 Flow  04 Scenariusz  05 Dane testowe  06 Uruchomienie  07 Raport  08 Diagnoza',
     );
   });
 
   it('step 6 in English: five done, 06 current', () => {
     const tree = bandTree(STEP_6, 'en', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · sklep · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  06 Run  07 Report  08 Diagnosis',
+      'LoadCraft · shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  06 Run  07 Report  08 Diagnosis',
     );
   });
 
   it('step 8 in Polish: seven done, 08 current', () => {
     const tree = bandTree(STEP_8, 'pl', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · sklep · perf  ✓ 01 Dokumentacja API  ✓ 02 Projekt  ✓ 03 Flow  ✓ 04 Scenariusz  ✓ 05 Dane testowe  ✓ 06 Uruchomienie  ✓ 07 Raport  08 Diagnoza',
+      'LoadCraft · shop · perf  ✓ 01 Dokumentacja API  ✓ 02 Projekt  ✓ 03 Flow  ✓ 04 Scenariusz  ✓ 05 Dane testowe  ✓ 06 Uruchomienie  ✓ 07 Raport  08 Diagnoza',
     );
   });
 
@@ -247,7 +247,7 @@ describe('band: nothing to show', () => {
 
   it('a state with a project and no environment still shows the project', () => {
     const { environment: _environment, ...rest } = STEP_2;
-    expect(line(bandTree(rest, 'en', WIDE))).toMatch(/^LoadCraft · sklep {2}✓ 01/);
+    expect(line(bandTree(rest, 'en', WIDE))).toMatch(/^LoadCraft · shop {2}✓ 01/);
   });
 });
 
@@ -255,7 +255,7 @@ describe('band: protected environment', () => {
   it('a warning sign sits beside the name', () => {
     const state = stateOf(status('no_runs', { protectedEnv: true, env: 'qa' }));
     const tree = bandTree(state, 'en', WIDE);
-    expect(line(tree)).toContain('LoadCraft · sklep · qa ⚠  ');
+    expect(line(tree)).toContain('LoadCraft · shop · qa ⚠  ');
     expect(run(tree, '⚠')?.props).toMatchObject({ color: 'warning' });
   });
 
@@ -349,13 +349,13 @@ describe('bandRow: what lies beneath', () => {
 
 describe('statusLine', () => {
   it('is the short form of the row: project, environment, step, how many are done', () => {
-    expect(statusLine(STEP_6, 'en')).toBe('LoadCraft · sklep · perf · 06 Run (5/8)');
-    expect(statusLine(STEP_2, 'pl')).toBe('LoadCraft · sklep · perf · 02 Projekt (1/8)');
+    expect(statusLine(STEP_6, 'en')).toBe('LoadCraft · shop · perf · 06 Run (5/8)');
+    expect(statusLine(STEP_2, 'pl')).toBe('LoadCraft · shop · perf · 02 Projekt (1/8)');
   });
 
   it('marks a protected environment', () => {
     const state = stateOf(status('no_runs', { protectedEnv: true, env: 'qa' }));
-    expect(statusLine(state, 'en')).toBe('LoadCraft · sklep · qa ⚠ · 06 Run (5/8)');
+    expect(statusLine(state, 'en')).toBe('LoadCraft · shop · qa ⚠ · 06 Run (5/8)');
   });
 
   it('is undefined while there is nothing to show', () => {
@@ -390,7 +390,7 @@ describe('band: a test that passed (FIX-25)', () => {
 
   it('07 is ticked although it is the current step, and 08 is shown as skipped', () => {
     expect(line(bandTree(REPORT_READ, 'en', WIDE))).toBe(
-      'LoadCraft · sklep · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  ✓ 06 Run  ✓ 07 Report  — 08 Diagnosis (skipped)',
+      'LoadCraft · shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  ✓ 06 Run  ✓ 07 Report  — 08 Diagnosis (skipped)',
     );
     expect(line(bandTree(REPORT_READ, 'pl', WIDE))).toContain(
       '✓ 07 Raport  — 08 Diagnoza (pominięty)',
@@ -429,10 +429,10 @@ describe('band: a test that passed (FIX-25)', () => {
 
   it('the status line names the skipped step', () => {
     expect(statusLine(REPORT_READ, 'en')).toBe(
-      'LoadCraft · sklep · perf · 07 Report (7/8) · 08 skipped',
+      'LoadCraft · shop · perf · 07 Report (7/8) · 08 skipped',
     );
     expect(statusLine(REPORT_READ, 'pl')).toBe(
-      'LoadCraft · sklep · perf · 07 Raport (7/8) · 08 pominięty',
+      'LoadCraft · shop · perf · 07 Raport (7/8) · 08 pominięty',
     );
   });
 });

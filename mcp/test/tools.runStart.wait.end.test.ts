@@ -1,9 +1,10 @@
 // `run_start` after the start: the whole run and the errors of the wait. The run follows a script on the test clock (see
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
+import { callStart } from './helpers/runStartCall.js';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SKLEP_IDS } from './golden/index.js';
+import { SHOP_IDS } from './golden/index.js';
 import { settleClock } from './helpers/clock.js';
 import { CANARY } from './helpers/rig.js';
 import {
@@ -52,7 +53,7 @@ describe('run_start waits for the end', () => {
   });
 
   it('qa: clamped to the limit, the clamp line comes first and the text is the qa golden text', async () => {
-    const r = await rig({ script: QA, ids: [SKLEP_IDS.executionQa] });
+    const r = await rig({ script: QA, ids: [SHOP_IDS.executionQa] });
     const { last, calls } = await untilEnd(r, QA_ARGS);
     expect(`${last.text}\n`).toBe(golden('run5', '11-run_start-qa'));
     expect(last.text.split('\n')[0]).toBe('obciążenie przycięte do 100 (limit środowiska qa)');
@@ -131,9 +132,9 @@ describe('run_start waits for the end', () => {
 describe('errors while waiting', () => {
   it('a run LoadCraft forgot is named with the next step', async () => {
     const r = await rig({ script: { ...PERF, forgottenAfterS: 30 } });
-    const first = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const first = await settleClock(r, callStart(r, PERF_ARGS));
     expect(first.isError).toBe(true);
-    expect(first.text).toContain(`test_run:${SKLEP_IDS.executionPerf}`);
+    expect(first.text).toContain(`test_run:${SHOP_IDS.executionPerf}`);
     expect(first.text).toContain('→ ');
   });
 
@@ -143,7 +144,7 @@ describe('errors while waiting', () => {
       status: 401,
       body: { detail: 'Invalid token' },
     });
-    const result = await settleClock(r, r.call('run_start', PERF_ARGS));
+    const result = await settleClock(r, callStart(r, PERF_ARGS));
     expect(result.isError).toBe(true);
     expect(result.text).toContain('LoadCraft nie przyjął tokenu API');
   });

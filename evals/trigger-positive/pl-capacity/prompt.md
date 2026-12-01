@@ -9,4 +9,4 @@ timeout_seconds: 300
 allowed_tools: [Skill, Read, Glob, Grep, ToolSearch, TaskCreate, TaskUpdate]
 ---
 
-Czy nasze API sklepu wytrzyma 2 000 użytkowników naraz? Sprawdź to przed piątkową promocją.
+Czy nasze API aplikacji shop wytrzyma 2 000 użytkowników naraz? Sprawdź to przed piątkową promocją.

@@ -10,7 +10,7 @@ import { createTranslator } from '../src/render/i18n/index.js';
 import { renderDataPlan, type DataPlanView } from '../src/render/views/data.js';
 import { dataCheckReadiness } from '../src/tools/dataCheckReadiness.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
-import { SKLEP_IDS, goldenText } from './golden/index.js';
+import { SHOP_IDS, goldenText } from './golden/index.js';
 import {
   DATA_SENTINEL,
   FAKE_SLOT_STATUS,
@@ -21,12 +21,12 @@ import {
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import type { Fake } from './fake-backend/server.js';
 import {
-  seedSklep,
-  SKLEP_COLLECTIONS,
-  SKLEP_WORLD_IDS,
-  type SklepFeeder,
-  type SklepStage,
-} from './fake-backend/worlds/sklep.js';
+  seedShop,
+  SHOP_COLLECTIONS,
+  SHOP_WORLD_IDS,
+  type ShopFeeder,
+  type ShopStage,
+} from './fake-backend/worlds/shop.js';
 import { isCatalogDataFile } from './helpers/catalogDataFiles.js';
 import { createTestClock } from './helpers/clock.js';
 import { dataCheck } from './helpers/dataWorlds.js';
@@ -37,20 +37,20 @@ const BOUND = {
   'loadcraft/project.json': JSON.stringify({
     schema: 1,
     url: 'https://app.loadcraft.io',
-    project: { id: SKLEP_IDS.project, name: 'sklep' },
+    project: { id: SHOP_IDS.project, name: 'shop' },
   }),
 };
 
-function world(stage: SklepStage) {
+function world(stage: ShopStage) {
   return (fake: Fake): void => {
     registerLookupRoutes(fake);
     registerDataRoutes(fake);
-    seedSklep(fake.store, { stage });
+    seedShop(fake.store, { stage });
     seedAutoDatasets(fake.store);
   };
 }
 
-async function rig(stage: SklepStage, locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
+async function rig(stage: ShopStage, locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
   return toolRig({
     tools: [dataCheckReadiness],
     world: world(stage),
@@ -72,7 +72,7 @@ async function plan(
 }
 
 const calls = (r: ToolRig): string[] =>
-  r.fake.calls.map((call) => `${call.method} ${call.path.replace(SKLEP_IDS.project, ':p')}`);
+  r.fake.calls.map((call) => `${call.method} ${call.path.replace(SHOP_IDS.project, ':p')}`);
 
 describe('data_check_readiness', () => {
   it('shows the composition of the scenario world as the golden plan', async () => {
@@ -203,7 +203,7 @@ describe('data_check_readiness', () => {
     const r = await rig('scenario');
     r.fake.faults.next(
       'POST',
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/compositions/${SKLEP_WORLD_IDS.composition}/feeders/preflight`,
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/compositions/${SHOP_WORLD_IDS.composition}/feeders/preflight`,
       {
         status: 200,
         body: {
@@ -223,7 +223,7 @@ describe('data_check_readiness', () => {
     const r = await rig('scenario');
     r.fake.faults.next(
       'POST',
-      `/api/v1/projects/${SKLEP_IDS.project}/gatling/compositions/${SKLEP_WORLD_IDS.composition}/feeders/preflight`,
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/compositions/${SHOP_WORLD_IDS.composition}/feeders/preflight`,
       { status: 404, body: { detail: 'Composition not found in this project.' } },
     );
     const result = await r.call('data_check_readiness', { scenario: 'checkout' });
@@ -262,12 +262,12 @@ describe('data_check_readiness', () => {
   it('writes datasets_ready into the process: false while a slot blocks, true when all are filled', async () => {
     const missing = await rig('scenario');
     await plan(missing);
-    expect(dataCheck(missing.workspace, SKLEP_IDS.project, 'datasets_ready')).toMatchObject({
+    expect(dataCheck(missing.workspace, SHOP_IDS.project, 'datasets_ready')).toMatchObject({
       ok: false,
     });
     const ready = await rig('data');
     await plan(ready);
-    expect(dataCheck(ready.workspace, SKLEP_IDS.project, 'datasets_ready')).toMatchObject({
+    expect(dataCheck(ready.workspace, SHOP_IDS.project, 'datasets_ready')).toMatchObject({
       ok: true,
     });
   });
@@ -283,13 +283,13 @@ describe('data_check_readiness', () => {
     const content = `email,password\nuser-1@example.com,"${DATA_SENTINEL},with ""quote"""\n`;
 
     function leak(r: ToolRig): void {
-      const feeders = r.fake.store.collection<SklepFeeder>(SKLEP_COLLECTIONS.feeders);
-      feeders.update(SKLEP_WORLD_IDS.feeders.konta, {
+      const feeders = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+      feeders.update(SHOP_WORLD_IDS.feeders.konta, {
         content,
         audit_metadata: {
           sample_rows_preview: [{ email: 'a@example.com', password: DATA_SENTINEL }],
         },
-      } as unknown as Partial<SklepFeeder>);
+      } as unknown as Partial<ShopFeeder>);
     }
 
     it('never reaches the result, the log or the state, whatever the backend sends', async () => {
@@ -331,7 +331,7 @@ describe('data_check_readiness', () => {
         // The answer of the one call the reader sends (`callOperation` goes through `request`).
         services: { http: { request: () => Promise.resolve({ data: body }) } },
       } as unknown as DataApiContext;
-      const datasets = await listDatasets(api, SKLEP_IDS.project);
+      const datasets = await listDatasets(api, SHOP_IDS.project);
       expect(datasets).toEqual([
         {
           id: 'd1',

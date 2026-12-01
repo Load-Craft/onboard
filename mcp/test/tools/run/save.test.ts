@@ -13,7 +13,7 @@ import { runSave } from '../../../src/tools/run/save.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { read, seedSavedRuns, type SavedRunBody } from '../../fake-backend/routes/run.js';
 import type { Fake } from '../../fake-backend/server.js';
-import { seedSklep } from '../../fake-backend/worlds/sklep.js';
+import { seedShop } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -81,7 +81,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     tools: [runSave],
     world: (fake) => {
       registerAllRoutes(fake);
-      seedSklep(fake.store, { stage: 'executed' });
+      seedShop(fake.store, { stage: 'executed' });
       seedSavedRuns(fake.store, options.saved ?? [SCHEDULED, MANUAL_RUN, PAUSED_RUN]);
       options.seed?.(fake);
     },

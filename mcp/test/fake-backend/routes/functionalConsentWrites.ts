@@ -8,7 +8,7 @@
 import type { components } from '../../../src/http/generated/api.js';
 import type { Fake, Store } from '../server.js';
 import { FakeHttpError } from '../server.js';
-import { SKLEP_COLLECTIONS } from '../worlds/sklep.js';
+import { SHOP_COLLECTIONS } from '../worlds/shop.js';
 import {
   answered,
   put,
@@ -166,9 +166,9 @@ export function registerFunctionalConsentWriteRoutes(fake: Fake): void {
   // ---- the test types of the project ----------------------------------------------------------
 
   const project = (store: Store, id: string): void => {
-    store.collection(SKLEP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
+    store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
   };
-  const testTypes = (store: Store) => store.collection<TestTypeBody>(SKLEP_COLLECTIONS.testTypes);
+  const testTypes = (store: Store) => store.collection<TestTypeBody>(SHOP_COLLECTIONS.testTypes);
   const baseTypes = (store: Store): BaseTestTypeBody[] =>
     catalog<BaseTestTypeBody>(store, 'cat-test-types');
   const newTestType = (
@@ -269,8 +269,7 @@ export function registerFunctionalConsentWriteRoutes(fake: Fake): void {
 
   // ---- the validators of the project ----------------------------------------------------------
 
-  const validators = (store: Store) =>
-    store.collection<ValidatorBody>(SKLEP_COLLECTIONS.validators);
+  const validators = (store: Store) => store.collection<ValidatorBody>(SHOP_COLLECTIONS.validators);
   const baseValidators = (store: Store): BaseValidatorBody[] =>
     catalog<BaseValidatorBody>(store, 'cat-validators');
 
