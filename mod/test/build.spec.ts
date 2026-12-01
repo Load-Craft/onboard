@@ -61,27 +61,15 @@ describe('mod/register.js', () => {
     expect(text).toContain('on("session.start",');
   });
 
-  it("stays small and carries no server text beyond the mod's own", async () => {
+  it("reports its size and carries no server text beyond the mod's own", async () => {
     const text = await readFile(BUILT, 'utf8');
-    // What fills it: the step band (about 5 KB), the status line and notices, the consent dialog
-    // (about 39 KB with its own texts), and the result drawings with the texts they draw with
-    // (about 47 KB: report, outline, diagnosis, split, tree and `results.ts`), the side panel
-    // (about 21 KB: tabs, cancel question, its texts), the list of the panel with its filter, preview and
-    // groups (about 13 KB, view/list.ts and the Path tab), the cards above the prompt (about 82 KB since
-    // CARDS-E1: the card component (view about 24 KB, the sieve with the server's shape mask about
-    // 29 KB, deck and actions about 8 KB), the makers of the cards with their fixed questions (about
-    // 14 KB) and their texts in both languages (about 7 KB)), the lists of the status channel (about 25 KB: flows, steps, runs, their
-    // reads, drawing and fixed messages, the texts in both languages), the self-check of the Run tab (about 21 KB:
-    // the view read with the bars, its states, steps and attempts on the common list, the question
-    // about a step, the texts in both languages) and the progress line of MOD-08 (estimate). The
-    // server's whole dictionaries, which it must not pull in, are about 150 KB.
-    // The limit is this project's own guard, not a platform limit (nothing in the mods reference or
-    // types states one). The built file is minified for whitespace only, about 280 KB with the card
-    // component (201 KB before it, 156 KB when this was set). CARDS-E5 raised it from 300 KB to 350 KB
-    // on purpose: the list to choose from with its marks and pages and the card of the next step grew the
-    // file from 299 KB to about 318 KB. A whole server dictionary (about 150 KB) imported by mistake
-    // still fails it at once.
-    expect(Buffer.byteLength(text)).toBeLessThan(350_000);
+    // What fills it: the step band, the status line and notices, the consent dialog (about 39 KB
+    // with its own texts), the result drawings with the texts they draw with (about 47 KB), the
+    // bars of the operations and the progress line. The side panel and the cards above the prompt
+    // are no longer reachable from the entry point, so the bundler leaves them out. The server's
+    // whole dictionaries, which it must not pull in, are about 150 KB.
+    // No size limit for now (owner's decision): the test only reports the size of the bundle.
+    process.stdout.write(`mod/register.js: ${Buffer.byteLength(text)} B\n`);
     expect(text).toContain('Dokumentacja API');
     // Keys the mod never uses, from views of other tools: a whole dictionary would carry them.
     for (const foreign of [
@@ -92,6 +80,54 @@ describe('mod/register.js', () => {
     ]) {
       expect(text).not.toContain(foreign);
     }
+  });
+
+  it('has no path to the screen for a pane or a card, and none to the model', async () => {
+    const text = await readFile(BUILT, 'utf8');
+    // The old side panel and the card queue are gone: nothing may open a pane, take the focus of a pane,
+    // keep a preference, draw under a waiting call or send a prompt on the user's behalf.
+    for (const forbidden of [
+      'ui.open',
+      'ui.focus',
+      'prompt.submit',
+      'loadcraft-panel',
+      'loadcraft-compare',
+      '"Pane"',
+      '"ToolProgress"',
+      '.store.',
+    ]) {
+      expect(text, forbidden).not.toContain(forbidden);
+    }
+    // The band is the step row and one row of progress: no card is passed to it.
+    expect(text).not.toMatch(/cardElements|cardTree|"card\./);
+  });
+
+  it('has one command, /loadcraft-stop, which asks before it stops anything', async () => {
+    const text = await readFile(BUILT, 'utf8');
+    expect(text.match(/command\.register\(/g)).toHaveLength(1);
+    expect(text.match(/name:\s*"loadcraft-[a-z-]+"/g)).toEqual(['name:"loadcraft-stop"']);
+    expect(text.match(/on\("command\.run",\s*\{\s*command:\s*"([^"]+)"/g)).toEqual([
+      'on("command.run",{command:"loadcraft-stop"',
+    ]);
+    // The one question of the command is `$.ui.ask`, and the one cancel call is made after it.
+    expect(text.match(/"process_cancel"/g)?.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the data layer of the old panel out of the background', async () => {
+    const text = await readFile(BUILT, 'utf8');
+    // src/data/ is kept for the next panel and nothing imports it: no read of the lists, no state of
+    // the panel. Only the link check (`safeHref`) is reachable.
+    expect(text).not.toMatch(/detail:\s*"(?:flows|runs)"/);
+    for (const forbidden of [
+      'withListRead',
+      'runListRead',
+      'readLists',
+      'wantedReads',
+      'withProject',
+    ]) {
+      expect(text, forbidden).not.toContain(forbidden);
+    }
+    expect(text).not.toMatch(/key:\s*"panel"|key:\s*"deck"|key:\s*"cards"/);
   });
 
   it('imports only from claude-code and uses no Node API', async () => {

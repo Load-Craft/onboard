@@ -56,7 +56,7 @@ export function renderScenarioList(data: ScenarioListData, t: Translator): strin
     }
   });
   if (data.shown < data.count) {
-    lines.push(t('scenario_list.more', { shown: data.shown, total: data.count }));
+    lines.push(t('scenario_list.more', { rest: data.count - data.shown }));
   }
   return lines.join('\n');
 }

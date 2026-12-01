@@ -166,7 +166,45 @@ function noteSecrets(fake: Fake): void {
   ]);
 }
 
+const SETUP_ENVIRONMENTS = {
+  environments: [
+    { name: 'perf', api: 'api.perf.example.com', frontend: 'perf.example.com', default: true },
+    { name: 'qa', api: 'api.qa.example.com', limit: [100, 20] },
+  ],
+};
+
 export const CANARY_CASES: readonly Case[] = [
+  {
+    tool: 'project_apply_setup',
+    label: 'profile from the analysis',
+    stage: 'empty',
+    before: async (drive) => {
+      const steps: readonly [string, Record<string, unknown>][] = [
+        [
+          'project_create',
+          {
+            name: 'shop',
+            environment: {
+              name: 'perf',
+              api: 'api.perf.example.com',
+              frontend: 'perf.example.com',
+            },
+          },
+        ],
+        ['project_save_env', SETUP_ENVIRONMENTS],
+        ['project_analyze_setup', { openapi: 'loadcraft/openapi.json' }],
+      ];
+      let handle: string | undefined;
+      for (const [tool, args] of steps) {
+        const last = (await drive.call(tool, args)).at(-1);
+        if (last === undefined || last.isError) throw new Error(`${tool} failed`);
+        const data = last.outcome?.data as { operation?: unknown } | undefined;
+        if (typeof data?.operation === 'string') handle = data.operation;
+      }
+      return handle === undefined ? {} : { handle };
+    },
+    args: (before) => (before.handle === undefined ? {} : { analysis: before.handle }),
+  },
   {
     tool: 'project_import_docs',
     label: 'new documentation',

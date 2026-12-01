@@ -181,14 +181,11 @@ export function bandRow(
   tree: Tree | undefined,
   beneath: unknown,
   extra: readonly Tree[] = [],
-  card?: unknown,
 ): Tree {
   return {
     type: 'Box',
     props: { flexDirection: 'column' },
     children: [
-      // The card, when there is one, is the first row: it is what asks for attention.
-      ...(isTree(card) ? [card] : []),
       ...(tree === undefined ? [] : [tree]),
       ...extra,
       ...(isTree(beneath) ? [beneath] : []),

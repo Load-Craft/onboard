@@ -11,5 +11,9 @@ evals/results/
 # The session file a case with context.history_file resumes: the run writes its transcript beside history.jsonl.
 evals/*/[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*-[0-9a-f]*.jsonl
 
-# The observed development plugin (mcp: npm run build:obs): generated, never committed.
-dev/obs/plugin/
+# The development plugin (mcp: npm run build:dev): generated, never committed.
+dev/plugin/
+
+# Claude Code writes this beside the ignored .claude-plugin/types/ when it loads the plugin folder;
+# it only extends ./.claude-plugin/types/tsconfig.json. Nothing tracked needs a root tsconfig.json.
+/tsconfig.json

@@ -2,7 +2,7 @@
 // byte, no span name, no switch), the dependencies of the product did not grow, and the development
 // build behaves: off without its switch (nothing imported, nothing on the network), on towards a
 // receiver on this machine with the switch, never towards another host, and never with a secret in
-// what it sends. `npm run build:obs` writes a plugin folder that holds the pieces and no value.
+// what it sends. `npm run build:dev` writes a plugin folder that holds the pieces and no value.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -31,9 +31,9 @@ const DIST = join(MCP, 'dist');
 interface BuildScripts {
   buildTo(outfile: string, entry?: string, options?: { telemetry?: boolean }): Promise<void>;
 }
-interface ObsScripts {
-  buildObs(out?: string): Promise<string>;
-  observedMcpConfig(shipped: unknown): {
+interface DevScripts {
+  buildDev(out?: string): Promise<string>;
+  devMcpConfig(shipped: unknown): {
     mcpServers: Record<string, { env: Record<string, string> }>;
   };
   OBS_ENDPOINT: string;
@@ -102,11 +102,11 @@ describe('the shipped plugin', () => {
     for (const [name, version] of dev) expect(version, name).toMatch(/^\d+\.\d+\.\d+$/u);
   });
 
-  it('is not named by the observed plugin folder: that folder is not committed', () => {
-    const ignored = execFileSync('git', ['-C', REPO, 'check-ignore', 'dev/obs/plugin/.mcp.json'], {
+  it('is not named by the development plugin folder: that folder is not committed', () => {
+    const ignored = execFileSync('git', ['-C', REPO, 'check-ignore', 'dev/plugin/.mcp.json'], {
       encoding: 'utf8',
     });
-    expect(ignored).toContain('dev/obs/plugin');
+    expect(ignored).toContain('dev/plugin');
   });
 });
 
@@ -248,14 +248,14 @@ describe('the development build', () => {
   }, 30_000);
 });
 
-describe('npm run build:obs', () => {
+describe('npm run build:dev', () => {
   let out = '';
   let dir = '';
 
   beforeAll(async () => {
-    dir = await mkdtemp(join(tmpdir(), 'lc-obs-plugin-'));
+    dir = await mkdtemp(join(tmpdir(), 'lc-dev-plugin-'));
     out = join(dir, 'plugin');
-    await (await scripts<ObsScripts>('build-obs.mjs')).buildObs(out);
+    await (await scripts<DevScripts>('build-dev.mjs')).buildDev(out);
   });
 
   afterAll(async () => {

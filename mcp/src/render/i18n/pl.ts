@@ -5,8 +5,6 @@ import type { Dictionary } from './en.js';
 import { operationPl } from './operation.js';
 import { stepsPl } from './steps.js';
 import { resultsPl } from './results.js';
-import { panePl } from './pane.js';
-import { cardPl } from './card.js';
 import { profilePl } from './profile.js';
 import { deletionPl } from './deletion.js';
 import { consentPl } from './consent.js';
@@ -17,8 +15,6 @@ export const pl: Dictionary = {
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsPl,
   ...resultsPl,
-  ...panePl,
-  ...cardPl,
   ...profilePl,
   ...deletionPl,
   ...consentPl,
@@ -1158,7 +1154,7 @@ export const pl: Dictionary = {
     other: '{count} kroku',
   },
   'suggest.ladderRungs': 'szczeble:',
-  'suggest.more': '… i {count} więcej, zapisane do budowy, ale tu niewypisane',
+  'suggest.more': '… jeszcze {count}, zapisane do budowy — powiedz, czego szukać',
   'suggest.coverage': '{covered} z {total} operacji · {outside} poza ścieżkami',
   'suggest.uncovered': 'poza ścieżkami: {names}',
   'suggest.failed':

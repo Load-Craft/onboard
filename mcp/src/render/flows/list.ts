@@ -55,7 +55,7 @@ export function renderFlowsList(data: FlowsListData, t: Translator): string {
   const lines = [t.plural('flows_list.header', data.count)];
   data.flows.forEach((flow, index) => lines.push(line(flow, index, t)));
   if (data.shown < data.count) {
-    lines.push(t('flows_list.more', { shown: data.shown, count: data.count }));
+    lines.push(t('flows_list.more', { rest: data.count - data.shown }));
   }
   if (data.total > data.fetched) {
     lines.push(t('flows_list.cut', { total: data.total, fetched: data.fetched }));

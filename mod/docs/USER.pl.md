@@ -11,12 +11,15 @@ English version: [USER.md](USER.md).
 | Bez moda | Z modem |
 | --- | --- |
 | Plan ośmiu kroków model trzyma w rozmowie | Wiersz nad polem wpisywania: projekt, środowisko, osiem kroków (zrobione, bieżący, przed nami). W VS Code tego wiersza nie ma, krok trafia do linii statusu |
-| Postęp testu jako tekst w wyniku | Linia statusu z czasem testu i liczbami na żywo, żywy wiersz z małym wykresem pod trwającym `run_start` (terminal), powiadomienie, gdy operacja się kończy albo czeka na Ciebie |
-| Czekanie na długą operację (analiza projektu, propozycje ścieżek, flowy, scenariusze, sprawdzenie danych, konta, test) z samym tekstem do oglądania | Pasek postępu przy każdej operacji w toku: etap (`scenariusz 2/2 · …`), procent, gdy LoadCraft go podaje, albo powoli przesuwający się blok, gdy nie, czas od startu. Jeden pasek na operację: w wierszu nad polem wpisywania, pod czekającym wywołaniem i w panelu; gdy operacja się kończy, jej pasek przez kilka sekund mówi *zakończone* i znika |
-| Zgodę zbiera skill w rozmowie | Okno z liczbami przed testem, przed założeniem kont, przed logowaniem agenta przeglądarki i przed przerwaniem testu |
+| Postęp testu jako tekst w wyniku | Linia statusu z czasem testu i liczbami na żywo (VS Code) oraz jeden wiersz postępu pod wierszem kroków: `test ██░░ 12% 0:35 · … żądań/s · p95≈ … · błędy …` dla testu, a bez testu najnowsza operacja w toku (`+N`, gdy biegnie więcej) |
+| Czekanie na długą operację (analiza projektu, propozycje ścieżek, flowy, scenariusze, sprawdzenie danych, konta, test) z samym tekstem do oglądania | Ten sam wiersz postępu: etap (`scenariusz 2/2 · …`), procent, gdy LoadCraft go podaje, albo powoli przesuwający się blok, gdy nie, czas od startu; gdy operacja się kończy, wiersz przez kilka sekund mówi *zakończono* i znika |
+| Zgodę zbiera skill w rozmowie | Okno przed założeniem kont, przed logowaniem agenta przeglądarki i przed przerwaniem testu |
+| Nic nie mówi, że test się skończył | Jedna linia w transkrypcie, gdy test się kończy (`LoadCraft · test e-… zakończony · SLA spełnione · p95 … · … błędów`), gdy operacja się nie uda i gdy samosprawdzenie przejdzie. Toast tylko w VS Code albo gdy wiersz nad polem wpisywania jest zwinięty |
 | Wyniki jako zwykły tekst | Raport, diagnoza i konspekt flow rysowane w kolorze z tych samych danych, z których powstaje tekst narzędzia |
-| — | Karty nad polem wpisywania dla tego, o co mod pyta albo co ci mówi: trwający test (z przyciskiem **Przerwij test**), jego koniec i werdykt, następny krok (sposób budowy flowów, ścieżki do zbudowania), przebiegi do porównania. Wybór na karcie trafia do agenta jako wiadomość; to nie jest zgoda na nic, co zapisuje albo kosztuje |
-| — | Panel boczny `/loadcraft-panel`: archiwum. Nigdy nie otwiera się sam i nie powtarza tego, co robią karty: projekt (środowiska, liczby, ostatnie przebiegi, pełna lista flowów), lista przebiegów testów i szczegóły ostatniego raportu, ostatnia porażka i samosprawdzenie, pełna lista proponowanych ścieżek. W VS Code, który nie ma wiersza nad polem wpisywania, zostaje w nim także to, co gdzie indziej robią karty: trwający test z przyciskiem **Przerwij test**, wybór sposobu budowy flowów, porównanie dwóch przebiegów i lista powiadomień |
+| Zatrzymanie testu prośbą do modelu | `/loadcraft-stop`: pyta „Zatrzymać test?” i po Twoim „tak” zatrzymuje test, który właśnie trwa |
+
+Listy (przebiegi, flowy, scenariusze, środowiska, proponowane ścieżki) mod nie rysuje: model pokazuje je jako
+ponumerowaną tabelę w rozmowie, a Ty odpowiadasz numerem albo słowami („porównaj 1 i 3”).
 
 To, co czyta model, się nie zmienia: mod rysuje dla Ciebie i Ciebie pyta, nie przepisuje wyników
 ani argumentów narzędzi.
@@ -37,8 +40,7 @@ ani argumentów narzędzi.
 - W sesji w terminalu wpisz `/plugin`. Przygaszona linia pod zakładkami wymienia mody załadowane w
   sesji, np. `1 mod active · loadcraft` (liczba obejmuje też Twoje inne mody).
 - Po pierwszym wywołaniu narzędzia LoadCraft wiersz nad polem wpisywania pokazuje projekt i krok.
-- `/loadcraft-panel` otwiera panel boczny (archiwum); nic innego go nie otwiera.
-- `/loadcraft-compare` stawia nad promptem kartę z runami projektu do zaznaczenia: dwa do porównania ze sobą albo jeden z bazą. **Porównaj** albo **Z bazą** prosi Claude'a o porównanie i zamyka kartę; ta sama karta otwiera się przyciskiem **Porównaj z innym runem** na karcie zakończonego testu.
+- `/loadcraft-stop` bez trwającego testu odpowiada toastem, że żadnego nie ma.
 - Jeśli nic się nie pojawia: uruchom `claude --debug` i poszukaj w logu `hooks module loadcraft@… loaded`
   albo `not loaded:` z powodem. `claude plugin test` uruchomione w katalogu bez moda mówi, czy Twoje
   ustawienia w ogóle pozwalają ładować mody (`no hooks module to load` znaczy, że tak).
@@ -50,23 +52,21 @@ trzyma się poniższych zasad, a jego testy sprawdzają każdą z nich na zbudow
 
 - **Nie** otwiera sieci, nie czyta ani nie zapisuje plików, nie uruchamia programów, nie czyta
   zmiennych środowiska ani ustawień, nie woła modelu, nie zatwierdza wywołań narzędzi, nie przepisuje
-  promptu, wywołania narzędzia ani wyniku. Jedyny tekst, jaki wkłada do rozmowy, to wybór z karty (sposób budowy flowów,
-  ścieżki do zbudowania, przebiegi do porównania, pytanie o wynik) albo z panelu, wysłany jako jedna
-  wiadomość pluginu po naciśnięciu przycisku. Sam z siebie nie wysyła niczego, a wybór nie jest zgodą: pytania
-  serwera nadal należą do Ciebie.
+  promptu, wywołania narzędzia ani wyniku. Nie wkłada do rozmowy żadnego tekstu: to, co mówi, idzie do
+  toastu i jednej linii transkryptu, której model nie czyta.
 - Z opcji pluginu czyta tylko język; tokenu API mod nie czyta i nigdy nie zapisuje go w stanie sesji.
 - Do serwera MCP tego pluginu woła zamkniętą listę narzędzi:
   - `process_get_status`, tylko do odczytu, z `format: "data"`: fakty dla wiersza kroków, linii statusu,
-    panelu, rysunków wyników i okna zgody; z `progress: true` czyta paski z własnego pliku stanu pluginu i niczego
+    wiersza postępu, rysunków wyników i okna zgody; z `progress: true` czyta paski z własnego pliku stanu pluginu i niczego
     nie pyta LoadCraft;
-  - `process_cancel`, wyłącznie po Twojej odpowiedzi „tak” w oknie przycisku **Przerwij test**.
+  - `process_cancel`, wyłącznie po Twojej odpowiedzi „tak” na pytanie „Zatrzymać test?” (z `/loadcraft-stop`).
 
   Nigdy nie woła `run_start` ani żadnego narzędzia, które coś zmienia.
-- W stanie sesji trzyma pięć wartości (`session`, `progress`, `bars`, `panel`, `consent`): nazwy projektu
+- W stanie sesji trzyma cztery wartości (`session`, `progress`, `bars`, `consent`): nazwy projektu
   i środowiska, krok, operację w toku, ostatni odczyt testu, Twoje zgody z ostatnich dziesięciu
   minut i paski widoczne na ekranie. Blok paska bez procentu przesuwa się o jedną komórkę na
   sekundę i nigdy nie mruga; ta wersja Claude Code nie daje modowi sygnału „ogranicz ruch”, a zegar
-  za nim chodzi tylko, gdy jakiś pasek jest na ekranie. W magazynie pluginu trzyma tylko klucze kart, które zamknąłeś albo o których raz powiedział, żeby zamknięta karta nie wracała. Panel nigdy nie otwiera się sam: test, porażka i nowe propozycje przychodzą jako karty.
+  za nim chodzi tylko, gdy jakiś pasek jest na ekranie. W magazynie pluginu nie trzyma niczego.
   Żadnego tokenu, hasła ani adresu Twojego systemu.
 
 ## Okno zgody
@@ -113,16 +113,16 @@ użytkowników (niżej).
 2.1.323 lub nowszy wypisuje długie listy w całości). Dla tego moda zobaczysz:
 
 ```text
-❯ ../mod/register.js hooks: session.start, tool.call{tool=…data_create_accounts|…flows_describe_journeys|…process_cancel}, tool.call{tool=…process_get_status}, tool.call{tool=/"^mcp__plugin_loadcraft_lc__"/}, ui.render{component=AbovePrompt} (default matcher key: plugin), ui.render{component=ToolUse}, ui.render{component=ToolResult}, ui.render{component=ToolProgress}, command.run{command=loadcraft-panel}, command.run{command=loadcraft-compare}, ui.render{component=Pane} (default matcher key: plugin)
+❯ ../mod/register.js hooks: session.start, tool.call{tool=…data_create_accounts|…flows_describe_journeys|…process_cancel}, command.run{command=loadcraft-stop}, tool.call{tool=…process_get_status}, tool.call{tool=/"^mcp__plugin_loadcraft_lc__"/}, ui.render{component=AbovePrompt} (default matcher key: plugin), ui.render{component=ToolUse}, ui.render{component=ToolResult}
 ❯ ../mod/register.js gating hook with .catch: tool.call{…}
-❯ ../mod/register.js calls: $.clock.after, $.clock.every, $.clock.now, $.command.register, $.mcp.call, $.prompt.submit, $.session.surfaces, $.state.get, $.state.set, $.store.get, $.store.set, $.ui.ask, $.ui.invalidate, $.ui.notify, $.ui.open, $.ui.resolve, $.ui.status, $.ui.toast
-❯ ../mod/register.js state writes: loadcraft.consent, loadcraft.panel, loadcraft.progress, loadcraft.session
+❯ ../mod/register.js calls: $.clock.after, $.clock.every, $.clock.now, $.command.register, $.mcp.call, $.session.surfaces, $.state.get, $.state.set, $.ui.ask, $.ui.invalidate, $.ui.log (via tell), $.ui.notify, $.ui.resolve, $.ui.status, $.ui.toast
+❯ ../mod/register.js state writes: loadcraft.bars, loadcraft.consent, loadcraft.progress, loadcraft.session
 ```
 
 - `tool.call` oznacza, że mod widzi każde wywołanie narzędzia. Reaguje tylko na narzędzia tego
   pluginu (trzy filtry powyżej) i nigdy nie odpowiada zamiast narzędzia.
 - Nie ma `$.fs`, `$.process`, `$.http`, `$.env`, `$.settings`, `$.model`, `$.tool` ani
-  `tool.check`. Z `$.prompt` mod używa tylko `submit`, z jednej funkcji, dla wyborów z kart i z panelu.
+  `tool.check`. Mod nie używa `$.prompt`, `$.store` ani `$.ui.open`: nic nie wkłada do rozmowy i nie otwiera okien.
 - `$.mcp.call` woła narzędzie podłączonego serwera MCP **bez okna uprawnień**. Linia nie wymienia
   narzędzi; w tym modzie to `process_get_status` (tylko odczyt) i `process_cancel` (tylko po „tak” użytkownika w oknie
   moda), oba na własnym serwerze pluginu `plugin:loadcraft:lc`.
@@ -158,8 +158,8 @@ mods for your organization”.
 | Gdzie                                                    | Mod                                                                                                                  |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `claude` w terminalu (także terminal edytora, JetBrains) | Wszystko                                                                                                             |
-| Aplikacja Desktop, zakładka Code                         | Wszystko oprócz żywego wiersza pod `run_start` (tylko terminal)                                                       |
-| Rozszerzenie VS Code                                     | Bez wiersza nad polem wpisywania (krok jest w linii statusu), bez żywego wiersza, bez skrótów klawiszowych           |
+| Aplikacja Desktop, zakładka Code                         | Wszystko                                                                                                             |
+| Rozszerzenie VS Code                                     | Bez wiersza nad polem wpisywania (krok i test są w linii statusu); do każdej linii transkryptu dochodzi toast |
 | `claude -p`, Agent SDK                                   | Hooki działają, nic nie jest rysowane; okno zgody nie ma kogo zapytać, więc wywołanie trafia do zabezpieczeń serwera |
 | Desktop w sesji WSL                                      | Niedostępny: pluginy nie są dostępne w sesjach WSL                                                                   |
 | Desktop w sesji SSH                                      | Niedostępny dla pluginu zainstalowanego tylko na Twoim komputerze: Desktop nie kopiuje jego hooków na zdalną maszynę |

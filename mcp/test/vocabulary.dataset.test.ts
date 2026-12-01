@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import * as z from 'zod/v4';
 
 import { en } from '../src/render/i18n/en.js';
-import { paneEn, panePl } from '../src/render/i18n/pane.js';
 import { pl } from '../src/render/i18n/pl.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
 
@@ -47,12 +46,9 @@ describe('the word feeder stays in the client code', () => {
   });
 
   it('no dictionary text says it, in either language', () => {
-    const said = [
-      ...texts(en, 'en'),
-      ...texts(pl, 'pl'),
-      ...texts(paneEn, 'paneEn'),
-      ...texts(panePl, 'panePl'),
-    ].filter(([, text]) => FEEDER.test(withoutArgumentNames(text)));
+    const said = [...texts(en, 'en'), ...texts(pl, 'pl')].filter(([, text]) =>
+      FEEDER.test(withoutArgumentNames(text)),
+    );
     expect(said).toEqual([]);
   });
 

@@ -151,7 +151,7 @@ export const runPl: { readonly [K in keyof typeof runEn]: Entry } = {
   'run_list.sla.failed': 'NIE dotrzymane',
   'run_list.sla.refused': 'nie oceniono',
   'run_list.error': '  {run} nieudany: {error}',
-  'run_list.more': '  … wypisano {shown} z {total} przebiegów',
+  'run_list.more': '  … jeszcze {rest} — powiedz, czego szukać',
   'run_list.limit': '  osiągnięto limit {limit} przebiegów: zwiększ limit, by zobaczyć starsze',
   'run_list.results.unavailable': '  wyniki zbiorcze są chwilowo niedostępne',
   // run_save_profile

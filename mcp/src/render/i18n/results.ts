@@ -26,6 +26,7 @@ export const resultsEn = {
   'flow.outline.truncated': 'showing {shown} of {total} steps',
   'flow.outline.question': 'question · {field}: {question}',
   'status.more': '… and {count} more',
+  'status.listMore': '… {count} more — say what to look for',
   'buildScenario.title': 'proposed traffic split:',
   'buildScenario.equalFallback':
     'The model gave no split, so the traffic is divided equally; tell me if you want other shares.',
@@ -161,6 +162,7 @@ export const resultsPl = {
   'flow.outline.truncated': 'pokazano {shown} z {total} kroków',
   'flow.outline.question': 'pytanie · {field}: {question}',
   'status.more': '… i {count} więcej',
+  'status.listMore': '… jeszcze {count} — powiedz, czego szukać',
   'buildScenario.title': 'propozycja podziału ruchu:',
   'buildScenario.equalFallback':
     'Model nie zaproponował podziału, więc ruch jest podzielony równo; powiedz, jeśli chcesz inne proporcje.',

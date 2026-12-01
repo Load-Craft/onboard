@@ -55,7 +55,7 @@ Read [references/step-02-project.md](references/step-02-project.md) first. Goal:
 
 ### Step 3 · Build the flows
 
-Ask how to build the flows (panel `flow-method` in [references/panels.md](references/panels.md)), then read the file for the chosen method before calling anything. The user can also pick the method, and later the journeys, on the card above the prompt (in VS Code, which has no such row, in the Path tab of the LoadCraft panel, `/loadcraft-panel`): when a message of the plugin says `The user chose the flow method` on it, use that method and do not ask the panel again; when you do ask, tell the user once that the card exists. A pick on the card is a choice, never consent to a write or a cost:
+Ask how to build the flows (panel `flow-method` in [references/panels.md](references/panels.md)), then read the file for the chosen method before calling anything. Unless the request already named the method, do not ask again. Later the journeys are chosen from a numbered table in the conversation, never by you:
 - from the API documentation — [references/step-03-flows-docs.md](references/step-03-flows-docs.md): `flows_suggest_journeys`, `flows_generate_from_suggestions`;
 - manually from selected endpoints — [references/step-03-flows-manual.md](references/step-03-flows-manual.md): `flows_generate_from_endpoints`;
 - from a HAR recording — [references/step-03-flows-har.md](references/step-03-flows-har.md): `flows_import_har`, `flows_generate_from_har`;
@@ -75,7 +75,7 @@ Read [references/step-05-data.md](references/step-05-data.md) first. Goal: every
 
 ### Step 6 · Run the test
 
-Read [references/step-06-run.md](references/step-06-run.md) first. Goal: one run with a profile, environment and thresholds the user confirmed. Get the profiles from `run_plan` and let the user pick one from a numbered list. Before `run_start`, name the environment, the profile, the thresholds and the code version deployed there. A protected environment or a capped profile needs the panel `capped-run` first and only then the repeat of the same call; the window decides. Follow the run with `process_wait`; call `process_cancel` only when the user asks to stop the test.
+Read [references/step-06-run.md](references/step-06-run.md) first. Goal: one run with a profile, environment and thresholds the user confirmed. Get the profiles from `run_plan` and let the user pick one from a numbered list. Before `run_start`, name the environment, the profile, the thresholds and the code version deployed there. A protected environment or a capped profile needs the panel `capped-run` first and only then the repeat of the same call; the window decides. Follow the run with `process_wait`; call `process_cancel` only when the user asks to stop the test in words (with the LoadCraft mod they can also type `/loadcraft-stop`, which asks and stops by itself).
 
 ### Step 7 · Read the report
 

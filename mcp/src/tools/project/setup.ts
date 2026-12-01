@@ -57,6 +57,7 @@ import type {
 } from '../../render/views/projectSetup.js';
 import { renderAnalyzeSetup } from '../../render/views/projectSetup.js';
 import { readTextAllowed, type AllowedFile } from '../../workspace/uploads.js';
+import { kind, LIMITS, thirdParty, thirdPartyOrNull } from '../kit/transitional.js';
 import {
   openUncertain,
   PROFILE_CONFIDENCE_MIN,
@@ -693,6 +694,82 @@ function appliedUpdate(
   };
 }
 
+/** A value a model proposed for a profile field, every text in it masked (keys of an object too). */
+function maskProposed(ctx: ToolContext, value: unknown): unknown {
+  if (typeof value === 'string') return thirdParty(ctx, value, LIMITS.sentence);
+  if (Array.isArray(value)) return value.map((item: unknown) => maskProposed(ctx, item));
+  if (typeof value === 'object' && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        thirdParty(ctx, key, LIMITS.label),
+        maskProposed(ctx, item),
+      ]),
+    );
+  }
+  return value;
+}
+
+/**
+ * The setup as the view and the state may draw it: each text the documentation, the profile or the
+ * model wrote (title, endpoint, proposed values, probe paths and headers) masked, its secrets
+ * registered, so a credential only its shape gives away never reaches the answer, the log or the state.
+ */
+function maskSetup(ctx: ToolContext, setup: SetupResult): SetupResult {
+  return {
+    ...setup,
+    docs:
+      setup.docs === null
+        ? null
+        : { ...setup.docs, title: thirdParty(ctx, setup.docs.title, LIMITS.name) },
+    needsReview: setup.needsReview.map((item) => ({
+      field: thirdParty(ctx, item.field, LIMITS.label),
+      value: maskProposed(ctx, item.value),
+      source: kind(ctx, item.source),
+    })),
+    ...(setup.auth === undefined
+      ? {}
+      : {
+          auth: {
+            method: kind(ctx, setup.auth.method),
+            ...(setup.auth.tokenEndpoint === undefined
+              ? {}
+              : {
+                  tokenEndpoint: thirdPartyOrNull(ctx, setup.auth.tokenEndpoint, LIMITS.url) ?? '',
+                }),
+          },
+        }),
+  };
+}
+
+/** The conformance report with the texts of the probe masked: the environment name, paths, headers, the status word. */
+function maskConformance(
+  ctx: ToolContext,
+  checked: { environment: string; result: EnvironmentConformance } | undefined,
+): { environment: string; result: EnvironmentConformance } | undefined {
+  if (checked === undefined) return undefined;
+  const { result } = checked;
+  return {
+    environment: thirdParty(ctx, checked.environment, LIMITS.name),
+    result:
+      result.state !== 'checked'
+        ? result
+        : {
+            ...result,
+            missingPaths: result.missingPaths.map((path) => thirdParty(ctx, path, LIMITS.url)),
+            ...(result.headersSent === undefined
+              ? {}
+              : {
+                  headersSent: result.headersSent.map((name) =>
+                    thirdParty(ctx, name, LIMITS.label),
+                  ),
+                }),
+            ...(result.reportStatus === undefined
+              ? {}
+              : { reportStatus: kind(ctx, result.reportStatus) }),
+          },
+  };
+}
+
 /**
  * Applies the profile composed from the proposals of the analysis `handle` names (none: the profile
  * is left as it is), provisions what is missing and reports the setup as LoadCraft now has it, with
@@ -732,8 +809,10 @@ export async function applySetup(
   // The documentation came with the analysis applied here, so the default environment is probed
   // against it now; documentation the project had before was probed by `project_check_env`.
   const checked =
-    docs === null || handle === undefined ? undefined : await checkConformance(ctx, projectId);
-  const setup = toResult(snapshot, analysis, docs, applied);
+    docs === null || handle === undefined
+      ? undefined
+      : maskConformance(ctx, await checkConformance(ctx, projectId));
+  const setup = maskSetup(ctx, toResult(snapshot, analysis, docs, applied));
   const open = openUncertain(ctx.state.process());
   const unsure = unsureAfterApply(setup, {
     open,
@@ -743,15 +822,16 @@ export async function applySetup(
     held: applied.held ?? [],
     unknownArchitecture: applied.profile?.app_architecture === 'unknown',
   });
+  const shown = unsure.map((field) => thirdParty(ctx, field, LIMITS.label));
   return {
     status: 'done',
     data: {
-      project,
+      project: { ...project, name: thirdParty(ctx, project.name, LIMITS.name) },
       setup,
       ...(checked === undefined ? {} : { conformance: checked }),
-      ...(unsure.length === 0 ? {} : { unsure }),
+      ...(shown.length === 0 ? {} : { unsure: shown }),
     },
     links: [ctx.services.links.projectProfile(projectId)],
-    update: appliedUpdate(setup, checked, open, unsure),
+    update: appliedUpdate(setup, checked, open, shown),
   };
 }

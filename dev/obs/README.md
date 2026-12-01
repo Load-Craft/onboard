@@ -61,20 +61,19 @@ Serwer MCP pluginu ma w buildzie deweloperskim emiter śladów OpenTelemetry (`m
 
 ```bash
 # 1. kontener (raz): docker compose -f dev/obs/docker-compose.yaml up -d
-# 2. build pluginu z telemetrią do dev/obs/plugin/ (katalog generowany, poza gitem)
-cd mcp && npm run build:obs && cd ..
-# 3. sesja: ustawienia Claude Code (dev/obs/settings.json) + plugin deweloperski
-claude --settings dev/obs/settings.json --plugin-dir dev/obs/plugin
+# 2. build pluginu z telemetrią do dev/plugin/ (katalog generowany, poza gitem)
+cd mcp && npm run build:dev && cd ..
+# 3. sesja w osobnym profilu (opis: dev/README.md), ścieżki bezwzględne, katalog inny niż repozytorium pluginu
+CLAUDE_CONFIG_DIR=~/.claude-loadcraft-dev claude --settings <repo>/dev/obs/settings.json --plugin-dir <repo>/dev/plugin
 ```
 
-Co jest w `dev/obs/plugin/`: manifest (kopia produkcyjnego, opcje pluginu pytają o wartości jak zwykle, żadna wartość nie
+Co jest w `dev/plugin/`: manifest (kopia produkcyjnego, opcje pluginu pytają o wartości jak zwykle, żadna wartość nie
 trafia do plików), `.mcp.json` z serwerem `lc` wskazującym na `mcp/dist/server.mjs` z tego katalogu, `hooks/`, produkcyjny
 mod (`mod/register.js`, `mod/types`), `skills/` oraz `mcp/dist/demo-backend.mjs` (tryb demonstracyjny). Nazwa pluginu i
-serwera zostają `loadcraft` i `lc`, więc dashboardy (`plugin_loadcraft_lc`) działają bez zmian. Czy `--plugin-dir` przesłania
-zainstalowaną wersję o tej samej nazwie, nie sprawdzono (bez uruchamiania Claude Code): na czas obserwacji wyłącz wersję
-produkcyjną.
+serwera zostają `loadcraft` i `lc`, więc dashboardy (`plugin_loadcraft_lc`) działają bez zmian. Profil deweloperski nie ma
+zainstalowanej wersji produkcyjnej, więc dwie kopie nie działają naraz.
 
-Przełącznik serwera to dwie zmienne w bloku `env` pliku `dev/obs/plugin/.mcp.json`: `LOADCRAFT_OTEL=1` i
+Przełącznik serwera to dwie zmienne w bloku `env` pliku `dev/plugin/.mcp.json`: `LOADCRAFT_OTEL=1` i
 `LOADCRAFT_OTEL_ENDPOINT=http://127.0.0.1:4320`. Claude Code nie przekazuje serwerom MCP zmiennych `OTEL_*`, a blok `env`
 w `.mcp.json` jest udokumentowanym sposobem na zmienne serwera, dlatego przełącznik jest tam, a nie w `settings.json`.
 Standardowe `OTEL_*` niczego w serwerze nie włączają. Endpoint spoza pętli zwrotnej serwer odrzuca (log na stderr:
@@ -125,7 +124,7 @@ dashboardu.
   narzędzia, zgody, odmowy); ślad Tempo wybranej interakcji; tabela wywołań po kolei (wynik ✓/✗, czas jako pasek, decyzja,
   link do śladu); paski czasu według narzędzia i kosztu według zapytania; tabela odmów i błędów.
 
-- **LoadCraft — narzędzia** (`loadcraft-tools`): własne ślady pluginu (wymaga sesji z `dev/obs/plugin`, patrz wyżej). Kafelki
+- **LoadCraft — narzędzia** (`loadcraft-tools`): własne ślady pluginu (wymaga sesji z `dev/plugin`, patrz wyżej). Kafelki
   (wywołania modelu, błędy %, zgody, żądania do backendu, P95), tabela narzędzi (wywołania, błędy, P95 czasu, link do
   wyszukiwania TraceQL w Explore), kody błędów, backend (trasy, P95 według trasy, kody odpowiedzi w czasie, błędy według
   trasy), zgody (w czasie i według narzędzia), oczekiwanie na operacje, lista śladów wywołań modelu z wodospadem pod spodem,

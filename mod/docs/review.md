@@ -65,9 +65,8 @@ writer of an atom, the token copied into the store, `$` destructured or copied (
 
 ## Other known limitations
 
-- The chart of requests per second (the card of a running test, the Run tab) is gathered from the
-  readings of the poll for every test the mod follows, whether or not a `run_start` call still holds
-  it. `process_wait` has no live line of its own: the card above the prompt is the live view.
+- The progress row of a test is fed by the poll of the status; the mod keeps samples of the test
+  (`series.ts`) for a future chart, and the row draws none today.
 - The mod keeps its own copy of the list of operation kinds (`state/signal.ts`, `view/status.ts`);
   it is not kept in step with the server's list and does not know the HAR kinds (`har_generation`,
   `har_split`), so handles of those kinds are not followed.

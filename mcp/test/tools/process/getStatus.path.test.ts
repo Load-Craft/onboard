@@ -1,4 +1,4 @@
-// `process_get_status` data for the Path tab of the mod: which flow methods the project can use
+// `process_get_status` data for a client that lets the user pick: which flow methods the project can use
 // (documentation, a recording, a frontend address) and the journeys `flows_suggest_journeys` saved.
 // Read from what the status read anyway (the setup gate, the environments, the workspace state):
 // no extra request. Text of the status is unchanged.

@@ -415,3 +415,111 @@ test('process_get_status without from_panel reaches the tool', CONFIGURED, async
   expect(result).toMatchObject({ result: 'the tool ran' });
   expect(seen.calls).toHaveLength(1);
 });
+
+// ---- /loadcraft-stop: the one command of the mod -------------------------------------------------
+
+/** A session with a test in progress: the status lists it, its snapshot is what `operation` returns. */
+function stopWorld(
+  on: Parameters<Parameters<typeof test>[1]>[1],
+  options: {
+    readonly answer?: string | ((labels: readonly string[]) => string) | undefined;
+    readonly running?: boolean;
+  },
+) {
+  const seen = {
+    registered: [] as string[],
+    questions: [] as { question: string; labels: string[] }[],
+    cancels: [] as Record<string, unknown>[],
+    toasts: [] as string[],
+  };
+  const running = options.running !== false;
+  mock.clock(on, { now: 1_000_000 });
+  on('session.start', () => ({ cwd: '/work' }));
+  on('command.register', ($, e) => {
+    seen.registered.push(e.name);
+    return { value: undefined };
+  });
+  on('ui.toast', ($, e) => {
+    seen.toasts.push(e.text);
+    return { value: undefined };
+  });
+  on('ui.status', () => ({ value: undefined }));
+  on('tool.call', { tool: 'AskUserQuestion' }, ($, e) => {
+    const [first] = e.questions;
+    const labels = first.options.map((option: { label: string }) => option.label);
+    seen.questions.push({ question: first.question, labels });
+    if (options.answer === undefined) return { deny: 'The user dismissed the question.' };
+    const answer = typeof options.answer === 'function' ? options.answer(labels) : options.answer;
+    return { result: { answers: { [first.question]: answer } } };
+  });
+  on('mcp.call', ($, e) => {
+    if (e.tool === 'process_cancel') {
+      seen.cancels.push({ ...e.args });
+      return block({});
+    }
+    if (e.args['operation'] !== undefined) return block(SNAPSHOT);
+    return block({ ...STATUS, operations: running ? [{ handle: HANDLE, kind: 'test_run' }] : [] });
+  });
+  on('session.surfaces', () => ({ value: ['terminal'] }));
+  return seen;
+}
+
+async function startedTest($: Parameters<Parameters<typeof test>[2]>[0]) {
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+}
+
+test('the one command is registered at the start', CONFIGURED, async ($, on) => {
+  const seen = stopWorld(on, { answer: NO });
+  await startedTest($);
+  expect(seen.registered).toEqual(['loadcraft-stop']);
+});
+
+test('/loadcraft-stop asks first; a yes calls process_cancel once', CONFIGURED, async ($, on) => {
+  const seen = stopWorld(on, { answer: YES });
+  on('tool.call', { tool: RUN_TEST }, () => ({
+    ref: 1,
+    result: `Running ${HANDLE}`,
+    text: `Running ${HANDLE}`,
+  }));
+  await startedTest($);
+  await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+
+  await $.command.run({ command: 'loadcraft-stop' });
+
+  expect(seen.questions).toHaveLength(1);
+  expect(seen.questions[0]?.question).toContain('?');
+  expect(seen.cancels).toEqual([{ operation: HANDLE, from_panel: true }]);
+});
+
+for (const [name, answer] of [
+  ['a no', NO],
+  ['a typed answer that is not the yes label', () => 'yes, do it'],
+  ['a closed dialog', undefined],
+] as const) {
+  test(`${name} stops nothing`, CONFIGURED, async ($, on) => {
+    const seen = stopWorld(on, { answer });
+    on('tool.call', { tool: RUN_TEST }, () => ({
+      ref: 1,
+      result: `Running ${HANDLE}`,
+      text: `Running ${HANDLE}`,
+    }));
+    await startedTest($);
+    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+
+    await $.command.run({ command: 'loadcraft-stop' });
+
+    expect(seen.questions).toHaveLength(1);
+    expect(seen.cancels).toEqual([]);
+  });
+}
+
+test('without a test in progress: a toast, no question, no cancel', POLISH, async ($, on) => {
+  const seen = stopWorld(on, { answer: YES, running: false });
+  await startedTest($);
+
+  await $.command.run({ command: 'loadcraft-stop' });
+
+  expect(seen.questions).toEqual([]);
+  expect(seen.cancels).toEqual([]);
+  expect(seen.toasts).toEqual(['LoadCraft: brak testu w toku']);
+});

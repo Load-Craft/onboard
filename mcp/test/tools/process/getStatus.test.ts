@@ -409,7 +409,7 @@ describe('process_get_status', () => {
       });
     }
     const { text } = await status(r, { detail: 'flows' });
-    expect(text).toContain('… and 5 more');
+    expect(text).toContain('… 5 more — say what to look for');
   });
 
   describe('views', () => {

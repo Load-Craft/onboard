@@ -83,7 +83,7 @@ export const scenarioPl: { readonly [K in keyof typeof scenarioEn]: Entry } = {
   'scenario_list.older_generator': 'zbudowany starszym generatorem, przebuduj go',
   'scenario_list.no_flow': 'bez flow źródłowego',
   'scenario_list.check': 'self-check: {state}',
-  'scenario_list.more': 'pokazano pierwsze {shown} z {total} scenariuszy',
+  'scenario_list.more': '… jeszcze {rest} — powiedz, czego szukać',
   'scenario_get.none': 'brak',
   'scenario_get.inactive': 'nieaktywny',
   'scenario_get.from_flow': 'z flow {flow} v{version}',

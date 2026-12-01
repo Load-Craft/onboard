@@ -7,7 +7,7 @@
 
 import { operationEn, operationPl } from '../../../mcp/src/render/i18n/operation.js';
 import { clock, decimal, inline, type Locale } from '../../../mcp/src/render/primitives.js';
-import { safe } from '../card/safe.js';
+import { safe } from '../safe.js';
 
 export type { Locale };
 
@@ -34,7 +34,7 @@ export interface OperationSnapshot {
   readonly environment?: { readonly name: string; readonly protected: boolean };
   /** The short handle of the run (`e-3f9a12c4`). */
   readonly run?: string;
-  /** The address of the live view of the run; the card shows it only when it is one (card/specs.ts). */
+  /** The address of the live view of the run; kept as the server gave it, a link only after `safeHref` (data/facts.ts). */
   readonly live_url?: string;
   /** Why an operation that failed failed, as the server worded it (after its mask of secrets). */
   readonly reason?: string;
@@ -54,7 +54,7 @@ const MAX_WANTED = 120;
 /** What a reason of a failure is cut to. */
 export const MAX_REASON = 160;
 /**
- * What a name of the target or of the environment is cut to (after the sieve of the cards: the server
+ * What a name of the target or of the environment is cut to (after the sieve: the server
  * masked it already, and the mod does not keep a name it would not draw), and the longest address of a
  * live view kept.
  */

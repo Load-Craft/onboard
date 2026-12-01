@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { maskText } from '../../mcp/src/security/traceMask.js';
 import { CallSecretScope } from '../../mcp/src/workspace/secrets.js';
-import { sieve } from '../src/card/safe.js';
+import { sieve } from '../src/safe.js';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 // esbuild is a dev dependency of the server package (the build scripts take it from there too).
@@ -159,7 +159,7 @@ describe('the mask core has no Node', () => {
   it('the card component bundles for a neutral platform with no node: module', async () => {
     const result = await build({
       absWorkingDir: REPO,
-      entryPoints: ['mod/src/card/safe.ts'],
+      entryPoints: ['mod/src/safe.ts'],
       bundle: true,
       write: false,
       platform: 'neutral',

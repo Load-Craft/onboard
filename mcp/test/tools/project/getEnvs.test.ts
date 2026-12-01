@@ -320,7 +320,7 @@ describe('project_get_envs', () => {
     };
     expect([data.count, data.shown, data.environments.length]).toEqual([60, 50, 50]);
     const view = await r.call('project_get_envs', {});
-    expect(view.text).toContain('showing the first 50 of 60 environments');
+    expect(view.text).toContain('… 10 more — say what to look for');
   });
 
   it('a name keeps to one line and a URL loses its credentials, query and fragment', async () => {

@@ -63,8 +63,8 @@ secret, so its word stays readable. Only a type the mask hides anyway reads `aut
 
 ## UI
 
-Text only: the environments are listed in the project card the mod already draws and the answer is a read the model uses to pick
-`env` for later tools; a new panel would show the same names.
+Text only: a numbered list the model shows in the chat (a cut list ends with `… N more — say what to look for`), and a read the
+model uses to pick `env` for later tools; a panel is planned and would show the same names.
 
 ## Test cases
 

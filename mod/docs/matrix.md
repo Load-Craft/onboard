@@ -27,7 +27,7 @@ backend); for one row also `"disableAllHooks": true`. "Kit" means the hook tests
 | `claude -p` | Hooks run, nothing is drawn. The consent hook has nobody to ask and passes the call to the server's own safeguards | Run, twice; kit | Run 1: `hooks module loadcraft@inline loaded`, `/loadcraft:status` answered, the mod read `process_get_status` with `format` after the model's call. Run 2 (the data tool of that time with `provision`): the mod read the facts (`process_get_status (project, format)`), `$.ui.ask` found no dialog, `$.session.surfaces` was `[]`, the call went on and the server answered itself. Kit: "with nobody to ask (claude -p) the call goes on to the server guard" |
 | API token not configured | Claude Code refuses the mod (`options do not fit plugin.json userConfig`); the rest loads, the start-up check points to `/loadcraft:doctor` | Kit ("without the API token Claude Code does not load the mod"); a `-p` run when the mod was first built | Refused as expected; the plugin loads |
 | Desktop app | Everything | Kit mounts every drawing with `surface: 'desktop'`. **Not checked by hand**: no Desktop here. Owner's manual check below (4) | Kit: pass |
-| VS Code extension | No band (the step goes to `$.ui.status`, the cards are listed in the panel), no hotkeys; panel and result drawings work | Kit mounts with `surface: 'vscode'`. **Not checked by hand**: no VS Code here. Owner's manual check below (4) | Kit: pass |
+| VS Code extension | No band (the step and the test go to `$.ui.status`); result drawings work | Kit mounts with `surface: 'vscode'`. **Not checked by hand**: no VS Code here. Owner's manual check below (4) | Kit: pass |
 | Desktop in a WSL session | Plugins are not available there at all (Claude Code) | **Not checked** | Per Claude Code |
 | Desktop in an SSH session | Hooks of a plugin installed only locally are not copied to the remote machine: no mod | **Not checked** | Per Claude Code |
 | `/clear`, `/resume`, `/branch` | Every `$.state` value is back at its default: no band until the next LoadCraft tool call refills it; the poll keeps running and reads nothing while no operation is known | Kit (each test starts from the state `/clear` leaves: "an empty state draws nothing and passes the band on"; "a process_get_status call of the model starts no read while the state is fresh" checks that a state nothing filled yet is refilled by the read). **Not checked by hand** | Kit: pass |
@@ -52,10 +52,11 @@ plugin and the fake backend (`cd mcp && npm run fake -- --stage executed`).
    `refused by cc-plugin-sec-default: mods are limited to your organization's by policy
    (allowManagedModsOnly)`, and `/loadcraft:status` answers. Remove the file afterwards.
 4. **Desktop and VS Code.** Open a project with the plugin installed, call `/loadcraft:status`, then a
-   LoadCraft tool. Expect: Desktop shows the band, the panel (`/loadcraft-panel`) and the coloured
+   LoadCraft tool. Expect: Desktop shows the band, the progress row and the coloured
    report; VS Code shows the step in the status line instead of the band. Before a `run_start` on a
    protected environment: the mod's question with the numbers, then Claude Code's own prompt. In
    VS Code, answer **No**: the model reads `[user_declined] …` and the test does not start.
-5. **Interactive terminal.** In a narrow terminal (below 110 columns) start a test: the panel does not
-   open by itself and no toast names it (the card above the prompt, or the status line, tells it). Collapse the band (Ctrl+X, Ctrl+A):
-   nothing that needs an answer is lost (the consent is a dialog, not the band).
+5. **Interactive terminal.** In a narrow terminal (below 110 columns) start a test: the progress row fits the width
+   and `/loadcraft-stop` asks *Stop the test?*. Collapse the band (Ctrl+X, Ctrl+A): the end of the test then also
+   gives a toast (with the band open it is one transcript line only), and nothing that needs an answer is
+   lost (the consent is a dialog, not the band).

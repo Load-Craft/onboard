@@ -47,6 +47,7 @@ function watch(on: Parameters<Parameters<typeof test>[2]>[1], sent: object = SEN
   const seen = {
     lines: [] as (string | undefined)[],
     toasts: [] as string[],
+    logs: [] as string[],
     notices: [] as string[],
     polls: 0,
     statusReads: 0,
@@ -67,6 +68,10 @@ function watch(on: Parameters<Parameters<typeof test>[2]>[1], sent: object = SEN
     // The session state only; the live line of a running test keeps its own value.
     if (e.key === 'session') seen.states.push(e.value as Record<string, unknown>);
     return next(e);
+  });
+  on('ui.log', ($, e) => {
+    seen.logs.push(e.text);
+    return { value: undefined };
   });
   on('ui.notify', ($, e) => {
     seen.notices.push(e.text);
@@ -108,8 +113,9 @@ function server(
 async function begin(
   $: Parameters<Parameters<typeof test>[2]>[0],
   clock: ReturnType<typeof mock.clock>,
+  surface = 'terminal',
 ) {
-  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+  await $.session.start({ surface, isInteractive: true, cwd: '/work' });
   // A test that runs: the result of run_start names the handle, the status confirms it.
   await $.tool.call({ tool: TOOL });
   await clock.settle();
@@ -189,7 +195,7 @@ test('one read at a time, even when the server is slow', CONFIGURED, async ($, o
 });
 
 test(
-  'a finished test is told once, the line goes and the poll stops',
+  'a finished test is told once in the transcript, the line goes and the poll stops',
   CONFIGURED,
   async ($, on) => {
     const clock = mock.clock(on, { now: 1_000 });
@@ -201,13 +207,16 @@ test(
     await begin($, clock);
 
     await clock.advance(POLL_MS * 3);
-    expect(seen.notices).toEqual(['Test zakończony · 690 żądań/s · p95≈ 910 ms · błędy 0,6%']);
+    // One line in the transcript; no notification and, under an open band, no toast.
+    expect(seen.logs).toEqual(['LoadCraft · test zakończony · p95 910 ms · 0,6% błędów']);
+    expect(seen.notices).toEqual([]);
+    expect(seen.toasts).toEqual([]);
     expect(seen.lines[seen.lines.length - 1]).toBeUndefined();
 
     const polls = seen.polls;
     await clock.advance(60_000);
     expect(seen.polls).toBe(polls);
-    expect(seen.notices.length).toBe(1);
+    expect(seen.logs.length).toBe(1);
     expect(seen.toasts).toEqual([]);
   },
 );
@@ -224,7 +233,7 @@ test(
     startedSession(on);
     await begin($, clock);
     await clock.advance(POLL_MS * 3);
-    expect(seen.notices.length).toBe(1);
+    expect(seen.logs.length).toBe(1);
     const polls = seen.polls;
 
     // A later call of the model names the same handle again, and the status still lists it.
@@ -233,7 +242,7 @@ test(
     await clock.advance(POLL_MS * 6);
 
     expect(seen.polls).toBe(polls);
-    expect(seen.notices.length).toBe(1);
+    expect(seen.logs.length).toBe(1);
     expect(seen.toasts).toEqual([]);
     // The state, not only the reads: after the end no write puts the operation back in progress.
     const ended = seen.states.findIndex((state) => (state['ended'] as string[]).includes(HANDLE));
@@ -253,8 +262,9 @@ test('a failed test is told as a failure', CONFIGURED, async ($, on) => {
 
   await clock.advance(POLL_MS * 3);
 
-  expect(seen.notices.length).toBe(1);
-  expect(seen.notices[0]).toMatch(/^Test nieudany/u);
+  expect(seen.logs).toHaveLength(1);
+  expect(seen.logs[0]).toMatch(/^LoadCraft · test nieudany/u);
+  expect(seen.notices).toEqual([]);
 });
 
 test('a request of the user is told once, not at every read', CONFIGURED, async ($, on) => {
@@ -276,7 +286,7 @@ test('a notification no channel sent comes as a toast', CONFIGURED, async ($, on
   const clock = mock.clock(on, { now: 1_000 });
   const seen = watch(on, { isSent: false, reason: 'no-channel' });
   server(on, seen, clock, (poll) =>
-    poll < 2 ? snapshot(100) : snapshot(120, { phase: 'completed' }),
+    poll < 2 ? snapshot(100) : snapshot(120, { needs_user: 'Log in to the shop' }),
   );
   startedSession(on);
   await begin($, clock);
@@ -291,7 +301,7 @@ test('a bell that shows no text comes as a toast too', CONFIGURED, async ($, on)
   const clock = mock.clock(on, { now: 1_000 });
   const seen = watch(on, { isSent: true, channel: 'terminal_bell' });
   server(on, seen, clock, (poll) =>
-    poll < 2 ? snapshot(100) : snapshot(120, { phase: 'completed' }),
+    poll < 2 ? snapshot(100) : snapshot(120, { needs_user: 'Log in to the shop' }),
   );
   startedSession(on);
   await begin($, clock);
@@ -526,3 +536,131 @@ test('a call that changes nothing writes no state', CONFIGURED, async ($, on) =>
 
   expect(seen.states.length).toBe(written);
 });
+
+// ---- the line of the transcript and the toast ---------------------------------------------------------
+
+test(
+  'the end of a test: the verdict of the SLA comes from the status that lists the run',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = watch(on);
+    const run = 'e-3f9a12c4';
+    server(
+      on,
+      seen,
+      clock,
+      (poll) =>
+        poll < 2
+          ? snapshot(100)
+          : snapshot(120, {
+              phase: 'completed',
+              run,
+              live_url:
+                'https://app.loadcraft.example/projects/p/gatling/executions/e/live?token=x',
+            }),
+      0,
+      0,
+      () => ({
+        ...STATUS,
+        recentRuns: [{ handle: run, target: 'checkout', verdict: 'sla_passed' }],
+      }),
+    );
+    startedSession(on);
+    await begin($, clock);
+
+    await clock.advance(POLL_MS * 3);
+
+    expect(seen.logs).toEqual([
+      'LoadCraft · test e-3f9a12c4 zakończony · SLA spełnione · p95 910 ms · 0,6% błędów · app.loadcraft.example/…/live',
+    ]);
+    expect(JSON.stringify(seen)).not.toContain('token=x');
+  },
+);
+
+test(
+  'under an open band the toast stays silent; in VS Code it is there',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = watch(on);
+    server(on, seen, clock, (poll) =>
+      poll < 2 ? snapshot(100) : snapshot(120, { phase: 'completed' }),
+    );
+    startedSession(on);
+    await begin($, clock, 'vscode');
+
+    await clock.advance(POLL_MS * 3);
+
+    expect(seen.logs).toHaveLength(1);
+    expect(seen.toasts).toEqual(['test zakończony']);
+    expect(seen.notices).toEqual([]);
+  },
+);
+
+test('under a collapsed band the toast is there too', CONFIGURED, async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 });
+  const seen = watch(on);
+  server(on, seen, clock, (poll) =>
+    poll < 2 ? snapshot(100) : snapshot(120, { phase: 'failed' }),
+  );
+  startedSession(on);
+  await begin($, clock);
+  // The band is drawn collapsed: it shows nothing, so the end is also a toast.
+  const band = await $.ui.mount({
+    plugin: 'loadcraft',
+    surface: 'terminal',
+    component: 'AbovePrompt',
+    props: {
+      hasSurvey: false,
+      isCollapsed: true,
+      isWorking: false,
+      maxRows: 10,
+      bodyColumns: 120,
+      scroll: { offset: 0, bodyRows: 9 },
+      view: {},
+    },
+  });
+  await band.unmount();
+
+  await clock.advance(POLL_MS * 3);
+
+  expect(seen.logs).toHaveLength(1);
+  expect(seen.toasts).toEqual(['test nieudany']);
+});
+
+test(
+  'a call that returned before the poll saw the end still tells it, once',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = watch(on);
+    let over = false;
+    server(
+      on,
+      seen,
+      clock,
+      (poll) => (over ? snapshot(600, { phase: 'completed' }) : snapshot(poll * 5)),
+      0,
+      0,
+      () => (over ? { ...STATUS, operations: [] } : STATUS),
+    );
+    on('session.start', () => ({ cwd: '/work' }));
+    on('tool.call', async () => {
+      await clock.sleep(12_000);
+      over = true;
+      return { ref: 1, result: 'The report of the run.', text: 'The report of the run.' };
+    });
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    const called = $.tool.call({ tool: TOOL, tool_use_id: 'toolu_run' });
+    await clock.advance(POLL_MS * 2);
+    expect(seen.logs).toEqual([]);
+    await clock.advance(POLL_MS);
+    await called;
+    await clock.settle();
+
+    expect(seen.logs).toEqual(['LoadCraft · test zakończony · p95 910 ms · 0,6% błędów']);
+    await clock.advance(POLL_MS * 6);
+    expect(seen.logs).toHaveLength(1);
+  },
+);

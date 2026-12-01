@@ -128,7 +128,7 @@ async function present(
   const labels = new Map(endpoints.map((endpoint) => [endpoint.id, labelOf(endpoint)]));
   const label = (id: string): string => labels.get(id) ?? id.slice(0, 8);
   // The proposals are saved before they are shown; the labels follow, so that a client that lists
-  // the proposals (the mod's Path tab) has the steps without asking the backend.
+  // the proposals has the steps without asking the backend.
   // Text from the backend that holds a registered secret is never written: the proposals stay as
   // they were saved, without labels.
   try {

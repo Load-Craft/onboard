@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "types", "stories", "../dev/ui-stories/types"]
+  "include": ["src", "test", "types"]
 }

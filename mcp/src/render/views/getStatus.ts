@@ -164,7 +164,7 @@ function ago(when: string, asOf: string, t: Translator): string {
 }
 
 const more = (count: number, t: Translator): string[] =>
-  count > 0 ? [INDENT + t('status.more', { count: num(count, t.locale) })] : [];
+  count > 0 ? [INDENT + t('status.listMore', { count: num(count, t.locale) })] : [];
 
 function setupLine(name: string, setup: SetupState | undefined, t: Translator): string {
   const project = t('status.project', { name: inline(name) });
@@ -260,15 +260,15 @@ function sectionLines(section: StatusSection, t: Translator): string[] {
   switch (section.kind) {
     case 'flows': {
       if (section.items.length === 0) return [];
-      const rows = section.items.map((flow) => [
-        INDENT + inline(flow.name),
+      const rows = section.items.map((flow, index) => [
+        `${INDENT}${String(index + 1)}. ${inline(flow.name)}`,
         t.plural('common.steps', flow.steps),
       ]);
       return [t('status.section.flows'), ...columns(rows), ...more(section.more, t)];
     }
     case 'scenarios': {
-      const rows = section.items.map((scenario) => [
-        INDENT + inline(scenario.name),
+      const rows = section.items.map((scenario, index) => [
+        `${INDENT}${String(index + 1)}. ${inline(scenario.name)}`,
         t('status.scenario.flow', { flow: scenario.flow === null ? '—' : inline(scenario.flow) }),
         scenario.version === null
           ? ''

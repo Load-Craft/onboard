@@ -108,22 +108,37 @@ function ladderLines(rungs: readonly SuggestionView[], t: Translator): string[] 
   ];
 }
 
-/** Name column and steps; steps wrapped under their own column. */
+/**
+ * Number column, name column and steps; steps wrapped under their own column. Each proposal starts
+ * with its number (`3. `), counted in the order of this list only: the user answers with it.
+ */
 function proposalLines(raw: readonly SuggestionView[], t: Translator): string[] {
-  const suggestions = raw.map((item) => ({ ...item, name: inline(item.name) }));
+  const suggestions = raw.map((item, index) => ({
+    ...item,
+    name: inline(item.name),
+    label: `${String(index + 1)}. `,
+  }));
   const inColumn = suggestions.filter((item) => visibleWidth(item.name) <= NAME_COLUMN_MAX);
+  const labelWidth = Math.max(0, ...suggestions.map((item) => item.label.length));
   const nameWidth = Math.max(0, ...inColumn.map((item) => visibleWidth(item.name)));
-  const room = VIEW_WIDTH - nameWidth - GAP;
+  const room = VIEW_WIDTH - labelWidth - nameWidth - GAP;
   return suggestions.flatMap((suggestion) => {
     const text = stepsText(suggestion, t);
     if (visibleWidth(suggestion.name) > NAME_COLUMN_MAX) {
       const [first = '', ...rest] = wrap(text, VIEW_WIDTH - INDENT.length);
-      return [suggestion.name, INDENT + first, ...rest.map((line) => INDENT + line)];
+      return [
+        suggestion.label + suggestion.name,
+        INDENT + first,
+        ...rest.map((line) => INDENT + line),
+      ];
     }
     const [first = '', ...rest] = wrap(text, room);
     const gap = ' '.repeat(nameWidth - visibleWidth(suggestion.name) + GAP);
-    const hang = ' '.repeat(nameWidth + GAP);
-    return [`${suggestion.name}${gap}${first}`, ...rest.map((line) => hang + line)];
+    const hang = ' '.repeat(labelWidth + nameWidth + GAP);
+    return [
+      `${suggestion.label.padEnd(labelWidth)}${suggestion.name}${gap}${first}`,
+      ...rest.map((line) => hang + line),
+    ];
   });
 }
 

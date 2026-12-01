@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const OBS = join(ROOT, 'dev', 'obs');
-const NAMES = /dev\/obs|otel-lgtm|obs\/settings\.json/u;
+const NAMES = /dev\/obs|dev\/plugin|otel-lgtm|obs\/settings\.json/u;
 
 function filesUnder(dir: string): string[] {
   if (!existsSync(dir)) return [];

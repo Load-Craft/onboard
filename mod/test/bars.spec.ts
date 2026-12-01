@@ -12,35 +12,15 @@ import {
 } from '../src/bars.js';
 import { INITIAL_BARS, type BarRow, type ModBars } from '../src/state/types.js';
 import { bandRow, type Tree } from '../src/view/band.js';
-import {
-  BAR_CELLS,
-  barBlock,
-  barCells,
-  barLabel,
-  barLine,
-  barsBand,
-  barsBlock,
-  plainOf,
-} from '../src/view/bars.js';
-import { paneTree, type PaneNode } from '../src/view/pane.js';
-import { EMPTY_PANEL } from '../src/pane/tabs.js';
-import { INITIAL_STATE } from '../src/state/types.js';
+import { BAR_CELLS, barCells, barLabel, barLine, plainOf, progressLine } from '../src/view/bars.js';
+import type { OperationSnapshot } from '../src/view/status.js';
+import type { TreeNode } from '../src/view/tree.js';
 
 /** The text of a drawing as the eye reads it: the cells of a row side by side, a column's lines apart. */
-function textOf(node: PaneNode): string {
-  switch (node.type) {
-    case 'Text':
-      return node.children.join('');
-    case 'Button':
-    case 'Link':
-      return node.label;
-    case 'Input':
-      return node.value;
-    case 'Box': {
-      const parts = node.children.map(textOf);
-      return node.props.flexDirection === 'row' ? parts.join('') : parts.join('\n');
-    }
-  }
+function textOf(node: TreeNode): string {
+  if (node.type === 'Text') return node.children.join('');
+  const parts = node.children.map(textOf);
+  return node.props.flexDirection === 'row' ? parts.join('') : parts.join('\n');
 }
 
 const T0 = Date.parse('2026-11-24T10:00:00.000Z');
@@ -319,17 +299,13 @@ describe('barLine', () => {
     );
   });
 
-  it('the band and the panel draw a failed bar as failed', () => {
+  it('the band draws a failed bar as failed', () => {
     const bars = {
       rows: [],
       finished: [{ row: row(), until: T0 + 100_000, end: 'failed' as const }],
     };
-    expect(barsBand(bars, ctx(100)).map(textOf)).toEqual([
-      'scenario generation ████████████ failed',
-    ]);
-    expect(barsBlock(bars, ctx(100)).map(textOf)).toEqual([
-      'scenario generation ████████████ failed',
-    ]);
+    const line = progressLine(bars, undefined, ctx(100));
+    expect(line === undefined ? '' : textOf(line)).toBe('scenario generation ████████████ failed');
   });
 
   it('names the kind in Polish, and a call without an operation by its tool', () => {
@@ -382,50 +358,101 @@ describe('barLine', () => {
   });
 });
 
-describe('barsBand and barsBlock', () => {
+const TEST: OperationSnapshot = {
+  operation: 'test_run:e1',
+  kind: 'test_run',
+  phase: 'running',
+  elapsed_s: 135,
+  load_elapsed_s: 130,
+  planned_s: 300,
+  live: { rps: 186, p95_ms: 410, error_pct: 0 },
+};
+
+const { planned_s: _planned, ...withoutPlanned } = TEST;
+
+describe('progressLine: one row of progress under the step row', () => {
   const two: ModBars = {
-    rows: [row(), row({ call: 'c2', handle: 'analysis:a1', kind: 'analysis', percent: undefined })],
+    rows: [
+      row({ call: 'c1', startedAt: T0 - 5_000 }),
+      row({
+        call: 'c2',
+        handle: 'analysis:a1',
+        kind: 'analysis',
+        percent: undefined,
+        startedAt: T0,
+      }),
+    ],
     finished: [{ row: row({ call: 'c3', handle: undefined }), until: T0 + 100_000 }],
   };
+  const lineOf = (
+    bars: ModBars,
+    snapshot: OperationSnapshot | undefined,
+    width = 100,
+    now = T0 + 72_000,
+    locale: 'en' | 'pl' = 'en',
+  ) => {
+    const line = progressLine(bars, snapshot, ctx(width, now, locale));
+    return line === undefined ? undefined : textOf(line);
+  };
 
-  it('one line per bar, the running ones first, then the finished ones', () => {
-    const lines = barsBand(two, ctx(100), 5).map(textOf);
-    expect(lines).toHaveLength(3);
-    expect(lines[0]).toContain('scenario generation');
-    expect(lines[1]).toContain('analysis');
-    expect(lines[2]).toContain('finished');
+  it('a test that runs comes first: a bar with its percent, its clock and its numbers', () => {
+    const line = lineOf(INITIAL_BARS, TEST, 120);
+    expect(line).toBe('test █████░░░░░░░ 43% 2:10 · 186 requests/s · p95≈ 410 ms · errors 0.0%');
+    expect(line).not.toContain('\n');
   });
 
-  it('counts what the limit leaves out, in the language of the user', () => {
-    expect(barsBand(two, ctx(100), 2).map(textOf).at(-1)).toBe('+1 more');
-    expect(
-      barsBand(two, ctx(100, T0 + 72_000, 'pl'), 2)
-        .map(textOf)
-        .at(-1),
-    ).toBe('+1 więcej');
+  it('a test and operations: the test, with how many more run', () => {
+    expect(lineOf(two, TEST, 120)).toMatch(/^test .* \+2$/u);
   });
 
-  it('a finished bar whose time is up is not drawn', () => {
-    expect(barsBand(two, ctx(100, T0 + 100_001), 5)).toHaveLength(2);
+  it('a row of the bars that is the same test is not counted twice', () => {
+    const same: ModBars = {
+      rows: [row({ kind: 'test_run', tool: 'run_start', handle: 'test_run:e1' })],
+      finished: [],
+    };
+    expect(lineOf(same, TEST, 120)).not.toMatch(/\+\d/u);
   });
 
-  it('shows nothing when there are no bars', () => {
-    expect(barsBand(INITIAL_BARS, ctx(100))).toEqual([]);
-    expect(barsBlock(INITIAL_BARS, ctx(100))).toEqual([]);
+  it('operations only: the newest one, with how many more run', () => {
+    const line = lineOf(two, undefined, 100);
+    expect(line).toContain('analysis');
+    expect(line).toMatch(/ \+1$/u);
   });
 
-  it('the panel gives each running bar its stage under the line', () => {
-    const text = textOf(barBlock(row(), ctx(100)));
-    expect(text.split('\n')).toEqual([
-      'scenario generation ██████░░░░░░ 50% 2/2 1:12',
-      'scenario 2/2 · Cart: Generating feeder data...',
-    ]);
+  it('nothing runs: the bar that ended last, until its time is up', () => {
+    const ended: ModBars = { rows: [], finished: two.finished };
+    expect(lineOf(ended, undefined)).toBe('scenario generation ████████████ finished');
+    expect(lineOf(ended, undefined, 100, T0 + 100_001)).toBeUndefined();
+  });
+
+  it('a test that is over is no test: the line falls back to the bars', () => {
+    expect(lineOf(INITIAL_BARS, { ...TEST, phase: 'completed' })).toBeUndefined();
+    expect(lineOf(INITIAL_BARS, { ...TEST, kind: 'analysis' })).toBeUndefined();
+  });
+
+  it('shows nothing when there is nothing', () => {
+    expect(progressLine(INITIAL_BARS, undefined, ctx(100))).toBeUndefined();
+  });
+
+  it('a test without a planned time is a moving block, not a percent; Polish words follow the language', () => {
+    const open = lineOf(INITIAL_BARS, withoutPlanned, 120, T0 + 72_000, 'pl');
+    expect(open).not.toMatch(/\d+% 2:10/u);
+    expect(open).toContain('żądań/s');
+  });
+
+  it('never exceeds the width, whatever the width', () => {
+    for (const width of [20, 40, 77, 120, 200]) {
+      for (const bars of [INITIAL_BARS, two]) {
+        const line = lineOf(bars, TEST, width);
+        expect([...(line ?? '')].length).toBeLessThanOrEqual(width);
+      }
+    }
   });
 });
 
 describe('plainOf and the band', () => {
   it('turns a drawing into the plain tree of the band, bold as weight', () => {
-    const [line] = barsBand({ rows: [row()], finished: [] }, ctx(100));
+    const line = progressLine({ rows: [row()], finished: [] }, undefined, ctx(100));
     if (line === undefined) throw new Error('no line');
     const plain = plainOf(line);
     expect(JSON.stringify(plain)).toContain('"weight":"bold"');
@@ -439,35 +466,5 @@ describe('plainOf and the band', () => {
     expect(bandRow(step, beneath, [bar]).children).toEqual([step, bar, beneath]);
     expect(bandRow(undefined, beneath, [bar]).children).toEqual([bar, beneath]);
     expect(bandRow(step, undefined).children).toEqual([step]);
-  });
-});
-
-describe('the panel', () => {
-  const base = {
-    locale: 'en' as const,
-    surface: 'terminal',
-    width: 100,
-    samples: [],
-  };
-
-  it('draws the bars above the tab, and nothing when there are none', () => {
-    const withBarsTree = textOf(
-      paneTree(INITIAL_STATE, EMPTY_PANEL, 'run', {
-        ...base,
-        bars: { rows: [row()], finished: [] },
-        now: T0 + 72_000,
-      }),
-    );
-    expect(withBarsTree).toContain('scenario generation ██████░░░░░░ 50% 2/2 1:12');
-    const without = textOf(paneTree(INITIAL_STATE, EMPTY_PANEL, 'run', base));
-    expect(without).not.toContain('scenario generation');
-    const empty = textOf(
-      paneTree(INITIAL_STATE, EMPTY_PANEL, 'run', {
-        ...base,
-        bars: INITIAL_BARS,
-        now: T0,
-      }),
-    );
-    expect(empty).toBe(without);
   });
 });

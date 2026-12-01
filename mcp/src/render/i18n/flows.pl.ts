@@ -149,7 +149,7 @@ export const flowsPl: { readonly [K in keyof typeof flowsEn]: Entry } = {
   'flows_list.outdated': 'dokumentacja nieaktualna',
   'flows_list.empty': 'Ten projekt nie ma jeszcze flowów.',
   'flows_list.no_match': 'Żadna nazwa flowa nie zawiera „{query}”; odczytano {fetched} flowów.',
-  'flows_list.more': 'pokazano pierwsze {shown} z {count} flowów',
+  'flows_list.more': '… jeszcze {rest} — powiedz, czego szukać',
   'flows_list.cut': 'projekt ma {total} flowów; odczytano {fetched} ostatnio zmienionych',
   // flows_ask_copilot
   'flows_ask_copilot.card.title': 'Pytanie do copilota flowa „{name}”',

@@ -116,7 +116,7 @@ export const flowsEn = {
   'flows_list.outdated': 'docs outdated',
   'flows_list.empty': 'This project has no flows yet.',
   'flows_list.no_match': 'No flow name contains "{query}"; {fetched} flows were read.',
-  'flows_list.more': 'showing the first {shown} of {count} flows',
+  'flows_list.more': '… {rest} more — say what to look for',
   'flows_list.cut': 'the project has {total} flows; the {fetched} most recently updated were read',
   // flows_ask_copilot
   'flows_ask_copilot.card.title': 'Ask the flow copilot about "{name}"',

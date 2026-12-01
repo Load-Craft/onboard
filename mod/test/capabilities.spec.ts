@@ -10,7 +10,6 @@ const SURFACES = ['terminal', 'desktop', 'vscode'] as const;
 const TABLE: Record<string, Record<(typeof SURFACES)[number], boolean>> = {
   AbovePrompt: { terminal: true, desktop: true, vscode: false },
   AbovePromptList: { terminal: true, desktop: true, vscode: false },
-  Pane: { terminal: true, desktop: true, vscode: true },
   ToolUse: { terminal: true, desktop: true, vscode: true },
   ToolResult: { terminal: true, desktop: true, vscode: true },
   ToolProgress: { terminal: true, desktop: false, vscode: false },
@@ -52,7 +51,7 @@ describe('supports', () => {
 
   it('does not read inherited properties as sites or surfaces', () => {
     expect(supports('terminal', 'toString')).toBe(false);
-    expect(supports('constructor', 'Pane')).toBe(false);
+    expect(supports('constructor', 'ToolUse')).toBe(false);
   });
 });
 

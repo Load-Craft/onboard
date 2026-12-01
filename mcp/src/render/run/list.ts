@@ -91,7 +91,7 @@ export function renderList(data: RunListData, t: Translator): string {
     ]),
   );
   data.items.forEach((row, index) => {
-    lines.push(`  ${head[index] ?? row.run}`, `    ${figuresOf(row, t)}`);
+    lines.push(`  ${String(index + 1)}. ${head[index] ?? row.run}`, `     ${figuresOf(row, t)}`);
   });
   const failed = data.items.filter((row) => row.errorMessage !== null);
   for (const row of failed.slice(0, 3)) {
@@ -99,7 +99,7 @@ export function renderList(data: RunListData, t: Translator): string {
   }
   if (data.resultsIncluded && !data.resultsAvailable) lines.push(t('run_list.results.unavailable'));
   if (data.shown < data.count) {
-    lines.push(t('run_list.more', { shown: data.shown, total: data.count }));
+    lines.push(t('run_list.more', { rest: data.count - data.shown }));
   }
   if (data.count >= data.limit) lines.push(t('run_list.limit', { limit: data.limit }));
   return lines.join('\n');

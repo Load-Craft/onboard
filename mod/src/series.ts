@@ -82,7 +82,7 @@ export function withProgress(progress: ModProgress, event: ProgressEvent): ModPr
         : { call: event.call, samples: [] };
     case 'close':
       // The call returns when its wait runs out, not when the test ends: what was gathered stays
-      // for the card of the test, which goes on being read by the poll.
+      // for the line of that test, which the poll goes on reading.
       return progress.call === event.call ? withoutCall(progress) : progress;
     case 'end':
       return emptied(progress);

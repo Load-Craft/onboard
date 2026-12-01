@@ -39,7 +39,33 @@ const render = (view: SuggestionsData, locale: 'en' | 'pl' = 'en'): string =>
   renderSuggestJourneys(view, createTranslator(locale));
 
 const lineOf = (text: string, start: string): string =>
-  text.split('\n').find((line) => line.startsWith(start)) ?? '';
+  text.split('\n').find((line) => line.replace(/^\d+\. +/u, '').startsWith(start)) ?? '';
+
+describe('numbers', () => {
+  it('starts every proposal with its number in the order of the list, not the ladder', () => {
+    const text = render(data(MIXED));
+    const rows = text.split('\n').filter((line) => /^\d+\. /u.test(line));
+    expect(rows.map((line) => line.split(' ')[0])).toEqual(['1.', '2.', '3.', '4.']);
+    expect(lineOf(text, 'Buying')).toMatch(/^1\. Buying {2,}\[journey\]/u);
+    expect(text).not.toMatch(/^5\. /mu);
+  });
+
+  it('keeps the steps under their own column when a number comes before the name', () => {
+    const lines = render(
+      data([
+        {
+          name: 'Buying',
+          steps: Array.from({ length: 12 }, (_, i) => `Do step ${String(i)}`),
+          patternType: 'crud',
+        },
+      ]),
+    ).split('\n');
+    const first = lines.findIndex((line) => line.startsWith('1. Buying'));
+    const column = (lines[first] ?? '').indexOf('[CRUD]');
+    expect(column).toBeGreaterThan(0);
+    expect((lines[first + 1] ?? '').search(/\S/u)).toBe(column);
+  });
+});
 
 describe('proposal kinds', () => {
   it('names the kind of every proposal with a short label, in both languages', () => {
@@ -116,8 +142,7 @@ describe('the list is not cut', () => {
       patternType: 'semantic',
     }));
     const text = render(data(lots));
-    expect(text).toContain('and 5 more');
-    expect(text).toMatch(/saved for the build/);
+    expect(text).toContain('… 5 more, saved for the build — say what to look for');
   });
 });
 

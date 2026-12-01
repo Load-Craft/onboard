@@ -123,7 +123,7 @@ describe('flows_suggest_journeys', () => {
       'Add an item to the cart',
       'Place an order',
     ]);
-    // The saved proposals carry what each step does, so a client can list them (the mod's Path tab).
+    // The saved proposals carry what each step does, so a client can list them.
     const saved = JSON.parse(
       readFileSync(join(rg.r.workspace, 'loadcraft/.cache/state.json'), 'utf8'),
     ) as {

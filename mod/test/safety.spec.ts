@@ -36,33 +36,18 @@ const GET_STATUS_KEYS: ReadonlySet<string> = new Set([
   'progress',
   'project',
   'from_panel',
-  // The lists of the panel: `detail` names a section of the same read-only status.
-  'detail',
 ]);
-/**
- * The fixed messages of the actions of the lists (Project and Results tabs, the question about a step of
- * the self-check in the Run tab), made in pane/choice.ts.
- */
-const LIST_MESSAGES = ['scenarioMessage', 'migrationMessage', 'compareMessage', 'stepMessage'];
 /** The events the mod may hook. */
 const EVENTS: ReadonlySet<string> = new Set([
   'session.start',
   'tool.call',
   'ui.render',
   'command.run',
-  // Only notes where the cursor of the panel is (for `x` on a row); it passes every move on.
-  'ui.focus',
 ]);
 /** The drawings the mod may take over; never the permission prompt or a question card. */
-const COMPONENTS: ReadonlySet<string> = new Set([
-  'AbovePrompt',
-  'ToolUse',
-  'ToolResult',
-  'ToolProgress',
-  'Pane',
-]);
+const COMPONENTS: ReadonlySet<string> = new Set(['AbovePrompt', 'ToolUse', 'ToolResult']);
 /** The atoms of `$.state`, each written from one function only. */
-const ATOMS = ['session', 'progress', 'bars', 'panel', 'consent', 'deck'] as const;
+const ATOMS = ['session', 'progress', 'bars', 'consent'] as const;
 
 /** What a mod must never touch: network, files, programs, secrets, the model, other tools. */
 const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
@@ -72,8 +57,8 @@ const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
   ['$.env', /\$\s*\??\.\s*env\b/u],
   ['$.settings', /\$\s*\??\.\s*settings\b/u],
   ['$.model', /\$\s*\??\.\s*model\b/u],
-  // Only `$.prompt.submit` is allowed, from one function (see "a pick of the Path tab" below).
-  ['$.prompt (other than submit)', /\$\s*\??\.\s*prompt\b(?!\s*\??\.\s*submit\b)/u],
+  // The mod puts no text into the conversation: no `$.prompt` at all.
+  ['$.prompt', /\$\s*\??\.\s*prompt\b/u],
   ['$.agent', /\$\s*\??\.\s*agent\b/u],
   // $.tool.call, .check, .run, .register: each runs, approves or adds a tool.
   ['$.tool', /\$\s*\??\.\s*tool\b/u],
@@ -81,7 +66,7 @@ const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
   ['session.append', /\bsession\s*\??\.\s*append\b/u],
   ['tool.check', /\btool\s*\??\.\s*check\b/u],
   ['tool.run', /\btool\s*\??\.\s*run\b/u],
-  ['prompt.* (other than submit)', /\bprompt\s*\??\.\s*(?!submit\b)[A-Za-z_]/u],
+  ['prompt.*', /\bprompt\s*\??\.\s*[A-Za-z_]/u],
   ['fetch', /\bfetch\b/u],
   ['process.env', /\bprocess\s*\??\.\s*env\b/u],
   ['XMLHttpRequest', /\bXMLHttpRequest\b/u],
@@ -424,131 +409,18 @@ describe('Z1: what the mod never touches', () => {
   }
 });
 
-describe('Z1: a pick of the Path tab and a question of a card are the only texts the mod puts into the conversation', () => {
+describe('Z1: the mod puts no text into the conversation', () => {
   for (const [name, code] of MODULES) {
-    const submits = nodes(code.file).filter(
-      (node): node is Ts.CallExpression =>
-        ts.isCallExpression(node) && dollarChain(node.expression) === '$.prompt.submit',
-    );
-
-    it(`${name}: $.prompt.submit is called once, in sendChoice, with the text it was given`, () => {
-      expect(submits).toHaveLength(1);
-      const [call] = submits;
-      const fn = call === undefined ? undefined : enclosing(call);
-      expect(
-        fn !== undefined && ts.isFunctionDeclaration(fn) && fn.name?.text === 'sendChoice',
-      ).toBe(true);
-      const argument = call?.arguments[0];
-      expect(argument !== undefined && ts.isObjectLiteralExpression(argument)).toBe(true);
-      // Only `text`, and it is the parameter of the function: no `asUser`, so the model reads the
-      // message as the plugin's own and never as words the user typed.
-      expect(objectKeys(argument as Ts.Node)).toEqual(['text']);
-      const parameter = (fn as Ts.FunctionDeclaration).parameters[2]?.name;
-      const value = (
-        (argument as Ts.ObjectLiteralExpression).properties[0] as Ts.PropertyAssignment
-      ).initializer;
-      expect(
-        parameter !== undefined &&
-          ts.isIdentifier(parameter) &&
-          ts.isIdentifier(value) &&
-          value.text === parameter.text,
-      ).toBe(true);
-    });
-
-    it(`${name}: sendChoice is called only from pressPane (the Path tab) and pressCard (a card), with a fixed message`, () => {
-      const calls = nodes(code.file).filter(
-        (node): node is Ts.CallExpression =>
-          ts.isCallExpression(node) &&
-          ts.isIdentifier(node.expression) &&
-          node.expression.text === 'sendChoice',
+    it(`${name}: no $.prompt call and no sendChoice`, () => {
+      const prompts = nodes(code.file).filter(
+        (node) =>
+          (ts.isCallExpression(node) && dollarChain(node.expression)?.startsWith('$.prompt')) ===
+            true ||
+          (ts.isIdentifier(node) && node.text === 'sendChoice'),
       );
-      expect(calls.length).toBeGreaterThan(0);
-      for (const call of calls) {
-        // The caller is the named function around the call (a card asks from inside the effects of
-        // its press, an arrow function within pressCard).
-        let fn = enclosing(call);
-        while (fn !== undefined && !ts.isFunctionDeclaration(fn)) fn = enclosing(fn);
-        const caller = fn !== undefined && ts.isFunctionDeclaration(fn) ? fn.name?.text : undefined;
-        expect(['pressPane', 'pressCard'], `${name}: ${call.getText().slice(0, 100)}`).toContain(
-          caller,
-        );
-        const text = call.arguments[2];
-        if (caller === 'pressPane') {
-          expect(
-            text !== undefined &&
-              ts.isCallExpression(text) &&
-              ts.isIdentifier(text.expression) &&
-              ['methodMessage', 'journeysMessage', ...LIST_MESSAGES].includes(text.expression.text),
-            `${name}: ${call.getText().slice(0, 100)}`,
-          ).toBe(true);
-        } else if (text?.getText() === 'question') {
-          // The question of a card is the text of its button only when `cardQuestion` knows it as one
-          // of the fixed questions (with a handle that is one); any other text is refused.
-          const effect = enclosing(call);
-          expect(effect?.getText()).toMatch(
-            /const question\s*=\s*cardQuestion\(\w+\);\s*if\s*\(question\s*===\s*(?:undefined|void 0)\)\s*return refuse\(\);/u,
-          );
-        } else {
-          // K9, a pick of the card of the next step: the very message of the Path tab, from a function
-          // the card names. A way is one of the four (`isFlowMethod`, else the press is refused); the
-          // journeys are the names of the status the marks of the card meet (`journeysToBuild`), never
-          // a name the card holds. K10, "Compare" on the card of the runs: the message of the Results
-          // tab for the two marked runs the list of the project still holds (`pairOf`, else refused).
-          const effect = enclosing(call)?.getText() ?? '';
-          const made =
-            text !== undefined && ts.isCallExpression(text) ? text.expression.getText() : '';
-          expect(
-            ['methodMessage', 'journeysMessage', 'compareMessage'],
-            `${name}: ${call.getText().slice(0, 100)}`,
-          ).toContain(made);
-          expect(effect).toMatch(
-            made === 'methodMessage'
-              ? /if\s*\(!isFlowMethod\(method\)\)\s*return refuse\(\);/u
-              : made === 'compareMessage'
-                ? /const pair\s*=\s*pairOf\([\s\S]*?if\s*\(pair\s*===\s*(?:undefined|void 0)\)\s*throw new Error\(/u
-                : /const \w+\s*=\s*journeysToBuild\(/u,
-          );
-        }
-      }
-    });
-
-    it(`${name}: the call is not awaited (a hook waiting on its own prompt would hang)`, () => {
-      for (const call of submits) {
-        let up: Ts.Node = call;
-        while (ts.isPropertyAccessExpression(up.parent) || ts.isCallExpression(up.parent)) {
-          up = up.parent;
-        }
-        expect(ts.isAwaitExpression(up.parent)).toBe(false);
-      }
+      expect(prompts.map((node) => node.getText().slice(0, 80))).toEqual([]);
     });
   }
-});
-
-describe('Z1: the questions a card puts to Claude are fixed texts', () => {
-  const specs = readFileSync(join(SRC, 'card', 'specs.ts'), 'utf8');
-
-  it('cardQuestion lets through only a fixed text, with a handle only when it is one', () => {
-    const body = /export function cardQuestion[\s\S]*?\n\}\n/u.exec(specs)?.[0] ?? '';
-    expect(body).toContain('if (FIXED_QUESTIONS.includes(text)) return text;');
-    // The fixed texts without a handle are exactly these five, each a constant of this file.
-    expect(
-      /const FIXED_QUESTIONS: readonly string\[\] = \[\s*PREVIEW_MESSAGE,\s*PROFILE_MESSAGE,\s*ENV_MESSAGE,\s*ENV_WHY_MESSAGE,\s*DATA_MESSAGE,?\s*\];/u.test(
-        specs,
-      ),
-    ).toBe(true);
-    expect(body).toContain('...(isHandle(named) ? [whyMessage(named)] : [])');
-    expect(body).toMatch(
-      /isRunHandle\(named\)\s*\?\s*\[\s*reportMessage\(named\),\s*baselineMessage\(named\),\s*slaMessage\(named\),\s*checkMessage\(named\),\s*\.\.\.\(isStepQuestion\(named, step\) \? \[stepQuestion\(named, step\)\] : \[\]\),?\s*\]/u,
-    );
-    expect(body).toContain('return made.includes(text) ? text : undefined;');
-  });
-
-  it('every question says that it is a question and not a consent', () => {
-    // whyMessage, reportMessage, baselineMessage, slaMessage, PREVIEW_MESSAGE, PROFILE_MESSAGE, ENV_MESSAGE,
-    // ENV_WHY_MESSAGE, DATA_MESSAGE, checkMessage and stepQuestion.
-    expect(specs.match(/\$\{NOT_CONSENT\}/gu)).toHaveLength(11);
-    expect(specs).toContain("import { LIMIT, NOT_CONSENT, safe } from './safe.js';");
-  });
 });
 
 describe('Z1: every call back into the server is on the closed list', () => {
@@ -599,7 +471,8 @@ describe('Z1: every call back into the server is on the closed list', () => {
       const cancels = calls.filter(
         (item) => item.tool !== undefined && AFTER_CONSENT_TOOLS.has(item.tool),
       );
-      expect(cancels.length).toBeGreaterThan(0);
+      // The one cancel is the one of `/loadcraft-stop`.
+      expect(cancels, `${name}: one cancel call`).toHaveLength(1);
       for (const call of cancels) {
         const fn = enclosing(call.node);
         expect(fn, 'a function around the cancel').toBeDefined();
@@ -796,18 +669,8 @@ describe('the hooks and calls that claude plugin validate lists', () => {
       (node): node is Ts.CallExpression =>
         ts.isCallExpression(node) && dollarChain(node.expression) === '$.store.set',
     );
-    // The keys of the cards go through one helper, which is called with the two known keys only.
-    expect(stores.map((node) => node.arguments[0]?.getText()).sort()).toEqual(['name']);
-    const remembered = nodes(REGISTER_TS.file).filter(
-      (node): node is Ts.CallExpression =>
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'rememberKeys',
-    );
-    // closeCard (the panel's close) and pressCard (a button of the card) both keep closed keys.
-    expect([...new Set(remembered.map((node) => node.arguments[1]?.getText()))].sort()).toEqual([
-      'CARDS_CLOSED_KEY',
-      'CARDS_TOLD_KEY',
-    ]);
+    // The mod keeps nothing in the store: no preference, no key of a card.
+    expect(stores).toEqual([]);
+    expect(/\$\s*\.\s*store\b/u.test(REGISTER_TS.bare)).toBe(false);
   });
 });

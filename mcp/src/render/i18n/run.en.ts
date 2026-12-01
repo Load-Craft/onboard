@@ -122,7 +122,7 @@ export const runEn = {
   'run_list.sla.failed': 'NOT met',
   'run_list.sla.refused': 'not judged',
   'run_list.error': '  {run} failed: {error}',
-  'run_list.more': '  … {shown} of {total} runs listed',
+  'run_list.more': '  … {rest} more — say what to look for',
   'run_list.limit': '  the limit of {limit} runs was reached: raise limit to see older ones',
   'run_list.results.unavailable': '  headline results are not available right now',
   // run_save_profile

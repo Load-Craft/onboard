@@ -1,7 +1,7 @@
 // Runs under `claude plugin test` (npm run test:mod from mcp/), not under vitest. The drawing of a
 // bar is covered by mod/test/bars.spec.ts; here the hooks are checked on the test clock: a call
 // that waits makes the mod read the bars once every other second (the plugin's state file, never
-// the backend), the band, the row of the call and the panel draw them, and a bar that ends is told
+// the backend), the band draws them, and a bar that ends is told
 // as finished and then goes.
 import { expect, mock, test } from 'claude-code/testing';
 
@@ -92,50 +92,44 @@ test('with no call and nothing on screen the mod reads no bars', CONFIGURED, asy
   await ui.unmount();
 });
 
-test('a waiting call: the band and the row of the call draw its bar', CONFIGURED, async ($, on) => {
-  const clock = mock.clock(on, { now: Date.parse(START) + 72_000 });
-  const { listed, seen } = setup(on, clock, 60_000);
-  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
-  const called = $.tool.call({ tool: BUILD, tool_use_id: CALL });
-  listed.rows = [row()];
-  await clock.advance(2_000);
-  await clock.settle();
+test(
+  'a waiting call: the band draws its bar, the row of the call stays Claude Code’s own',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: Date.parse(START) + 72_000 });
+    const { listed, seen } = setup(on, clock, 60_000);
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    const called = $.tool.call({ tool: BUILD, tool_use_id: CALL });
+    listed.rows = [row()];
+    await clock.advance(2_000);
+    await clock.settle();
 
-  // Only the state file is asked, with exactly these arguments.
-  expect(seen.args[0]).toEqual({ format: 'data', progress: true, from_panel: true });
-  expect(seen.others).toBe(0);
+    // Only the state file is asked, with exactly these arguments.
+    expect(seen.args[0]).toEqual({ format: 'data', progress: true, from_panel: true });
+    expect(seen.others).toBe(0);
 
-  const above = await band($);
-  const line = await above.find({ type: 'Text', text: /50%/ });
-  expect(line?.text).toMatch(/^ 50% 2\/2 1:\d\d$/u);
-  expect(await above.find({ type: 'Text', text: /scenario generation/ })).toBeDefined();
-  expect(await above.find({ type: 'Text', text: /Cart: Generating feeder data/ })).toBeDefined();
-  await above.unmount();
+    const above = await band($);
+    const line = await above.find({ type: 'Text', text: /50%/ });
+    expect(line?.text).toMatch(/^ 50% 2\/2 1:\d\d$/u);
+    expect(await above.find({ type: 'Text', text: /scenario generation/ })).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /Cart: Generating feeder data/ })).toBeDefined();
+    await above.unmount();
 
-  const progress = await $.ui.mount({
-    plugin: 'loadcraft',
-    surface: 'terminal',
-    component: 'ToolProgress',
-    props: { tool_use_id: CALL, kind: 'background_hint', hint: HINT },
-  });
-  expect(await progress.find({ type: 'Text', text: /50%/ })).toBeDefined();
-  expect(await progress.find({ type: 'Text', text: HINT })).toBeDefined();
-  expect(await progress.keepsBeneath()).toBe(false);
-  await progress.unmount();
+    // The row under the waiting call is Claude Code's own: the bar is in the band only.
+    const progress = await $.ui.mount({
+      plugin: 'loadcraft',
+      surface: 'terminal',
+      component: 'ToolProgress',
+      props: { tool_use_id: CALL, kind: 'background_hint', hint: HINT },
+    });
+    expect(await progress.keepsBeneath()).toBe(true);
+    expect(await progress.find({ type: 'Text', text: /50%/ })).toBeUndefined();
+    await progress.unmount();
 
-  // Another call's row is Claude Code's own.
-  const other = await $.ui.mount({
-    plugin: 'loadcraft',
-    surface: 'terminal',
-    component: 'ToolProgress',
-    props: { tool_use_id: 'toolu_other', kind: 'background_hint', hint: HINT },
-  });
-  expect(await other.keepsBeneath()).toBe(true);
-  await other.unmount();
-
-  await clock.advance(60_000);
-  await called;
-});
+    await clock.advance(60_000);
+    await called;
+  },
+);
 
 test('a bar without a percent is an indeterminate wait', CONFIGURED, async ($, on) => {
   const clock = mock.clock(on, { now: Date.parse(START) + 5_000 });

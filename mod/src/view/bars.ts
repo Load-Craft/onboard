@@ -18,15 +18,8 @@ import { clock, inline } from '../../../mcp/src/render/primitives.js';
 import type { Locale } from '../i18n.js';
 import type { BarEnd, BarRow, ModBars } from '../state/types.js';
 import type { Tree } from './band.js';
-import { kindLabel } from './status.js';
-import {
-  row as rowOf,
-  text,
-  column,
-  type ThemeColor,
-  type TreeNode,
-  type TreeText,
-} from './tree.js';
+import { isTerminal, kindLabel, numberParts, type OperationSnapshot } from './status.js';
+import { row as rowOf, text, type ThemeColor, type TreeNode, type TreeText } from './tree.js';
 
 const FILLED = '█';
 const EMPTY = '░';
@@ -43,7 +36,6 @@ interface Words {
   readonly finished: string;
   readonly failed: string;
   readonly cancelled: string;
-  readonly more: (count: number) => string;
   readonly tools: Readonly<Record<string, string>>;
 }
 
@@ -52,7 +44,6 @@ const WORDS: Readonly<Record<Locale, Words>> = {
     finished: 'finished',
     failed: 'failed',
     cancelled: 'cancelled',
-    more: (count) => `+${String(count)} more`,
     tools: {
       project_import_docs: 'API documentation',
       project_analyze_setup: 'project analysis',
@@ -78,7 +69,6 @@ const WORDS: Readonly<Record<Locale, Words>> = {
     finished: 'zakończone',
     failed: 'nie powiodło się',
     cancelled: 'anulowane',
-    more: (count) => `+${String(count)} więcej`,
     tools: {
       project_import_docs: 'dokumentacja API',
       project_analyze_setup: 'analiza projektu',
@@ -218,46 +208,76 @@ export function barLine(
 }
 
 /**
- * The bars for the band above the prompt: one line each, the oldest first, the finished ones after
- * them, at most `limit` lines (the rest is counted in a last dim line).
+ * The row of a test the poll reads, in the shape of a bar: its percent is the time of the load over the
+ * planned time, its stage the numbers of the run. The clock of the row is the snapshot's own.
  */
-export function barsBand(bars: ModBars, context: BarContext, limit = 3): TreeNode[] {
-  const lines: { readonly row: BarRow; readonly finished: boolean; readonly end?: BarEnd }[] = [
-    ...bars.rows.map((row) => ({ row, finished: false })),
-    ...bars.finished
-      .filter(({ until }) => until > context.now)
-      .map(({ row, end }) => ({ row, finished: true, ...(end === undefined ? {} : { end }) })),
-  ];
-  const shown = lines
-    .slice(0, limit)
-    .map(({ row, finished, end }) =>
-      barLine(row, context, { finished, stage: true, ...(end === undefined ? {} : { end }) }),
-    );
-  const hidden = lines.length - shown.length;
-  return hidden > 0 ? [...shown, dim(WORDS[context.locale].more(hidden))] : shown;
+function testRow(snapshot: OperationSnapshot, now: number, locale: Locale): BarRow {
+  const percent =
+    snapshot.load_elapsed_s !== undefined &&
+    snapshot.planned_s !== undefined &&
+    snapshot.planned_s > 0
+      ? Math.min(100, Math.max(0, Math.round((snapshot.load_elapsed_s / snapshot.planned_s) * 100)))
+      : undefined;
+  return {
+    call: '',
+    handle: snapshot.operation,
+    kind: 'test_run',
+    tool: 'run_start',
+    stage: numberParts(snapshot, locale).join(SEPARATOR),
+    ...(percent === undefined ? {} : { percent }),
+    startedAt: now - Math.round((snapshot.load_elapsed_s ?? snapshot.elapsed_s) * 1000),
+    updatedAt: now,
+    open: true,
+  };
 }
 
-/** A bar for the panel: the line, and the stage under it in full (cut to the width). */
-export function barBlock(
-  row: BarRow,
+const isTestRow = (row: BarRow): boolean => row.kind === 'test_run' || row.tool === 'run_start';
+
+/**
+ * The one row of progress under the step row: a test that runs first, else the newest operation in
+ * progress, else the newest that ended a moment ago (how it ended, for `FINISHED_MS`). `+N` says how many
+ * more run. `undefined` when nothing is under way. A pure function of what the mod keeps: the rows
+ * of the bars, the snapshot of the test the poll follows, and the time.
+ */
+export function progressLine(
+  bars: ModBars,
+  snapshot: OperationSnapshot | undefined,
   context: BarContext,
-  finished = false,
-  end?: BarEnd,
-): TreeNode {
-  const line = barLine(row, context, { finished, ...(end === undefined ? {} : { end }) });
-  return finished
-    ? line
-    : column([line, dim(inline(row.stage, Math.max(MIN_STAGE, context.width)))]);
+): TreeNode | undefined {
+  const { locale, now, width } = context;
+  const test =
+    snapshot !== undefined && snapshot.kind === 'test_run' && !isTerminal(snapshot)
+      ? testRow(snapshot, now, locale)
+      : undefined;
+  const others = bars.rows.filter((row) => !(test !== undefined && isTestRow(row)));
+  const running = test === undefined ? others : [test, ...others];
+  const shown = running.length === 0 ? undefined : (test ?? newest(others));
+  if (shown !== undefined) {
+    const extra = running.length - 1;
+    const tail = extra > 0 ? ` +${String(extra)}` : '';
+    const line = barLine(shown, { ...context, width: width - [...tail].length }, { stage: true });
+    return extra > 0 ? rowOf([line, dim(tail)], 0) : line;
+  }
+  const ended = bars.finished
+    .filter(({ until }) => until > now)
+    .reduce<(typeof bars.finished)[number] | undefined>(
+      (best, item) => (best === undefined || item.until > best.until ? item : best),
+      undefined,
+    );
+  return ended === undefined
+    ? undefined
+    : barLine(ended.row, context, {
+        finished: true,
+        ...(ended.end === undefined ? {} : { end: ended.end }),
+      });
 }
 
-/** The bars of the panel: every bar with its stage, the finished ones last. */
-export function barsBlock(bars: ModBars, context: BarContext): TreeNode[] {
-  return [
-    ...bars.rows.map((row) => barBlock(row, context)),
-    ...bars.finished
-      .filter(({ until }) => until > context.now)
-      .map(({ row, end }) => barBlock(row, context, true, end)),
-  ];
+/** The row that started last. */
+function newest(rows: readonly BarRow[]): BarRow | undefined {
+  return rows.reduce<BarRow | undefined>(
+    (best, row) => (best === undefined || row.startedAt >= best.startedAt ? row : best),
+    undefined,
+  );
 }
 
 /**

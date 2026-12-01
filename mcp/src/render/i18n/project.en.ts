@@ -158,7 +158,7 @@ export const projectEn = {
   'project_get_envs.inherited_mark': '(inherited)',
   'project_get_envs.names_more': '(+{count} more)',
   'project_get_envs.parent': 'inherits from {id}',
-  'project_get_envs.more': 'showing the first {shown} of {total} environments',
+  'project_get_envs.more': '… {rest} more — say what to look for',
   'project_get_envs.footer':
     'Values of headers, variables and authentication are never shown, only their names.',
   'project_list_notes.header': {

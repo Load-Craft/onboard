@@ -365,7 +365,7 @@ describe('flows_describe_journeys: the plan of run 3', () => {
     });
 
     it('cuts a longer text to the 8000 characters of a project description', async () => {
-      const { r, handles } = await rig({ environments: setProject('a'.repeat(9000)) });
+      const { r, handles } = await rig({ environments: setProject('word '.repeat(1800)) });
       const result = await call(r, ARGS);
       expect(result.isError, result.text).toBe(false);
       expect([...(handles.bodies[0]?.app_context ?? '')]).toHaveLength(8000);

@@ -301,6 +301,31 @@ function copilotSecrets(fake: Parameters<NonNullable<Case['setup']>>[0]): void {
 
 export const CANARY_CASES: readonly Case[] = [
   {
+    tool: 'flows_describe_journeys',
+    label: 'account from .env.perf',
+    stage: 'project',
+    capabilities: ['meta', 'api_token_sockets'],
+    args: () => ({
+      description: 'Customers log in, search for a product, put it in the cart and pay.',
+      environment: 'perf',
+      account: { from_env: '.env.perf' },
+    }),
+  },
+  // The refused start quotes the request it got, the password from the env file included.
+  {
+    tool: 'flows_describe_journeys',
+    label: 'account from .env.perf, the refused start quotes the password',
+    stage: 'project',
+    capabilities: ['meta', 'api_token_sockets'],
+    failOptions: { methods: ['POST'], path: /\/scenario-from-description\/generate$/u },
+    quotes: true,
+    args: () => ({
+      description: 'Customers log in, search for a product, put it in the cart and pay.',
+      environment: 'perf',
+      account: { from_env: '.env.perf' },
+    }),
+  },
+  {
     tool: 'flows_import_har',
     label: 'recording',
     stage: 'project',

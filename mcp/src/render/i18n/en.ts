@@ -15,8 +15,6 @@ export interface PluralForms {
 
 import { stepsEn } from './steps.js';
 import { resultsEn } from './results.js';
-import { paneEn } from './pane.js';
-import { cardEn } from './card.js';
 import { profileEn } from './profile.js';
 import { deletionEn } from './deletion.js';
 import { consentEn } from './consent.js';
@@ -29,8 +27,6 @@ export const en = {
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsEn,
   ...resultsEn,
-  ...paneEn,
-  ...cardEn,
   ...profileEn,
   ...deletionEn,
   ...consentEn,
@@ -1081,7 +1077,7 @@ export const en = {
   },
   'suggest.ladderSteps': { one: '{count} step', other: '{count} steps' },
   'suggest.ladderRungs': 'rungs:',
-  'suggest.more': '… and {count} more, saved for the build but not listed here',
+  'suggest.more': '… {count} more, saved for the build — say what to look for',
   'suggest.coverage': '{covered} of {total} operations · {outside} outside the journeys',
   'suggest.uncovered': 'outside the journeys: {names}',
   'suggest.failed': 'not refined: {names}; call again with force: true to retry them',

@@ -265,8 +265,9 @@ Odinstalowanie niczego nie usuwa w LoadCrafcie ani w Twoim repozytorium. Folder 
 
 ## Opcjonalnie: mod
 
-Plugin ma w zestawie mod: wiersz stanu nad promptem, żywą linię w trakcie testu, okno z liczbami przed testem
-karty dla tego, o co mod pyta albo co mówi, i panel boczny (archiwum). Jest domyślnie włączony, a plugin działa tak samo bez niego. Jak to sprawdzić, co robi i jak go
+Plugin ma w zestawie mod: wiersz stanu nad promptem z jednym wierszem postępu, gdy coś trwa, okno przed założeniem
+kont i przed zatrzymaniem testu, jedną linię w transkrypcie (w VS Code także toast), gdy test się kończy, oraz
+`/loadcraft-stop`. Własny panel jest planowany. Jest domyślnie włączony, a plugin działa tak samo bez niego. Jak to sprawdzić, co robi i jak go
 wyłączyć: [mod/docs/USER.pl.md](../../mod/docs/USER.pl.md). Uwaga: `claude --safe-mode` i wyłączenie pluginu w
 `/plugin` wyłączają cały plugin, nie tylko mod.
 

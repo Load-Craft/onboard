@@ -267,8 +267,9 @@ revoke it in LoadCraft under **Account → API tokens**.
 
 ## Optional: the mod
 
-The plugin comes with a mod: a status row above the prompt, a live line while a test runs, a dialog with the
-numbers before a test, cards for what asks or tells you something and a side panel (the archive). It is on by default and the plugin works the same without it. How to
+The plugin comes with a mod: a status row above the prompt with one progress row while something runs, a dialog
+before accounts are created or a test is stopped, one line in the transcript (and in VS Code a toast) when a test
+ends, and `/loadcraft-stop`. A panel of its own is planned. It is on by default and the plugin works the same without it. How to
 check it, what it does and how to turn it off: [mod/docs/USER.md](../../mod/docs/USER.md). Note that
 `claude --safe-mode` and disabling the plugin in `/plugin` switch off the whole plugin, not only the mod.
 

@@ -19,7 +19,6 @@ const SITES = {
   // Render sites (`ui.render` components).
   AbovePrompt: TERMINAL_DESKTOP,
   AbovePromptList: TERMINAL_DESKTOP,
-  Pane: EVERYWHERE,
   ToolUse: EVERYWHERE,
   ToolResult: EVERYWHERE,
   ToolProgress: TERMINAL,
@@ -69,10 +68,6 @@ export function supports(surface: string, site: string): boolean {
   const surfaces: readonly string[] = SITES[site];
   return surfaces.includes(surface);
 }
-
-/** True where the band above the prompt shows the cards (and where the surface is not known yet). */
-export const hasBand = (surface: string | undefined): boolean =>
-  surface === undefined || supports(surface, 'AbovePrompt');
 
 /** The lowest Claude Code version that has `feature`, or `undefined` for an unknown feature. */
 export function minVersion(feature: string): string | undefined {

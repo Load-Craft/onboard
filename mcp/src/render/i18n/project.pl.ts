@@ -194,7 +194,7 @@ export const projectPl: { readonly [K in keyof typeof projectEn]: Entry } = {
   'project_get_envs.inherited_mark': '(odziedziczone)',
   'project_get_envs.names_more': '(+{count} więcej)',
   'project_get_envs.parent': 'dziedziczy po {id}',
-  'project_get_envs.more': 'pokazano pierwsze {shown} z {total} środowisk',
+  'project_get_envs.more': '… jeszcze {rest} — powiedz, czego szukać',
   'project_get_envs.footer':
     'Wartości nagłówków, zmiennych i uwierzytelniania nie są pokazywane, tylko ich nazwy.',
   'project_list_notes.header': {

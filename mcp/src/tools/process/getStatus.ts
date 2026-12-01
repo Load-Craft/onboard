@@ -6,7 +6,7 @@
 // Arguments (the catalog's): detail, operation, progress, preflight (the arguments run_start takes:
 // composition_id, environment_id, profile), result ({kind, id}), from_panel. The project is the one this
 // workspace is bound to. State: the warnings about old documentation and about missing inputs of flows,
-// unless the call is a panel read (`from_panel`) or asks for data; nothing otherwise.
+// unless the call carries `from_panel` (a pure read) or asks for data; nothing otherwise.
 
 import * as z from 'zod';
 
@@ -166,7 +166,7 @@ interface ProjectFacts {
   readonly runs: readonly RunState[];
 }
 
-/** Journeys the data of the status lists: the Path tab of the panel lists them with a filter. */
+/** Journeys the data of the status lists, for a client that lets the user pick which to build. */
 const MAX_PATH_JOURNEYS = 200;
 
 type PathJourney = NonNullable<StatusData['path']>['journeys'][number];
@@ -532,7 +532,7 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       ...(bound ? { checks: envChecked === undefined ? {} : { envChecked } } : {}),
       next: await nextStep(ctx, id, facts, resolver),
     };
-    // a reading for the panel stays a pure read: it writes nothing to the state
+    // a call with `from_panel` stays a pure read: it writes nothing to the state
     const update =
       args.format === 'data' || args.from_panel
         ? undefined

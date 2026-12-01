@@ -22,7 +22,7 @@ const REQUIRE_SHIM =
 const OPTIONAL_NATIVE = ['bufferutil', 'utf-8-validate'];
 
 /**
- * `telemetry: true` is the development build (`npm run build:obs`): the spans of `src/telemetry` and the
+ * `telemetry: true` is the development build (`npm run build:dev`): the spans of `src/telemetry` and the
  * OpenTelemetry libraries are in the bundle. Every other build leaves them out (`telemetry-off.mjs`).
  */
 export async function buildTo(outfile, entry = 'src/server.ts', { telemetry = false } = {}) {

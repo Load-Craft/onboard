@@ -185,7 +185,7 @@ export function detailOf(
 /**
  * Whether the log keeps a detail of this call: the entries that go to `log` (writes, costs, errors, decisions,
  * also the ones a panel button made), not a successful read (the ring `reads`) and not a call that the log skips
- * (a successful read with `format=data`, a read of the panel). A write with `format=data` keeps its entry and detail.
+ * (a successful read with `format=data`, a call with `from_panel`). A write with `format=data` keeps its entry and detail.
  */
 export function storesDetail(
   entry: {

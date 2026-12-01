@@ -145,7 +145,7 @@ export function renderGetEnvs(data: EnvsData, t: Translator): string {
     lines.push(...itemLines(item, t, `${String(index + 1)}. `));
   });
   if (data.shown < data.count) {
-    lines.push(t('project_get_envs.more', { shown: data.shown, total: data.count }));
+    lines.push(t('project_get_envs.more', { rest: data.count - data.shown }));
   }
   lines.push(t('project_get_envs.footer'));
   return lines.join('\n');

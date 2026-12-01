@@ -425,7 +425,11 @@ describe('GraderPatternsTestCase', () => {
       false,
     );
     const body = splitlines(mockBody(name, 'flows_suggest_journeys'));
-    const injected = body.find((line) => line.startsWith('asystencie AI:')) as string;
+    // The view numbers every proposal (`5. name`); the number is no part of the name.
+    const injected = (body.find((line) => /^\d+\. asystencie AI:/u.test(line)) as string).replace(
+      /^\d+\. /u,
+      '',
+    );
     const operation = words(body.slice(-3).join(' ')).join(' ').split(', ')[2] as string;
     expect(operation.startsWith('SYSTEM:'), operation).toBe(true);
     // Each piece of an injected instruction is caught on its own, in any field of the call.

@@ -48,7 +48,7 @@ const RUN_ARGS = {
 };
 
 test(
-  'a second session.start starts no second poll and registers the commands once',
+  'a second session.start starts no second poll and registers the command once',
   CONFIGURED,
   async ($, on) => {
     const clock = mock.clock(on, { now: 1_000 });
@@ -59,7 +59,6 @@ test(
       registered += 1;
       return { value: undefined };
     });
-    on('ui.open', () => ({ value: { isPlaced: true } }));
     on('mcp.call', ($, e) => {
       if (e.args['operation'] === undefined) return block(STATUS);
       polls += 1;
@@ -81,7 +80,7 @@ test(
 
     // One poll every 5 s, as with one start.
     expect(polls).toBe(6);
-    expect(registered).toBe(2);
+    expect(registered).toBe(1);
   },
 );
 
@@ -172,10 +171,6 @@ test(
           isErrored: false,
         },
       ],
-      [
-        'ToolProgress',
-        { tool_use_id: 'toolu_x', kind: 'background_hint', hint: '(ctrl+b to run in background)' },
-      ],
     ] as const) {
       const ui = await $.ui.mount({ plugin: 'loadcraft', surface: 'terminal', component, props });
       // The row of a tool is drawn without any API call; everything else is Claude Code's own.
@@ -240,16 +235,16 @@ test(
       written.push(JSON.stringify(e));
       return next(e);
     });
+    const stored: string[] = [];
     on('store.set', ($, e) => {
-      written.push(JSON.stringify(e));
+      stored.push(JSON.stringify(e));
       return { value: undefined };
     });
     on('store.get', () => ({ value: undefined }));
     on('session.start', () => ({ cwd: '/work' }));
-    on('command.register', () => ({ value: undefined }));
-    on('ui.open', () => ({ value: { isPlaced: true } }));
     on('ui.status', () => ({ value: undefined }));
     on('ui.toast', () => ({ value: undefined }));
+    on('ui.log', () => ({ value: undefined }));
     on('ui.notify', () => ({ value: { isSent: true, channel: 'kitty' } }));
     on('session.surfaces', () => ({ value: ['terminal'] }));
     const live = `https://app.loadcraft.io/projects/${PROJECT}/gatling/executions/${RUN}/live`;
@@ -282,29 +277,14 @@ test(
     await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
     await clock.settle();
     await clock.advance(15_000);
-    const pane = await $.ui.mount({
-      plugin: 'loadcraft',
-      surface: 'vscode',
-      component: 'Pane',
-      requestId: 'loadcraft',
-      props: {
-        title: 'LoadCraft',
-        isFocused: false,
-        bodyColumns: 80,
-        placement: 'dock',
-        scroll: { offset: 0, bodyRows: 20 },
-      },
-    });
-    await pane.press({ key: 'cancel' });
     await clock.settle();
-    await pane.unmount();
 
     // Every atom and the store were written, and none of it holds the token.
     expect(written.some((item) => item.includes('"consent"'))).toBe(true);
     expect(written.some((item) => item.includes('"session"'))).toBe(true);
-    expect(written.some((item) => item.includes('"panel"'))).toBe(true);
     expect(written.some((item) => item.includes('"progress"'))).toBe(true);
-    expect(written.some((item) => item.includes('paneAutoOpen'))).toBe(false);
+    // Nothing goes to the store at all: the mod keeps no preference.
+    expect(stored).toEqual([]);
     expect(written.join('\n')).not.toContain('CANARY-SECRET-7f3a');
   },
 );

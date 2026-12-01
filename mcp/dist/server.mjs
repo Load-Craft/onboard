@@ -33430,6 +33430,7 @@ var resultsEn = {
   "flow.outline.truncated": "showing {shown} of {total} steps",
   "flow.outline.question": "question \xB7 {field}: {question}",
   "status.more": "\u2026 and {count} more",
+  "status.listMore": "\u2026 {count} more \u2014 say what to look for",
   "buildScenario.title": "proposed traffic split:",
   "buildScenario.equalFallback": "The model gave no split, so the traffic is divided equally; tell me if you want other shares.",
   "diagnosis.label.verdict": "verdict",
@@ -33556,6 +33557,7 @@ var resultsPl = {
   "flow.outline.truncated": "pokazano {shown} z {total} krok\xF3w",
   "flow.outline.question": "pytanie \xB7 {field}: {question}",
   "status.more": "\u2026 i {count} wi\u0119cej",
+  "status.listMore": "\u2026 jeszcze {count} \u2014 powiedz, czego szuka\u0107",
   "buildScenario.title": "propozycja podzia\u0142u ruchu:",
   "buildScenario.equalFallback": "Model nie zaproponowa\u0142 podzia\u0142u, wi\u0119c ruch jest podzielony r\xF3wno; powiedz, je\u015Bli chcesz inne proporcje.",
   "diagnosis.label.verdict": "werdykt",
@@ -33647,764 +33649,6 @@ var resultsPl = {
   "runStart.shape.ramp_concurrency": "0 \u2192 {users} jednocze\u015Bnie",
   "runStart.shape.spike": "{users} naraz, potem {peak}",
   "runStart.shape.soak": "0 \u2192 {users} jednocze\u015Bnie, z utrzymaniem"
-};
-
-// src/render/i18n/pane.ts
-var paneEn = {
-  "pane.command.description": "Open the LoadCraft panel: test progress, project, results",
-  "pane.hint.narrow": "LoadCraft panel is ready. Type {command} to open it.",
-  "pane.tab.run": "Run",
-  "pane.tab.project": "Project",
-  "pane.tab.results": "Results",
-  "pane.tab.path": "Path",
-  "pane.path.none": "Nothing known about the project yet. Bind it with project_create; the ways to build flows show here after the first status.",
-  "pane.path.methods": "How to build the flows",
-  "pane.path.method.docs": "From the API documentation",
-  "pane.path.method.describe": "From a description (LoadCraft browser)",
-  "pane.path.method.har": "From a HAR recording",
-  "pane.path.method.manual": "By hand, from chosen endpoints",
-  "pane.path.missing.docs": "no API documentation in the project (step 1 adds it)",
-  "pane.path.missing.frontend": "no environment has a frontend address",
-  "pane.path.note.har": "you record a session in your browser",
-  "pane.path.note.harHave": "the project already holds a recording",
-  "pane.path.chosen": "chosen",
-  "pane.path.journeys": "Proposed journeys: mark the ones to build",
-  "pane.path.noJourneys": 'No journeys proposed yet. Pick "From the API documentation" and the agent proposes them.',
-  "pane.path.type.semantic": "User journey",
-  "pane.path.type.crud": "CRUD coverage",
-  "pane.path.type.auth_rejection": "Security check \u2014 expects 401",
-  "pane.path.type.async_polling": "Async journey \u2014 polls for status",
-  "pane.path.type.tag_group": "Feature coverage",
-  "pane.path.type.journey_slice": "Journey slice",
-  "pane.path.built": "Flow created",
-  "pane.path.steps": { one: "{count} step: {list}", other: "{count} steps: {list}" },
-  "pane.path.stepsMore": "+{count} more",
-  "pane.path.filterPlaceholder": "name, kind or step",
-  "pane.path.ladder": {
-    one: "Journey ladder: {count} rung",
-    other: "Journey ladder: {count} rungs"
-  },
-  "pane.path.ladderRange": "from {first} to {last} steps, each rung longer than the one before",
-  "pane.path.noSteps": "The proposal saved no steps.",
-  "pane.path.stepsOrdered": "Steps, in the order of the plan:",
-  "pane.path.stepsSet": "Steps (a set: the generator orders them when it builds):",
-  "pane.path.opened": "Proposed journeys are in the LoadCraft panel, Path tab ({command}).",
-  "pane.path.limit": "One build takes {limit} journeys: unmark one to mark another, build the rest next time.",
-  "pane.path.hintKeys": "Keys: f filter, x mark the row, g build the marked.",
-  "list.filter": "Filter",
-  "list.counter": "marked: {marked}, shown: {visible}",
-  "list.counterLimit": "marked: {marked} of {limit}, shown: {visible}",
-  "list.more": "+{count} more \u2014 narrow the filter",
-  "list.markCurrent": "x: mark the row",
-  "list.noMatch": "Nothing matches the filter.",
-  "list.back": "Back to the list",
-  "list.mark": "Mark",
-  "list.unmark": "Unmark",
-  "pane.path.selectAll": "Mark all",
-  "pane.path.selectNone": "Clear marks",
-  "pane.path.build": "Build the marked journeys ({count})",
-  "pane.path.pick": "Mark at least one journey to build it.",
-  "pane.path.hint": "A pick here goes to the agent as a message. It is not consent to anything that writes or costs.",
-  "pane.path.sent": "Sent to the agent.",
-  "pane.path.sendFailed": "Could not send the pick. Tell the agent in the chat.",
-  "pane.list.retry": "Try again",
-  "pane.list.shown": "shown: {visible}",
-  "pane.list.noStatus": "The project status has not been read yet. It is read after the next LoadCraft tool call.",
-  "pane.flows.unmarkable": "cannot be marked here \u2014 name it in the chat",
-  "pane.flows.migrateNone": "The docs migration preview needs a marked flow on older docs.",
-  "pane.flows.title": "Flows of the project",
-  "pane.flows.loading": "Loading the flows\u2026",
-  "pane.flows.failed": "The flows could not be read.",
-  "pane.flows.none": "The project has no flows yet.",
-  "pane.flows.filterPlaceholder": "flow name",
-  "pane.flows.steps": { one: "{count} step", other: "{count} steps" },
-  "pane.flows.oldDocs": "on older docs",
-  "pane.flows.more": {
-    one: "+{count} flow is not listed here",
-    other: "+{count} flows are not listed here"
-  },
-  "pane.flows.hint": "Mark flows to build a scenario or to preview the docs migration.",
-  "pane.flows.hintKeys": "Keys: f filter, x mark the row, g scenario, m migration preview.",
-  "pane.flows.scenario": "Build a scenario from the marked ({count})",
-  "pane.flows.migrate": "Preview the docs migration of the marked ({count})",
-  "pane.steps.title": "Steps of the flow",
-  "pane.steps.loading": "Loading the steps\u2026",
-  "pane.steps.failed": "The steps could not be read.",
-  "pane.steps.none": "The flow has no steps.",
-  "pane.steps.filterPlaceholder": "name, method or path",
-  "pane.steps.more": {
-    one: "+{count} step is not listed here",
-    other: "+{count} steps are not listed here"
-  },
-  "pane.steps.pause": "pause",
-  "pane.steps.other": "block",
-  "pane.steps.uses": "Uses: {names}",
-  "pane.steps.creates": "Creates: {names}",
-  "pane.steps.feeder": "Test data: {names}",
-  "pane.steps.statuses": "Expected status: {codes}",
-  "pane.steps.validators": "Validators: {names}",
-  "pane.runs.title": "Test runs",
-  "pane.runs.loading": "Loading the runs\u2026",
-  "pane.runs.failed": "The runs could not be read.",
-  "pane.read.failed": "{sentence} (reason: {reason}).",
-  "pane.read.busy": "the panel reads were busy",
-  "pane.read.exception": "exception",
-  "pane.read.bad_answer": "the answer held no data",
-  "pane.read.missing": "no {field} in the data",
-  "pane.runs.none": "No test run yet.",
-  "pane.runs.filterPlaceholder": "scenario or result",
-  "pane.runs.more": {
-    one: "+{count} older run is not listed here",
-    other: "+{count} older runs are not listed here"
-  },
-  "pane.runs.hint": "Mark two runs to compare them.",
-  "pane.runs.compare": "Compare the marked runs",
-  "pane.run.failed": "The last test failed",
-  "pane.project.uncertain": "Profile fields to confirm: {names}",
-  "pane.run.none": "No test in progress",
-  "pane.run.waiting": "Waiting for the first reading of the operation\u2026",
-  "pane.run.needsUser": "waiting for the user: {what}",
-  "pane.run.chartHint": "The chart is available while a run_start call holds the test.",
-  "pane.run.cancel": "Stop test",
-  "pane.run.preview": "Live preview",
-  "pane.run.archive": "A running test, its stop and result: the card above the prompt.",
-  "pane.project.none": "No project known yet. Bind one with project_create.",
-  "pane.project.title": "Project \u201C{name}\u201D",
-  "pane.project.setupDone": "setup complete \u2713",
-  "pane.project.setupOpen": "setup incomplete",
-  "pane.project.environments": "Environments",
-  "pane.project.noEnvironments": "none",
-  "pane.project.counts": "Flows {flows} \xB7 Scenarios {scenarios} \xB7 Compositions {compositions}",
-  "pane.project.runs": "Latest runs",
-  "pane.project.noRuns": "none yet",
-  "pane.env.active": "active",
-  "pane.env.default": "default",
-  "pane.env.protected": "protected",
-  "pane.env.noLimit": "no limit",
-  "pane.env.users": { one: "{count} user", other: "{count} users" },
-  "pane.env.rps": { one: "{count} request/s", other: "{count} requests/s" },
-  "pane.results.none": "No report yet. Ask for the report of the last run (results_get_report).",
-  "pane.results.unavailable": "This report has no summary here. Ask for results_get_report.",
-  "pane.results.open": "Open the report",
-  "pane.check.title": "Self-check \xB7 {environment}",
-  "pane.check.titleBare": "Self-check",
-  "pane.check.count": "scenarios done: {done} of {total}",
-  "pane.check.history": "attempt {run}",
-  "pane.check.version": "version {version}",
-  "pane.check.historyStep": "step {step} {name}",
-  "pane.check.state.queued": "Waiting for its turn",
-  "pane.check.state.running": "Run in progress: compiling, then the requests",
-  "pane.check.state.retryQueued": "The repair wrote version {version}: the next attempt starts from step 1",
-  "pane.check.state.retry": "Attempt {run} from step 1 in progress (version {version})",
-  "pane.check.state.repairing": "Step {step} failed{http} \u2014 AI repair, round {round} of {limit}",
-  "pane.check.state.failedStep": "Step {step} failed{http}",
-  "pane.check.state.passed": "Passed",
-  "pane.check.state.passedAfterRepair": "Passed after the AI repair",
-  "pane.check.state.refused": "Did not pass: the AI repair was refused \u2014 {reason}",
-  "pane.check.state.failedAfterRepair": "Did not pass after the AI repair (rounds: {rounds})",
-  "pane.check.state.interrupted": "Interrupted",
-  "pane.check.state.waiting_for_data": "Waits for test data",
-  "pane.check.state.target_unreachable": "The target did not answer",
-  "pane.check.state.not_admitted": "Not admitted",
-  "pane.check.state.goal_step_missing": "The journey did not reach its goal",
-  "pane.check.state.skipped_protected_environment": "Skipped: the environment is protected",
-  "pane.check.state.disabled": "Self-check is off",
-  "pane.check.state.ended": "Ended: {status}",
-  "pane.check.next": "Then: a new version and the next attempt from step 1.",
-  "pane.check.notRun": "not run",
-  "pane.check.more": {
-    one: "\u2026 {count} more step not listed",
-    other: "\u2026 {count} more steps not listed"
-  },
-  "pane.check.repaired": "Repair {round} of {limit}: {text} \u2192 version {version}",
-  "pane.check.refusedRound": "Repair {round} of {limit}: refused \u2014 {text}",
-  "pane.check.loading": "Waiting for the first view of the self-check\u2026",
-  "pane.check.failedRead": "The self-check view could not be read; this is the last one.",
-  "pane.check.noSteps": "The steps show after the first run.",
-  "pane.check.none": "No step was run.",
-  "pane.check.ask": "Ask Claude about this step",
-  "pane.check.filterPlaceholder": "step name or path"
-};
-var panePl = {
-  "pane.command.description": "Otwiera panel LoadCraft: przebieg testu, projekt, wyniki",
-  "pane.hint.narrow": "Panel LoadCraft jest gotowy. Wpisz {command}, \u017Ceby go otworzy\u0107.",
-  "pane.tab.run": "Przebieg",
-  "pane.tab.project": "Projekt",
-  "pane.tab.results": "Wyniki",
-  "pane.tab.path": "\u015Acie\u017Cka",
-  "pane.path.none": "Nie znam jeszcze projektu. Pod\u0142\u0105cz go przez project_create; sposoby budowy flow\xF3w poka\u017C\u0105 si\u0119 tu po pierwszym statusie.",
-  "pane.path.methods": "Jak zbudowa\u0107 flowy",
-  "pane.path.method.docs": "Z dokumentacji API",
-  "pane.path.method.describe": "Z opisu (przegl\u0105darka LoadCraft)",
-  "pane.path.method.har": "Z nagrania HAR",
-  "pane.path.method.manual": "R\u0119cznie, z wybranych endpoint\xF3w",
-  "pane.path.missing.docs": "projekt nie ma dokumentacji API (dodaje j\u0105 krok 1)",
-  "pane.path.missing.frontend": "\u017Cadne \u015Brodowisko nie ma adresu frontendu",
-  "pane.path.note.har": "sesj\u0119 nagrywasz w swojej przegl\u0105darce",
-  "pane.path.note.harHave": "projekt ma ju\u017C nagranie",
-  "pane.path.chosen": "wybrane",
-  "pane.path.journeys": "Proponowane \u015Bcie\u017Cki: zaznacz te do zbudowania",
-  "pane.path.noJourneys": "Nie ma jeszcze propozycji \u015Bcie\u017Cek. Wybierz \u201EZ dokumentacji API\u201D, a agent je zaproponuje.",
-  "pane.path.type.semantic": "\u015Acie\u017Cka u\u017Cytkownika",
-  "pane.path.type.crud": "Pokrycie CRUD",
-  "pane.path.type.auth_rejection": "Sprawdzenie zabezpiecze\u0144 \u2014 oczekuje 401",
-  "pane.path.type.async_polling": "\u015Acie\u017Cka asynchroniczna \u2014 odpytuje o status",
-  "pane.path.type.tag_group": "Pokrycie funkcji",
-  "pane.path.type.journey_slice": "Odcinek \u015Bcie\u017Cki",
-  "pane.path.built": "Flow utworzony",
-  "pane.path.steps": {
-    one: "{count} krok: {list}",
-    few: "{count} kroki: {list}",
-    many: "{count} krok\xF3w: {list}",
-    other: "{count} kroku: {list}"
-  },
-  "pane.path.stepsMore": "+{count} wi\u0119cej",
-  "pane.path.filterPlaceholder": "nazwa, rodzaj albo krok",
-  "pane.path.ladder": {
-    one: "Drabina \u015Bcie\u017Cek: {count} szczebel",
-    few: "Drabina \u015Bcie\u017Cek: {count} szczeble",
-    many: "Drabina \u015Bcie\u017Cek: {count} szczebli",
-    other: "Drabina \u015Bcie\u017Cek: {count} szczebla"
-  },
-  "pane.path.ladderRange": "od {first} do {last} krok\xF3w, ka\u017Cdy szczebel d\u0142u\u017Cszy od poprzedniego",
-  "pane.path.noSteps": "Propozycja nie zapisa\u0142a krok\xF3w.",
-  "pane.path.stepsOrdered": "Kroki, w kolejno\u015Bci planu:",
-  "pane.path.stepsSet": "Kroki (zbi\xF3r: kolejno\u015B\u0107 ustala generator przy budowie):",
-  "pane.path.opened": "Proponowane \u015Bcie\u017Cki s\u0105 w panelu LoadCraft, zak\u0142adka \u015Acie\u017Cka ({command}).",
-  "pane.path.limit": "Jedno budowanie przyjmuje {limit} \u015Bcie\u017Cek: odznacz kt\xF3r\u0105\u015B, \u017Ceby zaznaczy\u0107 inn\u0105, reszt\u0119 zbuduj nast\u0119pnym razem.",
-  "pane.path.hintKeys": "Klawisze: f filtr, x zaznacz wiersz, g zbuduj zaznaczone.",
-  "list.filter": "Filtr",
-  "list.counter": "zaznaczone: {marked}, widoczne: {visible}",
-  "list.counterLimit": "zaznaczone: {marked} z {limit}, widoczne: {visible}",
-  "list.more": "+{count} wi\u0119cej \u2014 zaw\u0119\u017A filtrem",
-  "list.markCurrent": "x: zaznacz wiersz",
-  "list.noMatch": "Nic nie pasuje do filtra.",
-  "list.back": "Wr\xF3\u0107 do listy",
-  "list.mark": "Zaznacz",
-  "list.unmark": "Odznacz",
-  "pane.path.selectAll": "Zaznacz wszystkie",
-  "pane.path.selectNone": "Wyczy\u015B\u0107 zaznaczenie",
-  "pane.path.build": "Zbuduj zaznaczone \u015Bcie\u017Cki ({count})",
-  "pane.path.pick": "Zaznacz co najmniej jedn\u0105 \u015Bcie\u017Ck\u0119, \u017Ceby j\u0105 zbudowa\u0107.",
-  "pane.path.hint": "Wyb\xF3r tutaj trafia do agenta jako wiadomo\u015B\u0107. To nie jest zgoda na nic, co zapisuje albo kosztuje.",
-  "pane.path.sent": "Wys\u0142ano do agenta.",
-  "pane.path.sendFailed": "Nie uda\u0142o si\u0119 wys\u0142a\u0107 wyboru. Powiedz o nim agentowi na czacie.",
-  "pane.list.retry": "Spr\xF3buj ponownie",
-  "pane.list.shown": "widoczne: {visible}",
-  "pane.list.noStatus": "Status projektu nie zosta\u0142 jeszcze odczytany. Odczyt nast\u0105pi po nast\u0119pnym wywo\u0142aniu narz\u0119dzia LoadCraft.",
-  "pane.flows.unmarkable": "nie da si\u0119 wybra\u0107 z listy \u2014 wska\u017C go w rozmowie",
-  "pane.flows.migrateNone": "Podgl\u0105d migracji dokumentacji wymaga zaznaczonego flowu na starszej dokumentacji.",
-  "pane.flows.title": "Flowy projektu",
-  "pane.flows.loading": "Wczytuj\u0119 flowy\u2026",
-  "pane.flows.failed": "Nie uda\u0142o si\u0119 wczyta\u0107 flow\xF3w.",
-  "pane.flows.none": "Projekt nie ma jeszcze flow\xF3w.",
-  "pane.flows.filterPlaceholder": "nazwa flowu",
-  "pane.flows.steps": {
-    one: "{count} krok",
-    few: "{count} kroki",
-    many: "{count} krok\xF3w",
-    other: "{count} kroku"
-  },
-  "pane.flows.oldDocs": "na starszej dokumentacji",
-  "pane.flows.more": {
-    one: "+{count} flow nie ma na li\u015Bcie",
-    few: "+{count} flowy nie ma na li\u015Bcie",
-    many: "+{count} flow\xF3w nie ma na li\u015Bcie",
-    other: "+{count} flowu nie ma na li\u015Bcie"
-  },
-  "pane.flows.hint": "Zaznacz flowy, \u017Ceby zbudowa\u0107 scenariusz albo obejrze\u0107 podgl\u0105d migracji dokumentacji.",
-  "pane.flows.hintKeys": "Klawisze: f filtr, x zaznacz wiersz, g scenariusz, m podgl\u0105d migracji.",
-  "pane.flows.scenario": "Zbuduj scenariusz z zaznaczonych ({count})",
-  "pane.flows.migrate": "Podgl\u0105d migracji dokumentacji zaznaczonych ({count})",
-  "pane.steps.title": "Kroki flowu",
-  "pane.steps.loading": "Wczytuj\u0119 kroki\u2026",
-  "pane.steps.failed": "Nie uda\u0142o si\u0119 wczyta\u0107 krok\xF3w.",
-  "pane.steps.none": "Flow nie ma krok\xF3w.",
-  "pane.steps.filterPlaceholder": "nazwa, metoda albo \u015Bcie\u017Cka",
-  "pane.steps.more": {
-    one: "+{count} kroku nie ma na li\u015Bcie",
-    few: "+{count} krok\xF3w nie ma na li\u015Bcie",
-    many: "+{count} krok\xF3w nie ma na li\u015Bcie",
-    other: "+{count} kroku nie ma na li\u015Bcie"
-  },
-  "pane.steps.pause": "pauza",
-  "pane.steps.other": "blok",
-  "pane.steps.uses": "U\u017Cywa: {names}",
-  "pane.steps.creates": "Tworzy: {names}",
-  "pane.steps.feeder": "Dane testowe: {names}",
-  "pane.steps.statuses": "Oczekiwany status: {codes}",
-  "pane.steps.validators": "Walidatory: {names}",
-  "pane.runs.title": "Przebiegi test\xF3w",
-  "pane.runs.loading": "Wczytuj\u0119 przebiegi\u2026",
-  "pane.runs.failed": "Nie uda\u0142o si\u0119 wczyta\u0107 przebieg\xF3w.",
-  "pane.read.failed": "{sentence} (pow\xF3d: {reason}).",
-  "pane.read.busy": "odczyty panelu zaj\u0119te",
-  "pane.read.exception": "wyj\u0105tek",
-  "pane.read.bad_answer": "odpowied\u017A bez danych",
-  "pane.read.missing": "brak {field} w danych",
-  "pane.runs.none": "Brak przebieg\xF3w test\xF3w.",
-  "pane.runs.filterPlaceholder": "scenariusz albo wynik",
-  "pane.runs.more": {
-    one: "+{count} starszego przebiegu nie ma na li\u015Bcie",
-    few: "+{count} starsze przebiegi nie maj\u0105 miejsca na li\u015Bcie",
-    many: "+{count} starszych przebieg\xF3w nie ma na li\u015Bcie",
-    other: "+{count} starszego przebiegu nie ma na li\u015Bcie"
-  },
-  "pane.runs.hint": "Zaznacz dwa przebiegi, \u017Ceby je por\xF3wna\u0107.",
-  "pane.runs.compare": "Por\xF3wnaj zaznaczone przebiegi",
-  "pane.run.failed": "Ostatni test nie powi\xF3d\u0142 si\u0119",
-  "pane.project.uncertain": "Pola profilu do potwierdzenia: {names}",
-  "pane.run.none": "Brak testu w toku",
-  "pane.run.waiting": "Czekam na pierwszy odczyt operacji\u2026",
-  "pane.run.needsUser": "czeka na u\u017Cytkownika: {what}",
-  "pane.run.chartHint": "Wykres jest dost\u0119pny, gdy test trzyma wywo\u0142anie run_start.",
-  "pane.run.cancel": "Przerwij test",
-  "pane.run.preview": "Podgl\u0105d na \u017Cywo",
-  "pane.run.archive": "Test w toku, jego stop i wynik: karta nad polem promptu.",
-  "pane.project.none": "Nie znam jeszcze projektu. Pod\u0142\u0105cz go przez project_create.",
-  "pane.project.title": "Projekt \u201E{name}\u201D",
-  "pane.project.setupDone": "konfiguracja kompletna \u2713",
-  "pane.project.setupOpen": "konfiguracja niekompletna",
-  "pane.project.environments": "\u015Arodowiska",
-  "pane.project.noEnvironments": "brak",
-  "pane.project.counts": "Flow {flows} \xB7 Scenariusze {scenarios} \xB7 Kompozycje {compositions}",
-  "pane.project.runs": "Ostatnie uruchomienia",
-  "pane.project.noRuns": "jeszcze nie ma",
-  "pane.env.active": "aktywne",
-  "pane.env.default": "domy\u015Blne",
-  "pane.env.protected": "chronione",
-  "pane.env.noLimit": "bez limitu",
-  "pane.env.users": {
-    one: "{count} u\u017Cytkownik",
-    few: "{count} u\u017Cytkownik\xF3w",
-    many: "{count} u\u017Cytkownik\xF3w",
-    other: "{count} u\u017Cytkownika"
-  },
-  "pane.env.rps": {
-    one: "{count} zapytanie/s",
-    few: "{count} zapytania/s",
-    many: "{count} zapyta\u0144/s",
-    other: "{count} zapytania/s"
-  },
-  "pane.results.none": "Nie ma jeszcze raportu. Popro\u015B o raport ostatniego uruchomienia (results_get_report).",
-  "pane.results.unavailable": "Ten raport nie ma tu skr\xF3tu. Popro\u015B o results_get_report.",
-  "pane.results.open": "Otw\xF3rz raport",
-  "pane.check.title": "Self-check \xB7 {environment}",
-  "pane.check.titleBare": "Self-check",
-  "pane.check.count": "scenariusze gotowe: {done} z {total}",
-  "pane.check.history": "pr\xF3ba {run}",
-  "pane.check.version": "wersja {version}",
-  "pane.check.historyStep": "krok {step} {name}",
-  "pane.check.state.queued": "Czeka na swoj\u0105 kolej",
-  "pane.check.state.running": "Przebieg trwa: kompilacja, potem \u017C\u0105dania",
-  "pane.check.state.retryQueued": "Naprawa zapisa\u0142a wersj\u0119 {version}: kolejna pr\xF3ba zacznie od kroku 1",
-  "pane.check.state.retry": "Pr\xF3ba {run} od kroku 1 w toku (wersja {version})",
-  "pane.check.state.repairing": "Krok {step} pad\u0142{http} \u2014 trwa naprawa AI, runda {round} z {limit}",
-  "pane.check.state.failedStep": "Krok {step} pad\u0142{http}",
-  "pane.check.state.passed": "Przesz\u0142o",
-  "pane.check.state.passedAfterRepair": "Przesz\u0142o po naprawie AI",
-  "pane.check.state.refused": "Nie przesz\u0142o: odmowa naprawy AI \u2014 {reason}",
-  "pane.check.state.failedAfterRepair": "Nie przesz\u0142o po naprawie AI (rundy: {rounds})",
-  "pane.check.state.interrupted": "Przerwane",
-  "pane.check.state.waiting_for_data": "Czeka na dane testowe",
-  "pane.check.state.target_unreachable": "Cel nie odpowiada",
-  "pane.check.state.not_admitted": "Nie dopuszczony do przebiegu",
-  "pane.check.state.goal_step_missing": "Podr\xF3\u017C nie dosz\u0142a do celu",
-  "pane.check.state.skipped_protected_environment": "Pomini\u0119ty: \u015Brodowisko jest chronione",
-  "pane.check.state.disabled": "Self-check jest wy\u0142\u0105czony",
-  "pane.check.state.ended": "Zako\u0144czone: {status}",
-  "pane.check.next": "Potem: nowa wersja i kolejna pr\xF3ba od kroku 1.",
-  "pane.check.notRun": "niewykonany",
-  "pane.check.more": {
-    one: "\u2026 {count} krok poza list\u0105",
-    few: "\u2026 {count} kroki poza list\u0105",
-    many: "\u2026 {count} krok\xF3w poza list\u0105",
-    other: "\u2026 {count} kroku poza list\u0105"
-  },
-  "pane.check.repaired": "Naprawa {round} z {limit}: {text} \u2192 wersja {version}",
-  "pane.check.refusedRound": "Naprawa {round} z {limit}: odmowa \u2014 {text}",
-  "pane.check.loading": "Czekam na pierwszy widok self-checku\u2026",
-  "pane.check.failedRead": "Nie uda\u0142o si\u0119 odczyta\u0107 widoku self-checku; to ostatni znany.",
-  "pane.check.noSteps": "Kroki poka\u017C\u0105 si\u0119 po pierwszym przebiegu.",
-  "pane.check.none": "\u017Baden krok nie zosta\u0142 wykonany.",
-  "pane.check.ask": "Zapytaj Claude\u2019a o ten krok",
-  "pane.check.filterPlaceholder": "nazwa kroku albo \u015Bcie\u017Cka"
-};
-
-// src/render/i18n/card.ts
-var cardEn = {
-  // the chrome of the component
-  "card.ui.more": "more",
-  "card.ui.less": "less",
-  "card.ui.chosen": "chosen: {label}",
-  "card.ui.footer.more": "More\u2026",
-  "card.ui.names.more": "and {count} more",
-  "card.ui.env.protected": "protected",
-  "card.ui.ago.now": "just now",
-  "card.ui.ago.minutes": "{count} min ago",
-  "card.ui.ago.hours": "{count} h ago",
-  "card.ui.ago.days": "{count} d ago",
-  "card.ui.span.seconds": "{count} s",
-  "card.ui.span.minutes": "{count} min",
-  "card.ui.span.hours": "{count} h",
-  "card.ui.span.days": "{count} d",
-  "card.ui.at.start": "started {ago}",
-  "card.ui.at.end": "ended {ago}",
-  "card.ui.at.checked": "checked {ago}",
-  "card.ui.at.reading": "reading {span} old",
-  "card.ui.result.copied": "Copied: {value}",
-  "card.ui.result.copyFailed": "Not copied: no clipboard here",
-  "card.ui.result.snoozed": {
-    one: "Hidden for {count} minute",
-    other: "Hidden for {count} minutes"
-  },
-  "card.ui.result.failed": "Failed: {reason}",
-  "card.ui.result.noFunction": "no function \u201C{name}\u201D is registered",
-  "card.ui.result.refused": "not one of the questions of the cards",
-  // buttons
-  "card.action.show": "Show",
-  "card.action.ask": "Ask Claude",
-  "card.action.close": "Close",
-  "card.action.later": "Later",
-  "card.action.preview": "Preview migration",
-  "card.action.fields": "Go through the fields",
-  "card.action.check": "Check the connection",
-  "card.action.recheck": "Check again",
-  "card.action.prepare": "Prepare data",
-  "card.action.report": "Report",
-  "card.action.baseline": "Compare with baseline",
-  "card.action.baselineShort": "Baseline",
-  "card.action.stop": "Stop test",
-  "card.action.hide": "Hide",
-  // a test that runs (K1)
-  "card.live.title": "Test running",
-  "card.live.building": "Test is building",
-  "card.live.left": "{time} left",
-  "card.live.rps": "requests/s",
-  "card.live.top": "max {value}/s",
-  "card.live.open": "Live results \u2197",
-  "card.live.noNumbers": "Numbers show once the load starts.",
-  "card.live.needsUser": "Waiting for you: {what}",
-  "card.live.stopWait": "Waiting for the first reading of the test.",
-  // the end of a test (K2)
-  "card.result.title": "Test finished",
-  "card.result.failed": "Test failed",
-  "card.result.stopped": "Test stopped",
-  "card.result.checking": "Checking the SLA verdict\u2026",
-  "card.result.lastReading": "(last reading)",
-  "card.result.waitVerdict": "Wait for the verdict.",
-  "card.result.unread": "the report could not be read",
-  "card.result.stoppedAfter": "stopped after {time}",
-  "card.result.thresholds": "thresholds {met} of {all}",
-  "card.result.more": "{count} more",
-  "card.result.badge.sla_passed": "SLA met",
-  "card.result.badge.sla_failed": "SLA not met",
-  "card.result.badge.invariants_violated": "Invariants violated",
-  "card.result.badge.completed_with_errors": "With errors",
-  "card.result.badge.sla_not_judged": "SLA not judged",
-  "card.result.badge.run_failed": "Run failed",
-  "card.result.badge.unknown": "Verdict unknown",
-  "card.result.label.rate": "requests/s",
-  "card.result.label.p95": "p95",
-  "card.result.label.total": "requests",
-  "card.result.label.time": "time",
-  "card.result.label.errors": "errors",
-  "card.result.metric.mean": "mean",
-  "card.result.metric.min": "min",
-  "card.result.metric.max": "max",
-  "card.result.metric.std_dev": "std dev",
-  "card.result.metric.failed": "errors",
-  "card.result.metric.other": "threshold",
-  // an operation that failed (K3)
-  "card.end.failed": "Failed: {what}",
-  "card.end.noReason": "No reason given. Ask Claude.",
-  // flows on an older documentation (K6), profile fields (K5)
-  "card.docs.title": "Flows on an older API documentation",
-  "card.docs.count": { one: "{count} flow", other: "{count} flows" },
-  "card.profile.title": "Profile fields to confirm",
-  "card.profile.count": { one: "{count} field", other: "{count} fields" },
-  "card.profile.why": "The analysis doubted these fields:",
-  // the environment of the project not checked or not answering (K7), no test data (K8), and the rule
-  // that one card of the project shows at a time
-  "card.env.unchecked": "The environment has not been checked",
-  "card.env.failed": "The environment does not answer",
-  "card.env.why": "No test can run on an environment that does not answer.",
-  "card.data.title": "No test data",
-  "card.data.count": { one: "{count} slot", other: "{count} slots" },
-  "card.attention.more": "{count} more to fix in the project",
-  // the next step of the flow (K9): the way to build the flows, then the journeys to build, and the
-  // lists to choose from (the pages, the limit of the marks)
-  "card.ui.pager": "{from}\u2013{to} of {total}",
-  "card.choice.limit": "One build takes {limit}: unmark one to mark another.",
-  "card.choice.needOne": "Mark at least one.",
-  "card.next.methodTitle": "Next step: build the flows",
-  "card.next.methodQuestion": "How to build the flows?",
-  "card.next.method.docs": "From the API documentation",
-  "card.next.method.docs.note": "OpenAPI or AsyncAPI of the project",
-  "card.next.method.describe": "From a description (browser)",
-  "card.next.method.describe.note": "the browser walks a description",
-  "card.next.method.har": "From a HAR recording",
-  "card.next.method.har.note": "you record a session",
-  "card.next.method.manual": "By hand, from endpoints",
-  "card.next.method.manual.note": "you choose the endpoints",
-  "card.next.off.docs": "no API documentation yet (step 1).",
-  "card.next.off.frontend": "no frontend address in an environment.",
-  "card.next.journeysTitle": "Next step: pick the journeys",
-  "card.next.counter": "Marked {marked} of {total} \xB7 at most {limit}",
-  "card.next.type.semantic": "journey",
-  "card.next.type.crud": "CRUD",
-  "card.next.type.auth_rejection": "rejected login",
-  "card.next.type.async_polling": "async",
-  "card.next.type.tag_group": "coverage",
-  "card.next.type.journey_slice": "slice",
-  "card.next.steps": { one: "{count} step", other: "{count} steps" },
-  "card.action.build": "Build {count}",
-  "card.action.markShown": "Mark shown",
-  "card.action.fullList": "Full list",
-  // the runs to compare (K10)
-  "card.compare.title": "Pick the runs to compare",
-  "card.compare.counter": "Marked {marked} \xB7 two runs, or one",
-  "card.compare.loading": "Reading the list of runs\u2026",
-  "card.compare.failed": "Could not read the list of runs.",
-  "card.compare.none": "No test run yet: nothing to compare.",
-  "card.compare.one": "Only one run so far: compare it with the baseline, or run another test.",
-  "card.compare.two": "Two runs at most.",
-  "card.compare.more": "{count} older runs not listed.",
-  "card.compare.needTwo": "Mark two runs.",
-  "card.compare.needOneMore": "Mark one more run.",
-  "card.compare.needOne": "Mark one run.",
-  "card.compare.tooMany": "Only one run goes against the baseline: unmark the other.",
-  "card.compare.noProject": "No project is read yet: ask for the status first.",
-  "card.compare.stale": "A marked run is no longer in the list: mark again.",
-  "card.compare.today": "today {time}",
-  "card.compare.yesterday": "yesterday",
-  "card.compare.command": "Pick two test runs to compare",
-  "card.action.compare": "Compare",
-  "card.action.compareBaseline": "With baseline",
-  "card.action.compareOther": "Compare with another run",
-  "card.action.compareOtherShort": "Other run",
-  "card.action.retry": "Try again",
-  // the self-check (K4)
-  "card.check.title": "Self-check: {name}",
-  "card.check.failed": "Self-check did not pass \u2014 {name}",
-  "card.check.count": "scenarios {done} of {total} done",
-  "card.check.attempt": "attempt {run}",
-  "card.check.repair": "AI repair, round {round} of {limit}",
-  "card.check.step": "Step {step} failed{http} \u2014 {name}",
-  "card.check.glance": "step {step}",
-  "card.check.action.step": "Ask about step {step}",
-  "card.check.action.next": "Ask Claude what next",
-  "card.check.action.details": "Show details",
-  // the sentences of the Run tab (pane.check.state.*) for the states that make a card; the English
-  // one of a refusal has no "pass:" in it, which the mask of the card would take for a secret
-  "card.check.state.queued": "Waiting for its turn",
-  "card.check.state.running": "Run in progress: compiling, then the requests",
-  "card.check.state.retryQueued": "The repair wrote version {version}: the next attempt starts from step 1",
-  "card.check.state.retry": "Attempt {run} from step 1 in progress (version {version})",
-  "card.check.state.repairing": "Step {step} failed{http} \u2014 AI repair, round {round} of {limit}",
-  "card.check.state.failedStep": "Step {step} failed{http}",
-  "card.check.state.passed": "Passed",
-  "card.check.state.passedAfterRepair": "Passed after the AI repair",
-  "card.check.state.refused": "Did not pass \u2014 the AI repair was refused: {reason}",
-  "card.check.state.failedAfterRepair": "Did not pass after the AI repair (rounds: {rounds})",
-  "card.check.state.interrupted": "Interrupted",
-  "card.check.state.waiting_for_data": "Waits for test data",
-  "card.check.state.target_unreachable": "The target did not answer",
-  "card.check.state.goal_step_missing": "The journey did not reach its goal",
-  // where a card is told when it cannot be seen
-  "card.toast": "{title}. Type {command} to see it.",
-  "card.panel.title": "Notices"
-};
-var cardPl = {
-  "card.ui.more": "wi\u0119cej",
-  "card.ui.less": "mniej",
-  "card.ui.chosen": "wybrano: {label}",
-  "card.ui.footer.more": "Wi\u0119cej\u2026",
-  "card.ui.names.more": "i {count} wi\u0119cej",
-  "card.ui.env.protected": "chronione",
-  "card.ui.ago.now": "przed chwil\u0105",
-  "card.ui.ago.minutes": "{count} min temu",
-  "card.ui.ago.hours": "{count} godz. temu",
-  "card.ui.ago.days": "{count} dn. temu",
-  "card.ui.span.seconds": "{count} s",
-  "card.ui.span.minutes": "{count} min",
-  "card.ui.span.hours": "{count} godz.",
-  "card.ui.span.days": "{count} dn.",
-  "card.ui.at.start": "start {ago}",
-  "card.ui.at.end": "koniec {ago}",
-  "card.ui.at.checked": "sprawdzone {ago}",
-  "card.ui.at.reading": "odczyt sprzed {span}",
-  "card.ui.result.copied": "Skopiowano: {value}",
-  "card.ui.result.copyFailed": "Nie skopiowano: brak schowka",
-  "card.ui.result.snoozed": {
-    one: "Ukryte na {count} minut\u0119",
-    few: "Ukryte na {count} minuty",
-    many: "Ukryte na {count} minut",
-    other: "Ukryte na {count} minuty"
-  },
-  "card.ui.result.failed": "Nie uda\u0142o si\u0119: {reason}",
-  "card.ui.result.noFunction": "brak funkcji \u201E{name}\u201D",
-  "card.ui.result.refused": "to nie jest pytanie karty",
-  "card.action.show": "Poka\u017C",
-  "card.action.ask": "Zapytaj Claude\u2019a",
-  "card.action.close": "Zamknij",
-  "card.action.later": "P\xF3\u017Aniej",
-  "card.action.preview": "Podgl\u0105d migracji",
-  "card.action.fields": "Przejd\u017A przez pola",
-  "card.action.check": "Sprawd\u017A po\u0142\u0105czenie",
-  "card.action.recheck": "Sprawd\u017A ponownie",
-  "card.action.prepare": "Przygotuj dane",
-  "card.action.report": "Raport",
-  "card.action.baseline": "Por\xF3wnaj z baz\u0105",
-  "card.action.baselineShort": "Z baz\u0105",
-  "card.action.stop": "Zatrzymaj test",
-  "card.action.hide": "Ukryj",
-  "card.live.title": "Test trwa",
-  "card.live.building": "Test si\u0119 buduje",
-  "card.live.left": "zosta\u0142o {time}",
-  "card.live.rps": "\u017C\u0105da\u0144/s",
-  "card.live.top": "maks. {value}/s",
-  "card.live.open": "Wyniki na \u017Cywo \u2197",
-  "card.live.noNumbers": "Liczby pojawi\u0105 si\u0119, gdy ruszy obci\u0105\u017Cenie.",
-  "card.live.needsUser": "Czeka na Ciebie: {what}",
-  "card.live.stopWait": "Czekam na pierwszy odczyt testu.",
-  "card.result.title": "Test zako\u0144czony",
-  "card.result.failed": "Test nie powi\xF3d\u0142 si\u0119",
-  "card.result.stopped": "Test zatrzymany",
-  "card.result.checking": "Sprawdzam werdykt SLA\u2026",
-  "card.result.lastReading": "(ostatni odczyt)",
-  "card.result.waitVerdict": "Poczekaj na werdykt.",
-  "card.result.unread": "raport nieodczytany",
-  "card.result.stoppedAfter": "zatrzymany po {time}",
-  "card.result.thresholds": "progi {met} z {all}",
-  "card.result.more": "i {count} wi\u0119cej",
-  "card.result.badge.sla_passed": "SLA spe\u0142nione",
-  "card.result.badge.sla_failed": "SLA niespe\u0142nione",
-  "card.result.badge.invariants_violated": "Naruszone niezmienniki",
-  "card.result.badge.completed_with_errors": "Z b\u0142\u0119dami",
-  "card.result.badge.sla_not_judged": "SLA nieocenione",
-  "card.result.badge.run_failed": "Przebieg nieudany",
-  "card.result.badge.unknown": "Werdykt nieznany",
-  "card.result.label.rate": "\u017C\u0105da\u0144/s",
-  "card.result.label.p95": "p95",
-  "card.result.label.total": "\u017C\u0105da\u0144",
-  "card.result.label.time": "czas",
-  "card.result.label.errors": "b\u0142\u0119dy",
-  "card.result.metric.mean": "\u015Brednia",
-  "card.result.metric.min": "min",
-  "card.result.metric.max": "max",
-  "card.result.metric.std_dev": "odch. std.",
-  "card.result.metric.failed": "b\u0142\u0119dy",
-  "card.result.metric.other": "pr\xF3g",
-  "card.end.failed": "Niepowodzenie: {what}",
-  "card.end.noReason": "Brak podanej przyczyny. Zapytaj Claude\u2019a.",
-  "card.docs.title": "Flowy na starszej dokumentacji API",
-  "card.docs.count": {
-    one: "{count} flow",
-    few: "{count} flowy",
-    many: "{count} flow\xF3w",
-    other: "{count} flowu"
-  },
-  "card.profile.title": "Pola profilu do potwierdzenia",
-  "card.profile.count": {
-    one: "{count} pole",
-    few: "{count} pola",
-    many: "{count} p\xF3l",
-    other: "{count} pola"
-  },
-  "card.profile.why": "Analiza nie by\u0142a pewna tych p\xF3l:",
-  "card.env.unchecked": "\u015Arodowisko nie zosta\u0142o sprawdzone",
-  "card.env.failed": "\u015Arodowisko nie odpowiada",
-  "card.env.why": "Test nie ruszy na \u015Brodowisku, kt\xF3re nie odpowiada.",
-  "card.data.title": "Brak danych testowych",
-  "card.data.count": {
-    one: "{count} slot",
-    few: "{count} sloty",
-    many: "{count} slot\xF3w",
-    other: "{count} slotu"
-  },
-  "card.attention.more": "jeszcze {count} do poprawy w projekcie",
-  "card.ui.pager": "{from}\u2013{to} z {total}",
-  "card.choice.limit": "Jedno budowanie przyjmuje {limit}: odznacz jedn\u0105, \u017Ceby zaznaczy\u0107 inn\u0105.",
-  "card.choice.needOne": "Zaznacz co najmniej jedn\u0105.",
-  "card.next.methodTitle": "Nast\u0119pny krok: zbuduj flowy",
-  "card.next.methodQuestion": "Jak zbudowa\u0107 flowy?",
-  "card.next.method.docs": "Z dokumentacji API",
-  "card.next.method.docs.note": "OpenAPI lub AsyncAPI projektu",
-  "card.next.method.describe": "Z opisu (przegl\u0105darka)",
-  "card.next.method.describe.note": "przegl\u0105darka przechodzi opis",
-  "card.next.method.har": "Z nagrania HAR",
-  "card.next.method.har.note": "nagrywasz sesj\u0119 w przegl\u0105darce",
-  "card.next.method.manual": "R\u0119cznie, z endpoint\xF3w",
-  "card.next.method.manual.note": "sam wybierasz endpointy",
-  "card.next.off.docs": "projekt nie ma jeszcze dokumentacji API (krok 1).",
-  "card.next.off.frontend": "\u017Cadne \u015Brodowisko nie ma adresu frontendu.",
-  "card.next.journeysTitle": "Nast\u0119pny krok: wybierz podr\xF3\u017Ce",
-  "card.next.counter": "Zaznaczone {marked} z {total} \xB7 najwy\u017Cej {limit}",
-  "card.next.type.semantic": "podr\xF3\u017C",
-  "card.next.type.crud": "CRUD",
-  "card.next.type.auth_rejection": "odmowa logowania",
-  "card.next.type.async_polling": "asynchroniczna",
-  "card.next.type.tag_group": "pokrycie",
-  "card.next.type.journey_slice": "odcinek",
-  "card.next.steps": {
-    one: "{count} krok",
-    few: "{count} kroki",
-    many: "{count} krok\xF3w",
-    other: "{count} kroku"
-  },
-  "card.action.build": "Zbuduj {count}",
-  "card.action.markShown": "Zaznacz widoczne",
-  "card.action.fullList": "Pe\u0142na lista",
-  // runy do porównania (K10)
-  "card.compare.title": "Wybierz runy do por\xF3wnania",
-  "card.compare.counter": "Zaznaczone {marked} \xB7 dwa runy lub jeden",
-  "card.compare.loading": "Czytam list\u0119 run\xF3w\u2026",
-  "card.compare.failed": "Nie uda\u0142o si\u0119 przeczyta\u0107 listy run\xF3w.",
-  "card.compare.none": "Brak run\xF3w test\xF3w: nie ma czego por\xF3wna\u0107.",
-  "card.compare.one": "Jest dopiero jeden run: por\xF3wnaj go z baz\u0105 albo uruchom kolejny test.",
-  "card.compare.two": "Najwy\u017Cej dwa runy.",
-  "card.compare.more": "Poza list\u0105 starszych run\xF3w: {count}.",
-  "card.compare.needTwo": "Zaznacz dwa runy.",
-  "card.compare.needOneMore": "Zaznacz jeszcze jeden run.",
-  "card.compare.needOne": "Zaznacz jeden run.",
-  "card.compare.tooMany": "Z baz\u0105 por\xF3wnasz jeden run: odznacz drugi.",
-  "card.compare.noProject": "Projekt nie jest jeszcze wczytany: najpierw popro\u015B o status.",
-  "card.compare.stale": "Zaznaczonego runu nie ma ju\u017C na li\u015Bcie: zaznacz od nowa.",
-  "card.compare.today": "dzi\u015B {time}",
-  "card.compare.yesterday": "wczoraj",
-  "card.compare.command": "Wybierz dwa runy test\xF3w do por\xF3wnania",
-  "card.action.compare": "Por\xF3wnaj",
-  "card.action.compareBaseline": "Z baz\u0105",
-  "card.action.compareOther": "Por\xF3wnaj z innym runem",
-  "card.action.compareOtherShort": "Inny run",
-  "card.action.retry": "Spr\xF3buj ponownie",
-  "card.check.title": "Samosprawdzenie: {name}",
-  "card.check.failed": "Samosprawdzenie nie przesz\u0142o: {name}",
-  "card.check.count": "scenariusze {done} z {total} gotowe",
-  "card.check.attempt": "pr\xF3ba {run}",
-  "card.check.repair": "naprawa AI, runda {round} z {limit}",
-  "card.check.step": "Krok {step} pad\u0142{http} \u2014 {name}",
-  "card.check.glance": "krok {step}",
-  "card.check.action.step": "Zapytaj o krok {step}",
-  "card.check.action.next": "Zapytaj Claude\u2019a, co dalej",
-  "card.check.action.details": "Poka\u017C szczeg\xF3\u0142y",
-  "card.check.state.queued": "Czeka na swoj\u0105 kolej",
-  "card.check.state.running": "Przebieg trwa: kompilacja, potem \u017C\u0105dania",
-  "card.check.state.retryQueued": "Naprawa zapisa\u0142a wersj\u0119 {version}: kolejna pr\xF3ba zacznie od kroku 1",
-  "card.check.state.retry": "Pr\xF3ba {run} od kroku 1 w toku (wersja {version})",
-  "card.check.state.repairing": "Krok {step} pad\u0142{http} \u2014 trwa naprawa AI, runda {round} z {limit}",
-  "card.check.state.failedStep": "Krok {step} pad\u0142{http}",
-  "card.check.state.passed": "Przesz\u0142o",
-  "card.check.state.passedAfterRepair": "Przesz\u0142o po naprawie AI",
-  "card.check.state.refused": "Nie przesz\u0142o: odmowa naprawy AI \u2014 {reason}",
-  "card.check.state.failedAfterRepair": "Nie przesz\u0142o po naprawie AI (rundy: {rounds})",
-  "card.check.state.interrupted": "Przerwane",
-  "card.check.state.waiting_for_data": "Czeka na dane testowe",
-  "card.check.state.target_unreachable": "Cel nie odpowiada",
-  "card.check.state.goal_step_missing": "Podr\xF3\u017C nie dosz\u0142a do celu",
-  "card.toast": "{title}. Wpisz {command}, \u017Ceby zobaczy\u0107.",
-  "card.panel.title": "Powiadomienia"
 };
 
 // src/render/i18n/profile.ts
@@ -34734,8 +33978,6 @@ var en = {
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsEn,
   ...resultsEn,
-  ...paneEn,
-  ...cardEn,
   ...profileEn,
   ...deletionEn,
   ...consentEn,
@@ -35449,7 +34691,7 @@ var en = {
   },
   "suggest.ladderSteps": { one: "{count} step", other: "{count} steps" },
   "suggest.ladderRungs": "rungs:",
-  "suggest.more": "\u2026 and {count} more, saved for the build but not listed here",
+  "suggest.more": "\u2026 {count} more, saved for the build \u2014 say what to look for",
   "suggest.coverage": "{covered} of {total} operations \xB7 {outside} outside the journeys",
   "suggest.uncovered": "outside the journeys: {names}",
   "suggest.failed": "not refined: {names}; call again with force: true to retry them",
@@ -36084,8 +35326,6 @@ var pl = {
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsPl,
   ...resultsPl,
-  ...panePl,
-  ...cardPl,
   ...profilePl,
   ...deletionPl,
   ...consentPl,
@@ -36881,7 +36121,7 @@ var pl = {
     other: "{count} kroku"
   },
   "suggest.ladderRungs": "szczeble:",
-  "suggest.more": "\u2026 i {count} wi\u0119cej, zapisane do budowy, ale tu niewypisane",
+  "suggest.more": "\u2026 jeszcze {count}, zapisane do budowy \u2014 powiedz, czego szuka\u0107",
   "suggest.coverage": "{covered} z {total} operacji \xB7 {outside} poza \u015Bcie\u017Ckami",
   "suggest.uncovered": "poza \u015Bcie\u017Ckami: {names}",
   "suggest.failed": "bez doprecyzowania: {names}; wywo\u0142aj ponownie z force: true, \u017Ceby spr\xF3bowa\u0107 jeszcze raz",
@@ -37779,7 +37019,7 @@ var projectEn = {
   "project_get_envs.inherited_mark": "(inherited)",
   "project_get_envs.names_more": "(+{count} more)",
   "project_get_envs.parent": "inherits from {id}",
-  "project_get_envs.more": "showing the first {shown} of {total} environments",
+  "project_get_envs.more": "\u2026 {rest} more \u2014 say what to look for",
   "project_get_envs.footer": "Values of headers, variables and authentication are never shown, only their names.",
   "project_list_notes.header": {
     one: "{count} note about the project:",
@@ -38068,7 +37308,7 @@ var projectPl = {
   "project_get_envs.inherited_mark": "(odziedziczone)",
   "project_get_envs.names_more": "(+{count} wi\u0119cej)",
   "project_get_envs.parent": "dziedziczy po {id}",
-  "project_get_envs.more": "pokazano pierwsze {shown} z {total} \u015Brodowisk",
+  "project_get_envs.more": "\u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "project_get_envs.footer": "Warto\u015Bci nag\u0142\xF3wk\xF3w, zmiennych i uwierzytelniania nie s\u0105 pokazywane, tylko ich nazwy.",
   "project_list_notes.header": {
     one: "{count} notatka o projekcie:",
@@ -38299,7 +37539,7 @@ var flowsEn = {
   "flows_list.outdated": "docs outdated",
   "flows_list.empty": "This project has no flows yet.",
   "flows_list.no_match": 'No flow name contains "{query}"; {fetched} flows were read.',
-  "flows_list.more": "showing the first {shown} of {count} flows",
+  "flows_list.more": "\u2026 {rest} more \u2014 say what to look for",
   "flows_list.cut": "the project has {total} flows; the {fetched} most recently updated were read",
   // flows_ask_copilot
   "flows_ask_copilot.card.title": 'Ask the flow copilot about "{name}"',
@@ -38543,7 +37783,7 @@ var flowsPl = {
   "flows_list.outdated": "dokumentacja nieaktualna",
   "flows_list.empty": "Ten projekt nie ma jeszcze flow\xF3w.",
   "flows_list.no_match": "\u017Badna nazwa flowa nie zawiera \u201E{query}\u201D; odczytano {fetched} flow\xF3w.",
-  "flows_list.more": "pokazano pierwsze {shown} z {count} flow\xF3w",
+  "flows_list.more": "\u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "flows_list.cut": "projekt ma {total} flow\xF3w; odczytano {fetched} ostatnio zmienionych",
   // flows_ask_copilot
   "flows_ask_copilot.card.title": "Pytanie do copilota flowa \u201E{name}\u201D",
@@ -38727,7 +37967,7 @@ var scenarioEn = {
   "scenario_list.older_generator": "built with an older generator, rebuild it",
   "scenario_list.no_flow": "no source flow",
   "scenario_list.check": "self-check: {state}",
-  "scenario_list.more": "showing the first {shown} of {total} scenarios",
+  "scenario_list.more": "\u2026 {rest} more \u2014 say what to look for",
   "scenario_get.none": "none",
   "scenario_get.inactive": "inactive",
   "scenario_get.from_flow": "from flow {flow} v{version}",
@@ -39154,7 +38394,7 @@ var scenarioPl = {
   "scenario_list.older_generator": "zbudowany starszym generatorem, przebuduj go",
   "scenario_list.no_flow": "bez flow \u017Ar\xF3d\u0142owego",
   "scenario_list.check": "self-check: {state}",
-  "scenario_list.more": "pokazano pierwsze {shown} z {total} scenariuszy",
+  "scenario_list.more": "\u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "scenario_get.none": "brak",
   "scenario_get.inactive": "nieaktywny",
   "scenario_get.from_flow": "z flow {flow} v{version}",
@@ -40281,7 +39521,7 @@ var runEn = {
   "run_list.sla.failed": "NOT met",
   "run_list.sla.refused": "not judged",
   "run_list.error": "  {run} failed: {error}",
-  "run_list.more": "  \u2026 {shown} of {total} runs listed",
+  "run_list.more": "  \u2026 {rest} more \u2014 say what to look for",
   "run_list.limit": "  the limit of {limit} runs was reached: raise limit to see older ones",
   "run_list.results.unavailable": "  headline results are not available right now",
   // run_save_profile
@@ -40574,7 +39814,7 @@ var runPl = {
   "run_list.sla.failed": "NIE dotrzymane",
   "run_list.sla.refused": "nie oceniono",
   "run_list.error": "  {run} nieudany: {error}",
-  "run_list.more": "  \u2026 wypisano {shown} z {total} przebieg\xF3w",
+  "run_list.more": "  \u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "run_list.limit": "  osi\u0105gni\u0119to limit {limit} przebieg\xF3w: zwi\u0119ksz limit, by zobaczy\u0107 starsze",
   "run_list.results.unavailable": "  wyniki zbiorcze s\u0105 chwilowo niedost\u0119pne",
   // run_save_profile
@@ -57109,9 +56349,10 @@ var flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURNEYS, {
       ...wanted.email_key === void 0 ? {} : { emailKey: wanted.email_key },
       ...wanted.password_key === void 0 ? {} : { passwordKey: wanted.password_key }
     });
+    const description = await getProjectDescription(ctx, project.id);
     const appContext = await appContextFor(
       ctx.config.workspaceRoot,
-      await getProjectDescription(ctx, project.id),
+      description === null ? null : masked(ctx, description),
       ctx.secrets
     );
     const match = matchOf([
@@ -66320,6 +65561,55 @@ function appliedUpdate(setup, checked2, open3, next) {
     }
   };
 }
+function maskProposed(ctx, value2) {
+  if (typeof value2 === "string") return thirdParty(ctx, value2, LIMITS2.sentence);
+  if (Array.isArray(value2)) return value2.map((item) => maskProposed(ctx, item));
+  if (typeof value2 === "object" && value2 !== null) {
+    return Object.fromEntries(
+      Object.entries(value2).map(([key2, item]) => [
+        thirdParty(ctx, key2, LIMITS2.label),
+        maskProposed(ctx, item)
+      ])
+    );
+  }
+  return value2;
+}
+function maskSetup(ctx, setup) {
+  return {
+    ...setup,
+    docs: setup.docs === null ? null : { ...setup.docs, title: thirdParty(ctx, setup.docs.title, LIMITS2.name) },
+    needsReview: setup.needsReview.map((item) => ({
+      field: thirdParty(ctx, item.field, LIMITS2.label),
+      value: maskProposed(ctx, item.value),
+      source: kind(ctx, item.source)
+    })),
+    ...setup.auth === void 0 ? {} : {
+      auth: {
+        method: kind(ctx, setup.auth.method),
+        ...setup.auth.tokenEndpoint === void 0 ? {} : {
+          tokenEndpoint: thirdPartyOrNull(ctx, setup.auth.tokenEndpoint, LIMITS2.url) ?? ""
+        }
+      }
+    }
+  };
+}
+function maskConformance(ctx, checked2) {
+  if (checked2 === void 0) return void 0;
+  const { result } = checked2;
+  return {
+    environment: thirdParty(ctx, checked2.environment, LIMITS2.name),
+    result: result.state !== "checked" ? result : {
+      ...result,
+      missingPaths: result.missingPaths.map((path) => thirdParty(ctx, path, LIMITS2.url)),
+      ...result.headersSent === void 0 ? {} : {
+        headersSent: result.headersSent.map(
+          (name2) => thirdParty(ctx, name2, LIMITS2.label)
+        )
+      },
+      ...result.reportStatus === void 0 ? {} : { reportStatus: kind(ctx, result.reportStatus) }
+    }
+  };
+}
 async function applySetup(ctx, project, handle2) {
   const projectId = project.id;
   let applied = {
@@ -66339,8 +65629,8 @@ async function applySetup(ctx, project, handle2) {
   }
   const analysis = handle2 !== void 0 ? "analyzed" : snapshot.analysisDone ? "kept" : "none";
   const docs = snapshot.hasOpenapi ? await documentation(ctx, projectId) : null;
-  const checked2 = docs === null || handle2 === void 0 ? void 0 : await checkConformance(ctx, projectId);
-  const setup = toResult(snapshot, analysis, docs, applied);
+  const checked2 = docs === null || handle2 === void 0 ? void 0 : maskConformance(ctx, await checkConformance(ctx, projectId));
+  const setup = maskSetup(ctx, toResult(snapshot, analysis, docs, applied));
   const open3 = openUncertain(ctx.state.process());
   const unsure = unsureAfterApply(setup, {
     open: open3,
@@ -66348,16 +65638,17 @@ async function applySetup(ctx, project, handle2) {
     held: applied.held ?? [],
     unknownArchitecture: applied.profile?.app_architecture === "unknown"
   });
+  const shown5 = unsure.map((field3) => thirdParty(ctx, field3, LIMITS2.label));
   return {
     status: "done",
     data: {
-      project,
+      project: { ...project, name: thirdParty(ctx, project.name, LIMITS2.name) },
       setup,
       ...checked2 === void 0 ? {} : { conformance: checked2 },
-      ...unsure.length === 0 ? {} : { unsure }
+      ...shown5.length === 0 ? {} : { unsure: shown5 }
     },
     links: [ctx.services.links.projectProfile(projectId)],
-    update: appliedUpdate(setup, checked2, open3, unsure)
+    update: appliedUpdate(setup, checked2, open3, shown5)
   };
 }
 
@@ -67661,20 +66952,32 @@ function ladderLines(rungs, t) {
   ];
 }
 function proposalLines(raw, t) {
-  const suggestions = raw.map((item) => ({ ...item, name: inline(item.name) }));
+  const suggestions = raw.map((item, index) => ({
+    ...item,
+    name: inline(item.name),
+    label: `${String(index + 1)}. `
+  }));
   const inColumn = suggestions.filter((item) => visibleWidth(item.name) <= NAME_COLUMN_MAX3);
+  const labelWidth = Math.max(0, ...suggestions.map((item) => item.label.length));
   const nameWidth = Math.max(0, ...inColumn.map((item) => visibleWidth(item.name)));
-  const room = VIEW_WIDTH - nameWidth - GAP5;
+  const room = VIEW_WIDTH - labelWidth - nameWidth - GAP5;
   return suggestions.flatMap((suggestion) => {
     const text13 = stepsText2(suggestion, t);
     if (visibleWidth(suggestion.name) > NAME_COLUMN_MAX3) {
       const [first2 = "", ...rest3] = wrap(text13, VIEW_WIDTH - INDENT10.length);
-      return [suggestion.name, INDENT10 + first2, ...rest3.map((line2) => INDENT10 + line2)];
+      return [
+        suggestion.label + suggestion.name,
+        INDENT10 + first2,
+        ...rest3.map((line2) => INDENT10 + line2)
+      ];
     }
     const [first = "", ...rest2] = wrap(text13, room);
     const gap = " ".repeat(nameWidth - visibleWidth(suggestion.name) + GAP5);
-    const hang = " ".repeat(nameWidth + GAP5);
-    return [`${suggestion.name}${gap}${first}`, ...rest2.map((line2) => hang + line2)];
+    const hang = " ".repeat(labelWidth + nameWidth + GAP5);
+    return [
+      `${suggestion.label.padEnd(labelWidth)}${suggestion.name}${gap}${first}`,
+      ...rest2.map((line2) => hang + line2)
+    ];
   });
 }
 function coverageLines(data, t) {
@@ -71369,7 +70672,7 @@ function renderGetEnvs(data, t) {
     lines2.push(...itemLines2(item, t, `${String(index + 1)}. `));
   });
   if (data.shown < data.count) {
-    lines2.push(t("project_get_envs.more", { shown: data.shown, total: data.count }));
+    lines2.push(t("project_get_envs.more", { rest: data.count - data.shown }));
   }
   lines2.push(t("project_get_envs.footer"));
   return lines2.join("\n");
@@ -77872,7 +77175,7 @@ function renderScenarioList(data, t) {
     }
   });
   if (data.shown < data.count) {
-    lines2.push(t("scenario_list.more", { shown: data.shown, total: data.count }));
+    lines2.push(t("scenario_list.more", { rest: data.count - data.shown }));
   }
   return lines2.join("\n");
 }
@@ -80932,7 +80235,7 @@ function ago(when, asOf, t) {
   if (elapsed < 48 * HOUR2) return t.plural("status.ago.hours", Math.floor(elapsed / HOUR2));
   return t.plural("status.ago.days", Math.floor(elapsed / (24 * HOUR2)));
 }
-var more = (count2, t) => count2 > 0 ? [INDENT11 + t("status.more", { count: num(count2, t.locale) })] : [];
+var more = (count2, t) => count2 > 0 ? [INDENT11 + t("status.listMore", { count: num(count2, t.locale) })] : [];
 function setupLine(name2, setup, t) {
   const project = t("status.project", { name: inline(name2) });
   if (setup === void 0) return project;
@@ -81012,15 +80315,15 @@ function sectionLines(section3, t) {
   switch (section3.kind) {
     case "flows": {
       if (section3.items.length === 0) return [];
-      const rows = section3.items.map((flow) => [
-        INDENT11 + inline(flow.name),
+      const rows = section3.items.map((flow, index) => [
+        `${INDENT11}${String(index + 1)}. ${inline(flow.name)}`,
         t.plural("common.steps", flow.steps)
       ]);
       return [t("status.section.flows"), ...columns(rows), ...more(section3.more, t)];
     }
     case "scenarios": {
-      const rows = section3.items.map((scenario) => [
-        INDENT11 + inline(scenario.name),
+      const rows = section3.items.map((scenario, index) => [
+        `${INDENT11}${String(index + 1)}. ${inline(scenario.name)}`,
         t("status.scenario.flow", { flow: scenario.flow === null ? "\u2014" : inline(scenario.flow) }),
         scenario.version === null ? "" : t("status.scenario.version", { version: scenario.version }),
         selfCheckText(scenario.selfCheck, t)
@@ -89387,7 +88690,7 @@ function renderFlowsList(data, t) {
   const lines2 = [t.plural("flows_list.header", data.count)];
   data.flows.forEach((flow, index) => lines2.push(line(flow, index, t)));
   if (data.shown < data.count) {
-    lines2.push(t("flows_list.more", { shown: data.shown, count: data.count }));
+    lines2.push(t("flows_list.more", { rest: data.count - data.shown }));
   }
   if (data.total > data.fetched) {
     lines2.push(t("flows_list.cut", { total: data.total, fetched: data.fetched }));
@@ -96918,7 +96221,7 @@ function renderList2(data, t) {
     ])
   );
   data.items.forEach((row3, index) => {
-    lines2.push(`  ${head[index] ?? row3.run}`, `    ${figuresOf(row3, t)}`);
+    lines2.push(`  ${String(index + 1)}. ${head[index] ?? row3.run}`, `     ${figuresOf(row3, t)}`);
   });
   const failed2 = data.items.filter((row3) => row3.errorMessage !== null);
   for (const row3 of failed2.slice(0, 3)) {
@@ -96926,7 +96229,7 @@ function renderList2(data, t) {
   }
   if (data.resultsIncluded && !data.resultsAvailable) lines2.push(t("run_list.results.unavailable"));
   if (data.shown < data.count) {
-    lines2.push(t("run_list.more", { shown: data.shown, total: data.count }));
+    lines2.push(t("run_list.more", { rest: data.count - data.shown }));
   }
   if (data.count >= data.limit) lines2.push(t("run_list.limit", { limit: data.limit }));
   return lines2.join("\n");

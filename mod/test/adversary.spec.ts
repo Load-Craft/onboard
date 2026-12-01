@@ -14,25 +14,23 @@ import { describe, expect, it, vi } from 'vitest';
 import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { consentPlan, decide, readFacts } from '../src/consent/decide.js';
 import { EMPTY_LEDGER } from '../src/consent/ledger.js';
-import { cancelQuestion } from '../src/pane/cancel.js';
+import { cancelQuestion } from '../src/consent/cancel.js';
+import { runLink, safeHref } from '../src/data/facts.js';
 import {
-  EMPTY_PANEL,
-  TABS,
-  runLink,
-  safeHref,
+  EMPTY_PROJECT,
   withPreview,
   withProject,
   withReport,
   withSnapshot,
-  type PanelData,
-} from '../src/pane/tabs.js';
+  type ProjectData,
+} from '../src/data/project.js';
+import { checksPassed, operationFailed, testEnded } from '../src/events.js';
+import type { SelfCheckFacts } from '../src/data/selfCheck.js';
 import { reduce } from '../src/state/reduce.js';
 import { toolSignal } from '../src/state/signal.js';
-import { INITIAL_STATE, type ModState } from '../src/state/types.js';
+import { INITIAL_BARS, INITIAL_STATE } from '../src/state/types.js';
 import { bandTree, statusLine as bandStatus, type Tree } from '../src/view/band.js';
-import { paneTree, type PaneNode } from '../src/view/pane.js';
-import { progressRow } from '../src/view/progress.js';
-import { liveCard } from '../src/card/specs.js';
+import { plainOf, progressLine } from '../src/view/bars.js';
 import { MAX_ROWS } from '../src/view/outline.js';
 import { drawResult } from '../src/view/results.js';
 import {
@@ -42,11 +40,7 @@ import {
   statusLine,
   type OperationSnapshot,
 } from '../src/view/status.js';
-import { text as textNode, type TreeNode, type TreeSize } from '../src/view/tree.js';
-import { contextOf } from '../src/card/context.js';
-import { seeded } from '../src/card/deck.js';
-import { layoutLines } from '../src/card/layout.js';
-import { componentTree } from '../src/card/view.js';
+import { type TreeNode, type TreeSize } from '../src/view/tree.js';
 
 const GOLDEN = join(import.meta.dirname, '..', '..', 'mcp', 'test', 'golden');
 const parsed = new Map<string, unknown>();
@@ -132,13 +126,9 @@ function* mutants(data: Json): Generator<Json> {
 }
 
 /** Every piece of text in a drawing (Text children, button and link labels) and every link. */
-function pieces(node: TreeNode | PaneNode | Tree | string): { texts: string[]; hrefs: string[] } {
+function pieces(node: TreeNode | Tree | string): { texts: string[]; hrefs: string[] } {
   if (typeof node === 'string') return { texts: [node], hrefs: [] };
-  if (node.type === 'Button') return { texts: [node.label], hrefs: [] };
-  if (node.type === 'Link') return { texts: [node.label], hrefs: [node.href] };
-  if (node.type === 'Input')
-    return { texts: [node.label, node.placeholder, node.value], hrefs: [] };
-  const children = (node.children ?? []) as readonly (TreeNode | PaneNode | Tree | string)[];
+  const children = (node.children ?? []) as readonly (TreeNode | Tree | string)[];
   const parts = children.map(pieces);
   return {
     texts: parts.flatMap((part) => part.texts),
@@ -160,7 +150,7 @@ function expectCleanText(text: string, where: string): void {
   expect(count, `${where}: a piece of ${count} characters`).toBeLessThanOrEqual(MAX_PIECE);
 }
 
-function expectClean(node: TreeNode | PaneNode | Tree | undefined, where: string): void {
+function expectClean(node: TreeNode | Tree | undefined, where: string): void {
   if (node === undefined) return;
   const { texts, hrefs } = pieces(node);
   for (const text of texts) expectCleanText(text, where);
@@ -173,16 +163,9 @@ function expectClean(node: TreeNode | PaneNode | Tree | undefined, where: string
 }
 
 /** Elements, characters and depth of any drawing, as `sizeOf` (tree.ts) counts a result tree. */
-function measure(node: TreeNode | PaneNode | Tree | string): TreeSize {
+function measure(node: TreeNode | Tree | string): TreeSize {
   if (typeof node === 'string') return { elements: 1, characters: node.length, depth: 0 };
-  if (node.type === 'Button' || node.type === 'Link') {
-    return { elements: 2, characters: node.label.length, depth: 1 };
-  }
-  if (node.type === 'Input') {
-    const characters = node.label.length + node.placeholder.length + node.value.length;
-    return { elements: 1, characters, depth: 1 };
-  }
-  const children = (node.children ?? []) as readonly (TreeNode | PaneNode | Tree | string)[];
+  const children = (node.children ?? []) as readonly (TreeNode | Tree | string)[];
   const sizes = children.map(measure);
   return {
     elements: 1 + sizes.reduce((sum, size) => sum + size.elements, 0),
@@ -292,76 +275,60 @@ describe('hostile data in the band, the status line and the live line', () => {
         expectCleanText(endedText(snapshot, locale), 'ended');
         const told = notice(undefined, snapshot, locale);
         if (told !== undefined) expectCleanText(told.text, 'notice');
-        const line = textNode(statusLine(snapshot, locale));
-        for (const hint of HOSTILE) expectClean(progressRow(line, hint), 'progress hint');
-        // The card of a test that runs, made from the same hostile reading.
-        const live = liveCard(snapshot, [1, 2, 3], { locale, now: 0 });
-        if (live !== undefined) {
-          for (const width of [40, 77]) {
-            const base = { locale, width, surface: 'terminal', place: 'band', now: 0 } as const;
-            const drawn = layoutLines(
-              componentTree(live, contextOf(seeded([live]), live, base)),
-              width,
-            );
-            for (const row of drawn) expectCleanText(row, 'live card');
-          }
+        for (const width of [20, 80, 400]) {
+          const line = progressLine(INITIAL_BARS, snapshot, { locale, now: NOW, width });
+          expectClean(line === undefined ? undefined : plainOf(line), 'progress');
         }
       }
     }
   });
 });
 
-describe('hostile data in the side panel', () => {
-  const panelOf = (
+/** Every string a stored value holds is one clean line. */
+function expectCleanData(value: unknown, where: string): void {
+  if (typeof value === 'string') expectCleanText(value, where);
+  else if (Array.isArray(value)) value.forEach((item) => expectCleanData(item, where));
+  else if (typeof value === 'object' && value !== null) {
+    for (const [key, item] of Object.entries(value)) expectCleanData(item, `${where}.${key}`);
+  }
+}
+
+describe('hostile data in what the project keeps for the next panel', () => {
+  const dataOf = (
     status: Json,
     snapshot: OperationSnapshot | undefined,
     href: string,
-  ): PanelData =>
+  ): ProjectData =>
     withReport(
-      withPreview(withProject(withSnapshot(EMPTY_PANEL, snapshot), status), HANDLE, href),
+      withPreview(withProject(withSnapshot(EMPTY_PROJECT, snapshot), status), HANDLE, href),
       json('run1/11-results_get_report'),
       href,
     );
 
-  it('every tab stays clean, and a link that is not https is not drawn', () => {
+  it('every text stays one clean line, and a link that is not https is not kept', () => {
     const snapshot = parseSnapshot(SNAPSHOT);
     for (const mutant of [STATUS, ...mutants(STATUS)]) {
-      const state: ModState = reduce(
-        reduce(INITIAL_STATE, { kind: 'status', data: mutant }, NOW),
-        { kind: 'operation', data: SNAPSHOT },
-        NOW,
-      );
-      // Every hostile status with the real link; every hostile link with the real status.
       const hrefs =
         mutant === STATUS ? [LIVE, ...HOSTILE, `${LIVE}\u001b[31m`, `${LIVE}\u202E`] : [LIVE];
       for (const href of hrefs) {
-        const panel = panelOf(mutant, snapshot, href);
-        for (const tab of TABS) {
-          for (const locale of LOCALES) {
-            const tree = paneTree(state, panel, tab, {
-              locale,
-              surface: 'terminal',
-              width: 60,
-              samples: [1, 2, 3],
-            });
-            expectClean(tree, `pane ${tab}`);
-          }
+        const data = dataOf(mutant, snapshot, href);
+        expectCleanData(data.project, 'project');
+        expectCleanData(data.snapshot, 'snapshot');
+        for (const kept of [data.preview?.href, data.report?.href]) {
+          if (kept !== undefined) expect(safeHref(kept)).toBe(kept);
         }
       }
     }
   });
 
-  it('the report of the Results tab stays clean with hostile data', () => {
-    const state = reduce(INITIAL_STATE, { kind: 'status', data: STATUS }, NOW);
+  it('the report summary stays JSON the state can hold, with a link only when it is https', () => {
     for (const mutant of mutants(json('run1/11-results_get_report'))) {
-      const panel = withReport(EMPTY_PANEL, mutant, LIVE);
-      const tree = paneTree(state, panel, 'results', {
-        locale: 'en',
-        surface: 'desktop',
-        width: 60,
-        samples: [],
-      });
-      expectClean(tree, 'pane results');
+      for (const href of [LIVE, ...HOSTILE]) {
+        const data = withReport(EMPTY_PROJECT, mutant, href);
+        expect(JSON.parse(JSON.stringify(data))).toEqual(data);
+        const kept = data.report?.href;
+        if (kept !== undefined) expect(safeHref(kept)).toBe(kept);
+      }
     }
   });
 
@@ -371,6 +338,95 @@ describe('hostile data in the side panel', () => {
       expect(runLink(`text\n↗ ${LIVE}\n↗ ${hostile}`)).toBeUndefined();
     }
     expect(runLink(`↗ ${LIVE}\u001b]8;;javascript:alert(1)\u0007`)).toBeUndefined();
+  });
+});
+
+describe('hostile data in the lines the mod writes when something ends', () => {
+  const ENDED = {
+    ...SNAPSHOT,
+    phase: 'completed',
+    needs_user: undefined,
+    target: { kind: 'scenario', name: 'checkout' },
+    environment: { name: 'qa', protected: true },
+    run: 'e-3f9a12c4',
+    live_url: LIVE,
+    reason: 'target unreachable',
+  };
+
+  it('the end of a test: one clean line, a toast, a key; a link only when it is a link', () => {
+    let told = 0;
+    for (const base of [ENDED, { ...ENDED, phase: 'failed' }, { ...ENDED, phase: 'cancelled' }]) {
+      for (const mutant of [base, ...mutants(base)]) {
+        const snapshot = parseSnapshot(mutant);
+        if (snapshot === undefined) continue;
+        for (const locale of LOCALES) {
+          for (const verdict of ['sla_passed', 'sla_failed', undefined, ...HOSTILE]) {
+            const event = testEnded(snapshot, verdict, locale);
+            if (event === undefined) continue;
+            told += 1;
+            expectCleanText(event.line, 'end line');
+            expectCleanText(event.toast, 'end toast');
+            expectCleanText(event.key, 'end key');
+            expect(graphemes(event.line)).toBeLessThanOrEqual(1_000);
+            // A link is written short, without its scheme or its query.
+            expect(event.line).not.toMatch(/https?:\/\//u);
+          }
+        }
+      }
+    }
+    expect(told).toBeGreaterThan(0);
+  });
+
+  it('an operation that failed and a self-check that passed: one clean line each', () => {
+    const row = {
+      call: 'scenario_generate:1:1',
+      handle: 'scenario_generation:g1',
+      kind: 'scenario_generation',
+      tool: 'scenario_generate',
+      stage: 'scenario 2/3 · Cart: backend answered 502',
+      startedAt: 0,
+      updatedAt: 1,
+      open: true,
+    };
+    const view = (status: string, name: string): SelfCheckFacts => ({
+      key: 'sc-1',
+      savedAt: '2026-11-22T10:22:29.000Z',
+      scenarios: [
+        {
+          id: 's-0',
+          name,
+          status,
+          run: 1,
+          steps: [{ name: 'a' }],
+          moreSteps: 0,
+          runs: [],
+          repairs: [],
+          repairLimit: 2,
+        },
+      ],
+    });
+    for (const hostile of HOSTILE) {
+      for (const locale of LOCALES) {
+        for (const mutated of [
+          { ...row, stage: hostile },
+          { ...row, tool: hostile, kind: undefined },
+        ]) {
+          const failed = operationFailed(
+            mutated as unknown as Parameters<typeof operationFailed>[0],
+            'failed',
+            locale,
+          );
+          expect(failed).toBeDefined();
+          expectCleanText(failed?.line ?? '', 'failed line');
+          expectCleanText(failed?.key ?? '', 'failed key');
+        }
+        const under = checksPassed(new Map(), view('running', hostile), locale);
+        const passed = checksPassed(under.memory, view('passed', hostile), locale);
+        expect(passed.events).toHaveLength(1);
+        expectCleanText(passed.events[0]?.line ?? '', 'check line');
+        expectCleanText(passed.events[0]?.toast ?? '', 'check toast');
+      }
+    }
   });
 });
 

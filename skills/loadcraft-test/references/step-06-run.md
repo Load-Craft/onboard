@@ -58,7 +58,7 @@ Call `run_start` with `composition_id`, `environment_id` (the id of the environm
 
 Pressing Esc, or a new message in the middle of a wait, stops only the waiting. The test keeps sending load to the user's system.
 
-- Ask whether to stop the test or to keep waiting. Plain text, one question.
+- Ask whether to stop the test or to keep waiting. Plain text, one question. With the LoadCraft mod the user can also stop the test themselves with `/loadcraft-stop`: it asks for their confirmation and stops the test, so do not call `process_cancel` as well; read the state with `process_get_status` instead.
 - Call `process_cancel` with the handle **only after the user said to stop it**. Never cancel on your own, not after a timeout, not when the numbers look bad.
 - If the user wants to keep going, call `process_wait` with the same handle.
 - A test that someone else started (`run_environment_busy` and `run_build_elsewhere` give its `e-xxxxxxxx` handle) can be stopped with `process_cancel` and that handle, again only after the user agreed; the repository does not need to have started it.

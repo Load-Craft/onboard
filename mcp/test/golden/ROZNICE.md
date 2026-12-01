@@ -654,3 +654,15 @@ Wskazówki „→”, które każą wywołać narzędzie jeszcze raz albo przeka
 Żądania do backendu są te same co dawniej, także odczyty (test `tools.run.requests.test.ts`).
 
 Wymaga zgody koordynatora (zlecenie CORE-07).
+
+### R45. `flows_suggest_journeys`: numer przed każdą propozycją, linia o ucięciu bez odwołań do panelu
+
+Wzorce `run1/03-flows_suggest_journeys` i `run5/03-flows_suggest_journeys-po-aktualizacji` zaczynają każdą propozycję od
+numeru (`1. zakupy`, `2. przeglądanie`); numer liczy się tylko w obrębie tej odpowiedzi i jest tym, czym użytkownik
+odpowiada na tabelę w czacie („buduj 1, 3”). Drabina nie ma numeru (to jedna pozycja z listą nazw). Kolumna kroków
+przesuwa się o szerokość numeru. Linia o propozycjach, których lista nie mieści, brzmi „… jeszcze N, zapisane do budowy —
+powiedz, czego szukać” (wzorce jej nie mają: wszystkie propozycje się mieszczą). Powód: wycofanie karty i panelu
+(tabele w czacie zamiast kart); szersze listy (`run_list`, `flows_list`, `scenario_list`, `project_get_envs`) mają tę
+samą regułę numerów i tej samej linii o ucięciu.
+
+Zgoda koordynatora: zlecenie RETIRE-R4 (plan właściciela z 01.12).

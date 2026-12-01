@@ -75,7 +75,7 @@ import {
   walkSavedSchema,
   type WalkState,
 } from '../recordWalk.js';
-import { content } from '../moduleCall.js';
+import { content, masked } from '../moduleCall.js';
 import {
   acceptRedriveFrame,
   describeRedrive,
@@ -760,9 +760,12 @@ export const flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURN
             ...(wanted.password_key === undefined ? {} : { passwordKey: wanted.password_key }),
           });
 
+    // The project description is a text of the backend: masked (its secrets registered) before it
+    // goes back to the backend as the context of the browser agent, so no echo of it can leak.
+    const description = await getProjectDescription(ctx, project.id);
     const appContext = await appContextFor(
       ctx.config.workspaceRoot,
-      await getProjectDescription(ctx, project.id),
+      description === null ? null : masked(ctx, description),
       ctx.secrets,
     );
 

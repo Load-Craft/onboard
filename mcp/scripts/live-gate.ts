@@ -1208,8 +1208,9 @@ const STEPS_LINE = new RegExp(String.raw`^ {${String(INDENT.length)}}(\S.*)$`, '
  * than INDENT); a name too long for the column alone on its line, the steps below it at INDENT; the
  * first line is the title and never a name. `gap` is the width of the gap after the name column
  * (GAP of `flows_suggest_journeys` by default; the plan of `flows_describe_journeys` has a narrower one).
+ * `numbered`: the names start with the number the view gives them (`3. `), which is not part of the name.
  */
-export function proposalsFromText(text: string, gap: number = GAP): Proposal[] {
+export function proposalsFromText(text: string, gap: number = GAP, numbered = true): Proposal[] {
   const NAME_GAP = nameGap(gap);
   const lines = text.split('\n');
   const found: { name: string; steps: string[] }[] = [];
@@ -1235,10 +1236,10 @@ export function proposalsFromText(text: string, gap: number = GAP): Proposal[] {
     if (index === 0) continue;
     const row = NAME_GAP.exec(line);
     if (row !== null) {
-      current = { name: row[1] ?? '', steps: [row[2] ?? ''] };
+      current = { name: unnumbered(row[1] ?? '', numbered), steps: [row[2] ?? ''] };
       found.push(current);
     } else if (STEPS_LINE.test(lines[index + 1] ?? '')) {
-      current = { name: line.trim(), steps: [] };
+      current = { name: unnumbered(line.trim(), numbered), steps: [] };
       found.push(current);
     } else {
       current = undefined;
@@ -1247,6 +1248,11 @@ export function proposalsFromText(text: string, gap: number = GAP): Proposal[] {
   return found
     .filter((item) => item.name !== '')
     .map((item) => ({ name: item.name, steps: item.steps.join(' ') }));
+}
+
+/** The number the view puts before a proposal (`3. `), which is no part of its name. */
+function unnumbered(name: string, numbered: boolean): string {
+  return numbered ? name.replace(/^\d+\. +/u, '') : name;
 }
 
 /** The line that says how many proposals the list leaves out (`… and 14 more`). */
@@ -2677,7 +2683,7 @@ export function planFromText(text: string): PlanText {
     plan: head[1] ?? '',
     ...(declared === undefined ? {} : { declared: Number(declared) }),
     ...(runId === undefined ? {} : { runId }),
-    paths: proposalsFromText(text.slice(head.index), DESCRIBE_GAP),
+    paths: proposalsFromText(text.slice(head.index), DESCRIBE_GAP, false),
   };
 }
 
