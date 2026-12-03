@@ -67,9 +67,9 @@ channel. Today it calls `confirmOnce`. Another channel changes that function and
 Retired (the owner's decision): the tools `process_set_decision` and `process_answer` and the group consent
 (`coverDecision`, `covers`, the grants of the legacy gate) described an earlier design (a card in the process
 state, a decision written by a panel, one yes for several calls). They are gone from the catalog and the code.
-`pending[]`, `Decision`, `DecisionInput` and `covers` stay in the schema (`catalog/stan-procesu.ts`) only so that
-an old state file still parses; nothing writes, reads or runs them, and `coverDecision` stays as a dead export of
-that frozen file until the next catalog drops it. A decision kept in the state file can be written by anything
+`pending[]`, `Decision`, `DecisionInput` and `covers` are gone from the schema (`catalog/stan-procesu.ts`, schema 4): an
+old state file that still holds them is not read, it is kept aside as `state.json.bak` and the state starts again. Nothing
+writes, reads or runs such a card. A decision kept in the state file can be written by anything
 that writes the file; an answer of the dialog is kept nowhere, and a yes covers exactly one call.
 
 ## API

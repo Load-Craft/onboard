@@ -309,6 +309,11 @@
             "minimum": 0,
             "maximum": 100000
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -367,6 +372,11 @@
             "type": "string",
             "pattern": "^[0-9a-fA-F-]{36}$"
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -388,6 +398,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",

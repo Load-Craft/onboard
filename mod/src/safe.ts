@@ -50,10 +50,16 @@ const branded = (clean: string): SafeText => clean as SafeText;
  * `Masker.text`); it sees the text on one line and runs first. Then the shape mask of the server
  * (`maskText`: a credential after its name, a token, an address with a password) hides what no one
  * registered, so a text is masked here exactly as the server masks the text it hands the model.
+ * The masks read the text first as it came (the order the server uses: it masks, a view puts the
+ * text on one line after) and then on one line, where a value that a control character cut in two
+ * is whole again; a control or an escape sequence never decides what the shapes can see.
  */
 export function sieve(mask: (text: string) => string = (text) => text): Sieve {
   return {
-    text: (raw, max = LIMIT.default) => branded(inline(maskText(mask(oneLine(raw))).text, max)),
+    text: (raw, max = LIMIT.default) => {
+      const first = maskText(mask(raw)).text;
+      return branded(inline(maskText(mask(oneLine(first))).text, max));
+    },
   };
 }
 

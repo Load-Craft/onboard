@@ -250,3 +250,80 @@ describe('maskText: a pair whose name follows a slash, with text after it', () =
     expect(maskText('GET /auth/token/refresh').text).toBe('GET /auth/token/refresh');
   });
 });
+
+describe('controls in front of a name', () => {
+  const value = 'Zq9-hunter2-Vk4Lm7';
+  it.each(['\u009b', '\u009b31m', '\u001b[', '\u001bP', '\u0000', '\u007f', '\u0085', '\u009d'])(
+    'masks the value of a secret name after %j',
+    (control) => {
+      for (const text of [
+        `${control}password=${value}`,
+        `x ${control}token: ${value}`,
+        `{"a":1,${control}"api_key":"${value}"}`,
+        `see ${control}https://anna:${value}@shop.example.com/x`,
+      ]) {
+        expect(maskText(text).text, text).not.toContain(value);
+      }
+    },
+  );
+});
+
+// A word right after a keyword is a value only when it looks like one. Prose that names a secret
+// ("token CSRF", "password field") stays readable; an explicit assignment (`is`, `:`, `=`) and
+// every value-shaped word stays masked.
+describe('maskText: prose after a keyword', () => {
+  it.each([
+    'token CSRF',
+    'The token CSRF is missing',
+    'token wygasł',
+    'brak tokenu',
+    'password field is required',
+    'Bearer token missing',
+    'api key header',
+    'API key header is required',
+    'Brak pola password field',
+    'invalid token header',
+    'secret manager unavailable',
+    'the key Authorization is sent',
+    'token JWT expired',
+    'hasło pole jest wymagane',
+  ])('keeps %j readable', (text) => {
+    const masked = maskText(text);
+    expect(masked.text).toBe(text);
+    expect(masked.secrets).toEqual([]);
+  });
+
+  const HEX = '9f8e7d6c5b4a39281706f5e4d3c2b1a0';
+  const JWT = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.Zq9Vk4Lm7Xw2Rt8Y';
+  const B64 = 'Q2xpZW50U2VjcmV0X3Rva2Vu';
+  it.each([
+    [`token ${HEX}`, 'token [redacted]', HEX],
+    [`token ${JWT}`, 'token [redacted]', JWT],
+    [`token ${B64}`, 'token [redacted]', B64],
+    ['token AbC123xYz', 'token [redacted]', 'AbC123xYz'],
+    ['token QwErTyUiOpAsDfGhJk', 'token [redacted]', 'QwErTyUiOpAsDfGhJk'],
+    ['token Zq9-hunter2-Vk4Lm7', 'token [redacted]', 'Zq9-hunter2-Vk4Lm7'],
+    ['password hunter2', 'password [redacted]', 'hunter2'],
+    ['code 493021', 'code [redacted]', '493021'],
+    ['Your code is 493021', 'Your code is [redacted]', '493021'],
+    ['password: swordfish', 'password: [redacted]', 'swordfish'],
+    ['password=swordfish', 'password=[redacted]', 'swordfish'],
+    ['api key: Qw8rTy', 'api key: [redacted]', 'Qw8rTy'],
+    ['token: ABCDEFGHJKLM', 'token: [redacted]', 'ABCDEFGHJKLM'],
+    ['token ABCDEFGHJKLMNPQR', 'token [redacted]', 'ABCDEFGHJKLMNPQR'],
+  ])('still masks %j', (text, shown, secret) => {
+    const masked = maskText(text);
+    expect(masked.text).toBe(shown);
+    expect(masked.secrets).toContain(secret);
+  });
+
+  // A plain word after a stated assignment is masked in the text; it is not registered, so the same
+  // word elsewhere in the call stays readable.
+  it.each([
+    ['password is hunter', 'password is [redacted]'],
+    ['hasło jest swordfish', 'hasło jest [redacted]'],
+    ['key "swordfish"', 'key "[redacted]"'],
+  ])('masks the plain word of %j', (text, shown) => {
+    expect(maskText(text).text).toBe(shown);
+  });
+});

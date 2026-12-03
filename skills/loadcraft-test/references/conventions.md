@@ -73,7 +73,7 @@ Do not derive numbers either: no users from requests per second, no data needs f
 ## Lists in chat
 
 - A list from a tool (runs, flows, scenarios, environments, proposed journeys) goes to the user as a table with the numbers the tool printed. Copy the numbers and the names or handles exactly; never renumber and never re-type more than 25 rows.
-- Keep the line that says the list was cut (`… N more — say what to look for`) and tell the user how many rows are not shown. When rows are missing, ask the user what to look for (a word, a state, a date) and filter the rows you have; a tool that has no way to narrow the list is not called again for it.
+- Keep the line that says the list was cut (`… N more — say what to look for`) and tell the user how many rows are not shown. When rows are missing, ask the user what to look for (a word, a state, a date). A list whose tool takes `query` (`scenario_list`, and `process_get_status` with `detail` flows, scenarios, runs or journeys) is read again with the user's word as `query`; for any other list, filter the rows you have and do not call the tool again.
 - The user chooses, narrows and goes deeper by writing: "compare 1 and 3", "show the steps of 2", "only the ones that failed the SLA". Map each number to the name or handle in the same table (its second column), not to your memory of an earlier list. After a new list the numbers count from the start again; when a number could belong to two lists, say which list you took it from.
 - A choice between up to four options is a question (`AskUserQuestion`, [panels.md](panels.md)); a longer choice is a table and a typed answer. An answer by number is a choice only, never consent to a write or a cost.
 

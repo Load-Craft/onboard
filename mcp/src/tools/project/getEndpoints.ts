@@ -34,6 +34,7 @@ import {
   type CallContext,
 } from '../kit/transitional.js';
 import { idOf } from '../moduleState.js';
+import { FROM_PANEL_INPUT, isPanelCall } from '../panelRead.js';
 import { moduleTool, uuidArgument } from '../moduleTool.js';
 import { PROJECT_GET_ENDPOINTS } from './meta.generated.js';
 
@@ -115,6 +116,7 @@ const INPUT = {
     .max(200)
     .default(50)
     .describe('How many endpoints of the list to return (1-200).'),
+  ...FROM_PANEL_INPUT,
 };
 
 /** The longest text kept, and how many names of each kind. */
@@ -264,6 +266,16 @@ function resolve(ctx: ToolContext, endpoints: readonly Summary[], wanted: string
   return only.id;
 }
 
+/** How many endpoints each method has, the method in upper case. */
+function countByMethod(endpoints: readonly Summary[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const endpoint of endpoints) {
+    const method = endpoint.method.toUpperCase();
+    counts[method] = (counts[method] ?? 0) + 1;
+  }
+  return counts;
+}
+
 /** The metadata of the validators is an auxiliary read: an error of the backend leaves it out. */
 async function readBindings(
   ctx: CallContext,
@@ -314,6 +326,8 @@ export const projectGetEndpoints = moduleTool(PROJECT_GET_ENDPOINTS, {
         total: endpoints.length,
         shown: shown.length,
         endpoints: shown,
+        // the panel draws the counts by method over all the endpoints that match, not over the part it was sent
+        ...(isPanelCall(args) ? { by_method: countByMethod(matching) } : {}),
       };
       return { status: 'done', data, update: { log: { values: logValues } } };
     }

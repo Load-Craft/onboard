@@ -37,13 +37,64 @@ export interface EvidenceState {
   readonly recording: boolean;
 }
 
+/**
+ * How the last connection test of an environment ended, from the backend's `last_probe`: `ok` when
+ * every probed address answered, `failed` with the code of the first that did not, `never` when no
+ * test ran. No address and no free text: the code is a short word or `unknown`.
+ */
+export interface EnvProbe {
+  readonly state: 'ok' | 'failed' | 'never';
+  /** When the backend ran the test (ISO); absent for `never` and for a record without a time. */
+  readonly at?: string;
+  /** Status of the first probe that did not answer (`blocked`, `unreachable`, `tls_error`…); only for `failed`. */
+  readonly code?: string;
+}
+
+const PROBE_CODE = /^[a-z][a-z_]{0,31}$/u;
+
+// `last_probe` as `POST …/test-connection` writes it.
+const lastProbeSchema = reads<
+  ResponseOf<'/api/v1/projects/{project_id}/environments', 'get'>['items'][number]['last_probe']
+>()(
+  z
+    .looseObject({
+      checked_at: z.string().optional().catch(undefined),
+      ok: z.boolean().optional().catch(undefined),
+      results: z
+        .array(z.looseObject({ kind: z.string().catch(''), status: z.string().catch('') }))
+        .optional()
+        .catch(undefined),
+    })
+    .nullish()
+    .catch(null),
+);
+
+/** The probe state of one environment, from its `last_probe` column. */
+export function probeOf(lastProbe: unknown): EnvProbe {
+  const probe = lastProbeSchema.parse(lastProbe);
+  if (probe === null || probe === undefined) return { state: 'never' };
+  const at = probe.checked_at === undefined ? {} : { at: probe.checked_at };
+  const results = probe.results ?? [];
+  const bad = results.find((result) => result.status !== 'ok');
+  if (bad !== undefined) {
+    return { state: 'failed', ...at, code: PROBE_CODE.test(bad.status) ? bad.status : 'unknown' };
+  }
+  if (results.length > 0 || probe.ok === true) return { state: 'ok', ...at };
+  if (probe.ok === false) return { state: 'failed', ...at, code: 'unknown' };
+  return { state: 'never' };
+}
+
 export interface EnvironmentState {
+  /** The backend's id; for a warning's item, not part of the data block. */
+  readonly id: string;
   readonly name: string;
   readonly isDefault: boolean;
   readonly protected: boolean;
   readonly active: boolean;
   /** Load limits of the environment; a limit the environment does not set is absent. */
   readonly caps: { readonly maxVu?: number; readonly maxRps?: number };
+  /** How the last connection test of the environment ended. */
+  readonly probe: EnvProbe;
 }
 
 export interface SlotState {
@@ -64,6 +115,8 @@ export interface ScenarioState {
   readonly version: number | null;
   /** Status of the last self-check (`passed`, `waiting_for_data`, …); null before the first one. */
   readonly selfCheck: string | null;
+  /** The version of the scenario the last self-check ran on; null before the first or when not told. */
+  readonly selfCheckVersion?: number | null;
   readonly slots: SlotState[];
 }
 
@@ -76,6 +129,8 @@ export interface RunState {
   readonly when: string;
   /** Absent for a status the verdict rule does not know. */
   readonly verdict?: VerdictState;
+  /** The environment the run's manifest names, as the backend wrote it; absent when the run has no manifest or none is named. */
+  readonly environment?: string;
 }
 
 const nullable = <T extends z.ZodType>(schema: T) =>
@@ -165,11 +220,13 @@ export async function listEnvironmentFacts(
   );
   return {
     states: data.items.map((item) => ({
+      id: item.id,
       name: item.name,
       isDefault: item.is_default,
       protected: item.protected,
       active: item.is_active,
       caps: capsSchema.parse(item.workload_caps),
+      probe: probeOf(item.last_probe),
     })),
     frontend: data.items.some((item) => (item.frontend_url?.trim() ?? '') !== ''),
   };
@@ -184,7 +241,11 @@ const scenarioList = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/sce
         source_flow_id: nullable(z.string()),
         current_version: nullable(z.number()),
         self_check: z
-          .object({ status: z.string(), missing_slots: z.array(z.string()).catch([]) })
+          .object({
+            status: z.string(),
+            scenario_version: nullable(z.number()),
+            missing_slots: z.array(z.string()).catch([]),
+          })
           .nullish()
           .catch(null),
         feeder_slots: z
@@ -214,6 +275,7 @@ export async function listScenarioStates(
       sourceFlowId: scenario.source_flow_id,
       version: scenario.current_version,
       selfCheck: scenario.self_check?.status ?? null,
+      selfCheckVersion: scenario.self_check?.scenario_version ?? null,
       slots: scenario.feeder_slots.map((slot) => ({
         slot: slot.slot,
         label: slot.label ?? slot.slot,
@@ -257,6 +319,10 @@ const executionList = reads<
         run_exit_code: nullable(z.number()),
         result_has_errors: nullable(z.boolean()),
         sla_verdict: slaVerdictSchema,
+        run_manifest: z
+          .object({ target_environment_name: nullable(z.string()) })
+          .nullish()
+          .catch(null),
       }),
     ),
   }),
@@ -280,12 +346,14 @@ export async function listRecentRuns(api: ApiContext, projectId: string): Promis
     .parse(data)
     .executions.filter((run) => run.source !== SELF_CHECK_SOURCE)
     .map((run) => {
+      const environment = run.run_manifest?.target_environment_name ?? '';
       const base = {
         id: run.id,
         status: run.status,
         scenarioId: run.scenario_id,
         compositeId: run.composite_id,
         when: run.started_at ?? run.created_at ?? '',
+        ...(environment === '' ? {} : { environment }),
       };
       if (!isExecutionStatus(run.status)) return base;
       const verdict = runVerdict({
@@ -318,5 +386,148 @@ export async function hasAnalysis(
   } catch (error) {
     if (error instanceof LoadcraftApiError && error.status === 404) return false;
     throw error;
+  }
+}
+
+const resultsList = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/results', 'get'>>()(
+  z.object({
+    results: z.array(z.object({ execution_id: z.string(), p95: nullable(z.number()) })),
+  }),
+);
+
+/**
+ * The p95 (ms) of the newest runs of the project, by run id: the headline numbers `run_list` shows.
+ * A run the list does not hold, or holds without a p95, is absent. An extra read: a backend that
+ * does not answer it leaves the map empty, not the status without its answer.
+ */
+export async function listRunP95(
+  api: ApiContext,
+  projectId: string,
+): Promise<ReadonlyMap<string, number>> {
+  try {
+    const data = await must(
+      api.services.http.GET('/api/v1/projects/{project_id}/gatling/results', {
+        params: { path: { project_id: projectId }, query: { limit: LIST_LIMIT } },
+        signal: api.signal,
+      }),
+    );
+    return new Map(
+      resultsList
+        .parse(data)
+        .results.flatMap((row) => (row.p95 === null ? [] : [[row.execution_id, row.p95] as const])),
+    );
+  } catch (error) {
+    if (api.signal.aborted || !(error instanceof LoadcraftApiError)) throw error;
+    return new Map();
+  }
+}
+
+/** Where a run stands against the baseline of its scenario and load. */
+export interface BaselineFacts {
+  /** `none`: no baseline yet; `this`: the run is the baseline; `set`: another run is. */
+  readonly baseline: 'none' | 'this' | 'set';
+  /** How much slower (positive) or faster the run's p95 is than the baseline's, in percent, to a tenth. */
+  readonly p95DeltaPct?: number;
+  /** How many percentage points more (positive) of the requests failed than in the baseline, to a tenth. */
+  readonly errorDeltaPp?: number;
+}
+
+const baselineAnswer = reads<
+  ResponseOf<'/api/v1/projects/{project_id}/gatling/executions/{execution_id}/baseline', 'get'>
+>()(
+  z.object({
+    state: z.string(),
+    baseline: z
+      .object({
+        execution_id: z.string(),
+        is_this_execution: z.boolean(),
+        has_measurements: z.boolean().catch(false),
+      })
+      .nullish()
+      .catch(null),
+  }),
+);
+
+const metricPair = z.object({ a: nullable(z.number()), b: nullable(z.number()) });
+const comparisonAnswer = reads<
+  ResponseOf<'/api/v1/projects/{project_id}/gatling/executions/compare', 'get'>
+>()(
+  z.object({
+    comparable: z.boolean().nullish().catch(null),
+    metrics: z.record(z.string(), metricPair.catch({ a: null, b: null })),
+  }),
+);
+
+const tenthOf = (value: number): number =>
+  (Math.sign(value) * Math.round(Math.abs(value) * 10)) / 10;
+
+/**
+ * The baseline of a run and, when another run is the baseline and the two can be compared, the
+ * change in p95 and in the share of failed requests against it. Two reads of the project's own
+ * runs (the baseline of the run, the comparison with it); a read that fails or has nothing to say
+ * leaves its part out, and a baseline that cannot be read leaves out the whole answer (undefined).
+ */
+export async function readBaselineFacts(
+  api: ApiContext,
+  projectId: string,
+  runId: string,
+): Promise<BaselineFacts | undefined> {
+  let pinned: z.infer<typeof baselineAnswer>;
+  try {
+    pinned = baselineAnswer.parse(
+      await must(
+        api.services.http.GET(
+          '/api/v1/projects/{project_id}/gatling/executions/{execution_id}/baseline',
+          { params: { path: { project_id: projectId, execution_id: runId } }, signal: api.signal },
+        ),
+      ),
+    );
+  } catch (error) {
+    if (api.signal.aborted || !(error instanceof LoadcraftApiError)) throw error;
+    return undefined;
+  }
+  const { baseline } = pinned;
+  if (pinned.state === 'not_established' || baseline === null || baseline === undefined) {
+    return { baseline: 'none' };
+  }
+  if (baseline.is_this_execution) return { baseline: 'this' };
+  if (pinned.state === 'unmeasured' || !baseline.has_measurements) return { baseline: 'set' };
+  try {
+    const body = comparisonAnswer.parse(
+      await must(
+        api.services.http.GET('/api/v1/projects/{project_id}/gatling/executions/compare', {
+          params: {
+            path: { project_id: projectId },
+            query: { a: baseline.execution_id, b: runId },
+          },
+          signal: api.signal,
+        }),
+      ),
+    );
+    if (body.comparable === false) return { baseline: 'set' };
+    const p95 = body.metrics['p95'];
+    const failed = body.metrics['ko_count'];
+    const total = body.metrics['total_requests'];
+    const p95DeltaPct =
+      p95?.a != null && p95.b !== null && p95.a > 0
+        ? tenthOf(((p95.b - p95.a) / p95.a) * 100)
+        : undefined;
+    const errorDeltaPp =
+      failed?.a != null &&
+      failed.b !== null &&
+      total?.a != null &&
+      total.a > 0 &&
+      total.b !== null &&
+      total.b > 0
+        ? tenthOf((failed.b / total.b - failed.a / total.a) * 100)
+        : undefined;
+    return {
+      baseline: 'set',
+      ...(p95DeltaPct === undefined ? {} : { p95DeltaPct }),
+      ...(errorDeltaPp === undefined ? {} : { errorDeltaPp }),
+    };
+  } catch (error) {
+    if (api.signal.aborted || !(error instanceof LoadcraftApiError)) throw error;
+    return { baseline: 'set' };
   }
 }

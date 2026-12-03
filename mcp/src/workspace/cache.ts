@@ -8,11 +8,11 @@ import {
   decodeKey,
   encodeKey,
   isHandleKey,
+  entryOfRow,
   isoOf,
-  migrateState,
   newProcess,
   operationRow,
-} from './migrate.js';
+} from './rows.js';
 import { resolveInside } from './paths.js';
 import { processKey } from './processKey.js';
 import { LIMITS, OP_ENDED, State } from './processState.js';
@@ -22,12 +22,12 @@ import * as z from 'zod';
 export { ensureStateDir, writeFileAtomic } from './stateFile.js';
 
 /** Version of the state file the cache reads and writes (the process state of the tool catalog). */
-export const STATE_SCHEMA_VERSION = 3;
+export const STATE_SCHEMA_VERSION = 4;
 
 /**
  * The sections of the cache as tools name them. `suggestions`, `harSessions`, `drafts`, `accountSeries`, `runLoads` and
- * `selfCheckViews` are sections of the state file; `operations` is `opPayloads` (the data `process_wait` resumes from; the
- * operation also has a row in its process) and takes handles only. `accountSeries` holds the series of account
+ * `selfCheckViews` are sections of the state file; `operations` is the payload of the rows of the processes (the data
+ * `process_wait` resumes from, `operations[i].payload`) and takes handles only. `accountSeries` holds the series of account
  * provisioning between calls, keyed by the dataset.
  */
 export const SECTIONS = [
@@ -119,6 +119,10 @@ export interface StateCache {
    * only: a tool changes the process through the `update` of its outcome.
    */
   process(): State['process'][string] | undefined;
+  /** The `revision` of the state file: how many writes it has had; 0 for a file that was never written. */
+  revision(): number;
+  /** The `epoch` of the state file: its id, made when the file was created; undefined until the first write. */
+  epoch(): string | undefined;
   /**
    * Notes the end of an operation: its row as it ends (`done`, `failed`, `cancelled`, `lost`). From then on
    * this call no longer sees the operation in the `operations` section, and the registry writes the row
@@ -162,17 +166,10 @@ function containsSecret(value: unknown, seen: WeakSet<object> = new WeakSet()): 
 }
 
 type Stored = Record<string, unknown>;
-type Json = Record<string, unknown>;
 type Row = OperationRow;
 
-type EntryField =
-  | 'suggestions'
-  | 'harSessions'
-  | 'drafts'
-  | 'accountSeries'
-  | 'opPayloads'
-  | 'runLoads'
-  | 'selfCheckViews';
+/** The sections that are records of the state file; `operations` is not one (its entries are rows of the processes). */
+type EntryField = Exclude<Section, 'operations'>;
 
 /** The sections whose entries live for a while after they were saved (`pruneCache` drops them on a write). */
 const TTL_MS: Partial<Record<EntryField, number>> = {
@@ -183,21 +180,14 @@ const TTL_MS: Partial<Record<EntryField, number>> = {
   selfCheckViews: LIMITS.self_check.hours * 3_600_000,
 };
 
-/**
- * Where a tool's (section, key) lives in the file; undefined for a key of `operations` that is not a handle
- * (the section holds the payloads of operations, nothing else).
- */
-function place(section: Section, key: string): { field: EntryField; key: string } | undefined {
-  if (section === 'operations') return isHandleKey(key) ? { field: 'opPayloads', key } : undefined;
+/** Where a tool's (section, key) of a record section lives in the file. */
+function place(section: EntryField, key: string): { field: EntryField; key: string } {
   if (section === 'runLoads') return { field: 'runLoads', key };
   return { field: section, key: encodeKey(key) };
 }
 
-const fieldOf = (section: Section): EntryField =>
-  section === 'operations' ? 'opPayloads' : section;
-
 const nameOf = (field: EntryField, stored: string): string =>
-  field === 'opPayloads' || field === 'runLoads' ? stored : decodeKey(stored);
+  field === 'runLoads' ? stored : decodeKey(stored);
 
 const runLoadValue = z.object({
   run_id: z.string(),
@@ -250,7 +240,12 @@ function storedEntry(field: EntryField, savedAt: number, value: unknown): unknow
   };
 }
 
-/** The state with the row of `handle` set (or, for `undefined`, removed) wherever it is. */
+/**
+ * The state with the row of `handle` set (or, for `undefined`, removed) wherever it is. A row that exists keeps
+ * what the reducer put on it (status, card, progress); its time and its payload (`saved` of the entry) move.
+ * A new row needs room in its process: with as many fresh operations running as the list holds the write fails,
+ * because the payload has nowhere else to live.
+ */
 function withRow(
   state: State,
   owner: string,
@@ -266,18 +261,21 @@ function withRow(
     found = true;
     const operations = [...p.operations];
     if (row === undefined) operations.splice(at, 1);
-    // A row that exists keeps what the reducer put on it (status, card, progress); only its time moves.
-    else operations[at] = { ...p.operations[at], updated_at: row.updated_at } as Row;
+    else {
+      const kept: Row = { ...(p.operations[at] as Row), updated_at: row.updated_at };
+      delete kept.payload;
+      operations[at] = row.payload === undefined ? kept : { ...kept, payload: row.payload };
+    }
     process[key] = { ...p, operations };
   }
   if (found || row === undefined) return { ...state, process };
   const p = process[owner] ?? newProcess(owner, now);
   const operations = withRoom(p.operations, Date.parse(now));
-  // No room (as many fresh operations running as the list holds): the payload is saved without a row and
-  // the reducer keeps it for a day, so the handle of an operation already started in the backend still
-  // reaches the model and `process_wait` resumes it. A write that failed here would leave a started test without
-  // a handle, and the model might start it again.
-  if (operations === undefined) return { ...state, process };
+  if (operations === undefined) {
+    throw new ToolError('internal_error', {
+      message: 'The list of operations is full of running operations; this one cannot be recorded.',
+    });
+  }
   process[owner] = { ...p, operations: [...operations, row] };
   return { ...state, process };
 }
@@ -313,11 +311,14 @@ function withEnded(state: State, call: string, handles: readonly string[]): Stat
   return next;
 }
 
+/** The state file of the workspace at `root`. */
+export function stateFilePath(root: string): string {
+  return join(root, 'loadcraft', '.cache', 'state.json');
+}
+
 export function createStateCache(root: string, options: StateCacheOptions): StateCache {
   const clock = options.clock ?? systemClock;
-  const statePath = (): string => join(root, 'loadcraft', '.cache', 'state.json');
-  const migrate = (input: unknown) =>
-    migrateState(input, { scrubDeep: <T>(value: T): T => options.secrets.scrubDeep(value) });
+  const statePath = (): string => stateFilePath(root);
   const empty = (): State => State.parse({ schema: STATE_SCHEMA_VERSION });
 
   const quarantine = (reason: string): void => {
@@ -336,8 +337,9 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
     options.logger.warn('state file was unreadable and was moved to state.json.bak', { reason });
   };
 
-  // The state as the file holds it; a schema 1 file is migrated in memory (the file stays as it is until the
-  // next write). A file that is not a state goes to `state.json.bak` and the state is empty.
+  // The state as the file holds it. A file of an older schema is not read: the state is empty, and the file stays
+  // as it is until the next write moves it aside (`state.json.bak`, see the reducer). A file that is not JSON,
+  // or not a state, goes to `state.json.bak` now and the state is empty.
   const load = (): State => {
     const path = statePath();
     if (!existsSync(path)) return empty();
@@ -349,26 +351,25 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
       quarantine('invalid JSON');
       return empty();
     }
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'schema' in parsed &&
-      typeof parsed.schema === 'number' &&
-      parsed.schema !== 1 &&
-      parsed.schema !== STATE_SCHEMA_VERSION
-    ) {
+    const schema =
+      typeof parsed === 'object' && parsed !== null && 'schema' in parsed
+        ? parsed.schema
+        : undefined;
+    if (typeof schema === 'number' && Number.isInteger(schema) && schema < STATE_SCHEMA_VERSION) {
+      return empty();
+    }
+    if (typeof schema === 'number' && schema !== STATE_SCHEMA_VERSION) {
       throw new ToolError('state_schema_unsupported', {
-        message: `The state file uses schema ${String(parsed.schema)}, which this plugin version does not know.`,
+        message: `The state file uses schema ${String(schema)}, which this plugin version does not know.`,
         hint: 'Update the LoadCraft plugin.',
-        params: { schema: String(parsed.schema) },
+        params: { schema: String(schema) },
       });
     }
-    const migrated = migrate(parsed);
-    const checked = State.safeParse(migrated);
+    const checked = State.safeParse(parsed);
     if (!checked.success) {
-      // A file of this schema that does not parse (even after it was fitted) is the reducer's
-      // `state_unreadable`: its processes stay where they are. Only a schema 1 file nobody can read is moved aside.
-      if (migrated !== undefined && migrated['schema'] === STATE_SCHEMA_VERSION) {
+      // A file of this schema that does not parse is the reducer's `state_unreadable`: its processes stay where
+      // they are. Only a file that claims no schema at all is moved aside.
+      if (schema === STATE_SCHEMA_VERSION) {
         throw new ToolError('state_unreadable', {
           message: 'The state file is unreadable.',
           hint: 'Remove loadcraft/.cache/state.json by hand.',
@@ -390,7 +391,7 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
   // The process a new operation row goes to: the one the log writes to (the bound project, else `_new`).
   const owner = (): string => processKey(root, options.appUrl);
 
-  const storeOptions = { secrets: options.secrets, clock, migrate: (raw: Json) => migrate(raw) };
+  const storeOptions = { secrets: options.secrets, clock };
   const store = createProcessStore(root, storeOptions);
   const quickStore = createProcessStore(root, { ...storeOptions, lock: { timeoutMs: 250 } });
   // The only way to change the file: through the reducer, which keeps `process` and the keys it does not know.
@@ -399,9 +400,20 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
     await (how?.quick === true ? quickStore : store).writeState(change);
   };
 
-  const stored = (section: Section): [string, CacheEntry][] => {
+  // The operations that run, as entries of the `operations` section: one per row that has not ended and that this
+  // call did not end, its payload being `saved`.
+  const operationEntries = (): [string, CacheEntry][] =>
+    Object.values(load().process)
+      .flatMap((p) => p.operations)
+      .filter((row) => !OP_ENDED.has(row.status) && !ends.has(row.handle))
+      .flatMap((row) => {
+        const entry = entryOfRow(row);
+        return entry === undefined ? [] : [[row.handle, entry] as [string, CacheEntry]];
+      });
+
+  const stored = (section: EntryField): [string, CacheEntry][] => {
     const state = load();
-    const field = fieldOf(section);
+    const field = section;
     const nowMs = clock.now();
     const out: [string, CacheEntry][] = [];
     for (const [key, raw] of Object.entries(state[field])) {
@@ -413,15 +425,13 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
 
   return {
     get: (section, key) => {
-      if (section === 'operations' && ends.has(key)) return undefined;
+      if (section === 'operations') {
+        return operationEntries().find(([handle]) => handle === key)?.[1];
+      }
       const placed = place(section, key);
-      if (placed === undefined) return undefined;
       return readEntry(placed.field, load()[placed.field][placed.key], clock.now());
     },
-    entries: (section) =>
-      section === 'operations'
-        ? stored(section).filter(([key]) => !ends.has(key))
-        : stored(section),
+    entries: (section) => (section === 'operations' ? operationEntries() : stored(section)),
     set: async (section, key, value, how) => {
       if (containsSecret(value)) {
         throw new ToolError('secret_not_storable', {
@@ -433,25 +443,26 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
           message: 'A registered secret value cannot be written to the state file.',
         });
       }
-      const placed = place(section, key);
-      if (placed === undefined) {
-        throw new ToolError('internal_error', {
-          message: `The operations section takes handles of operations only, not "${key}".`,
-        });
-      }
-      if (section === 'operations') ends.delete(key);
       const savedAt = clock.now();
-      const { field, key: at } = placed;
+      if (section === 'operations') {
+        const row = isHandleKey(key)
+          ? operationRow(key, { savedAt, value }, options.tool)
+          : undefined;
+        if (row === undefined) {
+          throw new ToolError('internal_error', {
+            message: `The operations section takes the entry of an operation under its handle, not "${key}".`,
+          });
+        }
+        ends.delete(key);
+        await write((state, now) => withRow(state, owner(), key, row, now), how);
+        return;
+      }
+      const { field, key: at } = place(section, key);
       const entry = storedEntry(field, savedAt, value);
-      await write((state, now) => {
-        const next = { ...state, [field]: { ...state[field], [at]: entry } };
-        return section === 'operations'
-          ? withRow(next, owner(), key, operationRow(key, { savedAt, value }, options.tool), now)
-          : next;
-      }, how);
+      await write((state) => ({ ...state, [field]: { ...state[field], [at]: entry } }), how);
     },
     update: async (section, key, change, how) => {
-      const { field, key: at } = place(section, key) ?? { field: fieldOf(section), key };
+      const { field, key: at } = place(section, key);
       const savedAt = clock.now();
       await write((state) => {
         const current = readEntry(field, state[field][at], savedAt)?.value;
@@ -473,15 +484,21 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
       }, how);
     },
     delete: async (section, key, how) => {
-      const placed = place(section, key);
-      if (placed === undefined) return;
-      if (section === 'operations') ends.delete(key);
-      const { field, key: at } = placed;
-      await write((state, now) => {
+      if (section === 'operations') {
+        if (!isHandleKey(key)) return;
+        ends.delete(key);
+        const held = Object.values(load().process).some((p) =>
+          p.operations.some((o) => o.handle === key),
+        );
+        if (!held) return;
+        await write((state, now) => withRow(state, owner(), key, undefined, now), how);
+        return;
+      }
+      const { field, key: at } = place(section, key);
+      await write((state) => {
         if (!(at in state[field])) return state;
         const rest = Object.fromEntries(Object.entries(state[field]).filter(([k]) => k !== at));
-        const next = { ...state, [field]: rest };
-        return section === 'operations' ? withRow(next, owner(), key, undefined, now) : next;
+        return { ...state, [field]: rest };
       }, how);
     },
     prune: async (maxAgeMs) => {
@@ -495,19 +512,24 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
           'harSessions',
           'drafts',
           'accountSeries',
-          'opPayloads',
           'runLoads',
           'selfCheckViews',
         ] as const) {
           const kept: Stored = {};
           for (const [key, raw] of Object.entries(next[field])) {
             const entry = readEntry(field, raw);
-            if (entry !== undefined && entry.savedAt < limit) {
-              removed += 1;
-              if (field === 'opPayloads') next = withRow(next, owner(), key, undefined, now);
-            } else kept[key] = raw;
+            if (entry !== undefined && entry.savedAt < limit) removed += 1;
+            else kept[key] = raw;
           }
           next = { ...next, [field]: kept };
+        }
+        // operations that run and were last touched before the limit: the row goes with its payload
+        for (const p of Object.values(next.process)) {
+          for (const row of p.operations) {
+            if (OP_ENDED.has(row.status) || Date.parse(row.updated_at) >= limit) continue;
+            removed += 1;
+            next = withRow(next, owner(), row.handle, undefined, now);
+          }
         }
         return removed === 0 ? state : next;
       });
@@ -563,6 +585,8 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
       }, how);
     },
     process: () => load().process[owner()],
+    revision: () => load().revision,
+    epoch: () => load().epoch,
     endOperation: (row) => {
       ends.set(row.handle, row);
     },

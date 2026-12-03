@@ -43,6 +43,8 @@ import { pollUntil } from '../../ops/poll.js';
 import { createWriteChain } from '../../ops/writeChain.js';
 import type { DoneOutcome } from '../../outcome.js';
 import {
+  INFRASTRUCTURE_REASON_LIMIT,
+  REASON_LIMIT,
   renderFlowNames,
   renderGenerationEnd,
   renderGenerationFailures,
@@ -289,7 +291,35 @@ interface GenerationState {
     readonly reason?: string;
     readonly recoverable: boolean;
     readonly cause: string;
+    /** The build environment failed (not the flow, not the generated code); see `infrastructureReason`. */
+    readonly infrastructure?: boolean;
   };
+}
+
+/**
+ * The text of a failure of the build environment (the container runtime could not run the build)
+ * starts with this phrase; the live channel carries no type or status for it, only the text. The
+ * first line is the backend's own explanation of the cause and of what to do; the lines under it
+ * quote the raw output of the build tool and are never shown.
+ */
+const INFRASTRUCTURE_PREFIX = /^\s*Build environment failure\b/iu;
+
+/**
+ * What of a failure's text may be shown: the explanation of a build-environment failure, or the text of
+ * a refusal of the input (status 4xx); nothing of any other failure.
+ */
+function failureText(
+  text: string,
+  status: number | undefined,
+): { readonly reason?: string; readonly infrastructure?: boolean } {
+  const explanation = infrastructureReason(text);
+  if (explanation !== undefined) return { reason: explanation, infrastructure: true };
+  return quotesBackendText(status) ? { reason: text } : {};
+}
+
+/** The explanation line of a failure of the build environment, or undefined for any other text. */
+function infrastructureReason(text: string): string | undefined {
+  return INFRASTRUCTURE_PREFIX.test(text) ? text.trim().split('\n')[0] : undefined;
 }
 
 /** The key of the digests of this server process: a digest says nothing outside it. */
@@ -315,7 +345,7 @@ function initialState(start: Saved): GenerationState {
   };
 }
 
-function endOf(state: GenerationState): GenerationEnd {
+function endOf(ctx: ToolContext, state: GenerationState): GenerationEnd {
   const flow = state.flow;
   if (state.phase === 'completed' && state.scenarioId !== undefined) {
     return { status: 'completed', flow, scenarioId: state.scenarioId };
@@ -327,7 +357,18 @@ function endOf(state: GenerationState): GenerationEnd {
         ? { kind: 'not_produced' }
         : {
             kind: 'error',
-            ...(state.error.reason === undefined ? {} : { reason: state.error.reason }),
+            ...(state.error.reason === undefined
+              ? {}
+              : {
+                  reason: content(
+                    ctx,
+                    state.error.reason,
+                    state.error.infrastructure === true
+                      ? INFRASTRUCTURE_REASON_LIMIT
+                      : REASON_LIMIT,
+                  ),
+                }),
+            ...(state.error.infrastructure === true ? { infrastructure: true } : {}),
             recoverable: state.error.recoverable,
             retried: false,
             cause: state.error.cause,
@@ -369,8 +410,9 @@ export const scenarioGenerationOperation = defineOperationKind({
             ...state,
             phase: 'failed',
             error: {
-              // The text of a failure on the server side is not shown; a refusal of the input is.
-              ...(quotesBackendText(frame.data.status_code) ? { reason: frame.data.error } : {}),
+              // The text of a failure on the server side is not shown; a refusal of the input is, and
+              // so is the explanation of a failure of the build environment (it is the advice to follow).
+              ...failureText(frame.data.error, frame.data.status_code),
               recoverable: frame.data.recoverable ?? false,
               cause: causeOf(frame.data.error),
             },
@@ -431,8 +473,8 @@ export const scenarioGenerationOperation = defineOperationKind({
     // The last share of the call belongs to the composition and the self-checks.
     fraction: Math.min(1, (state.index - 1 + state.progress / 100) / (state.total + 1)),
   }),
-  finish: (_ctx, _id, state): Promise<DoneOutcome<GenerationEnd>> =>
-    Promise.resolve({ status: 'done', data: endOf(state) }),
+  finish: (ctx, _id, state): Promise<DoneOutcome<GenerationEnd>> =>
+    Promise.resolve({ status: 'done', data: endOf(ctx, state) }),
   view: renderGenerationEnd,
 });
 
@@ -675,10 +717,14 @@ export async function generateScenarios(
   if (failed.length > 0) {
     const ready = args.flows.filter((flow) => chosen.has(flow.id)).map((flow) => flow.name);
     // A refusal, or a failure that came back with the same cause, ends the same way on a call with the
-    // same input: the model is told to change the input, not to call again as it is.
+    // same input: the model is told to change the input, not to call again as it is. A failure of the
+    // build environment is not about the input at all: it is `scenario_generation_failed`, whatever
+    // the retry showed, and its reason says what to fix.
     const refused = failed.some(
       ({ failure }) =>
-        failure.kind === 'error' && (!failure.recoverable || failure.repeated === true),
+        failure.kind === 'error' &&
+        failure.infrastructure !== true &&
+        (!failure.recoverable || failure.repeated === true),
     );
     throw new ToolError(refused ? 'scenario_generation_refused' : 'scenario_generation_failed', {
       params: {

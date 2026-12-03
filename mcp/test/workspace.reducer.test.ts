@@ -234,6 +234,38 @@ describe('reduce', () => {
   });
 });
 
+describe('the latch work_since', () => {
+  const LATCH = '2026-03-01T12:30:00.000Z';
+
+  it('is set by an update that carries it when the process has none, and stays when a later one carries another', async () => {
+    const p = await freshProcess();
+    expect(p.work_since).toBeUndefined();
+    const first = reduce(p, { work_since: LATCH }, { tool: 'process_get_status', now: NOW });
+    expect(first.work_since).toBe(LATCH);
+    const second = reduce(
+      first,
+      { work_since: '2026-03-02T00:00:00.000Z' },
+      { tool: 'process_get_status', now: NOW },
+    );
+    expect(second).toBe(first);
+  });
+
+  it('an update with no other field and a latch already set changes nothing: no write, no rev', async () => {
+    const s = store();
+    await s.applyUpdate(PROJECT, { work_since: LATCH }, TOOL);
+    const before = readFileSync(statePath());
+    const again = await s.applyUpdate(PROJECT, { work_since: NOW }, TOOL);
+    expect(again.written).toBe(false);
+    expect(readFileSync(statePath()).equals(before)).toBe(true);
+    expect(processIn().work_since).toBe(LATCH);
+  });
+
+  it('rejects a latch that is not a time', async () => {
+    const error = await rejection(store().applyUpdate(PROJECT, { work_since: 'yesterday' }, TOOL));
+    expect(error.code).toBe('state_update_invalid');
+  });
+});
+
 describe('applyUpdate', () => {
   it('creates the process on the first write and raises rev by one on every write', async () => {
     const s = store();
@@ -247,7 +279,7 @@ describe('applyUpdate', () => {
       rev: 2,
       ids: { project_id: PROJECT, env_id: ENV, flow_ids: [FLOW_A] },
     });
-    expect(JSON.parse(fileText())).toMatchObject({ schema: 3 });
+    expect(JSON.parse(fileText())).toMatchObject({ schema: 4, revision: 2 });
     // the process before a project exists lives under '_new' with empty ids
     const fresh = await s.applyUpdate(NEW_KEY, TOUCH, TOOL);
     expect(fresh.process.ids.project_id).toBeUndefined();
@@ -309,36 +341,24 @@ describe('applyUpdate', () => {
       },
       TOOL,
     );
-    // a write that is not a ProcessUpdate (the registration layer) goes through the same filter
+    // a write that is not a ProcessUpdate (the registration layer) goes through the same filter, the payload of an
+    // operation row included
     await s.write(PROJECT, (p, now) => ({
       ...p,
-      pending: [
+      operations: [
+        ...p.operations,
         {
-          id: 'p-00000001',
-          kind: 'consent',
-          level: 2,
-          module: 'data',
-          origin: 'model',
-          title: 'Create accounts',
-          fields: [{ label: 'file', value: `accounts ${CANARY}` }],
-          calls: [
-            {
-              n: 1,
-              tool: 'data_create_accounts',
-              title: 'Create accounts',
-              fields: [],
-              args: { deep: { [CANARY]: { list: [`x ${CANARY}`] } }, token: new Secret(CANARY) },
-              deferred: [],
-              args_hash: 'h',
-              effect: 'write',
-              reversible: 'no',
-              status: 'queued',
-            },
-          ],
-          reversible: 'no',
-          warnings: [],
-          status: 'open',
-          created_at: now,
+          handle: 'test_run:10',
+          kind: 'test_run',
+          module: 'run',
+          tool: 'run_start',
+          status: 'running',
+          started_at: now,
+          updated_at: now,
+          payload: {
+            deep: { [CANARY]: { list: [`x ${CANARY}`] } },
+            token: new Secret(CANARY) as unknown,
+          },
         },
       ],
     }));
@@ -350,7 +370,9 @@ describe('applyUpdate', () => {
     expect(p.labels[ENV]?.name).toMatch(/^env /);
     expect(p.choices.scenario.data_mix).toMatchObject({ normal: 60 });
     expect(p.steps.project.checks.env_checked).toMatchObject({ ok: false });
-    expect(p.pending[0]?.calls[0]?.args).toMatchObject({ deep: expect.any(Object) as unknown });
+    expect(p.operations.find((o) => o.handle === 'test_run:10')?.payload).toMatchObject({
+      deep: expect.any(Object) as unknown,
+    });
   });
 
   it('two parallel writes with the same rev: one retry on the fresh state and both effects kept (20 runs)', async () => {
@@ -468,10 +490,9 @@ describe('applyUpdate', () => {
     expect(processIn()).toMatchObject({ rev: 2, reads_total: 1, log: [] });
   });
 
-  it('prunes before validating: the 301st log entry and finished cards older than a day do not break the write', async () => {
+  it('prunes before validating: the 301st log entry does not break the write', async () => {
     const s = store();
     await s.applyUpdate(PROJECT, TOUCH, TOOL);
-    const old = new Date(NOW_MS - 48 * 3_600_000).toISOString();
     const logEntry = (i: number) => ({
       id: `l-${String(i).padStart(8, '0')}`,
       at: NOW,
@@ -486,39 +507,19 @@ describe('applyUpdate', () => {
       status: 'ok' as const,
       has_detail: false,
     });
-    const card = (i: number, status: 'done' | 'open', at: string) => ({
-      id: `p-${String(i).padStart(8, '0')}`,
-      kind: 'question' as const,
-      level: 1 as const,
-      module: 'flows' as const,
-      origin: 'model' as const,
-      title: 'q',
-      fields: [],
-      calls: [],
-      reversible: 'no' as const,
-      warnings: [],
-      status,
-      created_at: at,
-      ...(status === 'done' ? { resolved_at: at } : {}),
-    });
     const result = await s.write(PROJECT, (p) => ({
       ...p,
       log: Array.from({ length: LIMITS.log + 1 }, (_, i) => logEntry(i)),
-      pending: [
-        ...Array.from({ length: LIMITS.pending }, (_, i) => card(i, 'done', old)),
-        card(999, 'open', NOW),
-      ],
     }));
     expect(result.written).toBe(true);
     const p = processIn();
     expect(p.log).toHaveLength(LIMITS.log);
     expect(p.log[0]?.id).toBe('l-00000001');
-    expect(p.pending.map((c) => c.id)).toEqual(['p-00000999']);
   });
 
-  it('refuses a state file of another schema and leaves it untouched', async () => {
+  it('refuses a state file of a newer schema and leaves it untouched', async () => {
     mkdirSync(join(root, 'loadcraft', '.cache'), { recursive: true });
-    writeFileSync(statePath(), JSON.stringify({ schema: 1, suggestions: {} }));
+    writeFileSync(statePath(), JSON.stringify({ schema: 5, suggestions: {} }));
     const before = readFileSync(statePath());
     const error = await rejection(store().applyUpdate(PROJECT, TOUCH, TOOL));
     expect(error.code).toBe('state_schema_unsupported');
@@ -579,31 +580,28 @@ describe('more of the single write path', () => {
     expect(readFileSync(statePath()).equals(before)).toBe(true);
   });
 
-  it('more live cards than the limit end with pending_full and the file stays as it was', async () => {
+  it('the payload of an operation over the limit ends with state_update_invalid and the file stays as it was', async () => {
     const s = store();
     await s.applyUpdate(PROJECT, TOUCH, TOOL);
     const before = readFileSync(statePath());
-    const card = (i: number) => ({
-      id: `p-${String(i).padStart(8, '0')}`,
-      kind: 'question' as const,
-      level: 1 as const,
-      module: 'flows' as const,
-      origin: 'model' as const,
-      title: 'q',
-      fields: [],
-      calls: [],
-      reversible: 'no' as const,
-      warnings: [],
-      status: 'open' as const,
-      created_at: NOW,
-    });
     const error = await rejection(
-      s.write(PROJECT, (p) => ({
+      s.write(PROJECT, (p, now) => ({
         ...p,
-        pending: Array.from({ length: LIMITS.pending + 1 }, (_, i) => card(i)),
+        operations: [
+          {
+            handle: 'test_run:big',
+            kind: 'test_run',
+            module: 'run',
+            tool: 'run_start',
+            status: 'running',
+            started_at: now,
+            updated_at: now,
+            payload: 'x'.repeat(LIMITS.op_payload_kb * 1024 + 1),
+          },
+        ],
       })),
     );
-    expect(error.code).toBe('pending_full');
+    expect(error.code).toBe('state_update_invalid');
     expect(readFileSync(statePath()).equals(before)).toBe(true);
   });
 

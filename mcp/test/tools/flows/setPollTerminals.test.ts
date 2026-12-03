@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../../src/http/generated/api.js';
 import { flowsRestoreVersion } from '../../../src/tools/flows/restoreVersion.js';
 import { flowsSetPollTerminals } from '../../../src/tools/flows/setPollTerminals.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerFlowWriteRoutes, seedFlowVersion } from '../../fake-backend/routes/flowWrites.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
@@ -61,7 +61,7 @@ interface Options {
 function stateFile(flows: readonly string[]): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids: { ...empty.ids, flow_ids: [...flows] } } },
   });
 }

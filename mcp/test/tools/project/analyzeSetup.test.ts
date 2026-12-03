@@ -34,6 +34,7 @@ import {
   type SetupArgs,
 } from '../../helpers/projectSetup.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 const SHOP_ENVIRONMENTS = [
   { name: 'perf', api: 'api.perf.example.com', frontend: 'perf.example.com', default: true },
@@ -425,8 +426,8 @@ describe('project_analyze_setup: the analysis and its proposals', () => {
     ).toMatchObject({ project: { name: 'shop' } });
     const state = JSON.parse(
       readFileSync(join(r.workspace, 'loadcraft/.cache/state.json'), 'utf8'),
-    ) as { opPayloads?: Record<string, unknown> };
-    expect(Object.keys(state.opPayloads ?? {})).toEqual([]);
+    ) as object;
+    expect(Object.keys(opPayloadsOf(state))).toEqual([]);
     expect(projectChecks(r)['setup_analyzed']?.ok).not.toBe(true);
   });
 
@@ -466,8 +467,8 @@ describe('project_analyze_setup: the analysis and its proposals', () => {
     expect(result.text).toContain(body.operation ?? '?');
     const state = JSON.parse(
       readFileSync(join(r.workspace, 'loadcraft/.cache/state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(Object.keys(state.opPayloads)).toEqual([body.operation]);
+    ) as object;
+    expect(Object.keys(opPayloadsOf(state))).toEqual([body.operation]);
     expect(setupWrites(r.fake.calls)).toEqual(['POST /api/v1/projects/:id/setup/analyze']);
   });
 

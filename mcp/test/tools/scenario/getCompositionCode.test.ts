@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { scenarioGetCompositionCode } from '../../../src/tools/scenario/getCompositionCode.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { DEFAULT_PROJECT_FILES, seedCompositionFiles } from '../../fake-backend/routes/scenario.js';
@@ -35,7 +35,7 @@ const BOUND = JSON.stringify({
 function stateFile(composition: string | null): string {
   const empty = newProcess(PROJECT, NOW);
   const ids = composition === null ? empty.ids : { ...empty.ids, composition_id: composition };
-  const state = { schema: 3, process: { [PROJECT]: { ...empty, ids } } };
+  const state = { schema: 4, process: { [PROJECT]: { ...empty, ids } } };
   State.parse(state);
   return JSON.stringify(state);
 }

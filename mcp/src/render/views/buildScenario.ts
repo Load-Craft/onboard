@@ -102,6 +102,11 @@ export type GenerationFailure =
   | {
       readonly kind: 'error';
       readonly reason?: string;
+      /**
+       * The build environment failed (not the flow, not the generated code): `reason` is the backend's
+       * explanation of the cause and of what to do, nothing in the flow needs to change.
+       */
+      readonly infrastructure?: boolean;
       /** The backend says another try may succeed (a failure of the build infrastructure). */
       readonly recoverable: boolean;
       readonly retried: boolean;
@@ -120,7 +125,9 @@ export type GenerationFailure =
   | { readonly kind: 'not_produced' };
 
 const NAME_LIMIT = 60;
-const REASON_LIMIT = 200;
+/** Longest reason of a failure shown for a flow; the explanation of a build-environment failure gets more. */
+export const REASON_LIMIT = 200;
+export const INFRASTRUCTURE_REASON_LIMIT = 320;
 const STEP_LIMIT = 60;
 function percentText(value: number, t: Translator): string {
   return Number.isInteger(value) ? String(value) : decimal(value, 1, t.locale);
@@ -189,7 +196,10 @@ function failureText(failure: GenerationFailure, t: Translator): string {
       const reason =
         failure.reason === undefined
           ? t('buildScenario.failure.error')
-          : inline(failure.reason, REASON_LIMIT);
+          : inline(
+              failure.reason,
+              failure.infrastructure === true ? INFRASTRUCTURE_REASON_LIMIT : REASON_LIMIT,
+            );
       if (failure.retried) return t('buildScenario.failure.retried', { reason });
       return failure.repeated === true ? t('buildScenario.failure.repeated', { reason }) : reason;
     }

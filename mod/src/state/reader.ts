@@ -49,12 +49,26 @@ export interface Gate {
   changed(state: ModState): void;
   /** Ends `ticket`. True when it was the current read and a queued one is waiting for its place. */
   end(ticket: Ticket): boolean;
+  /** A read of the status began at `at` (only the status read says so, not the poll of an operation). */
+  statusBegan(at: number): void;
+  /** The read of the status that began last ended at `at`. */
+  statusEnded(at: number): void;
+  /** When a read of the status last began and ended, and whether one runs: what a watch answer is weighed against. */
+  statusReads(): StatusReads;
+}
+
+/** What the gate remembers of the reads of the status (times on the clock the callers use). */
+export interface StatusReads {
+  readonly running: boolean;
+  readonly began?: number;
+  readonly ended?: number;
 }
 
 export function createGate(): Gate {
   let reading: Ticket | undefined;
   let queued = false;
   let calls = 0;
+  let status: { running: boolean; began?: number; ended?: number } = { running: false };
   const listeners: ((state: ModState) => void)[] = [];
   const running = (at: number): boolean =>
     reading !== undefined && at - reading.since < READ_STALE_MS;
@@ -87,6 +101,13 @@ export function createGate(): Gate {
         }
       }
     },
+    statusBegan(at) {
+      status = { ...status, running: true, began: at };
+    },
+    statusEnded(at) {
+      status = { ...status, running: false, ended: at };
+    },
+    statusReads: () => ({ ...status }),
     isCurrent: (ticket) => reading === ticket,
     end(ticket) {
       if (reading !== ticket) return false;

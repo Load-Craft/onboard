@@ -735,6 +735,13 @@ export const RESULTS_COMPARE_RUNS = {
       from_state: 'choices.run.compare_to',
       doc: 'The run to compare with (handle or UUID), or "baseline" for the pinned baseline of this run; default: the choice of this workspace.',
     },
+    {
+      name: 'from_panel',
+      type: 'boolean',
+      default: false,
+      from_state: null,
+      doc: 'Set only by the LoadCraft mod.',
+    },
   ],
   shows_content: null,
   install_allow: true,

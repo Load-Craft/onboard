@@ -10,4 +10,8 @@ export const processEn = {
   'process_set_choices.unchanged': 'Choices: nothing to change, they are already as given.',
   'process_set_choices.not_undoable':
     'A previous value held a secret and is not kept, so this change cannot be undone from the log.',
+  'process_watch.changed': 'The workspace state changed ({reasons}).',
+  'process_watch.full': 'The workspace state, read in full.',
+  'process_watch.timed_out': 'Nothing changed in the workspace state.',
+  'process_watch.superseded': 'Another wait took the place of this one.',
 } as const satisfies Readonly<Record<string, Entry>>;

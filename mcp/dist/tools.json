@@ -103,6 +103,7 @@
       "params": [
         "dataset_id",
         "format",
+        "from_panel",
         "include",
         "offset",
         "rows"
@@ -124,6 +125,7 @@
       "params": [
         "composition_id",
         "format",
+        "from_panel",
         "scenario_id"
       ],
       "fields": []
@@ -132,7 +134,8 @@
       "name": "data_list_datasets",
       "title": "List the project's datasets",
       "params": [
-        "format"
+        "format",
+        "from_panel"
       ],
       "fields": []
     },
@@ -326,7 +329,8 @@
       "title": "Get one flow as a numbered outline with variables",
       "params": [
         "flow_id",
-        "format"
+        "format",
+        "from_panel"
       ],
       "fields": []
     },
@@ -377,6 +381,7 @@
       "title": "List the project's flows",
       "params": [
         "format",
+        "from_panel",
         "limit",
         "query"
       ],
@@ -890,6 +895,7 @@
         "operation",
         "preflight",
         "progress",
+        "query",
         "result"
       ],
       "fields": [
@@ -947,6 +953,18 @@
         "format",
         "max_wait_s",
         "operation"
+      ],
+      "fields": []
+    },
+    {
+      "name": "process_watch",
+      "title": "For the LoadCraft mod",
+      "params": [
+        "format",
+        "from_panel",
+        "operation",
+        "since",
+        "timeout_s"
       ],
       "fields": []
     },
@@ -1026,6 +1044,7 @@
       "title": "Get the profile of a LoadCraft project",
       "params": [
         "format",
+        "from_panel",
         "include"
       ],
       "fields": []
@@ -1053,6 +1072,7 @@
       "params": [
         "docs_id",
         "format",
+        "from_panel",
         "kind",
         "versions"
       ],
@@ -1065,6 +1085,7 @@
         "docs_id",
         "endpoint",
         "format",
+        "from_panel",
         "include",
         "limit",
         "method",
@@ -1078,7 +1099,8 @@
       "params": [
         "effective",
         "env",
-        "format"
+        "format",
+        "from_panel"
       ],
       "fields": []
     },
@@ -1086,7 +1108,8 @@
       "name": "project_get_http_settings",
       "title": "Get the project's HTTP settings for generated tests",
       "params": [
-        "format"
+        "format",
+        "from_panel"
       ],
       "fields": []
     },
@@ -1115,7 +1138,8 @@
       "name": "project_list_notes",
       "title": "List the notes the agent learned about the project",
       "params": [
-        "format"
+        "format",
+        "from_panel"
       ],
       "fields": []
     },
@@ -1124,6 +1148,7 @@
       "title": "List project members",
       "params": [
         "format",
+        "from_panel",
         "me"
       ],
       "fields": []
@@ -1277,6 +1302,7 @@
       "params": [
         "compare_to",
         "format",
+        "from_panel",
         "include",
         "run_id"
       ],
@@ -1381,6 +1407,7 @@
       "title": "Get stored load profiles",
       "params": [
         "format",
+        "from_panel",
         "profile"
       ],
       "fields": []
@@ -1390,6 +1417,7 @@
       "title": "Get saved runs with their schedules",
       "params": [
         "format",
+        "from_panel",
         "saved_run"
       ],
       "fields": []
@@ -1408,6 +1436,7 @@
       "title": "List the project's runs, newest first",
       "params": [
         "format",
+        "from_panel",
         "include",
         "limit",
         "target"
@@ -1421,6 +1450,7 @@
         "composition_id",
         "environment_id",
         "format",
+        "from_panel",
         "include_data",
         "target_users"
       ],
@@ -1653,7 +1683,9 @@
       "title": "List the project's scenarios",
       "params": [
         "format",
-        "limit"
+        "from_panel",
+        "limit",
+        "query"
       ],
       "fields": []
     },
@@ -1662,6 +1694,7 @@
       "title": "List the project's compositions",
       "params": [
         "format",
+        "from_panel",
         "limit",
         "status"
       ],

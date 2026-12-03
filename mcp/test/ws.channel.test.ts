@@ -358,6 +358,7 @@ describe('openChannel: address and headers', () => {
     testTypes: { run_id: 'r' },
     payloadGen: { run_id: 'r' },
     gatlingFeeder: { run_id: 'r' },
+    gatlingExecution: { execution_id: 'e' },
   };
 
   // The caller names only the channel: what the connection presents follows the frame contract, so
@@ -379,6 +380,55 @@ describe('openChannel: address and headers', () => {
       channel.close();
     },
   );
+});
+
+describe('openChannel: the execution socket', () => {
+  it('sends the token in the Authorization header only and the project in the query', async () => {
+    const server = await startServer();
+    const { ctx } = harness(server.apiUrl);
+    const channel = await openChannel(ctx, {
+      channel: 'gatlingExecution',
+      params: { execution_id: 'e-1' },
+      query: { project_id: 'p-1' },
+    });
+    const [seen] = server.seen;
+    expect(seen?.url).toBe('/ws/gatling/executions/e-1?project_id=p-1');
+    expect(seen?.headers.authorization).toBe(`Bearer ${CANARY}`);
+    expect(seen?.headers.origin).toBeUndefined();
+    assertNoCanary(seen?.url);
+    channel.close();
+  });
+
+  it('never puts a credential in the query, whatever the caller passes', async () => {
+    const server = await startServer();
+    const { ctx } = harness(server.apiUrl);
+    await expect(
+      openChannel(ctx, {
+        channel: 'gatlingExecution',
+        params: { execution_id: 'e-1' },
+        query: { token: CANARY },
+      }),
+    ).rejects.toThrow(/credential/);
+    expect(server.seen).toEqual([]);
+  });
+
+  it('reads live_metrics frames of the channel', async () => {
+    const server = await startServer();
+    const { ctx } = harness(server.apiUrl);
+    const channel = await openChannel(ctx, {
+      channel: 'gatlingExecution',
+      params: { execution_id: 'e-1' },
+      query: { project_id: 'p-1' },
+    });
+    const ws = await server.accepted(1);
+    ws.send(JSON.stringify({ type: 'live_metrics', data: { active_users: 30, rps: 12.5 } }));
+    const next = await channel.frames[Symbol.asyncIterator]().next();
+    expect(next.value).toMatchObject({
+      type: 'live_metrics',
+      data: { data: { active_users: 30, rps: 12.5 } },
+    });
+    channel.close();
+  });
 });
 
 describe('openChannel: refusals and close codes', () => {

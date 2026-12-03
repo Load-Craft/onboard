@@ -44,4 +44,19 @@ export const CANARY_CASES: readonly Case[] = [
       },
     }),
   },
+  {
+    tool: 'process_watch',
+    label: 'the first read of the mod: the state file only, nothing sent to the backend',
+    stage: 'project',
+    local: true,
+    args: () => ({ from_panel: true, format: 'data' }),
+  },
+  {
+    tool: 'process_watch',
+    label: 'a call without from_panel, refused',
+    stage: 'project',
+    local: true,
+    refusedAs: 'watch_mod_only',
+    args: () => ({ format: 'data' }),
+  },
 ];

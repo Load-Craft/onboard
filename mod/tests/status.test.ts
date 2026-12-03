@@ -8,6 +8,14 @@ import { expect, mock, test } from 'claude-code/testing';
 // The value is a test sentinel, never a real token.
 const CONFIGURED = { options: { api_token: 'CANARY-SECRET-7f3a', locale: 'pl' } };
 
+/** A server that has no `process_watch`: the mod falls back to its poll, as the tests of the poll expect. */
+const NO_WATCH = {
+  value: {
+    content: [{ type: 'text', text: 'MCP error -32602: Tool process_watch not found' }],
+    isError: true,
+  },
+};
+
 const TOOL = 'mcp__plugin_loadcraft_lc__run_start';
 const HANDLE = 'test_run:3f9a12c4-6b7d-4e21-a8f3-0c5d9e7b1a42';
 const POLL_MS = 5_000;
@@ -49,6 +57,7 @@ function watch(on: Parameters<Parameters<typeof test>[2]>[1], sent: object = SEN
     toasts: [] as string[],
     logs: [] as string[],
     notices: [] as string[],
+    started: false,
     polls: 0,
     statusReads: 0,
     states: [] as Record<string, unknown>[],
@@ -92,10 +101,16 @@ function server(
   statusNow: () => unknown = () => STATUS,
 ) {
   on('mcp.call', async ($, e) => {
+    if (e.tool === 'process_watch') return NO_WATCH;
     if (e.tool !== 'process_get_status') seen.otherCalls.push(e.tool);
     // The bars of the operations in progress (bars.ts) read the plugin's own state file: not a status read.
     if (e.args['progress'] === true) return answer({ progress: [] });
     const isPoll = e.args['operation'] !== undefined;
+    // The first status read is the one of the start of the session: no operation is under way yet.
+    if (!isPoll && !seen.started) {
+      seen.started = true;
+      return answer({ ...STATUS, operations: [] });
+    }
     if (isPoll) seen.polls += 1;
     else seen.statusReads += 1;
     seen.inflight += 1;
@@ -662,5 +677,229 @@ test(
     expect(seen.logs).toEqual(['LoadCraft · test zakończony · p95 910 ms · 0,6% błędów']);
     await clock.advance(POLL_MS * 6);
     expect(seen.logs).toHaveLength(1);
+  },
+);
+
+// ---- The status line of VS Code: the mode of the band in one plain line ------------------------
+
+const LINE_FLOWS = 'mcp__plugin_loadcraft_lc__flows_list';
+const LINE_LIMIT = 200;
+
+interface LineWorld {
+  protectedEnv: boolean;
+  hint: string;
+  phase?: string;
+  up: boolean;
+  reply: string;
+  needsUser?: string;
+  snapshotPhase: string;
+}
+
+const lineWorld = (over: Partial<LineWorld> = {}): LineWorld => ({
+  protectedEnv: false,
+  hint: 'no_runs',
+  up: true,
+  reply: `Still running: ${HANDLE}`,
+  snapshotPhase: 'running',
+  ...over,
+});
+
+/** A server that answers as `world` says, and what the status line was set to, in order. */
+function vscodeSession(on: Parameters<Parameters<typeof test>[2]>[1], world: LineWorld) {
+  const clock = mock.clock(on, { now: Date.parse('2026-12-01T10:00:00.000Z') });
+  const lines: (string | undefined)[] = [];
+  const sentTexts: string[] = [];
+  let running = false;
+  on('ui.status', ($, e, next) => {
+    lines.push(e.text);
+    return next(e);
+  });
+  on('ui.toast', ($, e, next) => next(e));
+  on('ui.log', () => ({ value: undefined }));
+  on('ui.notify', () => ({ value: { isSent: true, channel: 'kitty' } }));
+  on('session.start', () => ({ cwd: '/work' }));
+  on('tool.call', () => {
+    if (world.reply.startsWith('Still running')) running = true;
+    return { ref: 1, result: world.reply, text: world.reply };
+  });
+  on('mcp.call', ($, e) => {
+    if (e.tool === 'process_watch') return NO_WATCH;
+    if (e.args['progress'] === true) return answer({ progress: [] });
+    if (!world.up) {
+      return { value: { content: [{ type: 'text', text: '[unauthorized] no' }], isError: true } };
+    }
+    if (e.args['operation'] !== undefined) {
+      return answer({
+        ...snapshot(100, { phase: world.snapshotPhase }),
+        ...(world.needsUser === undefined ? {} : { needs_user: world.needsUser }),
+      });
+    }
+    return answer({
+      ...STATUS,
+      environments: [
+        { name: 'qa', isDefault: true, protected: world.protectedEnv, active: true, caps: {} },
+      ],
+      ...(world.phase === undefined ? {} : { phase: world.phase }),
+      next: { step: 'run_start', hint: world.hint },
+      operations: running ? [{ handle: HANDLE, kind: 'test_run', startedAt: STATUS.asOf }] : [],
+    });
+  });
+  on('prompt.submit', ($, e, next) => {
+    sentTexts.push(String(e.text));
+    return next(e);
+  });
+  return { clock, lines, sentTexts };
+}
+
+async function lineOf(
+  world: LineWorld,
+  steps: (
+    $: Parameters<Parameters<typeof test>[2]>[0],
+    clock: ReturnType<typeof mock.clock>,
+  ) => Promise<void>,
+  on: Parameters<Parameters<typeof test>[2]>[1],
+  $: Parameters<Parameters<typeof test>[2]>[0],
+): Promise<{ last: string; all: (string | undefined)[]; sent: string[] }> {
+  const { clock, lines, sentTexts } = vscodeSession(on, world);
+  await $.session.start({ surface: 'vscode', isInteractive: true, cwd: '/work' });
+  await clock.settle();
+  await steps($, clock);
+  const all = lines.filter((line): line is string => line !== undefined);
+  return { last: all[all.length - 1] ?? '', all: lines, sent: sentTexts };
+}
+
+test(
+  'vscode: a running test is one plain line with the figures of the band',
+  CONFIGURED,
+  async ($, on) => {
+    const { last, all } = await lineOf(
+      lineWorld(),
+      async ($$, clock) => {
+        await $$.tool.call({ tool: TOOL });
+        await clock.settle();
+        await clock.advance(POLL_MS * 2);
+      },
+      on,
+      $,
+    );
+    expect(last).toMatch(/^LoadCraft · .*test/iu);
+    expect(last).toContain('p95');
+    expect([...last].length).toBeLessThanOrEqual(LINE_LIMIT);
+    // Plain text: no bar blocks, no line breaks.
+    expect(last).not.toMatch(/[▀-▟\n]/u);
+    expect(last).not.toContain('CANARY-SECRET');
+    // The poll's own line (the step of a terminal) does not compete for the status line.
+    for (const line of all) expect(line ?? '').not.toMatch(/^LoadCraft · test /u);
+  },
+);
+
+test(
+  'vscode: a protected environment is in capitals, an ordinary one is not',
+  CONFIGURED,
+  async ($, on) => {
+    const guarded = await lineOf(
+      lineWorld({ protectedEnv: true }),
+      async ($$, clock) => {
+        await $$.tool.call({ tool: TOOL });
+        await clock.settle();
+        await clock.advance(POLL_MS * 2);
+      },
+      on,
+      $,
+    );
+    expect(guarded.last).toContain('⚠ QA');
+    expect(guarded.last).not.toContain(' qa');
+  },
+);
+
+test('vscode: the ordinary environment keeps its name as it is', CONFIGURED, async ($, on) => {
+  const { last } = await lineOf(
+    lineWorld(),
+    async ($$, clock) => {
+      await $$.tool.call({ tool: TOOL });
+      await clock.settle();
+      await clock.advance(POLL_MS * 2);
+    },
+    on,
+    $,
+  );
+  expect(last).toContain('qa');
+  expect(last).not.toContain('QA');
+});
+
+test(
+  'vscode: a decision is in capitals, cut by the limit, and sends nothing',
+  CONFIGURED,
+  async ($, on) => {
+    const long = 'Log in to the shop '.repeat(30);
+    const { last, sent } = await lineOf(
+      lineWorld({ needsUser: long }),
+      async ($$, clock) => {
+        await $$.tool.call({ tool: TOOL });
+        await clock.settle();
+        await clock.advance(POLL_MS * 2);
+      },
+      on,
+      $,
+    );
+    expect(last).toContain('⏸ CZEKA NA TWOJĄ DECYZJĘ');
+    expect([...last].length).toBeLessThanOrEqual(LINE_LIMIT);
+    expect(sent).toEqual([]);
+  },
+);
+
+test('vscode: an outage is an alarm in the line', CONFIGURED, async ($, on) => {
+  const world = lineWorld({ up: false, reply: '[unauthorized] token rejected' });
+  const { last } = await lineOf(
+    world,
+    async ($$, clock) => {
+      await $$.tool.call({ tool: LINE_FLOWS });
+      await clock.settle();
+      await clock.advance(1_500);
+    },
+    on,
+    $,
+  );
+  expect(last).toBe(
+    'LoadCraft · ✗ Brak dostępu: token odrzucony (401) · popraw token w ustawieniach pluginu',
+  );
+  expect([...last].length).toBeLessThanOrEqual(LINE_LIMIT);
+});
+
+test('vscode: a project in work has its line', CONFIGURED, async ($, on) => {
+  const work = await lineOf(
+    lineWorld({ phase: 'work', hint: 'no_runs', reply: 'flows: 3' }),
+    async ($$, clock) => {
+      await $$.tool.call({ tool: LINE_FLOWS });
+      await clock.settle();
+      await clock.advance(1_500);
+    },
+    on,
+    $,
+  );
+  expect(work.last).toBe('LoadCraft · shop · qa · Gotowe do pierwszego testu · → „uruchom test”');
+  expect([...work.last].length).toBeLessThanOrEqual(LINE_LIMIT);
+});
+
+test(
+  'vscode: after the test ends the line shows the end, then the mode of rest',
+  CONFIGURED,
+  async ($, on) => {
+    const world = lineWorld();
+    const { all } = await lineOf(
+      world,
+      async ($$, clock) => {
+        await $$.tool.call({ tool: TOOL });
+        await clock.settle();
+        await clock.advance(POLL_MS);
+        world.snapshotPhase = 'completed';
+        await clock.advance(POLL_MS * 2);
+      },
+      on,
+      $,
+    );
+    const lines = all.filter((line): line is string => line !== undefined);
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect([...line].length).toBeLessThanOrEqual(LINE_LIMIT);
   },
 );

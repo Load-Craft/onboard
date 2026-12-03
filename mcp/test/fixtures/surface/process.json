@@ -19,7 +19,7 @@
             "type": "string"
           },
           "from_panel": {
-            "description": "Set only by the LoadCraft panel.",
+            "description": "Set only by the LoadCraft mod.",
             "type": "boolean"
           }
         },
@@ -39,9 +39,15 @@
         "properties": {
           "detail": {
             "default": "summary",
-            "description": "One section to list in full (up to 20 items); default: the compact summary.",
+            "description": "One section to list in full; journeys: the saved journey suggestions; default: the compact summary.",
             "type": "string",
-            "enum": ["summary", "flows", "scenarios", "data", "runs"]
+            "enum": ["summary", "flows", "scenarios", "data", "runs", "journeys"]
+          },
+          "query": {
+            "description": "With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "operation": {
             "description": "An operation handle exactly as a tool returned it (<kind>:<id>): answers with one snapshot of that operation (phase, time, numbers) instead of the status, and does not wait.",
@@ -131,7 +137,7 @@
           },
           "from_panel": {
             "default": false,
-            "description": "Set only by the LoadCraft panel.",
+            "description": "Set only by the LoadCraft mod.",
             "type": "boolean"
           },
           "format": {
@@ -476,6 +482,51 @@
           }
         },
         "required": ["operation"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "process_watch",
+      "title": "For the LoadCraft mod",
+      "description": "For the LoadCraft mod: waits up to timeout_s for a change of the workspace state or of the tracked operation; returns at once on a change. Models do not call it.",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "description": "The cursor of the previous answer; without it the answer is the current state and a cursor.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "timeout_s": {
+            "default": 20,
+            "description": "Seconds to wait for a change (1-25).",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25
+          },
+          "operation": {
+            "description": "An operation handle (<kind>:<id>) whose phase and status changes also end the wait.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod; a call without it is refused.",
+            "type": "boolean"
+          },
+          "format": {
+            "default": "text",
+            "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
+            "type": "string",
+            "enum": ["text", "data"]
+          }
+        },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
       }

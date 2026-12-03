@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { trafficGetSnapshot } from '../../../src/tools/traffic/getSnapshot.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import {
   registerTrafficRoutes,
@@ -39,7 +39,7 @@ function chosen(snapshotId: string): string {
     ...empty,
     choices: { ...empty.choices, run: { ...empty.choices.run, traffic_snapshot_id: snapshotId } },
   };
-  return JSON.stringify({ schema: 3, process: { [PROJECT]: process } });
+  return JSON.stringify({ schema: 4, process: { [PROJECT]: process } });
 }
 
 interface Options {

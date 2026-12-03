@@ -13,7 +13,7 @@ import { functionalStartRun } from '../../../src/tools/functional/startRun.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
 import { processWait } from '../../../src/tools/process/wait.js';
 import { withStartLock } from '../../../src/tools/run/start.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import {
   seedFlows,
   seedFunctionalRuns,
@@ -127,7 +127,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   if (options.choices !== undefined) {
     const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
     files['loadcraft/.cache/state.json'] = JSON.stringify({
-      schema: 3,
+      schema: 4,
       process: {
         [PROJECT]: {
           ...empty,

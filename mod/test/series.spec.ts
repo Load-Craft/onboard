@@ -95,6 +95,46 @@ describe('addSample', () => {
   });
 });
 
+describe('withProgress, a live frame', () => {
+  const seen = withProgress(INITIAL_PROGRESS, { kind: 'snapshot', snapshot: running(100) });
+
+  it('moves the rate and the users of the test the line shows, and adds no sample', () => {
+    const next = withProgress(seen, { kind: 'live', handle: HANDLE, rps: 640, users: 120 });
+    expect(next.snapshot?.live).toEqual({ rps: 640, p95_ms: 910, error_pct: 0.6, users: 120 });
+    expect(next.samples).toEqual(seen.samples);
+    expect(next.snapshot?.elapsed_s).toBe(405);
+  });
+
+  it('hands back the same object when the frame says what is shown', () => {
+    const next = withProgress(seen, { kind: 'live', handle: HANDLE, rps: 640, users: 120 });
+    expect(withProgress(next, { kind: 'live', handle: HANDLE, rps: 640, users: 120 })).toBe(next);
+    expect(withProgress(next, { kind: 'live', handle: HANDLE, rps: 640 })).toBe(next);
+  });
+
+  it('leaves alone a frame of another test, one with no snapshot yet, and a test that ended', () => {
+    const other = { kind: 'live', handle: 'test_run:other-1', rps: 1 } as const;
+    expect(withProgress(seen, other)).toBe(seen);
+    expect(withProgress(INITIAL_PROGRESS, { kind: 'live', handle: HANDLE, rps: 1 })).toBe(
+      INITIAL_PROGRESS,
+    );
+    const ended = withProgress(seen, {
+      kind: 'snapshot',
+      snapshot: running(1, { phase: 'completed' }),
+    });
+    expect(withProgress(ended, { kind: 'live', handle: HANDLE, rps: 9 })).toBe(ended);
+  });
+
+  it('gives a snapshot with no numbers a rate of the frame', () => {
+    const bare = withProgress(INITIAL_PROGRESS, {
+      kind: 'snapshot',
+      snapshot: { operation: HANDLE, kind: 'test_run', phase: 'running', elapsed_s: 3 },
+    });
+    expect(withProgress(bare, { kind: 'live', handle: HANDLE, rps: 50 }).snapshot?.live?.rps).toBe(
+      50,
+    );
+  });
+});
+
 describe('withProgress', () => {
   const opened = withProgress(INITIAL_PROGRESS, { kind: 'open', call: 'toolu_1' });
 
@@ -136,6 +176,57 @@ describe('withProgress', () => {
     });
     expect(state.samples).toEqual([]);
     expect(state.snapshot?.phase).toBe('building');
+  });
+
+  it('keeps two series, the rps and the p95, one sample each per read', () => {
+    let state = opened;
+    for (const [rps, p95] of [
+      [100, 300],
+      [300, 350],
+      [690, 910],
+    ] as const) {
+      state = withProgress(state, {
+        kind: 'snapshot',
+        snapshot: running(rps, { live: { rps, p95_ms: p95, error_pct: 0.1 } }),
+      });
+    }
+    expect(state.samples).toEqual([100, 300, 690]);
+    expect(state.p95).toEqual([300, 350, 910]);
+  });
+
+  it('takes a sample of one series when the other has none, and never grows past the bound', () => {
+    const only = withProgress(opened, {
+      kind: 'snapshot',
+      snapshot: running(null, { live: { rps: null, p95_ms: 250, error_pct: null } }),
+    });
+    expect(only.samples).toEqual([]);
+    expect(only.p95).toEqual([250]);
+    let state = opened;
+    for (let index = 0; index < MAX_SAMPLES * 2; index += 1) {
+      state = withProgress(state, {
+        kind: 'snapshot',
+        snapshot: running(index, { live: { rps: index, p95_ms: index + 1, error_pct: 0 } }),
+      });
+    }
+    expect(state.p95).toHaveLength(MAX_SAMPLES);
+    expect(state.p95?.[state.p95.length - 1]).toBe(MAX_SAMPLES * 2);
+  });
+
+  it('works on a progress that has no p95 series (one written before it existed)', () => {
+    const old: ModProgress = { samples: [1, 2], snapshot: running(2) };
+    const next = withProgress(old, { kind: 'snapshot', snapshot: running(3) });
+    expect(next.samples).toEqual([1, 2, 3]);
+    expect(next.p95).toEqual([910]);
+  });
+
+  it('restarts both series for another operation, and empties both at the end', () => {
+    const first = withProgress(opened, { kind: 'snapshot', snapshot: running(100) });
+    const other = withProgress(first, {
+      kind: 'snapshot',
+      snapshot: running(5, { operation: 'test_run:other-1' }),
+    });
+    expect(other.p95).toEqual([910]);
+    expect(withProgress(first, { kind: 'end' })).toEqual({ call: 'toolu_1', samples: [] });
   });
 
   it('restarts the series for another operation', () => {
@@ -191,7 +282,7 @@ describe('withProgress', () => {
     expect(withProgress(live, { kind: 'close', call: 'toolu_9' })).toBe(live);
     // The test goes on after its call returned: the series and the last reading stay, the call goes.
     const returned = withProgress(live, { kind: 'close', call: 'toolu_1' });
-    expect(returned).toEqual({ samples: [100], snapshot: live.snapshot });
+    expect(returned).toEqual({ samples: [100], p95: [910], snapshot: live.snapshot });
     expect(returned.call).toBeUndefined();
     expect(withProgress(opened, { kind: 'close', call: 'toolu_1' })).toEqual(INITIAL_PROGRESS);
     expect(withProgress(INITIAL_PROGRESS, { kind: 'close', call: 'toolu_1' })).toBe(

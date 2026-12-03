@@ -8,6 +8,14 @@ import { expect, mock, test } from 'claude-code/testing';
 // The value is a test sentinel, never a real token.
 const CONFIGURED = { options: { api_token: 'CANARY-SECRET-7f3a' } };
 
+/** A server that has no `process_watch`: the mod falls back to its poll, as the tests of the poll expect. */
+const NO_WATCH = {
+  value: {
+    content: [{ type: 'text', text: 'MCP error -32602: Tool process_watch not found' }],
+    isError: true,
+  },
+};
+
 const PREFIX = 'mcp__plugin_loadcraft_lc__';
 const RUN_TEST = `${PREFIX}run_start`;
 const PROVISION = `${PREFIX}data_create_accounts`;
@@ -48,7 +56,7 @@ const RUN_ARGS = {
 };
 
 test(
-  'a second session.start starts no second poll and registers the command once',
+  'a second session.start starts no second poll and registers the commands once',
   CONFIGURED,
   async ($, on) => {
     const clock = mock.clock(on, { now: 1_000 });
@@ -60,6 +68,7 @@ test(
       return { value: undefined };
     });
     on('mcp.call', ($, e) => {
+      if (e.tool === 'process_watch') return NO_WATCH;
       if (e.args['operation'] === undefined) return block(STATUS);
       polls += 1;
       return block(SNAPSHOT);
@@ -80,7 +89,8 @@ test(
 
     // One poll every 5 s, as with one start.
     expect(polls).toBe(6);
-    expect(registered).toBe(1);
+    // /loadcraft-stop and /loadcraft-panel, once each.
+    expect(registered).toBe(2);
   },
 );
 
@@ -258,6 +268,7 @@ test(
       return { result: { answers: { [first.question]: first.options[0].label } } };
     });
     on('mcp.call', ($, e) => {
+      if (e.tool === 'process_watch') return NO_WATCH;
       if (e.tool === 'process_cancel') return block({});
       if (e.args['operation'] !== undefined) return block(SNAPSHOT);
       if (e.args['result'] !== undefined) {

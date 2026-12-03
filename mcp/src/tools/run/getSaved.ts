@@ -12,6 +12,7 @@ import * as z from 'zod';
 import type { OpOutput } from '../../http/operation.js';
 import {
   renderGetSaved,
+  type SavedEnvironment,
   type SlotState,
   type SavedData,
   type SavedDetail,
@@ -25,6 +26,8 @@ import {
   type CallContext,
 } from '../kit/transitional.js';
 import { moduleTool } from '../moduleTool.js';
+import { FROM_PANEL_INPUT, isPanelCall } from '../panelRead.js';
+import { listProjectEnvironments } from '../project/getEnvs.js';
 import { pickNamed, workloadOf } from './common.js';
 import { RUN_GET_SAVED } from './meta.generated.js';
 
@@ -62,7 +65,51 @@ const SLOT_LIMIT = 60;
 type Saved =
   OpOutput<'list_saved_runs_api_v1_projects__project_id__gatling_saved_runs_get'>['saved_runs'][number];
 
-function rowOf(ctx: CallContext, saved: Saved): SavedRow {
+/** The environments of the project by id, with the default one; empty when they could not be read. */
+interface Environments {
+  readonly byId: ReadonlyMap<string, SavedEnvironment>;
+  readonly fallback: SavedEnvironment | null;
+}
+
+const NO_ENVIRONMENTS: Environments = { byId: new Map(), fallback: null };
+
+/**
+ * The environments, read for the panel: a best-effort read (a failure leaves the rows without names). The
+ * names are the project's own text and pass the mask of a third party's text; no address, header or
+ * credential is read into the data.
+ */
+async function environmentsOf(ctx: CallContext, projectId: string): Promise<Environments> {
+  try {
+    const answer = await listProjectEnvironments(ctx, { project_id: projectId });
+    const byId = new Map<string, SavedEnvironment>();
+    let fallback: SavedEnvironment | null = null;
+    for (const env of answer.items) {
+      byId.set(env.id, {
+        name: thirdParty(ctx, env.name, TEXT_LIMIT),
+        protected: env.protected,
+        isDefault: false,
+      });
+      if (env.is_default && fallback === null) {
+        fallback = {
+          name: thirdParty(ctx, env.name, TEXT_LIMIT),
+          protected: env.protected,
+          isDefault: true,
+        };
+      }
+    }
+    return { byId, fallback };
+  } catch {
+    return NO_ENVIRONMENTS;
+  }
+}
+
+function environmentOf(saved: Saved, known: Environments): SavedEnvironment | null {
+  return saved.environment_id === null
+    ? known.fallback
+    : (known.byId.get(saved.environment_id) ?? null);
+}
+
+function rowOf(ctx: CallContext, saved: Saved, known?: Environments): SavedRow {
   const targetId = saved.scenario_id ?? saved.composite_id;
   return {
     id: saved.id,
@@ -83,6 +130,7 @@ function rowOf(ctx: CallContext, saved: Saved): SavedRow {
       consecutiveFailures: saved.consecutive_failures,
       lastError: saved.last_error === null ? null : thirdParty(ctx, saved.last_error, TEXT_LIMIT),
     },
+    ...(known === undefined ? {} : { environment: environmentOf(saved, known) }),
   };
 }
 
@@ -93,16 +141,17 @@ function slotStateOf(state: string): SlotState {
   return SLOT_STATES.has(state) ? (state as SlotState) : 'unknown';
 }
 
-function detailOf(ctx: CallContext, saved: Saved): SavedDetail {
+function detailOf(ctx: CallContext, saved: Saved, known?: Environments): SavedDetail {
   const slots = Object.entries(saved.feeder_binding_states);
   return {
-    ...rowOf(ctx, saved),
+    ...rowOf(ctx, saved, known),
     targetBaseUrl:
       saved.target_base_url === null ? null : thirdParty(ctx, saved.target_base_url, TEXT_LIMIT),
     sourceRun: saved.source_execution_id === null ? null : runHandle(saved.source_execution_id),
     slots: slots.slice(0, SLOTS_SHOWN).map(([slot, state]) => ({
       slot: thirdParty(ctx, slot, SLOT_LIMIT),
       state: slotStateOf(state),
+      ...(known === undefined ? {} : { datasetId: saved.feeder_bindings[slot] ?? null }),
     })),
     slotCount: slots.length,
     createdAt: saved.created_at,
@@ -120,13 +169,16 @@ export const runGetSaved = moduleTool(RUN_GET_SAVED, {
       .max(120)
       .optional()
       .describe('One saved run (name or id); without it, the list.'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, undefined);
     const path = { project_id: projectId };
     const all = await listSavedRuns(ctx, path);
+    // the panel also asks which environment each saved run runs on; the model's call does not
+    const known = isPanelCall(args) ? await environmentsOf(ctx, projectId) : undefined;
     if (args.saved_run === undefined) {
-      const items = all.saved_runs.slice(0, SAVED_SHOWN).map((saved) => rowOf(ctx, saved));
+      const items = all.saved_runs.slice(0, SAVED_SHOWN).map((saved) => rowOf(ctx, saved, known));
       const data: SavedData = {
         project_id: projectId,
         count: all.saved_runs.length,
@@ -143,7 +195,7 @@ export const runGetSaved = moduleTool(RUN_GET_SAVED, {
       count: 1,
       shown: 0,
       items: [],
-      saved: detailOf(ctx, one),
+      saved: detailOf(ctx, one, known),
     };
     return { status: 'done', data };
   },

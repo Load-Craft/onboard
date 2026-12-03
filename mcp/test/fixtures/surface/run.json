@@ -84,6 +84,11 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -110,6 +115,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
           },
           "format": {
             "default": "text",
@@ -182,6 +192,11 @@
               "enum": ["results"]
             }
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -223,6 +238,11 @@
           "include_data": {
             "default": false,
             "description": "Also check whether the data is enough for that load.",
+            "type": "boolean"
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
             "type": "boolean"
           },
           "format": {

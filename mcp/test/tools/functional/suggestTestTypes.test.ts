@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { functionalSuggestTestTypes } from '../../../src/tools/functional/suggestTestTypes.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
 import { processWait } from '../../../src/tools/process/wait.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
   scriptTestTypes,
@@ -49,7 +49,7 @@ const SUGGESTION = {
 function stateFile(docs: string | null = DOCS): string {
   const empty = newProcess(PROJECT, NOW);
   const ids = docs === null ? empty.ids : { ...empty.ids, docs_id: docs };
-  return JSON.stringify({ schema: 3, process: { [PROJECT]: { ...empty, ids } } });
+  return JSON.stringify({ schema: 4, process: { [PROJECT]: { ...empty, ids } } });
 }
 
 interface Options {

@@ -1,11 +1,11 @@
-// Moving the process kept under '_new' (card, log, operations written before a project exists) under the
+// Moving the process kept under '_new' (log, operations written before a project exists) under the
 // project key. Every test runs on a real state file in a temporary workspace.
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createLogger } from '../src/log.js';
-import { LIMITS, NEW_KEY, type Process } from '../src/workspace/processState.js';
+import { NEW_KEY, type Process } from '../src/workspace/processState.js';
 import { createProcessStore, type ProcessStore } from '../src/workspace/reducer.js';
 import { bindProject, forgetProjects } from '../src/workspace/rebind.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
@@ -57,33 +57,6 @@ const entry = (id: string, minutes: number, tool = 'project_create') => ({
   status: 'ok' as const,
   has_detail: false,
 });
-const card = (id: string) => ({
-  id,
-  kind: 'consent' as const,
-  level: 2 as const,
-  module: 'project' as const,
-  origin: 'model' as const,
-  title: 'Create the project',
-  fields: [],
-  calls: [
-    {
-      n: 1,
-      tool: 'project_create',
-      title: 'Create the project',
-      fields: [],
-      args: { name: 'shop' },
-      deferred: [],
-      args_hash: 'h1',
-      effect: 'write' as const,
-      reversible: 'yes' as const,
-      status: 'running' as const,
-    },
-  ],
-  reversible: 'yes' as const,
-  warnings: [],
-  status: 'running' as const,
-  created_at: at(0),
-});
 const operation = (handle: string, minutes: number) => ({
   handle,
   kind: 'record_run' as const,
@@ -94,18 +67,17 @@ const operation = (handle: string, minutes: number) => ({
   updated_at: at(minutes),
 });
 
-/** Writes a card, a log entry and an operation under '_new', as the first call in an empty directory does. */
+/** Writes a log entry and an operation under '_new', as the first call in an empty directory does. */
 async function writeBeforeProject(store: ProcessStore): Promise<void> {
   await store.write(NEW_KEY, (p) => ({
     ...p,
-    pending: [card('p-0000000a')],
     log: [entry('l-0000000a', 1)],
     operations: [operation('record_run:aaa', 1)],
   }));
 }
 
 describe('bindProject', () => {
-  it('reads the card back from an empty directory, then moves it under the project key in one write', async () => {
+  it('reads the process back from an empty directory, then moves it under the project key in one write', async () => {
     const store = open(root);
     await writeBeforeProject(store);
     const before = file(root);
@@ -121,7 +93,7 @@ describe('bindProject', () => {
     expect(Object.keys(after.process)).toEqual([PROJECT]);
     const moved = after.process[PROJECT];
     expect(moved?.ids.project_id).toBe(PROJECT);
-    expect(moved?.pending).toEqual(written?.pending);
+    expect(moved).not.toHaveProperty('pending');
     expect(moved?.log).toEqual(written?.log);
     expect(moved?.operations).toEqual(written?.operations);
     expect(moved?.rev).toBe((written?.rev ?? 0) + 1);
@@ -151,13 +123,11 @@ describe('bindProject', () => {
       ...p,
       log: [entry('l-00000001', 0, 'flows_save'), entry('l-00000003', 5, 'flows_save')],
       operations: [operation('record_run:bbb', 2)],
-      pending: [{ ...card('p-0000000b'), status: 'done' as const, resolved_at: at(3) }],
     }));
     await store.write(NEW_KEY, (p) => ({
       ...p,
       log: [entry('l-00000002', 2), entry('l-00000004', 6)],
       operations: [operation('record_run:aaa', 1)],
-      pending: [card('p-0000000a')],
     }));
     const projectRev = file(root).process[PROJECT]?.rev ?? 0;
 
@@ -177,7 +147,6 @@ describe('bindProject', () => {
       'record_run:aaa',
       'record_run:bbb',
     ]);
-    expect(merged?.pending.map((c) => c.id).sort()).toEqual(['p-0000000a', 'p-0000000b']);
     expect(merged?.rev).toBe(projectRev + 1);
     expect(after.bound_project_id).toBe(PROJECT);
   });
@@ -194,7 +163,7 @@ describe('bindProject', () => {
     const after = file(root);
     expect(Object.keys(after.process).sort()).toEqual([OTHER, PROJECT].sort());
     expect(after.process[OTHER]?.ids.flow_ids).toEqual([FLOW]);
-    expect(after.process[PROJECT]?.pending.map((c) => c.id)).toEqual(['p-0000000a']);
+    expect(after.process[PROJECT]?.operations.map((o) => o.handle)).toEqual(['record_run:aaa']);
     expect(after.bound_project_id).toBe(PROJECT);
   });
 
@@ -310,52 +279,6 @@ describe('bindProject', () => {
         'l-00000001',
         'l-00000002',
       ]);
-    });
-
-    it('merges two live cards with the same call into one; the kept card is not widened by the covers of the other (no group consent)', async () => {
-      const withCovers = (id: string, tools: string[], calls_left: number) => ({
-        ...card(id),
-        covers: { tools, calls_left, ttl_min: 10 },
-      });
-      const store = open(root);
-      await store.write(PROJECT, (p) => ({
-        ...p,
-        pending: [withCovers('p-0000000b', ['flows_save', 'env_save'], 2)],
-      }));
-      await store.write(NEW_KEY, (p) => ({
-        ...p,
-        pending: [withCovers('p-0000000a', ['env_save', 'docs_save'], 4)],
-      }));
-      await bindProject(store, PROJECT);
-      const pending = file(root).process[PROJECT]?.pending ?? [];
-      expect(pending.map((c) => c.id)).toEqual(['p-0000000b']);
-      expect(pending[0]?.covers?.tools.sort()).toEqual(['env_save', 'flows_save']);
-      expect(pending[0]?.covers?.calls_left).toBe(2);
-    });
-
-    it('succeeds when the live cards of both sides exceed the limit: the oldest of _new are dropped and noted', async () => {
-      const many = (prefix: string, count: number, minutes: number) =>
-        Array.from({ length: count }, (_, i) => ({
-          ...card(`p-${prefix}${String(i).padStart(6, '0')}`),
-          calls: card('x').calls.map((call) => ({ ...call, args_hash: `${prefix}${String(i)}` })),
-          created_at: at(minutes + i),
-        }));
-      const store = open(root);
-      await store.write(PROJECT, (p) => ({ ...p, pending: many('b', 30, 10) }));
-      await store.write(NEW_KEY, (p) => ({ ...p, pending: many('a', 30, 0) }));
-      const result = await bindProject(store, PROJECT);
-      expect(result.written).toBe(true);
-      const after = file(root);
-      expect(Object.keys(after.process)).toEqual([PROJECT]);
-      const merged = after.process[PROJECT];
-      expect(merged?.pending).toHaveLength(LIMITS.pending);
-      // the project's cards stay; the 10 oldest of _new are gone
-      expect(merged?.pending.filter((c) => c.id.startsWith('p-b'))).toHaveLength(30);
-      expect(merged?.pending.some((c) => c.id === 'p-a000000')).toBe(false);
-      expect(merged?.pending.some((c) => c.id === 'p-a000029')).toBe(true);
-      expect(merged?.problems.find((pr) => pr.code === 'rebind_cards_dropped')?.message).toContain(
-        '10',
-      );
     });
   });
 

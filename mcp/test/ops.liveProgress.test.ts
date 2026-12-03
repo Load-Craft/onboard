@@ -159,6 +159,7 @@ describe('createLiveProgress', () => {
         startedAt: new Date(1_000_000).toISOString(),
         updatedAt: new Date(1_000_000).toISOString(),
         open: true,
+        status: 'running',
       },
     ]);
   });
@@ -310,6 +311,7 @@ describe('createLiveProgress', () => {
         startedAt: new Date(900_000).toISOString(),
         updatedAt: new Date(1_000_000).toISOString(),
         open: false,
+        status: 'running',
       },
     ]);
     // a row that something keeps refreshing (a wait that saves the operation again) is listed on
@@ -330,7 +332,9 @@ describe('createLiveProgress', () => {
         operations: p.operations.map((row) => ({ ...row, status: value })),
       }));
     await status('waiting_user');
-    expect(listLive(state, clock.now())).toMatchObject([{ handle: 'test_run:r1', open: false }]);
+    expect(listLive(state, clock.now())).toMatchObject([
+      { handle: 'test_run:r1', open: false, status: 'waiting_user' },
+    ]);
     await status('done');
     expect(listLive(state, clock.now())).toEqual([]);
   });
@@ -454,6 +458,66 @@ describe('operations a call ended while it goes on', () => {
       ['scenario_generation:a', false],
       ['scenario_generation:b', true],
     ]);
+  });
+});
+
+describe('listLive: status and label of the row', () => {
+  const waiting = async (
+    state: StateCache,
+    clock: TestClock,
+    handleId: string,
+    label: string,
+  ): Promise<void> => {
+    await recordOperation(state, {
+      kind: 'scenario_generation',
+      id: handleId,
+      startedAt: 900_000,
+      saved: {},
+    });
+    const store = createProcessStore(dirs[0] ?? '', { secrets: noopSecretScope(), clock });
+    await store.write(NEW_KEY, (p) => ({
+      ...p,
+      operations: p.operations.map((row) => ({ ...row, status: 'waiting_user', label })),
+    }));
+  };
+
+  it('gives a closed bar the status and the label of its row', async () => {
+    const { state, clock } = setup();
+    await waiting(state, clock, 'g1', 'Checkout');
+    expect(listLive(state, clock.now())).toMatchObject([
+      {
+        handle: 'scenario_generation:g1',
+        open: false,
+        status: 'waiting_user',
+        label: 'Checkout',
+      },
+    ]);
+  });
+
+  it('gives the bar of a call that follows the operation the status and the label of its row', async () => {
+    const { state, clock } = setup();
+    await waiting(state, clock, 'g2', 'Checkout');
+    const live = createLiveProgress(state, clock, 'process_wait', { every: never });
+    live.report('x', 0.1);
+    live.attach('scenario_generation:g2');
+    await live.settled();
+    const rows = listLive(state, clock.now());
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      open: true,
+      status: 'waiting_user',
+      label: 'Checkout',
+    });
+  });
+
+  it('draws a bar of a call that names no operation as running, with no label', async () => {
+    const { state, clock } = setup();
+    const live = createLiveProgress(state, clock, 'project_analyze_setup', { every: never });
+    live.report('Analysing');
+    await live.settled();
+    const [row] = listLive(state, clock.now());
+    expect(row?.status).toBe('running');
+    expect(row).not.toHaveProperty('label');
   });
 });
 

@@ -6,10 +6,12 @@ import { processCancel } from './cancel.js';
 import { processGetStatus } from './getStatus.js';
 import { processSetChoices } from './setChoices.js';
 import { processWait } from './wait.js';
+import { processWatch } from './watch.js';
 
 export const tools: readonly ModuleTool[] = [
   processCancel,
   processGetStatus,
   processSetChoices,
   processWait,
+  processWatch,
 ];

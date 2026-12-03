@@ -123,6 +123,7 @@ describe('process_get_status with operation', () => {
     expect(result.isError).toBe(false);
     const data = JSON.parse(result.text) as Snapshot;
     expect(data).toEqual({
+      v: 1,
       operation: HANDLE,
       kind: 'test_run',
       phase: 'running',

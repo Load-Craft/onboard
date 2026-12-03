@@ -18,6 +18,7 @@ import {
   type RunHeadline,
   type RunListData,
   type RunRow,
+  type RunSeries,
 } from '../../render/run/list.js';
 import { createResolver } from '../../resolve/handles.js';
 import {
@@ -32,7 +33,9 @@ import {
   type QueryOf,
 } from '../kit/transitional.js';
 import { moduleTool } from '../moduleTool.js';
+import { FROM_PANEL_INPUT } from '../panelRead.js';
 import { RUN_LIST } from './meta.generated.js';
+import { pointsOf, SERIES_LIMIT, trendOf, type SeriesRun } from './series.js';
 
 /** GET /projects/{project_id}/gatling/executions (REST API v1) */
 export function listExecutions(
@@ -58,6 +61,20 @@ export function listResults(
   });
 }
 
+/** GET /projects/{project_id}/gatling/executions/{execution_id}/baseline (REST API v1) */
+function getExecutionBaseline(
+  ctx: CallContext,
+  path: { readonly project_id: string; readonly execution_id: string },
+): Promise<
+  OpOutput<'get_execution_baseline_api_v1_projects__project_id__gatling_executions__execution_id__baseline_get'>
+> {
+  return callBackend(
+    ctx,
+    'get_execution_baseline_api_v1_projects__project_id__gatling_executions__execution_id__baseline_get',
+    { path },
+  );
+}
+
 const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 200;
 const RUNS_SHOWN = 50;
@@ -81,6 +98,7 @@ function rowOf(
   ctx: CallContext,
   execution: Execution,
   results: ReadonlyMap<string, Result> | null,
+  panel: boolean,
 ): RunRow {
   const manifestEnvironment = execution.run_manifest?.target_environment_name;
   return {
@@ -113,6 +131,72 @@ function rowOf(
         ? null
         : thirdParty(ctx, execution.error_message, ERROR_LIMIT),
     ...(results === null ? {} : { headline: headlineOf(results.get(execution.id)) }),
+    ...(panel && LIVE.has(execution.status) ? { running: true as const } : {}),
+  };
+}
+
+/** The statuses of a run that has not ended. */
+const LIVE: ReadonlySet<string> = new Set(['pending', 'building', 'running']);
+
+/**
+ * The series of the pair of the newest finished run: the runs of that target on that environment that finished,
+ * from the lists the read holds, and the run the pair has as its baseline (one read of it, best effort: a read
+ * that fails leaves the series without the mark). Undefined when no run of the list has finished.
+ */
+async function seriesOf(
+  ctx: CallContext,
+  projectId: string,
+  executions: readonly Execution[],
+  results: ReadonlyMap<string, Result>,
+  target: string | null,
+): Promise<RunSeries | undefined> {
+  const finished = executions.filter((execution) => execution.status === 'completed');
+  const [anchor] = finished;
+  if (anchor === undefined) return undefined;
+  const environmentOf = (execution: Execution): string | null =>
+    execution.run_manifest?.target_environment_name ?? null;
+  const targetOf = (execution: Execution): string | null =>
+    execution.scenario_id ?? execution.composite_id;
+  const samePair = finished.filter(
+    (execution) =>
+      targetOf(execution) === targetOf(anchor) &&
+      environmentOf(execution) === environmentOf(anchor),
+  );
+  const runs: SeriesRun[] = samePair.slice(0, SERIES_LIMIT).map((execution) => {
+    const result = results.get(execution.id);
+    return {
+      id: execution.id,
+      handle: runHandle(execution.id),
+      at: execution.created_at,
+      p95Ms: result?.p95 ?? null,
+      // the stored result's counts are the run's final ones; the run's own are the fallback
+      ko: result?.ko_count ?? execution.ko_count,
+      requests: result?.total_requests ?? execution.total_requests,
+      verdict: execution.sla_verdict?.status ?? null,
+    };
+  });
+  let baselineId: string | null = null;
+  try {
+    const pinned = await getExecutionBaseline(ctx, {
+      project_id: projectId,
+      execution_id: anchor.id,
+    });
+    baselineId =
+      pinned.state === 'not_established' || pinned.baseline === null
+        ? null
+        : pinned.baseline.execution_id;
+  } catch (error) {
+    // an extra read: a baseline that cannot be read leaves the series, not the whole result
+    if (!(error instanceof LoadcraftApiError)) throw error;
+  }
+  const points = pointsOf(runs, baselineId);
+  const environment = environmentOf(anchor);
+  return {
+    target: target ?? targetOf(anchor),
+    environment: environment === null ? null : thirdParty(ctx, environment, LIMITS.name),
+    points,
+    trend: trendOf(points),
+    baseline_id: baselineId,
   };
 }
 
@@ -138,6 +222,7 @@ export const runList = moduleTool(RUN_LIST, {
       .max(1)
       .optional()
       .describe('"results": the headline numbers of each run.'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, undefined);
@@ -179,7 +264,7 @@ export const runList = moduleTool(RUN_LIST, {
         : new Map(results.results.map((result) => [result.execution_id, result]));
     const items = executions.executions
       .slice(0, RUNS_SHOWN)
-      .map((execution) => rowOf(ctx, execution, byRun));
+      .map((execution) => rowOf(ctx, execution, byRun, args.from_panel));
     const data: RunListData = {
       project_id: projectId,
       count: executions.executions.length,
@@ -195,7 +280,12 @@ export const runList = moduleTool(RUN_LIST, {
       resultsIncluded: wantsResults,
       resultsAvailable: !wantsResults || byRun !== null,
     };
-    return { status: 'done', data };
+    // the trend of the panel: needs the figures of the runs, so only with the results, and one read of the baseline
+    const series =
+      args.from_panel && byRun !== null
+        ? await seriesOf(ctx, projectId, executions.executions, byRun, data.target)
+        : undefined;
+    return { status: 'done', data: series === undefined ? data : { ...data, series } };
   },
   render: renderList,
 });

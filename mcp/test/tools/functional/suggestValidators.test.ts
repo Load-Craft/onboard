@@ -16,7 +16,7 @@ import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { RigCallResult, ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 import { functionalRig, PROJECT, BOUND } from './rig.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 
 const TOOL = 'functional_suggest_validators';
 const DOCS = '3b9d1c2e-0001-4c00-8000-000000000001';
@@ -63,7 +63,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   const who = options.who === undefined ? person() : options.who;
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const state = JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: { ...empty, ids: { ...empty.ids, docs_id: options.activeDocs ?? DOCS } },
     },

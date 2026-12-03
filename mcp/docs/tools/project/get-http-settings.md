@@ -57,3 +57,7 @@ Text only: the settings are a read for the model that explains a run; the mod sh
 ## Out of scope
 
 Changing the settings (`PUT`).
+
+## Panel read (`from_panel`)
+
+With `from_panel: true` (the mod only) the call changes no state and writes no journal entry. Data: the base address masked (scheme, masked host, port), numbers, proxy type and port, header names; the user agent and the warm-up address are not carried.

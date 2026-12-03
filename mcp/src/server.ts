@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 
+import { holdLive } from './api/liveFeed.js';
 import { loadConfig, type Config } from './config.js';
 import { DemoError, startDemo, type DemoSession } from './demo/index.js';
 import type { Services } from './context.js';
@@ -74,6 +75,7 @@ export function createServices(
         : { wrapFetch: (inner, routeOf) => observeFetch(inner, routeOf, telemetry) }),
     }),
     links: createLinks(config.appUrl),
+    holdLive,
     ...(telemetry === undefined ? {} : { telemetry }),
   };
 }

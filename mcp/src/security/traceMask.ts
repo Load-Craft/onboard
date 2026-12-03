@@ -13,6 +13,7 @@
 // Every value replaced is returned as well, so the caller registers it with the secret scope of the
 // call and the same value is masked wherever else it appears.
 
+import { readableText } from '../render/primitives.js';
 import { REDACTED } from '../redacted.js';
 import { base64Utf8, utf8Length } from './bytes.js';
 import {
@@ -245,17 +246,19 @@ const QUOTED = String.raw`"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?`;
  * not read and a value with text after it was masked only in part.
  */
 const EQUALS_PAIR = new RegExp(
-  String.raw`(^|[\s?&;,("'#{[/])([\w.[\]-]+)(\s*=\s*)(${QUOTED}|[^\s&;"'][^\n\r&;]*)`,
+  String.raw`(^|[\s\p{Cc}\p{Cf}?&;,("'#{[/])([\w.[\]-]+)(\s*=\s*)(${QUOTED}|[^\s&;"'][^\n\r&;]*)`,
   'gu',
 );
 /** `name: value` in a log line, YAML or a header written into a text. */
 const COLON_PAIR = new RegExp(
-  String.raw`(^|[\s,{([])([\w.-]+)(\s*:\s*)(${QUOTED}|[^\s"'][^\n\r]*)`,
+  String.raw`(^|[\s\p{Cc}\p{Cf},{([])([\w.-]+)(\s*:\s*)(${QUOTED}|[^\s"'][^\n\r]*)`,
   'gu',
 );
 /** The scheme of an `Authorization` value: what follows it is the credential. */
 const AUTH_SCHEME =
   /^(?:Bearer|Basic|Token|ApiKey|Api-Key|Digest|Negotiate|NTLM|HMAC|MAC|AWS4-HMAC-SHA256)$/iu;
+/** A word that names the credential, not the credential (`Bearer token missing`). */
+const SCHEME_NOUN = /^(?:token|key|secret|password|credentials?|auth|header|value)$/iu;
 /** Bearer, Basic, Token and ApiKey take one word as the credential. */
 const WORD_CREDENTIAL =
   /\b(Bearer|Basic|Token|ApiKey|Api-Key)\s+(?!<[A-Za-z_ -]+>)([^\s"',;)]{4,})/gu;
@@ -263,8 +266,11 @@ const WORD_CREDENTIAL =
 const LINE_CREDENTIAL = /\b(Digest|Negotiate|NTLM|HMAC|MAC|AWS4-HMAC-SHA256)\s+([^\n\r]+)/gu;
 /** The password of an address (`scheme://user:password@host`). */
 const USERINFO = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]*:)([^\s/@]+)(@)/giu;
-/** An address inside a text, read as an address. */
-const URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>\\]+/giu;
+/**
+ * An address inside a text, read as an address. No word boundary before the scheme: a letter glued
+ * to it (where a control character stood) hides nothing.
+ */
+const URL_IN_TEXT = /https?:\/\/[^\s"'<>\\]+/giu;
 
 function unquoted(value: string): string {
   const quote = value.startsWith('"') || value.startsWith("'") ? value.charAt(0) : '';
@@ -354,6 +360,65 @@ function isRouteSegment(segment: string): boolean {
  */
 const PLAIN_WORD = /^[A-Za-z][a-z]*$/u;
 
+/**
+ * Words that name a mechanism or a part of a request in prose (`token CSRF`, `api key header`,
+ * `password field`), compared in lowercase. Any other word after a keyword (`password letmein`,
+ * `token payload`) may be a value and is replaced: a plain word is no proof that it is no password.
+ */
+const PROSE_NOUNS = new Set([
+  'csrf',
+  'xsrf',
+  'jwt',
+  'jwks',
+  'otp',
+  'totp',
+  'hotp',
+  'sso',
+  'saml',
+  'oidc',
+  'oauth',
+  'http',
+  'https',
+  'cors',
+  'hmac',
+  'rsa',
+  'api',
+  'sms',
+  'tls',
+  'ssl',
+  'field',
+  'fields',
+  'header',
+  'headers',
+  'cookie',
+  'cookies',
+  'manager',
+  'parameter',
+  'parameters',
+  'param',
+  'input',
+  'column',
+  'prefix',
+  'format',
+  'authorization',
+  'pole',
+  'pola',
+  'polu',
+  'nagłówek',
+  'nagłówka',
+  'parametr',
+  'ciasteczko',
+]);
+
+/**
+ * Whether a word that only stands next to a keyword (no `is`, no `:`, no `=`, no quote between)
+ * names a mechanism or a part of a request: `token CSRF`, `password field`. After a stated
+ * assignment (`password is field`) the word is the value and this does not apply.
+ */
+function isProseWord(value: string): boolean {
+  return PROSE_NOUNS.has(value.toLowerCase());
+}
+
 /** How many filler words may stand between a keyword and its value. */
 const FILLER_WORDS = 3;
 const WORD = /[\p{L}\p{N}_+/=.-]+/gu;
@@ -380,18 +445,23 @@ function maskNearKeywords(text: string, found: Found): string {
       continue;
     }
     WORD.lastIndex = from;
+    // An assignment is stated: a filler word (`password is X`), a `:`, `=` or a quote before the word.
+    let stated = false;
     for (let words = 0; words <= FILLER_WORDS; words += 1) {
       const word = WORD.exec(text);
       if (word === null) break;
+      const gap = text.slice(from, word.index);
       // Only spaces and punctuation of a sentence may stand between the words.
-      if (
-        !/^[\s:=,'"()]*$/u.test(text.slice(from, word.index).replace(/[\p{L}\p{N}_+/=.-]+/gu, ' '))
-      )
-        break;
+      if (!/^[\s:=,'"()]*$/u.test(gap.replace(/[\p{L}\p{N}_+/=.-]+/gu, ' '))) break;
+      if (/[:='"]/u.test(gap)) stated = true;
       const value = word[0].replace(/[.,]+$/u, '');
-      if (FILLER.has(value.toLowerCase())) continue;
+      if (FILLER.has(value.toLowerCase())) {
+        stated = true;
+        continue;
+      }
       if (
         value.length >= 4 &&
+        (stated || !isProseWord(value)) &&
         !AUTH_SCHEME.test(value) &&
         !value.includes(REDACTED.slice(1, -1)) &&
         !(found.documentation && PLAIN_WORD.test(value))
@@ -434,7 +504,7 @@ function maskPairs(text: string, found: Found, depth: number): string {
       return `"${key}"${colon}"${REDACTED}"`;
     })
     .replace(WORD_CREDENTIAL, (all, scheme: string, value: string) =>
-      value === REDACTED ? all : credential(all, scheme, value),
+      value === REDACTED || SCHEME_NOUN.test(value) ? all : credential(all, scheme, value),
     )
     .replace(LINE_CREDENTIAL, (all, scheme: string, value: string) =>
       value === REDACTED ? all : credential(all, scheme, value),
@@ -471,7 +541,8 @@ function maskPairs(text: string, found: Found, depth: number): string {
  */
 export function maskText(text: string, options: { readonly documentation?: boolean } = {}): Masked {
   const found = new Found(options.documentation === true);
-  return found.done(maskString(text, found, 0));
+  // Terminal sequences go and other controls become spaces first: a control never hides a name.
+  return found.done(maskString(readableText(text), found, 0));
 }
 
 // ---- strings read again after decoding ----------------------------------------------------------

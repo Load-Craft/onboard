@@ -22,6 +22,8 @@ const SITES = {
   ToolUse: EVERYWHERE,
   ToolResult: EVERYWHERE,
   ToolProgress: TERMINAL,
+  // A pane is raised on every attached surface (`/loadcraft-panel` is the way in on VS Code).
+  Pane: EVERYWHERE,
   Placed: TERMINAL,
   // Elements.
   Svg: ['desktop', 'vscode'],

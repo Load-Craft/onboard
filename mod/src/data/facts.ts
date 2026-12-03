@@ -104,6 +104,12 @@ export interface RunRow {
   readonly verdict?: string;
   /** ISO time of the start. */
   readonly when?: string;
+  /** The p95 latency of the run in ms, as `run_list` gives it (the status does not). */
+  readonly p95Ms?: number;
+  /** The environment the run went to, by name. */
+  readonly environment?: string;
+  /** The run is the baseline of its scenario and environment. */
+  readonly baseline?: true;
 }
 
 /**
@@ -119,6 +125,8 @@ export interface Loaded<T> {
   readonly items: readonly T[];
   /** Entries the status did not list (it lists the first 20). */
   readonly more: number;
+  /** Built on something that has changed since: the next visit to the section reads it again. */
+  readonly stale?: true;
 }
 
 /** One step of a flow as the outline of `flows_get` gives it, bounded. */

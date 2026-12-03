@@ -82,34 +82,50 @@ describe('mod/register.js', () => {
     }
   });
 
-  it('has no path to the screen for a pane or a card, and none to the model', async () => {
+  it('opens a pane only from the command /loadcraft-panel or the press of a link of the band, and sends nothing to the model', async () => {
     const text = await readFile(BUILT, 'utf8');
-    // The old side panel and the card queue are gone: nothing may open a pane, take the focus of a pane,
-    // keep a preference, draw under a waiting call or send a prompt on the user's behalf.
+    // The card queue, the old tabs and the preferences are gone: nothing draws under a waiting call, keeps a
+    // preference or sends a prompt on the user's behalf. The one pane is the panel, and `ui.open` is in
+    // `openPanel`, which only the command and the `onPress` of a link of the band reach.
     for (const forbidden of [
-      'ui.open',
-      'ui.focus',
       'prompt.submit',
-      'loadcraft-panel',
       'loadcraft-compare',
-      '"Pane"',
       '"ToolProgress"',
-      '.store.',
+      'holdToasts',
     ]) {
       expect(text, forbidden).not.toContain(forbidden);
     }
+    expect(text.match(/\.ui\.open\(/g)).toHaveLength(1);
+    const opener = text.indexOf('function openPanel(');
+    expect(opener).toBeGreaterThan(-1);
+    const call = text.indexOf('.ui.open(');
+    expect(call).toBeGreaterThan(opener);
+    // Between the head of the function and the call there is no other function.
+    expect(text.slice(opener + 10, call)).not.toMatch(/function /);
+    // The definition, the command and the press of a link: nothing else calls it.
+    expect(text.match(/openPanel\(/g)).toHaveLength(3);
+    expect(text).toMatch(/on\("command\.run",\{command:"loadcraft-panel"\},[^]*?openPanel\(/);
+    expect(
+      text.match(/onPress:async\(\)=>\{await openPanel\(\$,\w+,\w+\);\$\.clock\.after\(0,/g),
+    ).toHaveLength(1);
+    // The store holds the place of the panel and nothing else: a get and a set.
+    expect([...new Set(text.match(/\.store\.\w+/g))].sort()).toEqual(['.store.get', '.store.set']);
     // The band is the step row and one row of progress: no card is passed to it.
     expect(text).not.toMatch(/cardElements|cardTree|"card\./);
   });
 
-  it('has one command, /loadcraft-stop, which asks before it stops anything', async () => {
+  it('has two commands, /loadcraft-stop which asks before it stops anything and /loadcraft-panel', async () => {
     const text = await readFile(BUILT, 'utf8');
-    expect(text.match(/command\.register\(/g)).toHaveLength(1);
-    expect(text.match(/name:\s*"loadcraft-[a-z-]+"/g)).toEqual(['name:"loadcraft-stop"']);
+    expect(text.match(/command\.register\(/g)).toHaveLength(2);
+    expect(text.match(/name:\s*"loadcraft-[a-z-]+"/g)).toEqual([
+      'name:"loadcraft-stop"',
+      'name:"loadcraft-panel"',
+    ]);
     expect(text.match(/on\("command\.run",\s*\{\s*command:\s*"([^"]+)"/g)).toEqual([
       'on("command.run",{command:"loadcraft-stop"',
+      'on("command.run",{command:"loadcraft-panel"',
     ]);
-    // The one question of the command is `$.ui.ask`, and the one cancel call is made after it.
+    // The one question of the stop command is `$.ui.ask`, and the one cancel call is made after it.
     expect(text.match(/"process_cancel"/g)?.length).toBeGreaterThan(0);
   });
 

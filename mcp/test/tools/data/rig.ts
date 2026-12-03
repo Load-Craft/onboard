@@ -2,7 +2,7 @@
 // fake backend (the module's own routes included), the workspace bound to the project, and the state
 // file of the workspace as the plugin writes it.
 
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import type { Tool } from '../../../src/registry.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
@@ -24,7 +24,7 @@ export const BOUND = JSON.stringify({
 export function stateWith(ids: Readonly<Record<string, unknown>>): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids: { ...empty.ids, ...ids } } },
   });
 }

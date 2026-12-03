@@ -3,6 +3,7 @@
 // tools/moduleCall.ts); the view adds no text of the backend of its own.
 
 import type { Translator } from '../../context.js';
+import type { ItemFields } from '../../status/itemStatus.js';
 
 export interface FlowRow {
   readonly id: string;
@@ -17,6 +18,14 @@ export interface FlowRow {
   readonly is_active: boolean;
   readonly spec_status: string | null;
   readonly updated_at: string;
+  /** `status`, `reasons` and `running` of the row: only in a read made for the panel. */
+  readonly status?: ItemFields['status'];
+  readonly reasons?: ItemFields['reasons'];
+  readonly running?: true;
+  /** The id of the docs version the flow is pinned to (`null`: none): only in a read made for the panel. */
+  readonly docs_id?: string | null;
+  /** What the flow was generated from, as the backend names it: only in a read made for the panel. */
+  readonly source?: string | null;
 }
 
 export interface FlowsListData {

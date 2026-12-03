@@ -30,6 +30,34 @@ export interface RunRow {
   readonly errorMessage: string | null;
   /** Present when `include` asked for results: null for a run without a stored result. */
   readonly headline?: RunHeadline | null;
+  /** The run has not ended (pending, building or running): in a read made for the panel only. */
+  readonly running?: true;
+}
+
+/** One finished run of a series. */
+export interface RunSeriesPoint {
+  readonly id: string;
+  /** The handle of the run (`e-1a2b3c4d`). */
+  readonly run: string;
+  readonly when: string | null;
+  readonly p95_ms: number | null;
+  /** The share of the requests that failed, in percent, as counted from the backend's figures. */
+  readonly error_pct: number | null;
+  readonly verdict: 'passed' | 'failed' | 'refused' | null;
+  /** The run is the pair's baseline. */
+  readonly baseline?: true;
+}
+
+/** The newest finished runs of one pair (target and environment), oldest first, in a read made for the panel. */
+export interface RunSeries {
+  /** The target by name when the list was narrowed to one, else its id. */
+  readonly target: string | null;
+  readonly environment: string | null;
+  readonly points: readonly RunSeriesPoint[];
+  /** The newest five against the baseline (or the runs before them): 5 % either way is `flat`. */
+  readonly trend: 'better' | 'worse' | 'flat' | 'unknown';
+  /** The run the pair has as its baseline, whether or not it is among the points; null for none or unread. */
+  readonly baseline_id: string | null;
 }
 
 export interface RunListData {
@@ -44,6 +72,8 @@ export interface RunListData {
   /** `include` asked for results; false when the read of them failed. */
   readonly resultsIncluded: boolean;
   readonly resultsAvailable: boolean;
+  /** Only in a read made for the panel that asked for the results, when a run of the list has ended. */
+  readonly series?: RunSeries;
 }
 
 const minute = (at: string | null): string =>

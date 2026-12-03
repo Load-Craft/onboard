@@ -12,8 +12,10 @@ import * as z from 'zod';
 import type { OpOutput } from '../../http/operation.js';
 import { needsInputUpdate, type FlowNeeds } from '../../flow/needsInput.js';
 import { renderFlowsList, type FlowRow, type FlowsListData } from '../../render/flows/list.js';
+import { flowState, itemFields, withRunning } from '../../status/itemStatus.js';
 import { callBackend, content, type CallContext, type QueryOf } from '../moduleCall.js';
 import { projectIdOf } from '../moduleState.js';
+import { FROM_PANEL_INPUT, liveNamesOf } from '../panelRead.js';
 import { moduleTool } from '../moduleTool.js';
 import { FLOWS_LIST } from './meta.generated.js';
 
@@ -32,6 +34,7 @@ export function listFlows(
 /** The most the backend returns in one answer. */
 const BACKEND_MAX = 100;
 const NAME_LIMIT = 100;
+const SOURCE_LIMIT = 40;
 
 const INPUT = {
   query: z
@@ -41,7 +44,11 @@ const INPUT = {
     .optional()
     .describe('Only flows whose name contains this text (any case).'),
   limit: z.number().int().min(1).max(200).default(50).describe('How many flows to return (1-200).'),
+  ...FROM_PANEL_INPUT,
 };
+
+/** The operations that work on a flow: the ones that generate it. */
+const FLOW_OPERATIONS = ['flow_generation', 'har_generation', 'har_split'] as const;
 
 export const flowsList = moduleTool(FLOWS_LIST, {
   title: "List the project's flows",
@@ -54,18 +61,42 @@ export const flowsList = moduleTool(FLOWS_LIST, {
     const matching = answer.flows.filter(
       (flow) => needle === undefined || flow.name.toLowerCase().includes(needle),
     );
-    const rows: FlowRow[] = matching.slice(0, args.limit).map((flow) => ({
-      id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT),
-      flow_type: flow.flow_type,
-      version: flow.current_version,
-      steps: flow.step_count,
-      needs_input: flow.needs_input_count,
-      needs_input_definite: flow.needs_input_definite_count,
-      is_active: flow.is_active,
-      spec_status: flow.spec_status ?? null,
-      updated_at: flow.updated_at,
-    }));
+    // the status of a row (the panel's reads only) comes from the list itself: no request is added
+    const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : undefined;
+    const rows: FlowRow[] = matching.slice(0, args.limit).map((flow) => {
+      const name = content(ctx, flow.name, NAME_LIMIT);
+      return {
+        id: flow.id,
+        name,
+        flow_type: flow.flow_type,
+        version: flow.current_version,
+        steps: flow.step_count,
+        needs_input: flow.needs_input_count,
+        needs_input_definite: flow.needs_input_definite_count,
+        is_active: flow.is_active,
+        spec_status: flow.spec_status ?? null,
+        updated_at: flow.updated_at,
+        ...(live === undefined
+          ? {}
+          : {
+              ...itemFields(
+                withRunning(
+                  flowState({
+                    stale: flow.spec_status === 'outdated',
+                    needsInput: flow.needs_input_count > 0,
+                  }),
+                  live.has(name),
+                ),
+              ),
+              // the docs version the flow is pinned to, and what it was built from: the panel's columns
+              docs_id: flow.openapi_spec_id ?? flow.asyncapi_spec_id ?? null,
+              source:
+                flow.generated_by === null || flow.generated_by === undefined
+                  ? null
+                  : content(ctx, flow.generated_by, SOURCE_LIMIT),
+            }),
+      };
+    });
     const data: FlowsListData = {
       project_id: projectId,
       total: answer.total,

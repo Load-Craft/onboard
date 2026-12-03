@@ -55,6 +55,30 @@ const SECRET = [
   'client_assertion',
   'device_code',
   'authorization_code',
+  // separators other than `_` and `-`, camelCase, case, Polish names (dataset column names)
+  'api key',
+  'API-Key',
+  'API Key',
+  'api.key',
+  'apiKey',
+  'authKey',
+  'private key',
+  'access key',
+  'access token',
+  'x auth token',
+  'client secret',
+  'user_password',
+  'secret_key',
+  'pwd',
+  'Hasło',
+  'haslo',
+  'Hasło użytkownika',
+  'klucz api',
+  'Klucz',
+  'token dostępu',
+  'tajny sekret',
+  'x auth',
+  'otp code',
 ];
 
 const PLAIN = [
@@ -84,6 +108,11 @@ const PLAIN = [
   'assertion_message',
   'suggested_assertions',
   'assertion_thresholds',
+  'key name',
+  'Keyboard layout',
+  'passed checks',
+  'shipping address',
+  'kluczowy klient',
 ];
 
 describe('isSecretField: names that hold a secret', () => {

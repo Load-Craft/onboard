@@ -124,4 +124,13 @@ describe('isFromThisMod', () => {
       expect(isFromThisMod({ plugin, tier: 'user' })).toBe(true);
     }
   });
+
+  it('remembers when a read of the status began and ended, and whether one runs', () => {
+    const gate = createGate();
+    expect(gate.statusReads()).toEqual({ running: false });
+    gate.statusBegan(100);
+    expect(gate.statusReads()).toEqual({ running: true, began: 100 });
+    gate.statusEnded(250);
+    expect(gate.statusReads()).toEqual({ running: false, began: 100, ended: 250 });
+  });
 });

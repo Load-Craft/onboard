@@ -17,7 +17,9 @@ import {
 } from '../../render/scenario/listCompositions.js';
 import { callBackend, content, type CallContext, type QueryOf } from '../moduleCall.js';
 import { projectIdOf } from '../moduleState.js';
+import { compositionState, itemFields, type ItemFields } from '../../status/itemStatus.js';
 import { moduleTool } from '../moduleTool.js';
+import { FROM_PANEL_INPUT } from '../panelRead.js';
 import { SCENARIO_LIST_COMPOSITIONS } from './meta.generated.js';
 
 /** GET /projects/{project_id}/gatling/compositions (REST API v1) */
@@ -36,16 +38,30 @@ export function listCompositions(
 type Summary =
   OpOutput<'list_compositions_api_v1_projects__project_id__gatling_compositions_get'>['compositions'][number];
 
-function itemOf(ctx: CallContext, composition: Summary): CompositionItem {
+function itemStatusFields(state: Parameters<typeof itemFields>[0]): {
+  item_status: ItemFields['status'];
+  reasons: ItemFields['reasons'];
+  running?: true;
+} {
+  const { status, ...rest } = itemFields(state);
+  return { item_status: status, ...rest };
+}
+
+function itemOf(ctx: CallContext, composition: Summary, panel: boolean): CompositionItem {
+  const hasDrift = composition.scenarios.some((member) => member.has_drift);
+  const valid = composition.validation === undefined ? null : composition.validation.is_valid;
   return {
     id: composition.id,
     name: content(ctx, composition.name, 120),
     status: composition.status,
     members: composition.scenarios.length,
     enabled_members: composition.scenarios.filter((member) => member.enabled).length,
-    has_drift: composition.scenarios.some((member) => member.has_drift),
-    valid: composition.validation === undefined ? null : composition.validation.is_valid,
+    has_drift: hasDrift,
+    valid,
     updated_at: composition.updated_at,
+    // a read made for the panel carries the status of the row, told from the list itself; `status` is the
+    // composition's own (its lifecycle), so the item status goes by another name
+    ...(panel ? itemStatusFields(compositionState({ drifted: hasDrift, valid })) : {}),
   };
 }
 
@@ -65,6 +81,7 @@ export const scenarioListCompositions = moduleTool(SCENARIO_LIST_COMPOSITIONS, {
       .max(200)
       .default(50)
       .describe('How many compositions to return (1-200).'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, undefined);
@@ -73,7 +90,9 @@ export const scenarioListCompositions = moduleTool(SCENARIO_LIST_COMPOSITIONS, {
       { project_id: projectId },
       { limit: args.limit, ...(args.status === undefined ? {} : { status: args.status }) },
     );
-    const compositions = answer.compositions.map((composition) => itemOf(ctx, composition));
+    const compositions = answer.compositions.map((composition) =>
+      itemOf(ctx, composition, args.from_panel),
+    );
     const data: CompositionListData = {
       project_id: projectId,
       status: args.status === undefined ? null : content(ctx, args.status, 40),

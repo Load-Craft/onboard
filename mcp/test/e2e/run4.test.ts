@@ -29,6 +29,7 @@ import {
   writesOf,
   type FlowDetail,
 } from './shared.js';
+import { opPayloadsOf } from '../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -265,8 +266,8 @@ describe('run 4 on the fake backend', () => {
 
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(state.opPayloads).toEqual({});
+    ) as object;
+    expect(opPayloadsOf(state)).toEqual({});
 
     // The secrets of the recording are in no result, no log line and no file the plugin wrote.
     for (const result of run.results) assertNoCanary(result.calls.map((call) => call.text));

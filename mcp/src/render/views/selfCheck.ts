@@ -17,25 +17,65 @@ export interface SelfCheckData extends SelfCheckChainView {
 /** Where a check that has not ended stands. */
 export type CheckPhase = 'pending' | 'running' | 'repairing';
 
+/** One check that has not ended: where it stands and how many repair rounds it has been through. */
+export interface ActiveCheck {
+  readonly name: string;
+  readonly phase: CheckPhase;
+  /** The repair round under way (`repairing`), or the last one written (`running` again after it); 0 before any. */
+  readonly round: number;
+}
+
 export interface SelfCheckProgress {
   readonly environment: string | null;
+  /** Scenarios whose check ended, of `total`. */
   readonly done: number;
   readonly total: number;
-  readonly active: readonly { readonly name: string; readonly phase: CheckPhase }[];
+  /** Plan steps answered of all the steps listed so far; `null` while no run lists its steps. */
+  readonly steps: { readonly done: number; readonly total: number } | null;
+  readonly active: readonly ActiveCheck[];
 }
 
 export function renderSelfCheck(data: SelfCheckData, t: Translator): string {
   return renderSelfCheckChain(data, t);
 }
 
-/** One line for the progress of the wait: the header, how many ended, what is in progress. */
+function phaseText(item: ActiveCheck, t: Translator): string {
+  const round = String(item.round);
+  if (item.phase === 'repairing' && item.round > 0)
+    return t('selfCheck.phase.repairingRound', { round });
+  if (item.phase === 'running' && item.round > 0) return t('selfCheck.phase.recheck', { round });
+  return t(`selfCheck.phase.${item.phase}`);
+}
+
+/**
+ * One line for the progress of the wait: the plan steps answered (else the scenarios that ended),
+ * the scenarios that ended when there are several, the stage of each check that has not ended, and the header.
+ */
 export function renderSelfCheckProgress(progress: SelfCheckProgress, t: Translator): string {
-  const head = [
-    renderSelfCheckHeader(progress.environment, t),
-    `${String(progress.done)}/${String(progress.total)}`,
+  const counts = [
+    ...(progress.steps === null
+      ? []
+      : [
+          t('selfCheck.progress.steps', {
+            done: String(progress.steps.done),
+            total: String(progress.steps.total),
+          }),
+        ]),
+    ...(progress.steps === null || progress.total > 1
+      ? [
+          t('selfCheck.progress.scenarios', {
+            done: String(progress.done),
+            total: String(progress.total),
+          }),
+        ]
+      : []),
   ];
-  const active = progress.active.map(
-    (item) => `${inline(item.name)}: ${t(`selfCheck.phase.${item.phase}`)}`,
-  );
-  return [...head, ...(active.length === 0 ? [] : [active.join(', ')])].join(' · ');
+  const active = progress.active.map((item) => `${inline(item.name)}: ${phaseText(item, t)}`);
+  // The header goes last: a client keeps the first 80 characters of the stage, and the steps and the stage
+  // of each check are what moves.
+  return [
+    ...counts,
+    ...(active.length === 0 ? [] : [active.join(', ')]),
+    renderSelfCheckHeader(progress.environment, t),
+  ].join(' · ');
 }

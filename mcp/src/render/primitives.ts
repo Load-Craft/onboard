@@ -219,25 +219,44 @@ const OSC = new RegExp(
   `(?:${ESC}\\]|${OSC_8BIT})[^${BEL}${ESC}${ST_8BIT}]*(?:${BEL}|${ESC}\\\\|${ST_8BIT})?`,
   'gu',
 );
-/** Control sequences (`ESC [ … final`), colours and cursor moves; also the one-byte introducer. */
-const CSI = new RegExp(`(?:${ESC}\\[|${CSI_8BIT})[0-?]*[ -/]*[@-~]`, 'gu');
-/** Any other two-byte escape (`ESC` and one character). */
-const ESCAPE = new RegExp(`${ESC}[@-_]`, 'gu');
+/**
+ * Control sequences (`ESC [ … final`), colours and cursor moves; also the one-byte introducer. A
+ * sequence takes its final byte only after at least one parameter byte: an
+ * introducer with a letter (or a quote) right behind it is dropped alone, so a letter of the text that follows a
+ * stray introducer (`\u009bpassword=…`) is never eaten.
+ */
+const CSI = new RegExp(`(?:${ESC}\\[|${CSI_8BIT})[0-?]+[ -/]*[@-~]`, 'gu');
+/** Any other two-byte escape (`ESC` and a punctuation introducer, never a letter of the text). */
+const ESCAPE = new RegExp(`${ESC}[@\\[-_]`, 'gu');
 /** Tabs and every kind of line break: each becomes a space. */
 const BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]/gu;
 /** Controls (C0, C1), format characters (bidi, zero-width), lone surrogates and tag characters. */
 const INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\u{E0000}-\u{E007F}]/gu;
 const SPACES = / {2,}/gu;
 
+/** Every control but tab and the line breaks (those are text); C0, DEL and C1. */
+const STRAY_CONTROLS = /(?![\t\n\r])\p{Cc}/gu;
+
+/** The text with its terminal sequences taken out (operating-system commands, control sequences, two-byte escapes). */
+export function withoutSequences(text: string): string {
+  return text.replace(OSC, '').replace(CSI, '').replace(ESCAPE, '');
+}
+
+/**
+ * The form of a text the shape masks read: terminal sequences taken out, every other control
+ * character a space, line breaks and tabs as they are. A control never glues two words, never
+ * eats a letter and never stands between a name and its value.
+ */
+export function readableText(text: string): string {
+  return withoutSequences(text).replace(STRAY_CONTROLS, ' ');
+}
+
 /**
  * `inline()` without the cut: the one-line form of a text. The secret masker searches for a
  * registered value in this form too, so it knows the value after a view put it on one line.
  */
 export function oneLine(text: string): string {
-  return text
-    .replace(OSC, '')
-    .replace(CSI, '')
-    .replace(ESCAPE, '')
+  return withoutSequences(text)
     .replace(BREAKS, ' ')
     .replace(INVISIBLE, '')
     .replace(SPACES, ' ')

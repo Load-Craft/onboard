@@ -29,7 +29,6 @@ import { createTranslator } from './render/i18n/index.js';
 import type { Logger } from './log.js';
 import { createStateCache } from './workspace/cache.js';
 import type { SecretScope } from './secret.js';
-import { migrateState } from './workspace/migrate.js';
 import {
   buildLogEntry,
   declaresFromPanel,
@@ -321,12 +320,9 @@ export function withLog(tool: Tool, journal: JournalFactory): Tool {
           // only a call the log records with its own entry keeps a detail
           const keepsDetail = storesDetail(draft, format);
           const built = { ...draft, has_detail: keepsDetail };
-          // a file of an older schema is migrated by the first entry, like the cache does on its first read
           const store = journal(ctx.config.stateRoot, {
             secrets: ctx.secrets,
             clock: ctx.clock,
-            migrate: (raw) =>
-              migrateState(raw, { scrubDeep: <T>(value: T): T => ctx.secrets.scrubDeep(value) }),
           });
           // The key is read once per call, outside the lock: a `project.json` written by another process
           // between this read and the write puts one entry under the older key, and the next call moves it.

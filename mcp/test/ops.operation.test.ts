@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { Socket } from 'node:net';
@@ -42,6 +42,7 @@ import type { ClientMessage } from '../src/ws/channel.js';
 import type { ParsedFrame } from '../src/ws/frames.js';
 import { CANARY, assertNoCanary } from './helpers/canary.js';
 import { createTestClock } from './helpers/clock.js';
+import { opPayloadsOf } from './helpers/opPayloads.js';
 import type { TestClock } from './helpers/clock.js';
 
 // ---- test WebSocket server --------------------------------------------------------------
@@ -295,8 +296,7 @@ async function written(h: Harness): Promise<void> {
 }
 
 function cachedHandles(h: Harness): string[] {
-  const state = JSON.parse(h.stateFile()) as { opPayloads: Record<string, unknown> };
-  return Object.keys(state.opPayloads);
+  return Object.keys(opPayloadsOf(h.stateFile()));
 }
 
 // ---- tests ------------------------------------------------------------------------------
@@ -467,18 +467,19 @@ describe('listOperations', () => {
     await expect(
       h.ctx.state.set('operations', 'mystery:x', valid('mystery', 'x', 200)),
     ).rejects.toThrow();
-    await h.ctx.state.set('operations', 'test_run:no-start', { kind: 'test_run', id: 'no-start' });
-    await h.ctx.state.set('operations', 'test_run:other', valid('test_run', 'mismatch', 200));
+    // an entry without a start, or stored under the handle of another id, is no operation: nothing is written
+    await expect(
+      h.ctx.state.set('operations', 'test_run:no-start', { kind: 'test_run', id: 'no-start' }),
+    ).rejects.toThrow();
+    await expect(
+      h.ctx.state.set('operations', 'test_run:other', valid('test_run', 'mismatch', 200)),
+    ).rejects.toThrow();
     await h.ctx.state.set('drafts', 'refine:draft', valid('refine', 'draft', 50));
-    // a foreign key that already lies in the payload section of the file (an older writer) is skipped
-    const file = join(h.ctx.config.stateRoot, 'loadcraft', '.cache', 'state.json');
-    const raw = JSON.parse(readFileSync(file, 'utf8')) as { opPayloads: Record<string, unknown> };
-    raw.opPayloads['not-an-entry'] = { savedAt: new Date(1_000_000).toISOString(), value: 'text' };
-    raw.opPayloads['mystery:x'] = {
-      savedAt: new Date(1_000_000).toISOString(),
-      value: valid('mystery', 'x', 200),
-    };
-    writeFileSync(file, JSON.stringify(raw));
+    // nothing of those keys reached the file: the payloads live in the rows, which the schema keeps strict
+    expect(Object.keys(opPayloadsOf(h.stateFile())).sort()).toEqual([
+      'refine:early',
+      'test_run:late',
+    ]);
     expect(listOperations(h.ctx.state)).toEqual([
       { handle: 'refine:early', kind: 'refine', id: 'early', startedAt: 100 },
       { handle: 'test_run:late', kind: 'test_run', id: 'late', startedAt: 300 },
@@ -675,9 +676,7 @@ describe('awaitOperation without a channel', () => {
     });
     expect(count.finish).toBe(0);
     expect(cachedHandles(h)).toEqual(['setup_analysis:run-3']);
-    const entry = JSON.parse(h.stateFile()) as {
-      opPayloads: Record<string, { value: { kind: string; id: string; startedAt: number } }>;
-    };
+    const entry = { opPayloads: opPayloadsOf(h.stateFile()) };
     expect(entry.opPayloads['setup_analysis:run-3']?.value).toMatchObject({
       kind: 'setup_analysis',
       id: 'run-3',
@@ -961,6 +960,15 @@ describe('awaitOperation with a channel', () => {
     });
     await closed;
     expect(cachedHandles(h)).toEqual(['scenario_generation:run-14']);
+    // the data to resume from lives in the row of the operation, nowhere else
+    const file = JSON.parse(h.stateFile()) as {
+      opPayloads?: unknown;
+      process: Record<string, { operations: { handle: string; payload?: unknown }[] }>;
+    };
+    expect(file.opPayloads).toBeUndefined();
+    expect(Object.values(file.process).flatMap((p) => p.operations)).toMatchObject([
+      { handle: 'scenario_generation:run-14', payload: { flowId: 'flow-3' } },
+    ]);
 
     serve = 'complete';
     const finished = await resumeOperation(h.ctx, [kind], 'scenario_generation:run-14', {
@@ -1273,7 +1281,7 @@ describe('awaitOperation: a run that asks', () => {
     await h.clock.advance(5000);
     await expect(first).resolves.toMatchObject({ status: 'running' });
     // Nothing went out, so the entry keeps nothing of what the call carried.
-    expect(JSON.parse(h.stateFile())).toMatchObject({
+    expect({ opPayloads: opPayloadsOf(h.stateFile()) }).toMatchObject({
       opPayloads: { 'record_run:run-37': { value: { saved: { follow: true } } } },
     });
     expect(h.stateFile()).not.toContain('the answer');
@@ -1302,7 +1310,7 @@ describe('awaitOperation: a run that asks', () => {
       respond: ASK_RESPOND,
     });
     expect(outcome).toMatchObject({ status: 'needs_user' });
-    expect(JSON.parse(h.stateFile())).toMatchObject({
+    expect({ opPayloads: opPayloadsOf(h.stateFile()) }).toMatchObject({
       opPayloads: {
         'record_run:run-38': {
           value: { saved: { follow: true, carried: 'kept now', answered: true } },

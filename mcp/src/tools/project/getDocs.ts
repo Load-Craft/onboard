@@ -10,6 +10,7 @@
 
 import * as z from 'zod';
 
+import { LoadcraftApiError } from '../../http/apiError.js';
 import type { OpOutput } from '../../http/operation.js';
 import {
   renderGetDocs,
@@ -23,13 +24,17 @@ import {
   callBackend,
   projectIdOf,
   refuseRule,
+  settleAll,
   thirdParty,
   thirdPartyOrNull,
   type CallContext,
   type QueryOf,
 } from '../kit/transitional.js';
+import { listFlows } from '../flows/list.js';
 import { fromState } from '../moduleState.js';
 import { moduleTool, uuidArgument } from '../moduleTool.js';
+import { FROM_PANEL_INPUT } from '../panelRead.js';
+import { docsVersionState, itemFields } from '../../status/itemStatus.js';
 import { PROJECT_GET_DOCS } from './meta.generated.js';
 
 /** GET /projects/{project_id}/openapi (REST API v1) */
@@ -128,7 +133,46 @@ interface Facts {
   readonly is_current?: boolean | undefined;
 }
 
-function itemOf(ctx: CallContext, facts: Facts, selectedId: string | undefined): DocsItem {
+/** The flows of the project the panel's read of the versions counts the pins of. */
+interface PinnedFlows {
+  /** Flows read, with the version of each docs kind they are pinned to. */
+  readonly pins: readonly { openapi: string | null; asyncapi: string | null }[];
+  /** Whether the read had every flow of the project. */
+  readonly complete: boolean;
+}
+
+/** The most flows the backend answers with at once. */
+const FLOWS_READ = 100;
+
+/**
+ * The flows of the project, for the count of flows pinned to each version of the docs. An extra read, made for
+ * the panel's list of versions only; a backend that fails to answer it leaves the versions readable (null).
+ */
+async function readPinnedFlows(
+  ctx: CallContext,
+  path: { readonly project_id: string },
+): Promise<PinnedFlows | null> {
+  try {
+    const answer = await listFlows(ctx, path, { limit: FLOWS_READ });
+    return {
+      pins: answer.flows.map((flow) => ({
+        openapi: flow.openapi_spec_id ?? null,
+        asyncapi: flow.asyncapi_spec_id ?? null,
+      })),
+      complete: answer.flows.length >= answer.total,
+    };
+  } catch (error) {
+    if (error instanceof LoadcraftApiError && error.status >= 500) return null;
+    throw error;
+  }
+}
+
+function itemOf(
+  ctx: CallContext,
+  facts: Facts,
+  selectedId: string | undefined,
+  pinned?: { readonly kind: DocsKind; readonly flows: PinnedFlows | null },
+): DocsItem {
   const spec = facts.spec_version;
   return {
     id: facts.id,
@@ -147,7 +191,22 @@ function itemOf(ctx: CallContext, facts: Facts, selectedId: string | undefined):
     is_active: facts.is_active ?? null,
     is_current: facts.is_current ?? null,
     selected: facts.id === selectedId,
+    ...(pinned === undefined ? {} : pinnedFields(facts, pinned)),
   };
+}
+
+function pinnedFields(
+  facts: Facts,
+  pinned: { readonly kind: DocsKind; readonly flows: PinnedFlows | null },
+): Pick<DocsItem, 'status' | 'reasons' | 'pinned_flows'> {
+  const count =
+    pinned.flows === null
+      ? null
+      : pinned.flows.pins.filter((pin) => pin[pinned.kind] === facts.id).length;
+  const { status, reasons } = itemFields(
+    docsVersionState({ current: facts.is_current === true, pinnedFlows: count }),
+  );
+  return { status, reasons, pinned_flows: count };
 }
 
 const openapiFacts = (spec: ActiveOpenapi | OpenapiById): Facts => ({
@@ -202,6 +261,7 @@ export const projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
       .boolean()
       .default(false)
       .describe('true: the list of stored versions instead (not with docs_id).'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     if (args.versions && args.docs_id !== undefined) {
@@ -217,14 +277,24 @@ export const projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
 
     let data: DocsData;
     if (args.versions) {
-      const list =
+      // the panel also asks how many flows are pinned to each version: one more read, only here
+      const [list, flows] = await settleAll([
         kind === 'openapi'
-          ? await listProjectOpenapiSpecs(ctx, path)
-          : await listProjectAsyncapiSpecs(ctx, path);
+          ? listProjectOpenapiSpecs(ctx, path)
+          : listProjectAsyncapiSpecs(ctx, path),
+        args.from_panel ? readPinnedFlows(ctx, path) : undefined,
+      ]);
       const specs: readonly (OpenapiVersion | AsyncapiVersion)[] = list.specs;
       const items = specs
         .slice(0, VERSIONS_SHOWN)
-        .map((spec) => itemOf(ctx, versionFacts(spec), selectedId));
+        .map((spec) =>
+          itemOf(
+            ctx,
+            versionFacts(spec),
+            selectedId,
+            flows === undefined ? undefined : { kind, flows },
+          ),
+        );
       const current = specs.find((spec) => spec.id === list.current_spec_id);
       data = {
         ...base,
@@ -235,6 +305,7 @@ export const projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
         current_id: list.current_spec_id ?? null,
         docs: null,
         versions: items,
+        ...(flows === undefined || flows === null ? {} : { flows_complete: flows.complete }),
       };
     } else {
       const wanted = args.docs_id?.toLowerCase();

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { scenarioGetCopilotHistory } from '../../../src/tools/scenario/getCopilotHistory.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedCopilotHistory, type SeededMessage } from '../../fake-backend/routes/scenario.js';
@@ -35,7 +35,7 @@ const BOUND = JSON.stringify({
 function stateFile(draft: string | null): string {
   const empty = newProcess(PROJECT, NOW);
   const ids = draft === null ? empty.ids : { ...empty.ids, split_draft_id: draft };
-  const state = { schema: 3, process: { [PROJECT]: { ...empty, ids } } };
+  const state = { schema: 4, process: { [PROJECT]: { ...empty, ids } } };
   State.parse(state);
   return JSON.stringify(state);
 }

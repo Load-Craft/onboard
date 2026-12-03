@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { components } from '../../../src/http/generated/api.js';
 import { dataGetSlots } from '../../../src/tools/data/getSlots.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerDataRoutes, seedSlotOptions } from '../../fake-backend/routes/data.js';
 import { registerDataWriteRoutes } from '../../fake-backend/routes/dataWrites.js';
@@ -50,7 +50,7 @@ function stateFile(scenarios: Record<string, string>, composition: string | null
     scenario_ids: scenarios,
     ...(composition === null ? {} : { composition_id: composition }),
   };
-  const state = { schema: 3, process: { [PROJECT]: { ...empty, ids } } };
+  const state = { schema: 4, process: { [PROJECT]: { ...empty, ids } } };
   State.parse(state);
   return JSON.stringify(state);
 }

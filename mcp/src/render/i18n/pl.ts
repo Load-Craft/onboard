@@ -4,6 +4,8 @@
 import type { Dictionary } from './en.js';
 import { operationPl } from './operation.js';
 import { stepsPl } from './steps.js';
+import { bandPl } from './band.js';
+import { panelPl } from './panel.js';
 import { resultsPl } from './results.js';
 import { profilePl } from './profile.js';
 import { deletionPl } from './deletion.js';
@@ -14,6 +16,8 @@ export const pl: Dictionary = {
   ...operationPl,
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsPl,
+  ...bandPl,
+  ...panelPl,
   ...resultsPl,
   ...profilePl,
   ...deletionPl,
@@ -199,6 +203,14 @@ export const pl: Dictionary = {
   'status.section.flows': 'flowy',
   'status.section.scenarios': 'scenariusze',
   'status.section.compositions': 'kompozycje: {names}',
+  'status.section.journeys': 'propozycje ścieżek',
+  'status.journeys.none':
+    'Brak zapisanych propozycji ścieżek; flows_suggest_journeys je proponuje.',
+  'status.journeys.built': 'flow zbudowany',
+  'status.noMatch.flows': 'Żaden flow nie pasuje do zapytania.',
+  'status.noMatch.scenarios': 'Żaden scenariusz nie pasuje do zapytania.',
+  'status.noMatch.runs': 'Żaden przebieg nie pasuje do zapytania.',
+  'status.noMatch.journeys': 'Żadna ścieżka nie pasuje do zapytania.',
   'status.section.data': 'sloty danych',
   'status.scenario.flow': 'flow {flow}',
   'status.scenario.version': 'v{version}',
@@ -852,22 +864,11 @@ export const pl: Dictionary = {
   'error.env_missing.message':
     'Nie wybrano środowiska: wywołanie go nie podaje, a proces ani projekt nie mają ustawionego.',
   'error.env_missing.hint': 'Podaj środowisko (env) albo ustaw je dla projektu i wywołaj ponownie.',
-  'error.new_project_pending.message':
-    'W tym katalogu na decyzję czeka już karta utworzenia projektu.',
-  'error.new_project_pending.hint':
-    'Odpowiedz na tę kartę (tak albo nie), zanim utworzysz kolejny projekt.',
   'error.state_schema_unsupported.message':
     'Plik stanu ma schemat {schema}, którego ta wersja wtyczki nie zna.',
   'error.state_schema_unsupported.hint': 'Zaktualizuj wtyczkę LoadCraft.',
   'error.secret_not_storable.message': 'Wartość sekretu nie może trafić do pliku stanu.',
   'error.state_update_invalid.message': 'Zmiana stanu nie pasuje do schematu stanu: {fields}.',
-  'error.pending_full.message': 'Na decyzję czeka ponad {limit} kart; nowa karta się nie mieści.',
-  'error.pending_full.hint':
-    'Najpierw odpowiedz na otwarte karty albo je anuluj, potem wywołaj ponownie.',
-  'error.rebind_cards_dropped.message':
-    '{count} kart sprzed utworzenia projektu odrzucono: projekt ma za dużo kart.',
-  'error.rebind_cards_dropped.hint':
-    'Zaproponuj ponownie to, czego brakuje, po odpowiedzi na otwarte karty albo ich anulowaniu.',
   'error.state_conflict.message': 'Plik stanu zmieniał się w trakcie zapisu; niczego nie zapisano.',
   'error.state_conflict.hint':
     'Wywołaj ponownie. Jeśli się powtarza, sprawdź, czy żaden inny program nie edytuje loadcraft/.cache/state.json.',
@@ -1026,7 +1027,7 @@ export const pl: Dictionary = {
   'error.scenario_generation_failed.message':
     'Nie utworzono kompozycji „{name}”: brak scenariusza dla {failed} z {total} flowów.\n{failures}\nGotowe: {ready}.',
   'error.scenario_generation_failed.hint':
-    'Wywołaj scenario_generate ponownie z tymi samymi argumentami: gotowe scenariusze zostaną użyte, wygenerowane będą tylko brakujące.',
+    'Wywołaj scenario_generate ponownie z tymi samymi argumentami: gotowe scenariusze zostaną użyte, wygenerowane będą tylko brakujące. Gdy przyczyna mówi, że zawiodło środowisko budowania (środowisko kontenerów nie uruchomiło budowy), nic we flow ani w dokumentacji nie wymaga zmiany: powiedz użytkownikowi, żeby je naprawił, i dopiero wtedy wywołaj ponownie.',
   'error.scenario_generation_refused.message':
     'Nie utworzono kompozycji „{name}”: brak scenariusza dla {failed} z {total} flowów.\n{failures}\nGotowe: {ready}.',
   'error.scenario_generation_refused.hint':
@@ -1120,6 +1121,9 @@ export const pl: Dictionary = {
   'error.result_needs_data.message': 'Dane wyniku podaję tylko w formacie danych.',
   'error.result_needs_data.hint':
     'To jest dla klienta, który rysuje wyniki. Żeby odczytać wynik, wywołaj jego własne narzędzie (results_get_report, results_analyze_run, flows_get).',
+  'error.watch_mod_only.message': 'process_watch jest dla moda LoadCraft i niczego tu nie czeka.',
+  'error.watch_mod_only.hint':
+    'Modele go nie wołają. Żeby zobaczyć, co się zmieniło, wywołaj process_get_status; żeby śledzić trwającą operację, wywołaj process_wait.',
   'error.result_not_available.message': 'LoadCraft nie ma wyniku „{kind}” dla {id}.',
   'error.result_not_available.hint':
     'Wywołaj narzędzie tego wyniku (results_analyze_run uruchomi analizę, gdy użytkownik jej chce), zamiast pytać o nią process_get_status.',
@@ -1427,6 +1431,10 @@ export const pl: Dictionary = {
   'selfCheck.phase.pending': 'w kolejce',
   'selfCheck.phase.running': 'sprawdzanie',
   'selfCheck.phase.repairing': 'naprawa AI',
+  'selfCheck.phase.repairingRound': 'naprawa AI, runda {round}',
+  'selfCheck.phase.recheck': 'sprawdzanie po naprawie {round}',
+  'selfCheck.progress.steps': '{done}/{total} kroków',
+  'selfCheck.progress.scenarios': '{done}/{total} scenariuszy',
   'selfCheck.pending': 'w kolejce',
   'selfCheck.running': 'sprawdzanie',
   'selfCheck.repairing': 'naprawa AI w toku',

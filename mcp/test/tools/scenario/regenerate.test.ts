@@ -308,6 +308,22 @@ describe('scenario_regenerate: the decision and the follow', () => {
     expect(scenarioRow(r).current_version).toBe(1);
   });
 
+  it('a failed regeneration whose cause is the build environment shows the explanation of the backend', async () => {
+    const r = await rig({
+      script: {
+        outcome: {
+          error:
+            'Build environment failure (failed on 3 of 3 attempts). Retry once Docker can run the build container; nothing that was generated needs to change.\ndocker: mounts denied: /srv/private/path',
+        },
+      },
+    });
+    await call(r);
+    const result = await call(r);
+    expect(code(result), result.text).toBe('scenario_regenerate_failed');
+    expect(result.text).toContain('Retry once Docker can run the build container');
+    expect(result.text).not.toContain('/srv/private/path');
+  });
+
   it('process_cancel stops the regeneration on its own endpoint', async () => {
     const r = await rig({ script: { endAfterMs: 300_000 } });
     await call(r);

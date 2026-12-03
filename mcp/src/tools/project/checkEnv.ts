@@ -5,7 +5,12 @@
 
 import * as z from 'zod';
 
-import { listEnvironmentRecords, testConnection } from '../../api/environments.js';
+import {
+  listEnvironmentRecords,
+  testConnection,
+  type ConnectionCheck,
+  type EnvironmentRecord,
+} from '../../api/environments.js';
 import { getSetupSnapshot } from '../../api/setup.js';
 import { getCompat } from '../../api/status.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
@@ -30,23 +35,75 @@ const input = z.strictObject({
     .describe('Environment to test; default: every environment of the project.'),
 });
 
+const NOTE_LIMIT = 200;
+/** Environments a note names before it says how many more there are. */
+const NOTE_NAMES = 3;
+
+/** The status of the first probed address of an environment the call has just probed that did not answer. */
+function failedNow(check: ConnectionCheck): string | undefined {
+  return [check.api, ...(check.frontend === undefined ? [] : [check.frontend])].find(
+    (probe) => probe.status !== 'ok',
+  )?.status;
+}
+
 /**
- * What the call changes in the process: whether every tested environment answers and, when the
- * default environment was probed against the documentation, serves every documented GET operation.
+ * Why the project does not pass the gate: the environments that did not answer or were never
+ * checked, by name (masked), judged from the backend's last probe of every environment of the
+ * project, with the ones this call probed taken from its answers. Undefined when all answer.
+ */
+function unansweredNote(
+  all: readonly EnvironmentRecord[],
+  probed: ReadonlyMap<string, ConnectionCheck>,
+  shown: (name: string) => string,
+): string | undefined {
+  const lines = all.flatMap((record): string[] => {
+    const fresh = probed.get(record.id);
+    if (fresh !== undefined) {
+      const status = failedNow(fresh);
+      return status === undefined ? [] : [`${shown(record.name)}: ${status}`];
+    }
+    if (record.probe.state === 'ok') return [];
+    return [
+      record.probe.state === 'never'
+        ? `${shown(record.name)}: never checked`
+        : `${shown(record.name)}: ${record.probe.code ?? 'unknown'}`,
+    ];
+  });
+  if (lines.length === 0) return undefined;
+  const more = lines.length - NOTE_NAMES;
+  const list = lines.slice(0, NOTE_NAMES).join(', ');
+  return `environments not answering: ${list}${more > 0 ? ` and ${String(more)} more` : ''}`.slice(
+    0,
+    NOTE_LIMIT,
+  );
+}
+
+/**
+ * What the call changes in the process: whether EVERY environment of the project answers (the ones
+ * probed now and the others by the backend's last probe) and, when the default environment was
+ * probed against the documentation, serves every documented GET operation.
  */
 function checkedUpdate(
-  environments: readonly CheckedEnvironment[],
+  unanswered: string | undefined,
+  environments: number,
   probed: ReturnType<typeof conformanceNote>,
 ): ProcessUpdateInput {
   // a project without environments has nothing that answers
-  const answer =
-    environments.length > 0 && environments.every((environment) => environment.api.status === 'ok');
+  if (environments === 0 || unanswered !== undefined) {
+    return {
+      checks: {
+        project: {
+          env_checked: { ok: false, ...(unanswered === undefined ? {} : { note: unanswered }) },
+        },
+      },
+    };
+  }
   return {
     checks: {
       project: {
         env_checked: {
           // an environment that answers but confirmed no documented GET stays undecided (null)
-          ok: !answer ? false : probed === undefined ? true : probed.ok,
+          ok: probed === undefined ? true : probed.ok,
           ...(probed === undefined ? {} : { note: probed.note }),
         },
       },
@@ -79,9 +136,8 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       args.environment === undefined
         ? undefined
         : await resolver.environment(project.id, args.environment);
-    const records = (await listEnvironmentRecords(ctx, project.id)).filter(
-      (record) => named === undefined || record.id === named.id,
-    );
+    const all = await listEnvironmentRecords(ctx, project.id);
+    const records = all.filter((record) => named === undefined || record.id === named.id);
     const checks = await inBatches(records, PROBES_AT_ONCE, (record) =>
       testConnection(ctx, project.id, record.id),
     );
@@ -91,9 +147,11 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       records.some((record) => record.isDefault) &&
       (await getSetupSnapshot(ctx, project.id)).hasOpenapi;
     const conformance = probeDocs ? await checkConformance(ctx, project.id, records) : undefined;
+    const fresh = new Map<string, ConnectionCheck>();
     const environments = records.map((record, index): CheckedEnvironment => {
       const check = checks[index];
       if (check === undefined) throw new Error(`no connection test for ${record.name}`);
+      fresh.set(record.id, check);
       const hasCaps = record.caps.maxVu !== undefined || record.caps.maxRps !== undefined;
       return {
         // the name is shown masked, its secrets registered (FIX-76)
@@ -107,13 +165,13 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       };
     });
     const data: CheckEnvData = { environments };
+    // the check is about the project: the environments this call did not probe count by the
+    // backend's last probe of them, so one answering environment does not pass the others
+    const unanswered = unansweredNote(all, fresh, (name) => content(ctx, name, 120));
     return {
       status: 'done',
       data,
-      // the check is about the project: a test of one named environment leaves it as it is
-      ...(named === undefined
-        ? { update: checkedUpdate(environments, conformanceNote(conformance)) }
-        : {}),
+      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance)),
     };
   },
   render: renderCheckEnv,

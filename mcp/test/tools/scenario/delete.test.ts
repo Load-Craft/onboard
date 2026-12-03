@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { scenarioDelete } from '../../../src/tools/scenario/delete.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { seedScenarioVersions } from '../../fake-backend/routes/scenario.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
@@ -42,7 +42,7 @@ const BOUND = JSON.stringify({
 
 function stateFile(ids: Record<string, unknown>): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
-  const state = { schema: 3, process: { [PROJECT]: { ...empty, ids: { ...empty.ids, ...ids } } } };
+  const state = { schema: 4, process: { [PROJECT]: { ...empty, ids: { ...empty.ids, ...ids } } } };
   State.parse(state);
   return JSON.stringify(state);
 }

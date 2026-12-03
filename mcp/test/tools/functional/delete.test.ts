@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { functionalDelete } from '../../../src/tools/functional/delete.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import {
   read,
   seedCatalog,
@@ -77,7 +77,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   const files: Record<string, string> = { 'loadcraft/project.json': BOUND };
   if (options.stateRun === true) {
     files['loadcraft/.cache/state.json'] = JSON.stringify({
-      schema: 3,
+      schema: 4,
       process: { [PROJECT]: { ...empty, ids: { ...empty.ids, functional_run_id: RUN } } },
     });
   }

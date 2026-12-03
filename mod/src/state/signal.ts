@@ -6,23 +6,13 @@
  * starts with. Facts come from the data block of `process_get_status` (`parseDataBlock`).
  */
 
+import { OPERATION_KINDS } from '../../../mcp/src/ops/kinds.js';
 import type { Signal } from './types.js';
 
 const TOOL_PREFIX = 'mcp__plugin_loadcraft_lc__';
 
-/** Operation kinds a handle can name (the `process_wait` tool accepts the same list). */
-const KINDS = [
-  'setup_analysis',
-  'refine',
-  'batch_generation',
-  'flow_generation',
-  'scenario_generation',
-  'self_check',
-  'record_run',
-  'test_run',
-  'analysis',
-  'account_provision',
-];
+/** Operation kinds a handle can name: the list the server accepts (`process_wait` takes the same). */
+const KINDS: readonly string[] = OPERATION_KINDS;
 
 // The id may contain `.`, `_` and `-`, but ends on a letter or digit: a full stop after a handle in a
 // sentence is not part of it.
@@ -73,19 +63,36 @@ export function toolSignal(tool: unknown, result: unknown): Signal | undefined {
 }
 
 /**
- * The JSON a `$.mcp.call` answer carries as its only text block (what `format: "data"` returns),
- * or `undefined` when the answer is an error or not one JSON value.
+ * The JSON a `$.mcp.call` answer carries (what `format: "data"` returns), or `undefined` when the answer is an
+ * error or holds no JSON value. The server writes the data as one line and may add lines after it (a link
+ * to the page of the thing, a note that the log entry was not saved), so the first line that is a JSON object
+ * or array is the data; a text that is one JSON value on several lines is read whole first.
  */
 export function parseDataBlock(answer: unknown): unknown {
   if (typeof answer !== 'object' || answer === null) return undefined;
-  const { content, isError } = answer as { content?: unknown; isError?: unknown };
+  const { content, isError } = answer as {
+    content?: unknown;
+    isError?: unknown;
+  };
   if (isError === true || !Array.isArray(content)) return undefined;
   const [first] = content as unknown[];
   if (typeof first !== 'object' || first === null) return undefined;
   const body = (first as { text?: unknown }).text;
   if (typeof body !== 'string') return undefined;
+  const whole = parseJson(body);
+  if (whole !== undefined) return whole;
+  for (const line of body.split(/\r?\n/u)) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) continue;
+    const found = parseJson(trimmed);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+function parseJson(text: string): unknown {
   try {
-    return JSON.parse(body) as unknown;
+    return JSON.parse(text) as unknown;
   } catch {
     return undefined;
   }

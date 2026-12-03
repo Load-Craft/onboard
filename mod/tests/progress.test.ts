@@ -8,6 +8,14 @@ import { expect, mock, test } from 'claude-code/testing';
 // The manifest's userConfig has a required token without a default; a load without it fails.
 // The value is a test sentinel, never a real token.
 const CONFIGURED = { options: { api_token: 'CANARY-SECRET-7f3a' } };
+
+/** A server that has no `process_watch`: the mod falls back to its poll, as the tests of the poll expect. */
+const NO_WATCH = {
+  value: {
+    content: [{ type: 'text', text: 'MCP error -32602: Tool process_watch not found' }],
+    isError: true,
+  },
+};
 const POLISH = { options: { api_token: 'CANARY-SECRET-7f3a', locale: 'pl' } };
 
 const PREFIX = 'mcp__plugin_loadcraft_lc__';
@@ -74,6 +82,7 @@ function setup(
   const seen = {
     asked: [] as string[],
     polls: 0,
+    started: false,
     statusReads: 0,
     others: [] as string[],
     texts: [] as string[],
@@ -85,10 +94,16 @@ function setup(
     return { ref: 1, result: TEXT_RESULT, text: TEXT_RESULT };
   });
   on('mcp.call', ($, e) => {
+    if (e.tool === 'process_watch') return NO_WATCH;
     if (e.tool !== 'process_get_status') seen.others.push(e.tool);
     // The bars of the operations in progress (bars.ts) read the plugin's own state file: not a status read.
     if (e.args['progress'] === true) return answer({ progress: [] });
     if (e.args['operation'] === undefined) {
+      // The first status read is the one of the start of the session: no test is under way yet.
+      if (!seen.started) {
+        seen.started = true;
+        return answer({ ...STATUS, operations: [] });
+      }
       seen.statusReads += 1;
       return answer({ ...STATUS, operations: listed });
     }
@@ -128,22 +143,23 @@ test(
 
     // Before the test is known there is no row of progress.
     const before = await band($);
-    expect(await before.find({ type: 'Text', text: /żądań/ })).toBeUndefined();
+    expect(await before.find({ type: 'Text', text: /żąd\/s/ })).toBeUndefined();
     await before.unmount();
 
     // First tick: the status read finds the test. Second tick: the poll reads its numbers.
     await clock.advance(POLL_MS * 2);
     const ui = await band($);
-    const stage = await ui.find({ type: 'Text', text: /żądań/ });
-    expect(stage?.text).toBe(' · 120 żądań/s · p95≈ 910 ms · błędy 0,6%');
-    expect(await ui.find({ type: 'Text', text: /^ 1% 0:05$/u })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: 'test' })).toBeDefined();
+    const row = await ui.find({ type: 'Text', text: /● Test/ });
+    expect(row?.text).toMatch(/shop · perf/);
+    expect(row?.text).toMatch(
+      /● Test {2}.* 1% {2}0:05 z 10:00 · zostało 9:55 · 120 żąd\/s · p95 910 ms · błędy 0,6%$/u,
+    );
 
     // Every read of the poll moves the row, and the band is drawn again by itself.
     await clock.advance(POLL_MS * 3);
     await clock.settle();
-    expect(await ui.find({ type: 'Text', text: /640 żądań\/s/ })).toBeDefined();
-    expect(await ui.find({ type: 'Text', text: /^ 3% 0:20$/u })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /640 żąd\/s/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /3% {2}0:20 z 10:00/u })).toBeDefined();
     await ui.unmount();
 
     // Only process_get_status is read, one read at a time, and nothing the user did not ask for is sent.
@@ -161,8 +177,8 @@ test('the same row in English', CONFIGURED, async ($, on) => {
   const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
   await clock.advance(POLL_MS * 2);
   const ui = await band($);
-  expect((await ui.find({ type: 'Text', text: /requests\/s/ }))?.text).toBe(
-    ' · 120 requests/s · p95≈ 910 ms · errors 0.6%',
+  expect((await ui.find({ type: 'Text', text: /● Test/ }))?.text).toMatch(
+    /0:05 of 10:00 · 9:55 left · 120 req\/s · p95 910 ms · errors 0\.6%$/u,
   );
   await ui.unmount();
   await clock.advance(60_000);
@@ -181,7 +197,7 @@ test(
     for (const call of [CALL, 'toolu_other']) {
       const ui = await under($, call);
       expect(await ui.keepsBeneath(), call).toBe(true);
-      expect(await ui.find({ type: 'Text', text: /żądań|requests/ }), call).toBeUndefined();
+      expect(await ui.find({ type: 'Text', text: /żąd\/s|req\/s/ }), call).toBeUndefined();
       await ui.unmount();
     }
     await clock.advance(60_000);
@@ -209,7 +225,7 @@ test('a call of another tool records no test, so there is no row', CONFIGURED, a
   const called = $.tool.call({ tool: `${PREFIX}scenario_generate`, tool_use_id: 'toolu_scn' });
   await clock.advance(POLL_MS * 3);
   const ui = await band($);
-  expect(await ui.find({ type: 'Text', text: /żądań|requests/ })).toBeUndefined();
+  expect(await ui.find({ type: 'Text', text: /żąd\/s|req\/s/ })).toBeUndefined();
   await ui.unmount();
   // No test, no poll of an operation.
   expect(seen.polls).toBe(0);
@@ -233,7 +249,7 @@ test(
     expect(result).toEqual({ ref: 1, result: TEXT_RESULT, text: TEXT_RESULT });
     await clock.advance(POLL_MS * 2);
     const ui = await band($);
-    expect(await ui.find({ type: 'Text', text: /requests\/s/ })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: /req\/s/ })).toBeDefined();
     await ui.unmount();
   },
 );
@@ -251,9 +267,16 @@ test(
       return { ref: 1, result: TEXT_RESULT, text: TEXT_RESULT };
     });
     let polls = 0;
+    let started = false;
     on('mcp.call', ($, e) => {
+      if (e.tool === 'process_watch') return NO_WATCH;
       if (e.args['progress'] === true) return answer({ progress: [] });
-      if (e.args['operation'] === undefined) return answer(STATUS);
+      if (e.args['operation'] === undefined) {
+        // The first status read is the one of the start of the session: no test is under way yet.
+        const first = !started;
+        started = true;
+        return answer(first ? { ...STATUS, operations: [] } : STATUS);
+      }
       polls += 1;
       return answer(polls < 2 ? snapshot(polls) : snapshot(polls, { phase: 'completed' }));
     });
@@ -261,11 +284,11 @@ test(
     const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
     await clock.advance(POLL_MS * 2);
     const live = await band($);
-    expect(await live.find({ type: 'Text', text: /requests\/s|żądań/ })).toBeDefined();
+    expect(await live.find({ type: 'Text', text: /żąd\/s|req\/s/ })).toBeDefined();
     await live.unmount();
     await clock.advance(POLL_MS);
     const ended = await band($);
-    expect(await ended.find({ type: 'Text', text: /requests\/s|żądań/ })).toBeUndefined();
+    expect(await ended.find({ type: 'Text', text: /żąd\/s|req\/s/ })).toBeUndefined();
     await ended.unmount();
     await clock.advance(60_000);
     await called;
@@ -284,7 +307,7 @@ test('a server that does not answer leaves the band alone', CONFIGURED, async ($
   const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
   await clock.advance(POLL_MS * 4);
   const ui = await band($);
-  expect(await ui.find({ type: 'Text', text: /requests\/s|żądań/ })).toBeUndefined();
+  expect(await ui.find({ type: 'Text', text: /żąd\/s|req\/s/ })).toBeUndefined();
   await ui.unmount();
   await clock.advance(30_000);
   await called;
@@ -302,7 +325,7 @@ test('nothing secret reaches the drawing or the state', CONFIGURED, async ($, on
   const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
   await clock.advance(POLL_MS * 3);
   const ui = await band($);
-  expect(JSON.stringify(await ui.find({ type: 'Text', text: /żądań|requests/ }))).not.toContain(
+  expect(JSON.stringify(await ui.find({ type: 'Text', text: /żąd\/s|req\/s/ }))).not.toContain(
     'CANARY-SECRET',
   );
   await ui.unmount();
@@ -323,7 +346,7 @@ test('an old operation that never ended does not hide the running test', POLISH,
   const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
   await clock.advance(POLL_MS * 2);
   const ui = await band($);
-  expect((await ui.find({ type: 'Text', text: /żądań/ }))?.text).toContain('120 żądań/s');
+  expect((await ui.find({ type: 'Text', text: /żąd\/s/ }))?.text).toContain('120 żąd/s');
   expect(seen.asked[0]).toBe(HANDLE);
   await ui.unmount();
   await clock.advance(60_000);

@@ -61,6 +61,13 @@ describe('katalog narzędzi: pliki eksportu', () => {
     expect(readFileSync(shaPath, 'utf8').trim().length).toBeGreaterThan(0);
   });
 
+  it('zamrożony schemat stanu niesie epoch obok revision', () => {
+    const frozen = readFileSync(statePath, 'utf8');
+    expect(frozen).toMatch(
+      /revision: z\.number\(\)\.int\(\)\.min\(0\)\.default\(0\),\n\s*\/\/[^\n]*\n?[\s\S]{0,400}epoch: z\.string\(\)\.regex\(/,
+    );
+  });
+
   it('odcisk stan-procesu.sha256 zgadza się z treścią stan-procesu.ts', () => {
     const line = readFileSync(shaPath, 'utf8').trim();
     const match = /^([0-9a-f]{64})\s+stan-procesu\.ts$/.exec(line);

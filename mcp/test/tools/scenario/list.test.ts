@@ -260,4 +260,101 @@ describe('scenario_list', () => {
     expect(result.text.match(/built with an older generator, rebuild it/gu)).toHaveLength(1);
     expect(result.text.split('\n')).toHaveLength(1 + 3 * 2 + 1);
   });
+
+  describe('query', () => {
+    const rename =
+      (names: readonly string[]) => (fake: Fake, scenarios: readonly ShopScenario[]) => {
+        const collection = fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios);
+        scenarios.forEach((scenario, index) => {
+          collection.update(scenario.id, { name: names[index] ?? `other ${String(index)}` });
+        });
+      };
+
+    it('keeps the scenarios whose name holds the text, ignoring case and accents, and numbers them again', async () => {
+      const r = await rig({ edit: rename(['Zażółć koszulę', 'Check out', 'KOSZULA basket']) });
+      const result = await r.call('scenario_list', { query: 'koszul' });
+      expect(result.isError, result.text).toBe(false);
+      const lines = result.text.split('\n');
+      expect(lines[0]).toBe('2 scenarios:');
+      const rows = lines.filter((line) => /^\d+\. /u.test(line));
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toMatch(/^1\. /u);
+      expect(rows[1]).toMatch(/^2\. /u);
+      expect(result.text).not.toContain('Check out');
+    });
+
+    it('folds the Polish letters that carry no accent mark', async () => {
+      const r = await rig({ edit: rename(['Łódź order', 'Check out', 'Search']) });
+      const result = await r.call('scenario_list', { query: 'lodz' });
+      expect(result.text.split('\n')[0]).toBe('1 scenario:');
+      expect(result.text).toContain('Łódź order');
+    });
+
+    it('reads the list in one request for the most it holds, then filters and cuts to limit', async () => {
+      const r = await rig({ edit: rename(['a shop', 'b shop', 'c shop']) });
+      const result = await r.call('scenario_list', { query: 'shop', limit: 2 });
+      expect(listCalls(r)).toHaveLength(1);
+      expect(listCalls(r)[0]?.query).toEqual({ limit: '200' });
+      expect(result.text.split('\n')[0]).toBe('3 scenarios:');
+      expect(result.text.split('\n').filter((line) => /^\d+\. /u.test(line))).toHaveLength(2);
+      expect(result.text.split('\n').at(-1)).toBe('… 1 more — say what to look for');
+    });
+
+    it('without a query asks for the limit it was given, as before', async () => {
+      const r = await rig();
+      await r.call('scenario_list', { limit: 2 });
+      expect(listCalls(r)[0]?.query).toEqual({ limit: '2' });
+    });
+
+    it('says that no scenario matches', async () => {
+      const r = await rig();
+      const result = await r.call('scenario_list', { query: 'refund' });
+      expect(result.isError, result.text).toBe(false);
+      expect(result.text).toBe('No scenario matches the query.');
+    });
+
+    it('says it in Polish', async () => {
+      const r = await rig({ locale: 'pl' });
+      const result = await r.call('scenario_list', { query: 'zwrot' });
+      expect(result.text).toBe('Żaden scenariusz nie pasuje do zapytania.');
+    });
+
+    it('format data carries the matches only, with their count', async () => {
+      const r = await rig({ edit: rename(['alpha', 'beta', 'alphabet']) });
+      const result = await r.call('scenario_list', { query: 'alpha', format: 'data' });
+      const data = JSON.parse(result.text) as {
+        count: number;
+        shown: number;
+        scenarios: unknown[];
+      };
+      expect([data.count, data.shown, data.scenarios.length]).toEqual([2, 2, 2]);
+    });
+
+    it('matches the masked name: a credential in a name is neither shown nor found by its value', async () => {
+      const r = await rig({
+        edit: (fake, scenarios) => {
+          const [first] = scenarios;
+          if (first === undefined) throw new Error('world has no scenarios');
+          fake.store.collection<ShopScenario>(SHOP_COLLECTIONS.scenarios).update(first.id, {
+            name: `login password: ${BACKEND_CANARY}`,
+          });
+        },
+      });
+      const result = await r.call('scenario_list', { query: BACKEND_CANARY });
+      expect(result.isError, result.text).toBe(false);
+      expect(result.text).not.toContain(BACKEND_CANARY);
+      expect(result.text).toBe('No scenario matches the query.');
+      r.forgetResults();
+      r.forgetLogs();
+    });
+
+    it('refuses an empty or blank query and one over 200 characters', async () => {
+      const r = await rig();
+      for (const query of ['', '   ', 'x'.repeat(201)]) {
+        const result = await r.call('scenario_list', { query });
+        expect(result.isError).toBe(true);
+      }
+      expect(listCalls(r)).toEqual([]);
+    });
+  });
 });

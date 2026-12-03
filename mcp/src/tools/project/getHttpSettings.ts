@@ -21,6 +21,7 @@ import {
   type CallContext,
 } from '../kit/transitional.js';
 import { moduleTool } from '../moduleTool.js';
+import { FROM_PANEL_INPUT, isPanelCall, maskedAddress } from '../panelRead.js';
 import { PROJECT_GET_HTTP_SETTINGS } from './meta.generated.js';
 
 /** GET /projects/{project_id}/gatling/project (REST API v1) */
@@ -49,9 +50,10 @@ const FLAGS = [
 
 export const projectGetHttpSettings = moduleTool(PROJECT_GET_HTTP_SETTINGS, {
   title: "Get the project's HTTP settings for generated tests",
-  // the catalog names no arguments: the project is the one this workspace works on
-  input: {},
-  async run(ctx) {
+  // the project is the one this workspace works on; `from_panel` is the mod's read for its panel
+  input: { ...FROM_PANEL_INPUT },
+  async run(ctx, args) {
+    const panel = isPanelCall(args);
     const projectId = projectIdOf(ctx, undefined);
     const settings = await getGatlingProject(ctx, { project_id: projectId });
     const config = settings.protocol_config;
@@ -59,16 +61,19 @@ export const projectGetHttpSettings = moduleTool(PROJECT_GET_HTTP_SETTINGS, {
     const userAgent = config.user_agent_header;
     const data: HttpSettingsData = {
       project_id: projectId,
-      base_url: address(ctx, settings.base_url),
+      base_url: panel ? maskedAddress(ctx, settings.base_url) : address(ctx, settings.base_url),
       headers: headerNames.slice(0, HEADERS_SHOWN).map((name) => thirdParty(ctx, name, 100)),
       header_count: headerNames.length,
       protocol: {
         connection_timeout_ms: config.connection_timeout_ms ?? null,
         request_timeout_ms: config.request_timeout_ms ?? null,
         max_connections_per_host: config.max_connections_per_host ?? null,
+        // the panel carries numbers and names: the user agent and the warm-up address are texts
         user_agent:
-          userAgent === null || userAgent === undefined ? null : thirdParty(ctx, userAgent, 100),
-        warm_up_url: address(ctx, config.warm_up_url),
+          panel || userAgent === null || userAgent === undefined
+            ? null
+            : thirdParty(ctx, userAgent, 100),
+        warm_up_url: panel ? null : address(ctx, config.warm_up_url),
         proxy:
           config.proxy_host === null || config.proxy_host === undefined || config.proxy_host === ''
             ? null

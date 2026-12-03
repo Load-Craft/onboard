@@ -19,7 +19,7 @@ import { VERSION } from '../version.js';
 import { CLIENT_SCHEMAS, FrameParseError, parseFrame } from './frames.js';
 import type { Channel, ParsedFrame } from './frames.js';
 import { apiOrigin, channelRequirement, channelUrl, redactUrl } from './url.js';
-import type { ChannelParams, ChannelRequirement } from './url.js';
+import type { ChannelParams, ChannelQuery, ChannelRequirement } from './url.js';
 
 // ---- public types -----------------------------------------------------------------------
 
@@ -51,6 +51,8 @@ export interface ChannelContext {
 export interface OpenChannelOptions<C extends Channel> {
   readonly channel: C;
   readonly params: ChannelParams<C>;
+  /** What the address carries after the path (a project id); never a credential: the token goes in a header. */
+  readonly query?: ChannelQuery;
   /** Aborts the channel at once; combined with the signal of the context. */
   readonly signal?: AbortSignal;
   /** Opening handshake limit; default 10 s. */
@@ -291,7 +293,7 @@ class ChannelSession<C extends Channel> {
 
   constructor(ctx: ChannelContext, options: OpenChannelOptions<C>) {
     this.channel = options.channel;
-    this.url = channelUrl(ctx.config.apiUrl, options.channel, options.params);
+    this.url = channelUrl(ctx.config.apiUrl, options.channel, options.params, options.query);
     this.safeUrl = redactUrl(this.url);
     // The token goes only to channels that require it, and every channel that requires it gets it.
     this.auth = AUTH_FOR[channelRequirement(options.channel)];

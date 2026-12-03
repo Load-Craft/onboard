@@ -33,7 +33,6 @@ import type {
   ProjectCounts,
 } from '../../render/views/deletion.js';
 import { removeBinding } from '../../workspace/binding.js';
-import { migrateState } from '../../workspace/migrate.js';
 import { forgetProjects } from '../../workspace/rebind.js';
 import { createProcessStore } from '../../workspace/reducer.js';
 import {
@@ -312,8 +311,6 @@ async function unbind(
         createProcessStore(ctx.config.stateRoot, {
           secrets: ctx.secrets,
           clock: ctx.clock,
-          migrate: (raw) =>
-            migrateState(raw, { scrubDeep: <T>(value: T): T => ctx.secrets.scrubDeep(value) }),
         }),
         gone,
       );

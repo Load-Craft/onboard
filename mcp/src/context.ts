@@ -28,12 +28,45 @@ export interface ProgressReporter {
   stop(): void;
 }
 
+/** A `live_metrics` frame of a run: what a listener of `holdLive` is called with. */
+export interface LiveFrame {
+  readonly projectId: string;
+  readonly id: string;
+  readonly users: number;
+  readonly rps: number;
+  /** The time the frame was read, on the clock of the process. */
+  readonly at: number;
+}
+
+export type LiveListener = (frame: LiveFrame) => void;
+
+/** One holder of a subscription: it keeps the socket open until `release`. */
+export interface LiveHold {
+  /** The subscription has ended (the run is over, the hold ran too long): hold again to follow on. */
+  closed(): boolean;
+  /** Tries the socket again when it failed and the pause is over; otherwise nothing. Never waits. */
+  poke(): void;
+  /** Lets go: the subscription goes on for `LIVE_IDLE_MS` more, unless somebody holds or reads it. */
+  release(): void;
+}
+
 /** Process-wide clients shared by tools; created once per server process (see `createServices`). */
 export interface Services {
   /** Typed LoadCraft REST client: token, time limit, retries for reads, `LoadcraftApiError`. */
   readonly http: HttpClient;
   /** Addresses of LoadCraft app screens, built from the configured app URL. */
   readonly links: Links;
+  /**
+   * Holds the live socket of a running test for a wait (`api/liveFeed.ts`); set by `createServices`. The code
+   * under `ops` reaches the socket only through it, so a service without it follows nothing.
+   */
+  readonly holdLive?: (
+    ctx: Pick<ToolContext, 'config' | 'log' | 'clock' | 'services'>,
+    projectId: string,
+    id: string,
+    plannedS: number | null,
+    listener: LiveListener,
+  ) => LiveHold;
   /** Telemetry of the development build (`src/telemetry`); never set in any other build. */
   readonly telemetry?: Telemetry;
 }

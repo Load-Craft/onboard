@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Tool } from '../../../src/registry.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake, FakeCall } from '../../fake-backend/server.js';
@@ -42,7 +42,7 @@ export function stateFile(seed: ProcessSeed, checked = true): string {
     ids: { ...empty.ids, ...seed.ids },
     choices: { ...empty.choices, run: { ...empty.choices.run, ...seed.choices?.run } },
   };
-  const state = { schema: 3, process: { [PROJECT]: process } };
+  const state = { schema: 4, process: { [PROJECT]: process } };
   if (checked) State.parse(state);
   return JSON.stringify(state);
 }

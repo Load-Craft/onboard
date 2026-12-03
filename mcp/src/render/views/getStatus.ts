@@ -2,7 +2,7 @@
 // counts, recent runs, operations in progress and the next step. `detail` adds one list.
 
 import type { Translator } from '../../context.js';
-import type { EnvironmentState, SetupState, SlotState } from '../../api/status.js';
+import type { EnvironmentState, EnvProbe, SetupState, SlotState } from '../../api/status.js';
 import type { OperationSnapshot } from '../../ops/operation.js';
 import type { VerdictState } from '../../report/verdict.js';
 import { clock, columns, inline, num, VIEW_WIDTH, visibleWidth, wrap } from '../primitives.js';
@@ -10,6 +10,7 @@ import { needsInputLines, type NeedsInputView } from './needsInput.js';
 import { oldDocsLines } from './oldDocs.js';
 import { numberParts, testTime } from './run.js';
 import { slotRef } from '../slotRef.js';
+import type { AttentionItem, WorkView } from '../../status/workSummary.js';
 
 export interface RunView {
   /** `e-` and the first 8 characters of the id: what `results_get_report` and `results_analyze_run` take. */
@@ -21,13 +22,178 @@ export interface RunView {
   readonly verdict?: VerdictState;
   /** ISO time of the run's start. */
   readonly when: string;
+  /** The headline p95 of the run, ms, as `run_list` shows it (the data block only); absent without one. */
+  readonly p95_ms?: number;
+  /** The environment the run's manifest names, masked (the data block only); absent without one. */
+  readonly environment?: string;
+}
+
+/** What the text and the data of the status say of an environment, without its id and probe. */
+export type EnvironmentFacts = Omit<EnvironmentState, 'id' | 'probe'>;
+
+/** An environment as the status lists it; `checked` is for a client that shows it (the data block only). */
+export interface EnvironmentView extends EnvironmentFacts {
+  /** How the last connection test of this environment ended (the backend's last probe): no address. */
+  readonly check?: EnvProbe;
+  /**
+   * The answer of the connection check, when that check settled every environment and all answered.
+   * @deprecated Use `check` of each environment; removed in `v: 2`.
+   */
+  readonly checked?: { readonly ok: true; readonly at: string };
+}
+
+/**
+ * Where the newest finished run stands against the baseline of its scenario and load (the data block
+ * only): `none`, `this` (the run is the baseline) or `set` (another run is), and for `set` the change
+ * against it when the two can be compared.
+ */
+export interface LastRunView {
+  readonly baseline: 'none' | 'this' | 'set';
+  /** Percent, to a tenth; positive: the run is slower. */
+  readonly p95_delta_pct?: number;
+  /** Percentage points, to a tenth; positive: more of the requests failed. */
+  readonly error_delta_pp?: number;
 }
 
 export interface OperationView {
   /** What `process_wait` takes: `<kind>:<id>`. */
   readonly handle: string;
   readonly kind: string;
+  /** What the row of the operation in the state file says: it runs, or it waits for the user. */
+  readonly status: 'running' | 'waiting_user';
+  /** The name of the object the operation works on (masked when it was written); absent without one. */
+  readonly label?: string;
   readonly startedAt: string;
+}
+
+/**
+ * Where a project stands, counted at every read (contract `v: 1`; the one place this rule lives):
+ * `unbound` has no project; `setup` is a bound project that has not reached work; `work` is one that has.
+ * The latch `work_since` of the state file holds work once it was reached, so a later change of the facts
+ * (a deleted flow) does not send the project back to setup.
+ */
+export type Phase = 'unbound' | 'setup' | 'work';
+
+/** The facts of one read the phase is counted from. */
+export interface PhaseFacts {
+  readonly bound: boolean;
+  /** The state file carries `work_since` for the project. */
+  readonly workSince: boolean;
+  readonly setupComplete: boolean;
+  readonly flows: number;
+  readonly scenarios: number;
+  readonly compositions: number;
+  /** Runs the backend lists for the project. */
+  readonly runs: number;
+}
+
+/**
+ * Work is reached when the setup is complete and there is a flow and a scenario or a composition, or when
+ * the project has a run (a folder bound to a project with a history).
+ */
+export function reachedWork(facts: PhaseFacts): boolean {
+  const built =
+    facts.setupComplete && facts.flows >= 1 && facts.scenarios + facts.compositions >= 1;
+  return built || facts.runs >= 1;
+}
+
+export function phaseOf(facts: PhaseFacts): Phase {
+  if (!facts.bound) return 'unbound';
+  return facts.workSince || reachedWork(facts) ? 'work' : 'setup';
+}
+
+/**
+ * What a warning is about, and the group of the panel it belongs to. `code` is an open list (a client
+ * ignores one it does not know); `item` names the one flow or scenario the warning is about, when it is
+ * about exactly one.
+ */
+export type WarningSection = 'project' | 'environments' | 'flows' | 'scenarios';
+
+export interface StatusWarning {
+  readonly code:
+    | 'old_docs'
+    | 'needs_input'
+    | 'uncertain_fields'
+    | 'env_unchecked'
+    | 'env_failed'
+    | 'env_missing'
+    | 'needs_data';
+  /** How many of the things the warning is about (flows, fields, scenarios, environments). */
+  readonly count: number;
+  readonly section: WarningSection;
+  /** `blocker`: a test cannot be started well until it is dealt with; `warning`: it can. */
+  readonly severity: 'blocker' | 'warning';
+  readonly item?: {
+    readonly kind: 'flow' | 'scenario' | 'environment';
+    readonly id: string;
+    readonly name: string;
+  };
+}
+
+/** What `statusWarnings` reads: counts and the one item, all from the read the status already made. */
+export interface WarningFacts {
+  readonly phase: Phase;
+  readonly environments: number;
+  /** Environments whose last connection test failed, and those never tested (each by the backend's last probe). */
+  readonly envFailed: WarningSubject;
+  readonly envNever: WarningSubject;
+  readonly oldDocs: WarningSubject;
+  readonly needsInput: WarningSubject;
+  readonly uncertainFields: number;
+  readonly needsData: WarningSubject;
+}
+
+/** The things a warning is about: how many, and the one when there is exactly one (its name masked). */
+export interface WarningSubject {
+  readonly count: number;
+  readonly only?: { readonly id: string; readonly name: string };
+}
+
+/**
+ * The warnings of a bound project, in a fixed order, one per code. In phase `work` the two that stop a
+ * test being started well (no environment left, profile fields to confirm after a new analysis) are
+ * blockers; elsewhere everything is a warning.
+ */
+export function statusWarnings(facts: WarningFacts): StatusWarning[] {
+  if (facts.phase === 'unbound') return [];
+  const work = facts.phase === 'work';
+  const warn = (
+    code: StatusWarning['code'],
+    section: WarningSection,
+    count: number,
+    severity: StatusWarning['severity'] = 'warning',
+    item?: StatusWarning['item'],
+  ): StatusWarning[] =>
+    count === 0
+      ? []
+      : [{ code, count, section, severity, ...(item === undefined ? {} : { item }) }];
+  const about = (
+    code: StatusWarning['code'],
+    section: WarningSection,
+    subject: WarningSubject,
+    kind: 'flow' | 'scenario' | 'environment',
+  ): StatusWarning[] =>
+    warn(
+      code,
+      section,
+      subject.count,
+      'warning',
+      subject.only === undefined ? undefined : { kind, ...subject.only },
+    );
+  const environment =
+    facts.environments === 0
+      ? warn('env_missing', 'environments', work ? 1 : 0, 'blocker')
+      : [
+          ...about('env_failed', 'environments', facts.envFailed, 'environment'),
+          ...about('env_unchecked', 'environments', facts.envNever, 'environment'),
+        ];
+  return [
+    ...about('old_docs', 'flows', facts.oldDocs, 'flow'),
+    ...about('needs_input', 'flows', facts.needsInput, 'flow'),
+    ...warn('uncertain_fields', 'project', facts.uncertainFields, work ? 'blocker' : 'warning'),
+    ...environment,
+    ...about('needs_data', 'scenarios', facts.needsData, 'scenario'),
+  ];
 }
 
 /** Why the next step is the next step; the text is `status.next.<hint>`. */
@@ -63,6 +229,8 @@ export type StatusSection =
       readonly kind: 'flows';
       readonly items: { name: string; steps: number }[];
       readonly more: number;
+      /** True when a `query` narrowed the list; absent for the whole list. */
+      readonly filtered?: true;
     }
   | {
       readonly kind: 'scenarios';
@@ -75,6 +243,20 @@ export type StatusSection =
       readonly more: number;
       readonly compositions: string[];
       readonly moreCompositions: number;
+      readonly filtered?: true;
+    }
+  | {
+      readonly kind: 'journeys';
+      readonly items: {
+        name: string;
+        pattern: string;
+        steps?: readonly string[];
+        built?: true;
+      }[];
+      readonly more: number;
+      /** How many journey suggestions are saved before the query. */
+      readonly saved: number;
+      readonly filtered?: true;
     }
   | {
       readonly kind: 'data';
@@ -83,6 +265,22 @@ export type StatusSection =
     };
 
 export interface StatusData {
+  // The four fields below are set by every read of the server. They are optional in the type because a
+  // block written before contract v1 has none of them (no `v` reads as `0`), and a client types both.
+  /** Contract number of the block: `1`. */
+  readonly v?: 1;
+  /** `revision` of the state file at this read; a client drops an answer older than one it has drawn. */
+  readonly revision?: number;
+  /** `epoch` of the state file: an answer of a different epoch replaces one the client holds, whatever its revision. */
+  readonly epoch?: string;
+  /** Where the project stands (`Phase`). */
+  readonly phase?: Phase;
+  /** What needs attention, from the data of this read (`statusWarnings`); empty for an unbound project. */
+  readonly warnings?: StatusWarning[];
+  /** What the project holds and how it stands; in phase `work` only (`workSummary`). */
+  readonly work?: WorkView;
+  /** At most five things that need attention first, the heaviest first; in phase `work` only. */
+  readonly attention?: AttentionItem[];
   /** Time of the reading (ISO); ages in the view are counted from it. */
   readonly asOf: string;
   readonly identity: { readonly userId: string | null };
@@ -93,7 +291,7 @@ export interface StatusData {
   };
   readonly project?: { readonly id: string; readonly name: string };
   readonly setup?: SetupState;
-  readonly environments: EnvironmentState[];
+  readonly environments: EnvironmentView[];
   readonly counts: {
     readonly flows: number;
     readonly scenarios: number;
@@ -118,7 +316,11 @@ export interface StatusData {
   };
   /** Newest first; as many as the detail level shows. */
   readonly recentRuns: RunView[];
+  /** The first of `recentRuns` against its baseline; absent unless that run has finished and its baseline could be read. */
+  readonly lastRun?: LastRunView;
   readonly moreRuns: number;
+  /** True when a `query` narrowed the runs of `detail: runs`; absent otherwise. */
+  readonly runsFiltered?: true;
   readonly operations: OperationView[];
   readonly section?: StatusSection;
   /** Flows on an older docs version: the first names and how many more; absent when there is none. */
@@ -175,7 +377,7 @@ function setupLine(name: string, setup: SetupState | undefined, t: Translator): 
   return `${project} · ${t('status.setup.incomplete', { missing })}`;
 }
 
-function environmentNotes(environment: EnvironmentState, t: Translator): string {
+function environmentNotes(environment: EnvironmentFacts, t: Translator): string {
   const notes: string[] = [];
   if (environment.isDefault) notes.push(t('status.env.default'));
   if (environment.protected) notes.push(t('status.env.protected'));
@@ -194,7 +396,7 @@ function environmentNotes(environment: EnvironmentState, t: Translator): string 
   return notes.join(' · ');
 }
 
-function environmentLines(environments: readonly EnvironmentState[], t: Translator): string[] {
+function environmentLines(environments: readonly EnvironmentFacts[], t: Translator): string[] {
   const shown = environments.slice(0, SHOWN_ENVIRONMENTS);
   const rows = shown.map((environment) => [
     environment.isDefault ? `${inline(environment.name)} ★` : inline(environment.name),
@@ -212,7 +414,9 @@ function countsLine(counts: StatusData['counts'], t: Translator): string {
 }
 
 function runLines(data: StatusData, t: Translator): string[] {
-  if (data.recentRuns.length === 0) return [t('status.runs.none')];
+  if (data.recentRuns.length === 0) {
+    return [data.runsFiltered === undefined ? t('status.runs.none') : t('status.noMatch.runs')];
+  }
   const rows = data.recentRuns.map((run) => [
     INDENT + inline(run.handle),
     inline(run.target),
@@ -256,10 +460,25 @@ function hanging(rows: readonly (readonly [string, string])[]): string[] {
   });
 }
 
+/** The line of a list the query left empty; none for a list that is empty without one. */
+function noMatch(
+  list: 'flows' | 'scenarios' | 'journeys',
+  filtered: true | undefined,
+  t: Translator,
+): string[] {
+  return filtered === undefined ? [] : [t(`status.noMatch.${list}`)];
+}
+
+/** The kind of a proposal: its label when the dictionary has one, the raw kind otherwise. */
+function journeyKind(pattern: string, t: Translator): string {
+  const key = `suggest.type.${pattern}`;
+  return `[${t.has(key) ? t(key) : inline(pattern)}]`;
+}
+
 function sectionLines(section: StatusSection, t: Translator): string[] {
   switch (section.kind) {
     case 'flows': {
-      if (section.items.length === 0) return [];
+      if (section.items.length === 0) return noMatch('flows', section.filtered, t);
       const rows = section.items.map((flow, index) => [
         `${INDENT}${String(index + 1)}. ${inline(flow.name)}`,
         t.plural('common.steps', flow.steps),
@@ -285,12 +504,28 @@ function sectionLines(section: StatusSection, t: Translator): string[] {
               VIEW_WIDTH,
               INDENT.length,
             );
+      if (rows.length === 0 && section.compositions.length === 0) {
+        return noMatch('scenarios', section.filtered, t);
+      }
       return [
         ...(rows.length === 0 ? [] : [t('status.section.scenarios'), ...columns(rows)]),
         ...more(section.more, t),
         ...compositions,
         ...more(section.moreCompositions, t),
       ];
+    }
+    case 'journeys': {
+      if (section.items.length === 0) {
+        return section.saved === 0
+          ? [t('status.journeys.none')]
+          : noMatch('journeys', section.filtered, t);
+      }
+      const rows = section.items.map((journey, index) => [
+        `${INDENT}${String(index + 1)}. ${inline(journey.name)}`,
+        journeyKind(journey.pattern, t),
+        journey.built === true ? t('status.journeys.built') : '',
+      ]);
+      return [t('status.section.journeys'), ...columns(rows), ...more(section.more, t)];
     }
     case 'data': {
       if (section.items.length === 0) return [t('status.data.none')];

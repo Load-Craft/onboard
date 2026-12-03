@@ -7,7 +7,7 @@
 import type { ToolContext } from '../context.js';
 import { inline } from '../render/primitives.js';
 import type { CheckRunStepView, ScenarioCheck } from '../render/views/selfCheckChain.js';
-import { isoOf } from '../workspace/migrate.js';
+import { isoOf } from '../workspace/rows.js';
 
 /** The limits of the section, as the state schema states them. */
 export const VIEW_LIMITS = {

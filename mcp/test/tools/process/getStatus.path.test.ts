@@ -38,9 +38,12 @@ interface PathData {
 
 const savedState = (baskets: unknown): string =>
   JSON.stringify({
-    schema: 1,
+    schema: 4,
     suggestions: {
-      [SHOP_IDS.project]: { savedAt: NOW, value: { specHash: 'abc', baskets } },
+      [SHOP_IDS.project]: {
+        savedAt: new Date(NOW).toISOString(),
+        value: { specHash: 'abc', baskets },
+      },
     },
   });
 

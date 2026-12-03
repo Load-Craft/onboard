@@ -135,6 +135,16 @@ describe('statusLine', () => {
     expect(statusLine(accounts, 'pl')).toBe('LoadCraft · zakładanie kont 0:42');
   });
 
+  it('names the scenario self-check as a self-check, not as a data check (the VS Code line)', () => {
+    const check: OperationSnapshot = {
+      operation: 'self_check:sc-1',
+      kind: 'self_check',
+      elapsed_s: 30,
+    };
+    expect(statusLine(check, 'en')).toBe('LoadCraft · self-check 0:30');
+    expect(statusLine(check, 'pl')).toBe('LoadCraft · samosprawdzenie 0:30');
+  });
+
   it('says that the operation waits for the user', () => {
     const waiting: OperationSnapshot = {
       operation: 'record_run:r1',
@@ -186,6 +196,26 @@ describe('parseSnapshot', () => {
   it('keeps live numbers that are null', () => {
     const raw = { ...RUNNING, live: { rps: null, p95_ms: 5, error_pct: null } };
     expect(parseSnapshot(raw)?.live).toEqual({ rps: null, p95_ms: 5, error_pct: null });
+  });
+});
+
+describe('parseSnapshot: the users', () => {
+  const live = (users: unknown): unknown => ({
+    ...RUNNING,
+    live: { rps: 1, p95_ms: 2, error_pct: 0, users },
+  });
+
+  it('keeps the count of virtual users the server gives, as a whole number', () => {
+    expect(parseSnapshot(live(120))?.live?.users).toBe(120);
+    expect(parseSnapshot(live(0))?.live?.users).toBe(0);
+    expect(parseSnapshot(live(119.6))?.live?.users).toBe(120);
+  });
+
+  it('has none when the server gives none, or something that is not a count', () => {
+    for (const junk of [undefined, null, 'many', -3, Number.NaN, {}, [5]]) {
+      expect(parseSnapshot(live(junk))?.live).not.toHaveProperty('users');
+    }
+    expect(parseSnapshot(RUNNING)?.live).not.toHaveProperty('users');
   });
 });
 

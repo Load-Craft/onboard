@@ -30,6 +30,7 @@ import {
 import type { DoneOutcome, Link } from '../../outcome.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
 import { SCENARIO_CHECK_SELF } from './meta.generated.js';
+import { checksProgress } from './selfCheckSteps.js';
 import {
   renderSelfCheck,
   renderSelfCheckProgress,
@@ -97,6 +98,18 @@ const isFinal = (scenario: CheckedScenario): boolean =>
 function phaseOf(scenario: CheckedScenario): CheckPhase {
   const status = scenario.state?.status;
   return status === 'running' || status === 'repairing' ? status : 'pending';
+}
+
+/**
+ * The repair round of a check that has not ended: the one under way while it repairs (the rounds written so far
+ * plus that one, up to the limit), the last one written when it runs again; 0 before any repair.
+ */
+function roundOf(scenario: CheckedScenario): number {
+  const state = scenario.state;
+  if (state === null) return 0;
+  const written = state.repairs.length;
+  if (state.status !== 'repairing') return written;
+  return Math.min(written + 1, Math.max(state.maxRepairRounds ?? written + 1, written));
 }
 
 /** Statuses whose view draws the request chain of a run. */
@@ -413,19 +426,27 @@ export const selfCheckOperation = defineOperationKind<ChecksState, SelfCheckData
   describe(state, t) {
     const done = state.scenarios.filter(isFinal).length;
     const total = state.scenarios.length;
+    const progress = checksProgress(
+      state.scenarios.map((scenario) => ({ state: scenario.state, final: isFinal(scenario) })),
+    );
     return {
       message: renderSelfCheckProgress(
         {
           environment: state.environment,
           done,
           total,
+          steps: progress.steps,
           active: state.scenarios
             .filter((scenario) => !isFinal(scenario))
-            .map((scenario) => ({ name: scenario.name, phase: phaseOf(scenario) })),
+            .map((scenario) => ({
+              name: scenario.name,
+              phase: phaseOf(scenario),
+              round: roundOf(scenario),
+            })),
         },
         t,
       ),
-      fraction: total === 0 ? 1 : done / total,
+      fraction: progress.fraction,
     };
   },
   async finish(ctx, id, state) {

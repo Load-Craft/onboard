@@ -1,16 +1,16 @@
-// loadcraft/.cache/state.json — schemat 3 (katalog narzędzi, wersja 3).
+// loadcraft/.cache/state.json — schemat 4 (katalog narzędzi, wersja 4).
 // Stan procesu obok dzisiejszych sekcji cache. Słowa użytkownika: dataset, run, docs, env, walk.
 // Nazwy backendu (feeder_id, execution_id, openapi_spec_id, environment_id) żyją tylko w kodzie klienta.
 import * as z from 'zod';
 
 // Limity listy. Reduktor PRZYCINA (pruneProcess) przed walidacją; schemat tylko pilnuje, że po przycięciu mieszczą się.
 export const LIMITS = {
-  log: 300, reads: 100, pending: 50, operations: 50, problems: 50,
-  finished_card_hours: 24,                               // karty zakończone starsze niż tyle znikają
+  log: 300, reads: 100, operations: 50, problems: 50,
   finished_operation_hours: 24,                          // operacje done/failed/cancelled/lost starsze niż tyle znikają
   log_details: { hours: 24, entry_kb: 8, total_mb: 2 },  // sekcja cache logDetails: termin, rozmiar wpisu, razem
-  options: 200, picked: 500, pending_options_total: 1000, // opcje jednej karty, zaznaczenia, opcje wszystkich kart razem
-  op_payloads: 50, run_loads: 50, call_progress: 50,     // liczba wpisów sekcji cache
+  options: 200,                                          // opcje pytania
+  op_payload_kb: 64,                                     // ładunek wiersza operacji (`operations[i].payload`) po masce sekretów
+  run_loads: 50, call_progress: 50,                      // liczba wpisów sekcji cache
   call_progress_ttl_min: 10,                             // postęp wywołania bez uchwytu żyje tyle minut
   // widok self-checku (selfCheckViews): wpisy sekcji, scenariusze na widok, kroki na scenariusz i na widok, przebiegi, rundy
   // naprawy, rozmiar widoku w KB, termin w godzinach (widok zostaje po końcu operacji do następnej albo do terminu)
@@ -23,8 +23,7 @@ export const LIMITS = {
 // Kody błędów, które rzuca albo zwraca kod schematu (nie rejestr): jedna lista, żeby strażnik kodów pluginu obejmował też
 // ten plik. SchemaError jest zgodny z ToolError: ma pole `code` (jeden z SCHEMA_ERROR_CODES) i `message` równy kodowi.
 //   env_missing          brak środowiska w całym łańcuchu precedencji (freezeArgs, effectiveEnv)
-//   new_project_pending  drugi project_create, gdy pod `_new` czeka już karta z project_create (canOpenProjectCard)
-export const SCHEMA_ERROR_CODES = ['env_missing', 'new_project_pending'] as const;
+export const SCHEMA_ERROR_CODES = ['env_missing'] as const;
 export type SchemaErrorCode = (typeof SCHEMA_ERROR_CODES)[number];
 export class SchemaError extends Error {
   readonly code: SchemaErrorCode;
@@ -53,8 +52,6 @@ const Level = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 // jest zgodne ze starszymi plikami. Wszystko, co dociera do serwera, to 'model' (rozmowa główna albo subagent; ich nazwy
 // serwer nie widzi, moduł karty mówi, czyja to praca). Odczyty moda rozpoznaje `format=data`.
 const Origin = z.enum(['model', 'panel']);
-const EscalationName = z.enum(['protected_env', 'secret_ref', 'scheduled_run', 'backend_question']);
-const Reversible = z.enum(['yes', 'no', 'nothing']);     // nothing: narzędzie niczego trwałego nie zostawia
 
 // ---- ids: wskaźniki, nie kopie danych backendu ------------------------------------------
 // project_id jest opcjonalne tylko pod kluczem '_new' (State.superRefine wymaga go pod kluczem projektu).
@@ -198,90 +195,13 @@ const Steps = z.strictObject({
   github: step('github'),
 });
 
-// ---- pending: karty do potwierdzenia ------------------------------------------------------
-// STARY MODEL, schemat zostaje do czytania starych plików: nikt już nie zapisuje `pending[]`. Dziś karta jest w
-// wyniku narzędzia (skróty w sekcji cache `drafts`), model powtarza wywołanie, a o wykonaniu decyduje okno klienta.
-const Field = z.strictObject({ label: Short(40), value: Short(300) }); // wartości po masce sekretów
-const Call = z.strictObject({
-  n: z.number().int().min(1).max(8),
-  tool: Short(64),
-  title: Short(160),                                     // z szablonu karty narzędzia
-  fields: z.array(Field).max(12).default([]),            // tabela pól: etykieta i wartość z argumentów
-  // DOKŁADNE argumenty EFEKTYWNE, zamrożone przy zapisie karty: `ids` z procesu i środowisko po precedencji
-  // (freezeArgs) są już w args (stary model: wykonanie nie czytało ponownie `choices` ani `ids`). Sekretów nie ma (tylko wskazania plików).
-  args: z.record(z.string(), z.unknown()),
-  // Jedyny wyjątek: id obiektu, który powstaje wcześniejszym wywołaniem TEJ SAMEJ karty (np. project_id po
-  // project_create). Jawny znacznik: argument, z którego wywołania (`from_call` < `n`); rejestr podstawia go po
-  // wykonaniu tamtego wywołania. Każda inna wartość jest zamrożona.
-  deferred: z.array(z.strictObject({ arg: Short(64), from_call: z.number().int().min(1).max(8) })).default([]),
-  args_hash: Short(64),                                  // hash argumentów (nie obiektów, na które wskazują)
-  snapshot: Short(64).optional(),                        // hash obiektów z `resolve` karty; brak = karta bez resolve
-  effect: z.enum(['write', 'costly', 'destructive']),
-  cost: Short(160).optional(),
-  reversible: Reversible,
-  undo: Short(200).optional(),                           // jak cofnąć albo dlaczego się nie da, słowami
-  status: z.enum(['queued', 'running', 'done', 'failed', 'skipped']).default('queued'),
-  log_id: Short(16).optional(),                          // wpis dziennika po wykonaniu
-  handle: Short(160).optional(),                         // gdy wywołanie zaczęło długą operację
-});
-const Decision = z.strictObject({
-  value: z.enum(['yes', 'no', 'change']),
-  at: Iso,
-  // mod: decyzja z okna moda (rozwiązanie przejściowe); chat: tryb awaryjny bez moda; client_dialog: pytanie serwera
-  // (elicitation MCP) w oknie klienta: usunięcia (requiresUserInteraction), „Stop test” i docelowo karty poziomu 2 i 3
-  via: z.enum(['mod', 'chat', 'client_dialog']),
-  surface: z.enum(['terminal', 'desktop', 'vscode']).optional(),
-  picked: z.array(Short(200)).max(LIMITS.picked).optional(), // review: opcje zaznaczone (identyfikatory, mało danych)
-  note: Short(200).optional(),                           // co zmienić (value = change)
-});
-const Question = z.strictObject({                        // pytanie backendu albo propozycja do przejrzenia
+// ---- pytanie backendu albo propozycja do przejrzenia (wejście reduktora: ProcessUpdate.question) -------------------------
+const Question = z.strictObject({
   source: z.enum(['backend_rest', 'backend_ws', 'tool']),
   code: Short(64),
-  // Opcje karty. Do LIMITS.options pozycji leżą w stanie; dłuższa lista leży w sekcji cache `suggestions`, a karta
-  // odwołuje się do niej przez Pending.ref (`total` = ile pozycji ma pełna lista, mod czyta ją przez format=data).
   options: z.array(Short(200)).max(LIMITS.options).default([]),
   total: z.number().int().min(0).optional(),
   resume: Short(120),                                    // co zrobi wykonanie (ramka albo flaga potwierdzenia)
-});
-const PendingBase = z.strictObject({
-  id: Short(16),                                         // p-xxxxxxxx
-  kind: z.enum(['consent', 'question', 'review', 'needs_user']),
-  level: Level,                                          // consent: 2 albo 3; review propozycji narzędzia: 1 (wybór)
-  module: Owner,
-  origin: Origin,                                        // 'panel' tylko dla „Cofnij” z panelu; poza tym 'model'
-  title: Short(160),                                     // jedno wywołanie: jego tytuł; kilka: tytuł zakresu
-  fields: z.array(Field).max(16).default([]),            // karty bez wywołań (pytanie, przegląd, czynność człowieka)
-  calls: z.array(Call).max(8).default([]),               // consent: zapisane wywołania (poziom 3: dokładnie jedno)
-  scope: Short(160).optional(),                          // <moduł>:<grupa>[:<cel>] — co karta obejmuje
-  cost: Short(200).optional(),                           // suma kosztów wywołań, słowami
-  reversible: Reversible.default('no'),                  // najsłabsze z wywołań: no < yes < nothing
-  why: Short(120).optional(),                            // poziom 3: powód (ruch, usuwanie, sekret, chronione…)
-  warnings: z.array(Short(200)).max(8).default([]),      // miękkie bramki: brakujące kontrole
-  covers: z.strictObject({                               // poziom 2: co zgoda obejmuje po „tak”
-    tools: z.array(Short(64)).max(12),                   // wyłącznie następne kroki z katalogu (FOLLOW_UPS), nie cała grupa
-                                                         // i nie same wywołania karty; bez nadpisania i destructive.
-                                                         // Ponowienie po failed rozstrzyga coverDecision (args_hash)
-    calls_left: z.number().int().min(0).max(8),          // ile dalszych wywołań zakresu przejdzie bez nowej karty
-    ttl_min: z.number().int().min(1).max(240),           // jak długo zgoda obowiązuje po „tak” (mod nie powiela stałej)
-    target: z.strictObject({ key: Short(32), id: Short(128) }).optional(), // typowany cel zakresu (np. flow_id), jeśli jest
-    expires_at: Iso.optional(),                          // ustawiane przy „tak”: decyzja + ttl_min
-  }).optional(),
-  question: Question.optional(),
-  ref: z.strictObject({ section: Short(32), key: Short(128) }).optional(), // treść propozycji w cache
-  link: z.string().url().optional(),                     // needs_user: strona aplikacji
-  undo_of: Short(16).optional(),                         // karta powstała z „Cofnij” wpisu dziennika
-  stale_of: Short(16).optional(),                        // karta powstała po consent_stale: zastępuje kartę o tym id
-  decision: Decision.optional(),
-  status: z.enum(['open', 'granted', 'running', 'done', 'failed', 'denied', 'expired', 'stale']).default('open'),
-  created_at: Iso,
-  expires_at: Iso.optional(),
-  resolved_at: Iso.optional(),
-});
-const Pending = PendingBase.superRefine((c, ctx) => {
-  // lista dłuższa niż opcje w stanie wymaga odwołania do pełnej listy w cache (`ref`)
-  if (c.question?.total !== undefined && c.question.total > c.question.options.length && c.ref === undefined) {
-    ctx.addIssue({ code: 'custom', path: ['ref'], message: 'total > options: pełna lista musi być w cache (ref)' });
-  }
 });
 
 // ---- log i reads: dziennik zapisów, kosztów, błędów i decyzji; osobno pierścień odczytów ----
@@ -328,7 +248,7 @@ export const OPERATION_KINDS = ['setup_analysis', 'refine', 'batch_generation', 
   'har_generation', 'har_split', 'record_run', 'scenario_generation', 'self_check', 'drift_check',
   'dataset_generation', 'account_provision', 'test_run', 'analysis', 'test_types_generation',
   'functional_run', 'payload_generation'] as const;
-const Operation = z.strictObject({
+export const Operation = z.strictObject({
   handle: Short(160),                                    // <kind>:<id>
   kind: z.enum(OPERATION_KINDS),
   module: Module,
@@ -345,6 +265,9 @@ const Operation = z.strictObject({
   started_at: Iso,
   updated_at: Iso,
   expires_at: Iso.optional(),                            // wynik trzymany w pamięci backendu
+  // Ładunek `saved`, z którego wznawia process_wait: jedyne miejsce, gdzie leży (nie ma osobnej sekcji). Do LIMITS.op_payload_kb
+  // po masce sekretów (Process.superRefine); znika razem z wierszem, a z wiersza o statusie końcowym przy zapisie (pruneProcess).
+  payload: z.unknown().optional(),
 });
 
 // ---- problems ------------------------------------------------------------------------------
@@ -378,23 +301,26 @@ const Problem = ProblemBase.superRefine((p, ctx) => {
 export const Process = z.strictObject({
   rev: z.number().int().min(0),
   updated_at: Iso,
+  // Zatrzask fazy pracy: moment, w którym projekt pierwszy raz doszedł do fazy `work`. Pole istnieje od schematu 4;
+  // ustawia je `ProcessUpdate.work_since` przy zapisie narzędzia (tekstowy odczyt statusu), tylko gdy pola jeszcze nie ma,
+  // i nic go nie cofa poza zerowaniem stanu.
+  work_since: Iso.optional(),
   step: z.enum(PIPELINE),
   ids: Ids,
   labels: z.record(Short(64), Label).default({}),        // klucz: identyfikator z ids
   choices: Choices.default({ flows: {}, scenario: {}, run: {}, data: {}, functional: {} }),
   steps: Steps,
-  pending: z.array(Pending).max(LIMITS.pending).default([]),
   operations: z.array(Operation).max(LIMITS.operations).default([]),
   problems: z.array(Problem).max(LIMITS.problems).default([]),
   log: z.array(LogEntry).max(LIMITS.log).default([]),
   reads: z.array(LogEntry).max(LIMITS.reads).default([]), // udane odczyty z rozmowy; bez odczytów moda
   reads_total: z.number().int().min(0).default(0),       // ile odczytów z rozmowy było łącznie (pierścień się zawija)
 }).superRefine((p, ctx) => {
-  // opcje wszystkich kart razem: stan jest przepisywany w całości, więc jego rozmiar ma sufit (przeglądy dłuższych list: ref)
-  const optionsTotal = p.pending.reduce((n, c) => n + (c.question?.options.length ?? 0), 0);
-  if (optionsTotal > LIMITS.pending_options_total) {
-    ctx.addIssue({ code: 'custom', path: ['pending'], message: 'opcje kart razem ponad limit' });
-  }
+  p.operations.forEach((o, i) => {
+    if (o.payload !== undefined && bytes(o.payload) > LIMITS.op_payload_kb * 1024) {
+      ctx.addIssue({ code: 'custom', path: ['operations', i, 'payload'], message: 'ładunek operacji ponad limit rozmiaru' });
+    }
+  });
   p.log.forEach((e, i) => {
     if (e.effect === 'read' && e.status === 'ok') {
       ctx.addIssue({ code: 'custom', path: ['log', i], message: 'udany odczyt idzie do reads, nie do log' });
@@ -412,8 +338,9 @@ export const Process = z.strictObject({
 export type Process = z.infer<typeof Process>;
 
 // ---- częściowa aktualizacja zwracana przez narzędzie (wejście reduktora) -------------------
-// Narzędzie nie zapisuje pending[] ani log[]: zwraca skutek, a rejestr dopisuje kartę albo wpis.
+// Narzędzie nie zapisuje log[]: zwraca skutek, a rejestr dopisuje wpis.
 export const ProcessUpdate = z.strictObject({
+  work_since: Iso.optional(),                            // zatrzask fazy pracy: ustawiany raz, kolejne wartości ignorowane
   ids: Ids.omit({ flow_ids: true, dataset_ids: true }).partial().optional(), // podmiana; scenario_ids scalane
   unset: z.array(Ids.keyof()).optional(),
   add: z.strictObject({ flow_ids: z.array(Uuid), dataset_ids: z.array(Uuid) }).partial().optional(),
@@ -436,13 +363,6 @@ export const ProcessUpdate = z.strictObject({
     undo_args: z.record(z.string(), z.unknown()).optional(), // np. poprzednie wartości, poprzednia wersja
   }).optional(),
 });
-
-// ---- wejście decyzji (stary model, schemat zostaje; nikt go już nie woła) ------------------------------------------------
-export const DecisionInput = z.union([
-  z.strictObject({ id: Short(16), value: z.enum(['yes', 'no', 'change']),
-    picked: z.array(Short(200)).max(LIMITS.picked).optional(), note: Short(200).optional() }),
-  z.strictObject({ log_id: Short(16), value: z.literal('undo') }),         // tworzy kartę cofnięcia
-]);
 
 // ---- plik stanu ----------------------------------------------------------------------------
 // Klucz wpisu sekcji cache: niepusty i nigdy z prefiksem `@` (prefiksy typu `@op:` w drafts to wymieszane dane
@@ -546,7 +466,6 @@ const SelfCheckView = z.strictObject({
 const SelfCheckEntry = z.strictObject({ savedAt: Iso, value: SelfCheckView });
 const LogDetail = z.strictObject({ savedAt: Iso, truncated: z.boolean().optional(), value: z.unknown() });
 const bytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;
-const OpPayload = z.strictObject({ savedAt: Iso, value: z.unknown() });   // ładunek `saved`, z którego wznawia process_wait
 const RunLoad = z.strictObject({                         // obciążenie przycięte przez plugin
   run_id: Short(64), requested_vu: z.number().int().min(0), effective_vu: z.number().int().min(0),
 });
@@ -560,7 +479,15 @@ const CallProgress = z.strictObject({                    // postęp wywołania b
 });
 
 export const State = z.object({
-  schema: z.literal(3),
+  schema: z.literal(4),
+  // Licznik zapisów pliku: każdy zapis podnosi go o jeden (magazyn, pod blokadą, od wartości w pliku), więc rośnie
+  // monotonicznie dla wszystkich sesji piszących do tego samego pliku. Czytelnicy porównują go zamiast bajtów pliku.
+  revision: z.number().int().min(0).default(0),
+  // Identyfikator pliku: losowy, nadawany przy jego tworzeniu (brak pliku, reset starszego schematu do .bak, plik sprzed
+  // epok przy pierwszym zapisie) i niezmienny przy kolejnych zapisach. Nie jest sekretem i niczego nie wyprowadza ze ścieżek
+  // ani z danych użytkownika. Klient, który widzi inną epokę, wie, że to inny plik: numer `revision` liczony od zera nie jest
+  // wtedy „starszą” odpowiedzią. Opcjonalna, by plik sprzed epok nadal się czytał.
+  epoch: z.string().regex(/^[0-9a-f]{8,32}$/).optional(),
   bound_project_id: Uuid.optional(),                     // projekt katalogu roboczego (ustawia plugin przy przeniesieniu procesu: bindProject)
   process: z.record(z.string(), Process).default({}),    // klucz: project_id albo '_new' (przed utworzeniem projektu)
   // sekcje cache (TTL, prune): treść propozycji, sesje HAR, szkice, szczegóły dziennika
@@ -574,9 +501,7 @@ export const State = z.object({
   // Szczegóły wpisów dziennika (żądanie i odpowiedź po masce), klucz: id wpisu `log[]`. TTL, osierocone, 8 KB na wpis i
   // 2 MB łącznie przycina pruneCache; schemat pilnuje limitów (wpis ponad 8 KB ma `truncated: true` i skrót).
   logDetails: z.record(CacheKey, LogDetail).default({}),
-  // Dane operacji mają własne sekcje (nie `drafts` pod prefiksami). Postęp operacji z uchwytem leży w
-  // process[…].operations[i].progress, nie tutaj.
-  opPayloads: z.record(CacheKey, OpPayload).default({}),     // prune przy końcu operacji, najwyżej LIMITS.op_payloads
+  // Ładunek operacji i jej postęp leżą w wierszu: process[…].operations[i].payload i .progress, nie tutaj.
   runLoads: z.record(CacheKey, RunLoadEntry).default({}),    // przeżywa operację, najwyżej LIMITS.run_loads
   callProgress: z.record(CacheKey, CallProgress).default({}), // TTL LIMITS.call_progress_ttl_min, najwyżej call_progress
   // Operacje (uchwyty), które trwające wywołanie już zakończyło, wg id wywołania (klucz callProgress). Ich wiersze
@@ -631,7 +556,7 @@ export const State = z.object({
       ctx.addIssue({ code: 'custom', path: ['selfCheckViews', key], message: 'widok self-checku ponad limit rozmiaru' });
     }
   }
-  const caps = [['selfCheckViews', LIMITS.self_check.views], ['opPayloads', LIMITS.op_payloads], ['runLoads', LIMITS.run_loads], ['callProgress', LIMITS.call_progress],
+  const caps = [['selfCheckViews', LIMITS.self_check.views], ['runLoads', LIMITS.run_loads], ['callProgress', LIMITS.call_progress],
     ['suggestions', LIMITS.suggestions.max], ['harSessions', LIMITS.harSessions.max], ['drafts', LIMITS.drafts.max],
     ['accountSeries', LIMITS.account_series.max]] as const;
   for (const [name, max] of caps) {
@@ -654,15 +579,12 @@ export type State = z.infer<typeof State>;
 // logDetails (decyzja 7): wpis starszy niż LIMITS.log_details.hours od savedAt znika; szczegóły osierocone (id, którego nie
 // ma w log[] żadnego procesu) znikają; wpis ponad entry_kb dostaje `truncated: true` i skrót JSON (value to napis);
 // gdy suma przekracza total_mb, najstarsze odpadają. Przycięcie jest jawne (truncated), nie ciche.
-// Przycinanie sekcji cache (reduktor, przed walidacją): ładunek w opPayloads ginie tylko wtedy, gdy wiersz jego operacji
-// (w którymkolwiek procesie) ma status końcowy (OP_ENDED: done, failed, cancelled, lost, czyli statusy schematu Operation
-// poza running i waiting_user); ładunek bez wiersza (jeszcze niezapisanego albo odrzuconego) żyje najwyżej
-// LIMITS.finished_operation_hours od savedAt; potem najstarsze ponad limit. runLoads: tylko limit (przeżywają operację);
+// Przycinanie sekcji cache (reduktor, przed walidacją). OP_ENDED: statusy końcowe wiersza operacji (done, failed, cancelled,
+// lost, czyli statusy schematu Operation poza running i waiting_user). runLoads: tylko limit (przeżywają operację);
 // callProgress: po TTL, potem najstarsze ponad limit.
 export const OP_ENDED: ReadonlySet<string> = new Set(
   Operation.shape.status.options.filter((st) => st !== 'running' && st !== 'waiting_user'));
 export function pruneCache(s: State, nowMs: number): State {
-  const statusOf = new Map(Object.values(s.process).flatMap((p) => p.operations.map((o) => [o.handle, o.status] as const)));
   const logIds = new Set(Object.values(s.process).flatMap((p) => p.log.map((e) => e.id)));
   const detailCutoff = nowMs - LIMITS.log_details.hours * 3_600_000;
   const maxEntry = LIMITS.log_details.entry_kb * 1024;
@@ -678,11 +600,6 @@ export function pruneCache(s: State, nowMs: number): State {
     .map(([id, d]) => [id, fit(d)] as const)
     .sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt))
     .filter(([, d]) => (detailBytes += bytes(d.value)) <= LIMITS.log_details.total_mb * 1024 * 1024));
-  const orphanCutoff = nowMs - LIMITS.finished_operation_hours * 3_600_000;
-  const keepPayload = ([h, v]: [string, { savedAt: string }]) => {
-    const st = statusOf.get(h);
-    return st === undefined ? Date.parse(v.savedAt) >= orphanCutoff : !OP_ENDED.has(st);
-  };
   const newest = <V extends { savedAt?: string; updatedAt?: string }>(rec: Record<string, V>, max: number) =>
     Object.fromEntries(Object.entries(rec)
       .sort(([, a], [, b]) => Date.parse(b.savedAt ?? b.updatedAt ?? '') - Date.parse(a.savedAt ?? a.updatedAt ?? ''))
@@ -711,7 +628,6 @@ export function pruneCache(s: State, nowMs: number): State {
   const kept: State = {
     ...s,
     logDetails: details,
-    opPayloads: newest(Object.fromEntries(Object.entries(s.opPayloads).filter(keepPayload)), LIMITS.op_payloads),
     runLoads: newest(s.runLoads, LIMITS.run_loads),
     suggestions: capLists(aged(s.suggestions, LIMITS.suggestions.hours * 3_600_000, LIMITS.suggestions.max)),
     harSessions: aged(s.harSessions, LIMITS.harSessions.hours * 3_600_000, LIMITS.harSessions.max),
@@ -742,26 +658,12 @@ export function pruneCache(s: State, nowMs: number): State {
 
 // ---- reduktor: przycinanie przed walidacją i dwa przejścia, które wiąże schemat -----------------
 // Przycinanie jest częścią zapisu: reduktor woła pruneProcess na wyniku, dopiero potem Process.parse.
-// Karty `open`, `granted` i `running` nigdy nie są usuwane; gdy jest ich ponad LIMITS.pending, nowa karta
-// jest odrzucana kodem pending_full, a nie kasowana.
 type Prunable = {
   log: unknown[]; reads: unknown[];
-  pending: { status: string; created_at: string; resolved_at?: string | undefined; covers?: { expires_at?: string | undefined } | undefined }[];
-  operations: { status: string; updated_at: string }[];
+  operations: { status: string; updated_at: string; payload?: unknown }[];
   problems: { code: string; at: string; ref?: { id: string } | undefined }[];
 };
 export function pruneProcess<T extends Prunable>(p: T, nowMs: number): T {
-  const live = new Set(['open', 'granted', 'running']);
-  const cutoff = nowMs - LIMITS.finished_card_hours * 3_600_000;
-  const when = (c: { created_at: string; resolved_at?: string | undefined }) => Date.parse(c.resolved_at ?? c.created_at);
-  // karta zakończona, ale z aktywnym covers (zgoda trwa do expires_at), zostaje: mod pokazuje ją do wygaśnięcia
-  const covering = (c: { covers?: { expires_at?: string | undefined } | undefined }) => c.covers?.expires_at !== undefined && Date.parse(c.covers.expires_at) > nowMs;
-  let pending = p.pending.filter((c) => live.has(c.status) || covering(c) || when(c) >= cutoff);
-  if (pending.length > LIMITS.pending) {                 // dalej za dużo: najpierw najstarsze zakończone
-    const drop = new Set(pending.filter((c) => !live.has(c.status) && !covering(c))
-      .sort((a, b) => when(a) - when(b)).slice(0, pending.length - LIMITS.pending));
-    pending = pending.filter((c) => !drop.has(c));
-  }
   // operacje: trwające (running, waiting_user) zostają; zakończone starsze niż N godzin znikają, potem najstarsze
   const opLive = new Set(['running', 'waiting_user']);
   const opCutoff = nowMs - LIMITS.finished_operation_hours * 3_600_000;
@@ -771,6 +673,12 @@ export function pruneProcess<T extends Prunable>(p: T, nowMs: number): T {
       .sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at)).slice(0, operations.length - LIMITS.operations));
     operations = operations.filter((o) => !drop.has(o));
   }
+  // ładunek wznawia tylko trwającą operację: wiersz o statusie końcowym go traci
+  operations = operations.map((o) => {
+    if (o.payload === undefined || !OP_ENDED.has(o.status)) return o;
+    const { payload: _dropped, ...rest } = o;
+    return rest;
+  });
   // problemy: ten sam code + ref zostaje raz (najnowszy); zamknięte reduktor usuwa już przy zamknięciu;
   // gdy nadal za dużo, odpadają najstarsze
   const seen = new Map<string, (typeof p.problems)[number]>();
@@ -783,7 +691,7 @@ export function pruneProcess<T extends Prunable>(p: T, nowMs: number): T {
   if (problems.length > LIMITS.problems) {
     problems = [...problems].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-LIMITS.problems);
   }
-  return { ...p, pending, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };
+  return { ...p, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };
 }
 
 // Zapis jednego wywołania w stanie (rejestr). Udany odczyt z format=data albo odczyt z origin 'panel' zwraca ten sam obiekt:
@@ -801,22 +709,6 @@ export function recordCall(p: Process, call: { entry: z.input<typeof LogEntry>; 
     next.log = [...p.log, e];
   }
   return pruneProcess(next, Date.parse(nowIso));
-}
-
-// Ile projektów może czekać na utworzenie: najwyżej jeden project_create pod `_new`. Drugie wywołanie, gdy pod
-// `_new` jest już karta z project_create (open, granted, running), jest odrzucane kodem new_project_pending.
-// Wykonanie jest jednym zapisem: plugin po wyniku project_create przenosi proces (bindProject w rebind.ts), a karta, która właśnie
-// działa (status running), przechodzi pod klucz projektu razem z resztą; jej kolejne wywołania (np.
-// project_save_env) czytają ids.project_id już spod nowego klucza (Call.deferred wskazuje to wywołanie).
-// `bound_project_id` ustawia wyłącznie przeniesienie procesu (bindProject, także gdy proces projektu już istnieje i
-// oba procesy są scalane jednym zapisem). W katalogu związanym z projektem (ma project.json) plugin scala każde `_new`
-// do procesu projektu tego katalogu (bindProject), więc `_new` nie przeżywa zapisu; klucz `_new` ma tylko katalog
-// niezwiązany z żadnym projektem albo związany z inną instancją (inny backend), i wtedy bound_project_id się nie zmienia.
-export function canOpenProjectCard(s: State): 'ok' | Extract<SchemaErrorCode, 'new_project_pending'> {
-  const fresh = s.process[NEW_KEY];
-  const busy = new Set(['open', 'granted', 'running']);
-  const hit = fresh?.pending.some((c) => busy.has(c.status) && c.calls.some((k) => k.tool === 'project_create'));
-  return hit ? 'new_project_pending' : 'ok';
 }
 
 // Precedencja środowisk: wynik zamraża rejestr w args przy zapisie karty. `kind` to wiersz tabeli:
@@ -856,29 +748,4 @@ export function freezeArgs(freeze: Freeze, args: Record<string, unknown>, p: Pro
   }
   if (freeze.some((f) => f.arg === 'env') && out.env === undefined) throw new SchemaError('env_missing');
   return out;
-}
-
-// Czy wywołanie jest objęte zgodą karty. Zgoda obowiązuje, gdy decision=yes, status karty to granted, done
-// albo failed (karta po wykonaniu dalej niesie zgodę) i expires_at jest w przyszłości. Objęte jest tylko:
-// (a) następny krok z covers.tools, i to dopiero po `done` wywołania, które go zadeklarowało (`followUps`: deklarujący
-// -> następne kroki z katalogu), albo (b) ponowienie TEGO SAMEGO narzędzia z tym samym args_hash, wyłącznie po failed.
-// Wywołanie objęte zgodą przechodzi ponownie podniesienia (protected_env, secret_ref, scheduled_run,
-// backend_question): przy trafieniu dostaje nową kartę. Cel (covers.target) musi się zgadzać.
-export function coverDecision(
-  card: z.infer<typeof Pending>,
-  call: { tool: string; args_hash: string; target?: { key: string; id: string } | undefined },
-  nowMs: number,
-  escalations: z.infer<typeof EscalationName>[],
-  followUps: Record<string, string[]>,
-): 'covered' | 'new_card' {
-  const c = card.covers;
-  if (!c || !card.decision || card.decision.value !== 'yes') return 'new_card';
-  if (!['granted', 'done', 'failed'].includes(card.status)) return 'new_card';
-  if (!c.expires_at || nowMs >= Date.parse(c.expires_at) || c.calls_left < 1) return 'new_card';
-  if (escalations.length > 0) return 'new_card';
-  if (c.target && (call.target?.key !== c.target.key || call.target?.id !== c.target.id)) return 'new_card';
-  const retry = card.calls.some((k) => k.tool === call.tool && k.args_hash === call.args_hash && k.status === 'failed');
-  const next = c.tools.includes(call.tool)
-    && card.calls.some((k) => k.status === 'done' && (followUps[k.tool] ?? []).includes(call.tool));
-  return next || retry ? 'covered' : 'new_card';
 }

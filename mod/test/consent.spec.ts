@@ -24,6 +24,8 @@ import {
   type Decision,
   type Question,
 } from '../src/consent/decide.js';
+import { CATALOG, TOOL_NAMES } from '../../mcp/src/catalog.generated.js';
+import { PANEL_READS } from '../src/data/reads.js';
 import {
   CONSENT_TTL_MS,
   EMPTY_LEDGER,
@@ -600,6 +602,40 @@ describe('the hook in register.ts', () => {
   it('never approves anything in place of Claude Code and never changes the arguments', () => {
     expect(source).not.toMatch(/tool\.check|confirm_capped\s*:|confirm_protected\s*:/u);
     expect(source).not.toMatch(/next\(\{/u);
+  });
+});
+
+describe('the reads the panel may make (PANEL_READS)', () => {
+  const source = readFileSync(join(import.meta.dirname, '..', 'src', 'register.ts'), 'utf8');
+  const withFromPanel = TOOL_NAMES.filter((name) =>
+    CATALOG[name].arguments?.some((argument) => argument.name === 'from_panel'),
+  );
+
+  it('are the reads of the catalog that declare from_panel (a cancel is not one), all reads of level 1', () => {
+    expect([...PANEL_READS].sort()).toEqual(
+      withFromPanel.filter((name) => name !== 'process_cancel').sort(),
+    );
+    for (const name of PANEL_READS) {
+      // a read of secrets (`read+secret`) answers the panel a masked shape (mcp/test/tools/panelSecretReads.test.ts)
+      expect(['read', 'read+secret'], name).toContain(CATALOG[name].class);
+      expect(CATALOG[name].consent.level, name).toBe(1);
+    }
+  });
+
+  it('name process_get_status and process_watch, and never process_cancel', () => {
+    expect(PANEL_READS).toContain('process_get_status');
+    expect(PANEL_READS).toContain('process_watch');
+    expect(PANEL_READS).not.toContain('process_cancel');
+  });
+
+  it('are the tools of the one hook that refuses a call of the model carrying from_panel', () => {
+    const hook =
+      /on\(\s*'tool\.call',\s*\{\s*(?:\/\/[^\n]*\n\s*)?tool:\s*\[([^\]]*)\],?\s*\},\s*async \(\$, e, next\) => \{\s*if \(e\['from_panel'\] !== undefined\) return \{ deny: FROM_PANEL_DENIAL \}/u.exec(
+        source,
+      );
+    expect(hook).not.toBeNull();
+    const names = [...(hook?.[1] ?? '').matchAll(/'([^']+)'/gu)].map((match) => match[1]);
+    expect(names).toEqual(PANEL_READS.map((tool) => `mcp__plugin_loadcraft_lc__${tool}`));
   });
 });
 

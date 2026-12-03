@@ -895,6 +895,35 @@
         }
       ],
       "client": []
+    },
+    "gatlingExecution": {
+      "path": "/ws/gatling/executions/{execution_id}",
+      "envelope": "flat",
+      "requires": "identity",
+      "query": ["project_id"],
+      "close_codes": {
+        "4001": "token missing or too short",
+        "4003": "project_id missing, or the execution is not in that project",
+        "4404": "execution not found"
+      },
+      "notes": "Live numbers of a running test. The token goes in the Authorization header only, never in the address; project_id is a query parameter. Nothing is replayed on connect. The plugin reads live_metrics (about one a second while the run has counted requests); other frames of the channel are skipped.",
+      "server": [
+        {
+          "type": "live_metrics",
+          "keys": [
+            {
+              "name": "data",
+              "type": "object",
+              "required": true,
+              "items": [
+                { "name": "active_users", "type": "integer", "required": true },
+                { "name": "rps", "type": "number", "required": true }
+              ]
+            }
+          ]
+        }
+      ],
+      "client": []
     }
   }
 }

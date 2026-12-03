@@ -392,26 +392,26 @@ var require_permessage_deflate = __commonJS({
             value2 = value2[0];
             if (key2 === "client_max_window_bits") {
               if (value2 !== true) {
-                const num2 = +value2;
-                if (!Number.isInteger(num2) || num2 < 8 || num2 > 15) {
+                const num3 = +value2;
+                if (!Number.isInteger(num3) || num3 < 8 || num3 > 15) {
                   throw new TypeError(
                     `Invalid value for parameter "${key2}": ${value2}`
                   );
                 }
-                value2 = num2;
+                value2 = num3;
               } else if (!this._isServer) {
                 throw new TypeError(
                   `Invalid value for parameter "${key2}": ${value2}`
                 );
               }
             } else if (key2 === "server_max_window_bits") {
-              const num2 = +value2;
-              if (!Number.isInteger(num2) || num2 < 8 || num2 > 15) {
+              const num3 = +value2;
+              if (!Number.isInteger(num3) || num3 < 8 || num3 > 15) {
                 throw new TypeError(
                   `Invalid value for parameter "${key2}": ${value2}`
                 );
               }
-              value2 = num2;
+              value2 = num3;
             } else if (key2 === "client_no_context_takeover" || key2 === "server_no_context_takeover") {
               if (value2 !== true) {
                 throw new TypeError(
@@ -1125,8 +1125,8 @@ var require_receiver = __commonJS({
           return;
         }
         const buf = this.consume(8);
-        const num2 = buf.readUInt32BE(0);
-        if (num2 > Math.pow(2, 53 - 32) - 1) {
+        const num3 = buf.readUInt32BE(0);
+        if (num3 > Math.pow(2, 53 - 32) - 1) {
           const error2 = this.createError(
             RangeError,
             "Unsupported WebSocket frame: payload length > 2^53 - 1",
@@ -1137,7 +1137,7 @@ var require_receiver = __commonJS({
           cb(error2);
           return;
         }
-        this._payloadLength = num2 * Math.pow(2, 32) + buf.readUInt32BE(4);
+        this._payloadLength = num3 * Math.pow(2, 32) + buf.readUInt32BE(4);
         this.haveLength(cb);
       }
       /**
@@ -2295,7 +2295,7 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes12, createHash: createHash20 } = __require("crypto");
+    var { randomBytes: randomBytes13, createHash: createHash20 } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2849,7 +2849,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key2 = randomBytes12(16).toString("base64");
+      const key2 = randomBytes13(16).toString("base64");
       const request = isSecure ? https.request : http.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -9486,21 +9486,21 @@ var allProcessors = {
 };
 function toJSONSchema(input26, params) {
   if ("_idmap" in input26) {
-    const registry2 = input26;
+    const registry3 = input26;
     const ctx2 = initializeContext({ ...params, processors: allProcessors });
     const defs = {};
-    for (const entry of registry2._idmap.entries()) {
+    for (const entry of registry3._idmap.entries()) {
       const [_, schema] = entry;
       processSchema(schema, ctx2);
     }
     const schemas = {};
     const external = {
-      registry: registry2,
+      registry: registry3,
       uri: params?.uri,
       defs
     };
     ctx2.external = external;
-    for (const entry of registry2._idmap.entries()) {
+    for (const entry of registry3._idmap.entries()) {
       const [key2, schema] = entry;
       extractDefs(ctx2, schema);
       assignProp(schemas, key2, finalize(ctx2, schema));
@@ -26055,16 +26055,2281 @@ function toError(value2) {
   return value2 instanceof Error ? value2 : new Error(String(value2));
 }
 
+// node_modules/ws/wrapper.mjs
+var import_stream = __toESM(require_stream(), 1);
+var import_extension = __toESM(require_extension(), 1);
+var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
+var import_receiver = __toESM(require_receiver(), 1);
+var import_sender = __toESM(require_sender(), 1);
+var import_subprotocol = __toESM(require_subprotocol(), 1);
+var import_websocket = __toESM(require_websocket(), 1);
+var import_websocket_server = __toESM(require_websocket_server(), 1);
+
+// src/errors.ts
+var ToolError = class extends Error {
+  name = "ToolError";
+  code;
+  hint;
+  details;
+  params;
+  constructor(code, options3 = {}) {
+    super(
+      options3.message ?? code,
+      options3.cause === void 0 ? void 0 : { cause: options3.cause }
+    );
+    this.code = code;
+    if (options3.hint !== void 0) this.hint = options3.hint;
+    if (options3.details !== void 0) this.details = options3.details;
+    if (options3.params !== void 0) this.params = options3.params;
+  }
+};
+
+// src/redacted.ts
+var REDACTED = "[redacted]";
+
+// src/render/primitives.ts
+var VIEW_WIDTH = 77;
+var PL_GROUP = "\u202F";
+var NO_VALUE = "\u2014";
+var segmenter = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+var WIDE_RANGES = [
+  [4352, 4447],
+  // Hangul Jamo
+  [11904, 12350],
+  // CJK radicals, Kangxi, CJK symbols
+  [12353, 13311],
+  // Hiragana, Katakana, Bopomofo, CJK compatibility
+  [13312, 19903],
+  // CJK extension A
+  [19968, 40959],
+  // CJK unified ideographs
+  [40960, 42191],
+  // Yi
+  [44032, 55203],
+  // Hangul syllables
+  [63744, 64255],
+  // CJK compatibility ideographs
+  [65072, 65135],
+  // CJK compatibility forms
+  [65280, 65376],
+  // fullwidth forms
+  [65504, 65510],
+  [127744, 128591],
+  // pictographs, emoticons
+  [129280, 129535],
+  // supplemental pictographs
+  [131072, 262141]
+  // CJK extensions B and up
+];
+var ZERO_WIDTH = /^[\p{Mn}\p{Me}\p{Cf}\p{Cc}]+$/u;
+var EMOJI_PRESENTATION = new RegExp("\\p{Emoji_Presentation}", "u");
+function graphemeWidth(grapheme) {
+  if (ZERO_WIDTH.test(grapheme)) return 0;
+  const cp = grapheme.codePointAt(0);
+  if (cp === void 0) return 0;
+  if (EMOJI_PRESENTATION.test(grapheme)) return 2;
+  for (const [lo, hi] of WIDE_RANGES) {
+    if (cp >= lo && cp <= hi) return 2;
+  }
+  return 1;
+}
+function graphemes(text13) {
+  return Array.from(segmenter.segment(text13), (s) => s.segment);
+}
+function visibleWidth(text13) {
+  let width = 0;
+  for (const g of graphemes(text13)) width += graphemeWidth(g);
+  return width;
+}
+function pad(text13, width, align) {
+  const fill = " ".repeat(Math.max(0, width - visibleWidth(text13)));
+  return align === "right" ? fill + text13 : text13 + fill;
+}
+function columns(rows, options3 = {}) {
+  const gap = " ".repeat(options3.gap ?? 2);
+  const widths = [];
+  for (const row3 of rows) {
+    row3.forEach((cell, i) => {
+      widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
+    });
+  }
+  return rows.map(
+    (row3) => row3.map((cell, i) => {
+      const align = options3.align?.[i] ?? "left";
+      if (align === "left" && i === row3.length - 1) return cell;
+      return pad(cell, widths[i] ?? 0, align);
+    }).join(gap).trimEnd()
+  );
+}
+var MIN_DETAIL_WIDTH = 24;
+var BLOCK_INDENT = 2;
+function hangingRows(rows, options3 = {}) {
+  const gap = options3.gap ?? 2;
+  const width = options3.width ?? VIEW_WIDTH;
+  const minDetail = options3.minDetail ?? MIN_DETAIL_WIDTH;
+  const widths = [];
+  for (const row3 of rows) {
+    row3.cells.forEach((cell, i) => {
+      widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
+    });
+  }
+  const prefix = widths.reduce((sum, w) => sum + w + gap, 0);
+  const spacer = " ".repeat(gap);
+  if (width - prefix >= minDetail) {
+    return rows.flatMap((row3) => {
+      const [first = "", ...rest2] = wrap(row3.detail, width - prefix);
+      const head = row3.cells.map((cell, i) => pad(cell, widths[i] ?? 0, "left")).join(spacer);
+      return [(head + spacer + first).trimEnd(), ...rest2.map((line2) => " ".repeat(prefix) + line2)];
+    });
+  }
+  return rows.flatMap((row3) => [
+    ...wrap(row3.cells.join(spacer).trimEnd(), width),
+    ...row3.detail === "" ? [] : wrap(row3.detail, width - BLOCK_INDENT).map((line2) => " ".repeat(BLOCK_INDENT) + line2)
+  ]);
+}
+function hardBreak(word, width) {
+  const chunks = [];
+  let current = "";
+  let currentWidth = 0;
+  for (const g of graphemes(word)) {
+    const w = graphemeWidth(g);
+    if (currentWidth + w > width && current !== "") {
+      chunks.push(current);
+      current = "";
+      currentWidth = 0;
+    }
+    current += g;
+    currentWidth += w;
+  }
+  if (current !== "") chunks.push(current);
+  return chunks;
+}
+function wrap(text13, width = VIEW_WIDTH, indent3 = 0) {
+  const prefix = " ".repeat(indent3);
+  const room = Math.max(1, width - indent3);
+  const lines2 = [];
+  text13.split("\n").forEach((paragraph, index) => {
+    const firstRoom = index === 0 && lines2.length === 0 ? width : room;
+    let limit = firstRoom;
+    let current = "";
+    let currentWidth = 0;
+    const flush = () => {
+      lines2.push(lines2.length === 0 || current === "" ? current : prefix + current);
+      current = "";
+      currentWidth = 0;
+      limit = room;
+    };
+    for (const word of paragraph.split(" ").filter((w) => w !== "")) {
+      const wordWidth = visibleWidth(word);
+      if (current !== "" && currentWidth + 1 + wordWidth <= limit) {
+        current += ` ${word}`;
+        currentWidth += 1 + wordWidth;
+        continue;
+      }
+      if (current !== "") flush();
+      if (wordWidth <= limit) {
+        current = word;
+        currentWidth = wordWidth;
+        continue;
+      }
+      const chunks = hardBreak(word, limit);
+      chunks.slice(0, -1).forEach((chunk) => {
+        current = chunk;
+        flush();
+      });
+      current = chunks[chunks.length - 1] ?? "";
+      currentWidth = visibleWidth(current);
+    }
+    if (current !== "" || paragraph === "" || lines2.length === 0) flush();
+  });
+  return lines2;
+}
+var ESC = String.fromCharCode(27);
+var BEL = String.fromCharCode(7);
+var CSI_8BIT = String.fromCharCode(155);
+var OSC_8BIT = String.fromCharCode(157);
+var ST_8BIT = String.fromCharCode(156);
+var OSC = new RegExp(
+  `(?:${ESC}\\]|${OSC_8BIT})[^${BEL}${ESC}${ST_8BIT}]*(?:${BEL}|${ESC}\\\\|${ST_8BIT})?`,
+  "gu"
+);
+var CSI = new RegExp(`(?:${ESC}\\[|${CSI_8BIT})[0-?]+[ -/]*[@-~]`, "gu");
+var ESCAPE = new RegExp(`${ESC}[@\\[-_]`, "gu");
+var BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]/gu;
+var INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\u{E0000}-\u{E007F}]/gu;
+var SPACES = / {2,}/gu;
+var STRAY_CONTROLS = new RegExp("(?![\\t\\n\\r])\\p{Cc}", "gu");
+function withoutSequences(text13) {
+  return text13.replace(OSC, "").replace(CSI, "").replace(ESCAPE, "");
+}
+function readableText(text13) {
+  return withoutSequences(text13).replace(STRAY_CONTROLS, " ");
+}
+function oneLine(text13) {
+  return withoutSequences(text13).replace(BREAKS, " ").replace(INVISIBLE, "").replace(SPACES, " ").trim();
+}
+function inline(text13, maxLen) {
+  const clean = oneLine(text13);
+  if (maxLen === void 0) return clean;
+  if (maxLen < 1) return "";
+  const parts = graphemes(clean);
+  if (parts.length <= maxLen) return clean;
+  return `${parts.slice(0, maxLen - 1).join("").trimEnd()}\u2026`;
+}
+function bar(fraction, width) {
+  if (!(fraction > 0) || width <= 0) return "";
+  const blocks = Math.min(width, Math.max(1, Math.round(fraction * width)));
+  return "\u2588".repeat(blocks);
+}
+var SPARK = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
+function sparkline(values) {
+  const max = Math.max(0, ...values.filter(Number.isFinite));
+  return values.map((v) => {
+    if (!Number.isFinite(v) || !(v > 0) || max === 0) return SPARK[0];
+    return SPARK[Math.min(SPARK.length - 1, Math.round(v / max * (SPARK.length - 1)))];
+  }).join("");
+}
+function group(digits, locale) {
+  const separator = locale === "pl" ? PL_GROUP : ",";
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
+}
+function num(value2, locale) {
+  return decimal(value2, 0, locale);
+}
+function decimal(value2, digits, locale) {
+  if (!Number.isFinite(value2)) return NO_VALUE;
+  const fixed = Math.abs(value2).toFixed(digits);
+  const [whole = "0", fraction] = fixed.split(".");
+  const mark2 = locale === "pl" ? "," : ".";
+  const body2 = group(whole, locale) + (fraction === void 0 ? "" : mark2 + fraction);
+  const negative = value2 < 0 && /[1-9]/.test(fixed);
+  return negative ? `-${body2}` : body2;
+}
+function ms(value2, locale) {
+  return Number.isFinite(value2) ? `${num(value2, locale)} ms` : NO_VALUE;
+}
+function seconds(value2, locale) {
+  return Number.isFinite(value2) ? `${decimal(value2, 1, locale)} s` : NO_VALUE;
+}
+function clock(totalSeconds) {
+  if (!Number.isFinite(totalSeconds)) return NO_VALUE;
+  const total = Math.max(0, Math.round(totalSeconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor(total % 3600 / 60);
+  const s = total % 60;
+  const ss = String(s).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+}
+function percent(value2, digits, locale) {
+  return Number.isFinite(value2) ? `${decimal(value2, digits, locale)}%` : NO_VALUE;
+}
+function keyValue(rows) {
+  const labelWidth = Math.max(0, ...rows.map(([label3]) => visibleWidth(label3)));
+  const indent3 = " ".repeat(labelWidth + 2);
+  return rows.flatMap(([label3, value2]) => {
+    if (value2 === "") return [label3];
+    return value2.split("\n").map((line2, i) => {
+      if (i === 0) return `${pad(label3, labelWidth, "left")}  ${line2}`;
+      return line2 === "" ? "" : indent3 + line2;
+    });
+  });
+}
+
+// src/security/bytes.ts
+var encoder = new TextEncoder();
+var decoder = new TextDecoder("utf-8");
+function utf8Length(text13) {
+  return encoder.encode(text13).length;
+}
+function utf8Hex(text13) {
+  let out = "";
+  for (const byte of encoder.encode(text13)) out += byte.toString(16).padStart(2, "0");
+  return out;
+}
+function utf8Base64(text13) {
+  let binary = "";
+  for (const byte of encoder.encode(text13)) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+function base64Utf8(base642) {
+  const bare2 = base642.replace(/=+$/u, "");
+  const binary = atob(bare2.length % 4 === 1 ? bare2.slice(0, -1) : bare2);
+  const bytes3 = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes3[i] = binary.charCodeAt(i);
+  return decoder.decode(bytes3);
+}
+
+// src/security/mask.ts
+var MIN_SECRET_LENGTH = 4;
+function percentEncodings(value2) {
+  const component = encodeURIComponent(value2);
+  const form = new URLSearchParams({ v: value2 }).toString().slice(2);
+  const lower = (s) => s.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase());
+  return [component, lower(component), form, lower(form), encodeURI(value2)];
+}
+function base64Encodings(value2) {
+  const out = [];
+  for (let offset = 0; offset < 3; offset += 1) {
+    const shifted = "x".repeat(offset) + value2;
+    const encoded = utf8Base64(shifted);
+    if (offset === 0) out.push(encoded, encoded.replace(/=+$/, ""));
+    const unpadded = encoded.replace(/=+$/, "");
+    const head = Math.ceil(offset * 8 / 6);
+    const tail = utf8Length(shifted) % 3 === 0 ? 0 : 1;
+    out.push(unpadded.slice(head, unpadded.length - tail));
+  }
+  return out.flatMap((s) => [s, s.replaceAll("+", "-").replaceAll("/", "_")]);
+}
+function jsonEncodings(value2) {
+  const plain4 = JSON.stringify(value2).slice(1, -1);
+  const escape2 = (upper) => plain4.replace(/[^\x20-\x7e]/g, (ch) => {
+    const hex = ch.charCodeAt(0).toString(16).padStart(4, "0");
+    return `\\u${upper ? hex.toUpperCase() : hex}`;
+  });
+  return [plain4, escape2(false), escape2(true)];
+}
+function hexEncodings(value2) {
+  const hex = utf8Hex(value2);
+  return [hex, hex.toUpperCase()];
+}
+var SHORT_SECRET_LENGTH = 8;
+var CUT_MARK = "\u2026";
+var CUT_CODE = CUT_MARK.charCodeAt(0);
+var WORD = /[\p{L}\p{N}_]/u;
+function isWordAt(text13, index) {
+  return index >= 0 && index < text13.length && WORD.test(text13.charAt(index));
+}
+var lastForms;
+function formsOf(value2) {
+  if (lastForms?.value === value2) return lastForms.forms;
+  const forms = makeForms(value2);
+  lastForms = { value: value2, forms };
+  return forms;
+}
+function makeForms(value2) {
+  if (value2.length < MIN_SECRET_LENGTH) return [];
+  const plain4 = [value2, oneLine(value2), ...jsonEncodings(value2), ...percentEncodings(value2)];
+  const encoded = [...base64Encodings(value2), ...hexEncodings(value2)];
+  const forms = /* @__PURE__ */ new Map();
+  for (const text13 of plain4) {
+    if (text13.length < MIN_SECRET_LENGTH) continue;
+    const short = text13.length < SHORT_SECRET_LENGTH;
+    forms.set(text13, {
+      text: text13,
+      boundStart: short && isWordAt(text13, 0),
+      boundEnd: short && isWordAt(text13, text13.length - 1)
+    });
+  }
+  for (const text13 of encoded) {
+    if (text13.length >= MIN_SECRET_LENGTH)
+      forms.set(text13, { text: text13, boundStart: false, boundEnd: false });
+  }
+  return [...forms.values()];
+}
+var CHUNK = MIN_SECRET_LENGTH;
+var TrieNode = class {
+  children = /* @__PURE__ */ new Map();
+  tails = [];
+  /** First 1..CHUNK-1 characters of every child key and of every tail that goes on past them. */
+  heads = /* @__PURE__ */ new Set();
+  /** Some needle through this node asks for no boundary before it (a cut head may stand anywhere). */
+  freeStart = false;
+};
+var NeedleTrie = class {
+  #root = new TrieNode();
+  #seen = /* @__PURE__ */ new Map();
+  /** Adds the needle; a form some value needs without a boundary keeps no boundary. */
+  add(needle) {
+    const known = this.#seen.get(needle.text);
+    const merged = known === void 0 ? needle : {
+      text: needle.text,
+      boundStart: known.boundStart && needle.boundStart,
+      boundEnd: known.boundEnd && needle.boundEnd
+    };
+    if (known !== void 0 && known.boundStart === merged.boundStart && known.boundEnd === merged.boundEnd) {
+      return;
+    }
+    this.#seen.set(needle.text, merged);
+    const { text: text13 } = merged;
+    let node2 = this.#root;
+    let depth = 0;
+    for (; ; ) {
+      if (!merged.boundStart) node2.freeStart = true;
+      if (text13.length - depth < CHUNK) break;
+      const key2 = text13.slice(depth, depth + CHUNK);
+      let child = node2.children.get(key2);
+      if (child === void 0) {
+        for (let n = 1; n < CHUNK; n += 1) node2.heads.add(key2.slice(0, n));
+        child = new TrieNode();
+        node2.children.set(key2, child);
+      }
+      node2 = child;
+      depth += CHUNK;
+    }
+    const rest2 = text13.slice(depth);
+    const at = node2.tails.findIndex((tail) => tail.rest === rest2);
+    if (at === -1) {
+      node2.tails.push({ rest: rest2, needle: merged });
+      for (let n = 1; n < rest2.length; n += 1) node2.heads.add(rest2.slice(0, n));
+    } else {
+      node2.tails[at] = { rest: rest2, needle: merged };
+    }
+  }
+  /**
+   * End of the longest stretch from `at` this trie masks, or -1: a whole needle, or with `cuts` the
+   * head (at least MIN_SECRET_LENGTH characters) of one right before CUT_MARK.
+   */
+  endAt(input26, at, cuts) {
+    let wordBefore;
+    const isWordBefore = () => wordBefore ??= isWordAt(input26, at - 1);
+    let end = -1;
+    let node2 = this.#root.children.get(input26.slice(at, at + CHUNK));
+    let depth = CHUNK;
+    while (node2 !== void 0) {
+      for (const { rest: rest2, needle } of node2.tails) {
+        if (!input26.startsWith(rest2, at + depth)) continue;
+        const stop = at + depth + rest2.length;
+        if (needle.boundStart && isWordBefore()) continue;
+        if (needle.boundEnd && isWordAt(input26, stop)) continue;
+        end = Math.max(end, stop);
+      }
+      if (cuts && (node2.freeStart || !isWordBefore())) {
+        for (let n = 0; n < CHUNK && at + depth + n < input26.length; n += 1) {
+          if (input26.charCodeAt(at + depth + n) !== CUT_CODE) continue;
+          const goesOn = n === 0 ? node2.children.size > 0 || node2.tails.some((tail) => tail.rest !== "") : node2.heads.has(input26.slice(at + depth, at + depth + n));
+          if (goesOn) end = Math.max(end, at + depth + n);
+          break;
+        }
+      }
+      if (at + depth + CHUNK > input26.length) break;
+      node2 = node2.children.get(input26.slice(at + depth, at + depth + CHUNK));
+      depth += CHUNK;
+    }
+    return end;
+  }
+};
+var Masker = class _Masker {
+  #parent;
+  #own = new NeedleTrie();
+  #empty = true;
+  #values = /* @__PURE__ */ new Set();
+  constructor(parent) {
+    this.#parent = parent;
+  }
+  fork() {
+    return new _Masker(this);
+  }
+  add(value2) {
+    if (this.#knows(value2)) return;
+    this.#values.add(value2);
+    for (const needle of formsOf(value2)) {
+      this.#own.add(needle);
+      this.#empty = false;
+    }
+  }
+  #knows(value2) {
+    return this.#values.has(value2) || this.#parent !== void 0 && this.#parent.#knows(value2);
+  }
+  /** This masker's trie and those of its ancestors, the ones that hold a needle. */
+  #tries() {
+    const own2 = this.#empty ? [] : [this.#own];
+    return this.#parent === void 0 ? own2 : [...own2, ...this.#parent.#tries()];
+  }
+  /**
+   * Stretches `[start, end)` of `input` that hold a registered value, in order of their start. With
+   * `cuts`, also the head of a value right before CUT_MARK; with `first`, stops at the first one.
+   */
+  #stretches(input26, cuts, first) {
+    const tries = this.#tries();
+    const found = [];
+    if (tries.length === 0) return found;
+    const withCuts = cuts && input26.includes(CUT_MARK);
+    for (let at = 0; at + MIN_SECRET_LENGTH <= input26.length; at += 1) {
+      let end = -1;
+      for (const trie of tries) end = Math.max(end, trie.endAt(input26, at, withCuts));
+      if (end === -1) continue;
+      found.push([at, end]);
+      if (first) return found;
+    }
+    return found;
+  }
+  text(input26) {
+    const found = this.#stretches(input26, true, false);
+    if (found.length === 0) return input26;
+    const joined3 = [];
+    for (const [start, end] of found) {
+      const last = joined3[joined3.length - 1];
+      if (last !== void 0 && start < last[1]) last[1] = Math.max(last[1], end);
+      else joined3.push([start, end]);
+    }
+    let out = "";
+    let from = 0;
+    for (const [start, end] of joined3) {
+      out += `${input26.slice(from, start)}${REDACTED}`;
+      from = end;
+    }
+    return out + input26.slice(from);
+  }
+  /** Whether a whole registered value is in `input` (a cut head is not counted). */
+  has(input26) {
+    return this.#stretches(input26, false, true).length > 0;
+  }
+};
+
+// src/security/secretFields.ts
+var SECRET_FIELD = new RegExp(
+  [
+    "pass(?:word|wd|phrase)",
+    "(?:^|[^a-z])(?:pass|pin|otp)(?:$|[^a-z])",
+    "pwd",
+    "has[l\u0142]o",
+    "secret",
+    "sekret",
+    "(?:^|[^a-z])klucz(?:$|[^a-z])",
+    "token",
+    "credential",
+    "(?:api|private|access)[_-]?key",
+    "^key$",
+    "authorization",
+    "cookie",
+    "session",
+    "sessid",
+    "(?:^|[^a-z])sid(?:$|[^a-z])",
+    "jwt",
+    "bearer",
+    "signature",
+    "signing",
+    "[_-]key$",
+    "^(?:x[_-])?auth$",
+    "totp",
+    "(?:^|[^a-z])(?:mfa|2fa)(?:$|[^a-z])",
+    "verification[_-]?code",
+    "code[_-]?verifier",
+    "^(?:x[_-])?_?(?:csrf|xsrf)$",
+    "nonce",
+    "^(?:saml[_-]?|client[_-])?assertion$",
+    "(?:device|auth|authorization|access)[_-]?code",
+    "samlresponse",
+    "(?:^|[^a-z])(?:cvv|cvc)\\d?(?:$|[^a-z])"
+  ].join("|"),
+  "iu"
+);
+var TOKEN_ENDPOINT_FIELD = /endpoint$/iu;
+var KIND_FIELD = /(?:^|[_-])(?:type|kind|scheme)$/iu;
+function isKindField(name2) {
+  return KIND_FIELD.test(name2);
+}
+function isKindWord(name2, value2) {
+  return typeof value2 === "string" && isKindField(name2);
+}
+function normalizeFieldName(name2) {
+  return name2.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(/ł/giu, "l").replace(new RegExp("(\\p{Ll}|\\d)(\\p{Lu})", "gu"), "$1_$2").replace(/[\s.]+/gu, "_").toLowerCase();
+}
+function nameCounts(name2) {
+  return SECRET_FIELD.test(name2) && !TOKEN_ENDPOINT_FIELD.test(name2) && !isKindField(name2);
+}
+function isSecretField(name2) {
+  return nameCounts(name2) || nameCounts(normalizeFieldName(name2));
+}
+var NAMES_FIELD = /(?:^|[_-])(?:operations|reasons|vars?|variables|without[_-][a-z]+|endpoint[_-]ids?)$/iu;
+var SCHEMA_CONTAINERS = /* @__PURE__ */ new Set([
+  "properties",
+  "patternProperties",
+  "shape",
+  "$defs",
+  "definitions",
+  "session_variables",
+  "modular_files",
+  "schema",
+  "schema_def",
+  "required",
+  "locals",
+  "contract"
+]);
+var CREDENTIAL_LEAF = /^(?:x[_-])?(?:pass(?:word|wd|phrase)?|pwd|secret|client[_-]?secret|secret[_-]?key|api[_-]?key|apikey|private[_-]?key|access[_-]?key|(?:access|refresh|id|auth|bearer|session)?[_-]?token)$/iu;
+var VARIABLE_REFERENCE = /^\s*(?:(?:Bearer|Basic|Token)\s+)?(?:#\{[^{}]+\}|\{\{[^{}]+\}\}|\$\{[^{}]+\}|[$][A-Z][A-Z0-9_]{2,}|<[A-Za-z_ -]+>)\s*$/u;
+var OPERATION_KEY = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE) \/\S*$/u;
+function looksLikeName(value2) {
+  return value2.length <= 32 && /^[A-Za-z][a-z0-9]*(?:[ _.-]?[A-Za-z][a-z0-9]*)*$/u.test(value2) && (value2.match(/\d/gu)?.length ?? 0) <= 2;
+}
+function isSecretValue(value2, options3) {
+  if (VARIABLE_REFERENCE.test(value2)) return false;
+  if (options3.ownContract === true && (OPERATION_KEY.test(value2) || looksLikeName(value2))) {
+    return false;
+  }
+  return true;
+}
+function holdsNames(name2, value2) {
+  if (!NAMES_FIELD.test(name2)) return false;
+  return typeof value2 === "string" || Array.isArray(value2) && value2.every((item) => typeof item === "string");
+}
+function holdsSecret(name2, value2) {
+  return isSecretField(name2) && !holdsNames(name2, value2);
+}
+var SECRET_PARAMETER = /^(?:code|sig|ticket|otp_code|SAMLart)$/iu;
+function isSecretParameter(name2) {
+  return isSecretField(name2) || SECRET_PARAMETER.test(name2.trim());
+}
+function isObject2(value2) {
+  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+}
+function stringsIn(value2, out) {
+  if (typeof value2 === "string") out.push(value2);
+  else if (Array.isArray(value2)) for (const item of value2) stringsIn(item, out);
+  else if (isObject2(value2)) {
+    for (const [key2, item] of Object.entries(value2))
+      if (!isKindWord(key2, item)) stringsIn(item, out);
+  }
+}
+function fieldOfLocation(loc) {
+  if (!Array.isArray(loc)) return void 0;
+  const names4 = loc.filter((part) => typeof part === "string");
+  return names4[names4.length - 1];
+}
+function isSecretInput(item) {
+  const field3 = fieldOfLocation(item.loc);
+  return field3 !== void 0 && "input" in item && isSecretField(field3);
+}
+function secretFieldValues(body2, options3 = {}) {
+  const out = [];
+  const credentials = [];
+  const collect = (key2, item, inside = false) => {
+    if (isCredentialLeaf(key2, item, options3)) credentials.push(item);
+    else if (typeof item === "string") {
+      if (!(inside && isOwnMetadata(key2, item, options3))) out.push(item);
+    } else if (Array.isArray(item)) for (const inner of item) collect("", inner, inside);
+    else if (isObject2(item)) {
+      for (const [inner, value2] of Object.entries(item)) {
+        if (SCHEMA_CONTAINERS.has(inner)) walk4(value2, true);
+        else if (!isKindWord(inner, value2)) collect(inner, value2, true);
+      }
+    }
+  };
+  const walk4 = (value2, namesFields) => {
+    if (Array.isArray(value2)) {
+      for (const item of value2) walk4(item, false);
+      return;
+    }
+    if (!isObject2(value2)) return;
+    if (isSecretInput(value2)) stringsIn(value2.input, out);
+    for (const [key2, item] of Object.entries(value2)) {
+      if (SCHEMA_CONTAINERS.has(key2)) walk4(item, true);
+      else if (!namesFields && holdsSecret(key2, item)) collect(key2, item);
+      else walk4(item, false);
+    }
+  };
+  walk4(body2, false);
+  return [.../* @__PURE__ */ new Set([...credentials, ...out.filter((value2) => isSecretValue(value2, options3))])];
+}
+var OWN_METADATA_KEY = /^(?:id|label|created_by|last_outcome|[a-z0-9_]+_(?:id|at|codes))$/iu;
+var ISO_MOMENT = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/u;
+function isOwnMetadata(key2, item, options3) {
+  return options3.ownContract === true && (OWN_METADATA_KEY.test(key2) || ISO_MOMENT.test(item));
+}
+function isCredentialLeaf(key2, item, options3) {
+  return options3.ownContract === true && typeof item === "string" && item.trim() !== "" && CREDENTIAL_LEAF.test(key2) && !VARIABLE_REFERENCE.test(item) && !OPERATION_KEY.test(item);
+}
+function redactStrings(value2, masker) {
+  if (typeof value2 === "string") return REDACTED;
+  if (Array.isArray(value2)) return value2.map((item) => redactStrings(item, masker));
+  if (isObject2(value2)) {
+    return Object.fromEntries(
+      Object.entries(value2).map(([key2, item]) => [
+        key2,
+        isKindWord(key2, item) ? hideIn(item, masker) : redactStrings(item, masker)
+      ])
+    );
+  }
+  return value2;
+}
+function hideIn(value2, masker) {
+  if (typeof value2 === "string") return masker.text(value2);
+  if (Array.isArray(value2)) return value2.map((item) => hideIn(item, masker));
+  if (!isObject2(value2)) return value2;
+  const secretInput = isSecretInput(value2);
+  return Object.fromEntries(
+    Object.entries(value2).map(([key2, item]) => [
+      key2,
+      holdsSecret(key2, item) || secretInput && key2 === "input" ? redactStrings(item, masker) : hideIn(item, masker)
+    ])
+  );
+}
+function secretFieldMasker(body2) {
+  const values = secretFieldValues(body2);
+  if (values.length === 0) return void 0;
+  const masker = new Masker();
+  for (const value2 of values) masker.add(value2);
+  return masker;
+}
+function hideSecretFields(value2, masker) {
+  return hideIn(value2, masker);
+}
+function holdsOwnSecret(key2, item) {
+  if (!holdsSecret(key2, item)) return false;
+  if (isCredentialLeaf(key2, item, { ownContract: true })) return true;
+  return secretFieldValues({ [key2]: item }, { ownContract: true }).length > 0;
+}
+
+// src/http/apiError.ts
+var LoadcraftApiError = class extends ToolError {
+  status;
+  retryable;
+  logText;
+  constructor(init) {
+    super(init.code, {
+      message: init.message,
+      ...init.details === void 0 ? {} : { details: init.details },
+      ...init.hint === void 0 ? {} : { hint: init.hint },
+      ...init.cause === void 0 ? {} : { cause: init.cause }
+    });
+    this.status = init.status;
+    this.retryable = init.retryable ?? false;
+    if (init.logText !== void 0) this.logText = init.logText;
+  }
+};
+var STATUS_CODES = {
+  400: "invalid",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  405: "method_not_allowed",
+  409: "conflict",
+  413: "payload_too_large",
+  422: "invalid",
+  429: "rate_limited",
+  500: "server_error",
+  502: "bad_gateway",
+  503: "unavailable",
+  504: "gateway_timeout"
+};
+var RETRYABLE_STATUSES = /* @__PURE__ */ new Set([502, 503, 504]);
+var SNIPPET_LENGTH = 200;
+var ENVELOPE_KEYS = /* @__PURE__ */ new Set(["error", "code", "message", "retryable"]);
+function codeForStatus(status) {
+  return STATUS_CODES[status] ?? `http_${String(status)}`;
+}
+function quotesBackendText(status) {
+  return status !== void 0 && status < 500 && status !== 401;
+}
+var PLAIN_CODE = /^[a-z][a-z0-9_]{0,63}$/u;
+var LOG_TEXT_LIMIT = 500;
+function cutForLog(text13) {
+  const line2 = text13.replace(/\s+/gu, " ").trim();
+  return line2.length > LOG_TEXT_LIMIT ? `${line2.slice(0, LOG_TEXT_LIMIT)}\u2026` : line2;
+}
+function logTextOf(text13, parsed2) {
+  const cut3 = cutForLog(secretFieldMasker(parsed2)?.text(text13) ?? text13);
+  return cut3 === "" ? void 0 : cut3;
+}
+function withoutText(status, named3, retryable, logText) {
+  const code = status === 401 ? "unauthorized" : named3 !== void 0 && PLAIN_CODE.test(named3) ? named3 : codeForStatus(status);
+  return {
+    status,
+    code,
+    message: genericMessage(status),
+    retryable: retryable ?? RETRYABLE_STATUSES.has(status),
+    ...logText === void 0 ? {} : { logText }
+  };
+}
+function isObject3(value2) {
+  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+}
+function nonEmpty(value2) {
+  return typeof value2 === "string" && value2.trim() !== "" ? value2 : void 0;
+}
+function withheldCopy(error2) {
+  if (!quotesBackendText(error2.status)) return error2;
+  return new LoadcraftApiError({
+    status: error2.status,
+    code: codeForStatus(error2.status),
+    message: genericMessage(error2.status),
+    retryable: error2.retryable
+  });
+}
+function genericMessage(status) {
+  return `LoadCraft API answered HTTP ${String(status)}.`;
+}
+function rest(body2) {
+  const entries = Object.entries(body2).filter(([key2]) => !ENVELOPE_KEYS.has(key2));
+  return entries.length === 0 ? void 0 : Object.fromEntries(entries);
+}
+function fromEnvelope(status, body2) {
+  const code = nonEmpty(body2.error) ?? nonEmpty(body2.code);
+  if (code === void 0) return void 0;
+  const details = rest(body2);
+  const retryable = typeof body2.retryable === "boolean" ? body2.retryable : void 0;
+  return {
+    status,
+    code,
+    message: nonEmpty(body2.message) ?? nonEmpty(body2.detail) ?? genericMessage(status),
+    ...details === void 0 ? {} : { details },
+    retryable: retryable ?? RETRYABLE_STATUSES.has(status)
+  };
+}
+function validationMessage(errors) {
+  const parts = errors.slice(0, 5).map((item) => {
+    if (!isObject3(item)) return String(item);
+    const loc = Array.isArray(item.loc) ? item.loc.filter((part) => part !== "body").join(".") : "";
+    const msg = nonEmpty(item.msg) ?? "invalid value";
+    return loc === "" ? msg : `${loc}: ${msg}`;
+  });
+  const more2 = errors.length > 5 ? ` (+${String(errors.length - 5)} more)` : "";
+  return `${parts.join("; ")}${more2}`;
+}
+function initOfBody(status, body2) {
+  const statusRetryable = RETRYABLE_STATUSES.has(status);
+  const plain4 = { status, code: codeForStatus(status), retryable: statusRetryable };
+  if (!isObject3(body2)) return { ...plain4, message: genericMessage(status), details: body2 };
+  const outer = fromEnvelope(status, body2);
+  if (outer !== void 0) return outer;
+  const { detail: detail2 } = body2;
+  if (typeof detail2 === "string") return { ...plain4, message: detail2 };
+  if (Array.isArray(detail2)) {
+    return { ...plain4, message: validationMessage(detail2), details: { errors: detail2 } };
+  }
+  if (isObject3(detail2)) {
+    const inner = fromEnvelope(status, detail2);
+    if (inner !== void 0) return inner;
+    return {
+      ...plain4,
+      message: nonEmpty(detail2.message) ?? genericMessage(status),
+      details: detail2
+    };
+  }
+  return { ...plain4, message: nonEmpty(body2.message) ?? genericMessage(status), details: body2 };
+}
+function apiErrorInit(status, text13) {
+  const statusRetryable = RETRYABLE_STATUSES.has(status);
+  if (text13.trim() === "") {
+    return {
+      status,
+      code: codeForStatus(status),
+      retryable: statusRetryable,
+      message: genericMessage(status)
+    };
+  }
+  let body2;
+  try {
+    body2 = JSON.parse(text13);
+  } catch {
+    if (!quotesBackendText(status)) {
+      return withoutText(status, void 0, statusRetryable, logTextOf(text13, void 0));
+    }
+    return {
+      status,
+      code: "bad_gateway",
+      message: `LoadCraft API answered HTTP ${String(status)} with a non-JSON body: ${text13.slice(0, SNIPPET_LENGTH)}`,
+      retryable: statusRetryable
+    };
+  }
+  const read3 = initOfBody(status, body2);
+  const masker = secretFieldMasker(body2);
+  const init = masker === void 0 ? read3 : {
+    ...read3,
+    message: masker.text(read3.message),
+    ...read3.details === void 0 ? {} : { details: hideSecretFields(read3.details, masker) }
+  };
+  if (quotesBackendText(status)) return init;
+  return {
+    ...withoutText(status, init.code, init.retryable, logTextOf(text13, body2)),
+    ...status === 401 || init.details === void 0 ? {} : { details: init.details }
+  };
+}
+function isRunNotFound(error2, executionId) {
+  return error2 instanceof LoadcraftApiError && error2.status === 404 && error2.message === `Execution ${executionId} not found`;
+}
+
+// src/version.ts
+var VERSION = true ? "0.1.0" : readPackageVersion();
+
+// src/contract/reads.ts
+function reads() {
+  return (schema) => schema;
+}
+function readsTable() {
+  return (table3) => table3;
+}
+function sendsTable() {
+  return (table3) => table3;
+}
+
+// src/ws/frames.ts
+var str = string2();
+var int2 = number2().int();
+var num2 = number2();
+var bool = boolean2();
+var obj = looseObject({});
+var refineServer = readsTable()({
+  "flow-suggestions-refine:progress": looseObject({
+    job_id: str,
+    status: str,
+    progress: int2,
+    current_step: str.optional(),
+    step_label: str.optional(),
+    described: int2.nullish(),
+    total: int2.nullish()
+  }),
+  "flow-suggestions-refine:complete": looseObject({
+    job_id: str,
+    status: str,
+    result: obj
+  }),
+  "flow-suggestions-refine:error": looseObject({
+    job_id: str,
+    error: str.nullable(),
+    recoverable: bool.nullish(),
+    reason: str.nullish()
+  }),
+  "flow-suggestions-refine:cancelled": looseObject({ job_id: str })
+});
+var batchServer = readsTable()({
+  "batch-generation:basket-progress": looseObject({
+    basket_id: str,
+    step_label: str.optional(),
+    progress: int2.optional()
+  }),
+  "batch-generation:basket-complete": looseObject({
+    basket_id: str,
+    flow_id: str,
+    flow_name: str.optional(),
+    needs_input: array(unknown()).nullish()
+  }),
+  "batch-generation:basket-error": looseObject({
+    basket_id: str,
+    error: str,
+    retryable: bool.optional()
+  }),
+  "batch-generation:complete": looseObject({
+    success_count: int2,
+    failed_count: int2
+  }),
+  "batch-generation:error": looseObject({
+    error: str.nullable(),
+    recoverable: bool.nullish(),
+    reason: str.nullish(),
+    success_count: int2.optional(),
+    failed_count: int2.optional()
+  })
+});
+var scenarioServer = readsTable()({
+  "gatling-scenario:progress": looseObject({
+    progress: int2,
+    current_step: str.optional(),
+    step_label: str.optional(),
+    planner_path: str.optional(),
+    planner_path_reason: str.optional()
+  }),
+  "gatling-scenario:complete": looseObject({
+    run_id: str.optional(),
+    scenario_id: str
+  }),
+  "gatling-scenario:error": looseObject({
+    error: str,
+    recoverable: bool.optional(),
+    status_code: int2.optional()
+  }),
+  "gatling-scenario:cancelled": looseObject({ run_id: str.optional() })
+});
+var analysisServer = readsTable()({
+  "gatling-analysis:progress": looseObject({
+    progress: int2,
+    current_step: str.optional(),
+    step_label: str.optional()
+  }),
+  "gatling-analysis:complete": looseObject({
+    run_id: str.optional(),
+    analysis: obj
+  }),
+  "gatling-analysis:error": looseObject({
+    error: str,
+    recoverable: bool.optional()
+  })
+});
+var harPath = looseObject({
+  name: str,
+  steps: array(unknown()),
+  depends_on_prior: bool.optional(),
+  rationale: str.optional()
+});
+var harServer = readsTable()({
+  "har:progress": looseObject({
+    status: str.optional(),
+    progress: int2,
+    current_step: str.optional(),
+    step_label: str.optional()
+  }),
+  split_proposal: looseObject({ proposed_paths: array(harPath) }),
+  "har:complete": looseObject({
+    session_id: str.optional(),
+    status: str.optional(),
+    flow_id: str.optional(),
+    flow_name: str.optional(),
+    flows: array(looseObject({ flow_id: str, flow_name: str })).nullish()
+  }),
+  "har:error": looseObject({
+    error: str,
+    recoverable: bool.optional()
+  }),
+  "har:cancelled": looseObject({ session_id: str.optional() })
+});
+var harClient = sendsTable()({
+  "har:generate": looseObject({
+    flow_name: str,
+    action_groups: array(unknown()).optional(),
+    rejected_correlations: array(unknown()).optional(),
+    excluded_entry_indices: array(unknown()).optional(),
+    auth_username: str.optional(),
+    auth_password: str.optional()
+  }),
+  split_resume: looseObject({
+    paths: array(looseObject({ name: str, steps: array(unknown()) }))
+  }),
+  "har:cancel": looseObject({})
+});
+var describePath = looseObject({
+  name: str,
+  steps: array(unknown()),
+  depends_on_prior: bool.optional()
+});
+var describeProposedPath = describePath.extend({ creates_own_identity: bool.optional() });
+var describeServer = readsTable()({
+  split_proposal: looseObject({
+    proposed_paths: array(describeProposedPath),
+    shared_sign_in: bool.optional()
+  }),
+  drive_snapshot: looseObject({
+    setup: str,
+    paths: array(
+      looseObject({
+        path_index: int2,
+        name: str.optional(),
+        state: str,
+        stop_cause: str.nullish(),
+        reason: str.nullish(),
+        not_driven: bool.optional()
+      })
+    )
+  }),
+  path_stage: looseObject({
+    path_index: int2,
+    attempt: int2.optional(),
+    stage: str
+  }),
+  path_done: looseObject({
+    path_index: int2,
+    path_name: str.optional()
+  }),
+  path_failed: looseObject({
+    path_index: int2,
+    path_name: str.optional(),
+    reason: str.optional(),
+    attempt: int2.optional(),
+    will_retry: bool,
+    not_driven: bool.optional()
+  }),
+  agent_step: looseObject({
+    step: looseObject({
+      path_index: int2,
+      attempt: int2.nullish(),
+      step_number: int2.nullish(),
+      label: str,
+      plan_step_index: int2.nullish(),
+      outcome: str,
+      failure: str.nullish()
+    })
+  }),
+  help_requested: looseObject({
+    path_index: int2,
+    attempt: int2.optional(),
+    reason: str,
+    agent_says: str.nullish(),
+    expires_at: str.nullish()
+  }),
+  control_returned: looseObject({
+    path_index: int2,
+    attempt: int2.optional(),
+    reason: str,
+    choice: str.nullish(),
+    obstacle_kind: str.nullish()
+  }),
+  stop_accepted: looseObject({
+    reason: str.optional(),
+    path_index: int2.nullish(),
+    attempt: int2.nullish()
+  }),
+  stop_refused: looseObject({ code: str }),
+  split_resume_refused: looseObject({
+    detail: looseObject({
+      error: str.optional(),
+      message: str.optional(),
+      limit: int2.optional()
+    })
+  }),
+  message_denied: looseObject({
+    message_type: str.nullish(),
+    code: str
+  }),
+  complete: looseObject({ result: obj }),
+  error: looseObject({
+    error: str,
+    node: str.nullish(),
+    technical: str.nullish()
+  }),
+  cancelled: looseObject({}),
+  interrupted: looseObject({ error: str.nullish() }),
+  // the re-drive of one path of a finished walk (`flows_retry_walk`)
+  redrive_started: looseObject({
+    attempt: int2,
+    from_step: int2.nullable(),
+    path_index: int2,
+    started_at: str.nullable()
+  }),
+  redrive_cancelled: looseObject({ attempt: int2, path_index: int2 }),
+  redrive_result: looseObject({
+    attempt: int2,
+    path_index: int2,
+    outcome: str,
+    flow_id: str.nullable(),
+    flow_version: int2.nullable(),
+    failure: str.nullable(),
+    note: str.nullable(),
+    partial: bool,
+    stop_cause: str.nullable(),
+    refusal: obj.nullable()
+  })
+});
+var describeClient = sendsTable()({
+  split_resume: looseObject({ paths: array(describePath) }),
+  stop: looseObject({})
+});
+var healthCheckServer = readsTable()({
+  progress: looseObject({ node: str, progress: int2, status: str, details: obj.optional() }),
+  complete: looseObject({ result: obj }),
+  error: looseObject({ error: str, node: str.nullish(), technical: str.nullish() }),
+  cancelled: looseObject({})
+});
+var healthCheckClient = sendsTable()({
+  cancel: looseObject({})
+});
+var testTypesServer = readsTable()({
+  "test-types:progress": looseObject({
+    current_step: str,
+    mode: str,
+    progress: int2,
+    status: str,
+    step_label: str
+  }),
+  "test-types:complete": looseObject({
+    mode: str,
+    omitted_operations: array(unknown()),
+    run_id: str,
+    status: str,
+    created: int2.optional(),
+    rationale: str.nullish(),
+    skipped: int2.optional(),
+    soft_error_status_path: str.nullish(),
+    suggestions: array(unknown()).optional(),
+    test_types: array(unknown()).optional(),
+    total: int2.optional(),
+    uses_soft_errors: bool.optional()
+  }),
+  "test-types:error": looseObject({ error: str, mode: str, recoverable: bool })
+});
+var payloadGenServer = readsTable()({
+  "payload-gen:progress": looseObject({
+    current_step: str,
+    progress: int2,
+    status: str,
+    step_label: str
+  }),
+  "payload-gen:complete": looseObject({ run_id: str, status: str }),
+  "payload-gen:error": looseObject({ error: str, recoverable: bool })
+});
+var gatlingFeederServer = readsTable()({
+  "gatling-feeder:progress": looseObject({
+    progress: int2,
+    current_step: str.optional(),
+    step_label: str.optional()
+  }),
+  "gatling-feeder:complete": looseObject({ feeder_id: str, run_id: str.optional() }),
+  "gatling-feeder:error": looseObject({ error: str, recoverable: bool.optional() })
+});
+var gatlingExecutionServer = readsTable()({
+  live_metrics: looseObject({
+    data: looseObject({ active_users: num2, rps: num2 })
+  })
+});
+var serverSchemas = {
+  refine: refineServer,
+  batch: batchServer,
+  scenario: scenarioServer,
+  analysis: analysisServer,
+  har: harServer,
+  describe: describeServer,
+  healthCheck: healthCheckServer,
+  testTypes: testTypesServer,
+  payloadGen: payloadGenServer,
+  gatlingFeeder: gatlingFeederServer,
+  gatlingExecution: gatlingExecutionServer
+};
+var clientSchemas = {
+  refine: {},
+  batch: {},
+  scenario: {},
+  analysis: {},
+  har: harClient,
+  describe: describeClient,
+  healthCheck: healthCheckClient,
+  testTypes: {},
+  payloadGen: {},
+  gatlingFeeder: {},
+  gatlingExecution: {}
+};
+var SERVER_SCHEMAS = serverSchemas;
+var CLIENT_SCHEMAS = clientSchemas;
+var CHANNEL_ENVELOPE = {
+  refine: "payload",
+  batch: "payload",
+  scenario: "payload",
+  analysis: "payload",
+  har: "payload",
+  describe: "flat",
+  healthCheck: "flat",
+  testTypes: "payload",
+  payloadGen: "payload",
+  gatlingFeeder: "payload",
+  gatlingExecution: "flat"
+};
+var FLAT_OVERRIDES = {
+  har: ["split_proposal"]
+};
+function frameEnvelope(channel, type) {
+  return FLAT_OVERRIDES[channel]?.includes(type) === true ? "flat" : CHANNEL_ENVELOPE[channel];
+}
+var FrameParseError = class extends Error {
+  constructor(channel, frameType, field3, detail2) {
+    const where = field3 === "" ? "" : `, field "${field3}"`;
+    const what = frameType === "" ? "frame" : `frame "${frameType}"`;
+    super(`Channel "${channel}", ${what}${where}: ${detail2}`);
+    this.channel = channel;
+    this.frameType = frameType;
+    this.field = field3;
+    this.name = "FrameParseError";
+  }
+  channel;
+  frameType;
+  field;
+};
+function isRecord(value2) {
+  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+}
+function decode2(channel, raw) {
+  let value2 = raw;
+  if (typeof raw === "string") {
+    try {
+      value2 = JSON.parse(raw);
+    } catch {
+      throw new FrameParseError(channel, "", "", "the text is not valid JSON");
+    }
+  }
+  if (!isRecord(value2)) {
+    throw new FrameParseError(channel, "", "", "a frame must be a JSON object");
+  }
+  return value2;
+}
+function parseFrame(channel, raw) {
+  const frame = decode2(channel, raw);
+  const type = frame["type"];
+  if (typeof type !== "string" || type === "") {
+    throw new FrameParseError(channel, "", "type", "missing or not a string");
+  }
+  const schema = SERVER_SCHEMAS[channel][type];
+  if (schema === void 0) return { kind: "unknown", type };
+  const enveloped = frameEnvelope(channel, type) === "payload";
+  const payload = frame["payload"];
+  if (enveloped && !isRecord(payload)) {
+    throw new FrameParseError(channel, type, "payload", "missing or not an object");
+  }
+  const body2 = enveloped ? payload : Object.fromEntries(Object.entries(frame).filter(([key2]) => key2 !== "type"));
+  const result = schema.safeParse(body2);
+  if (!result.success) {
+    const issue2 = result.error.issues[0];
+    const path = (issue2?.path ?? []).map(String).join(".");
+    const field3 = enveloped ? ["payload", path].filter((p) => p !== "").join(".") : path;
+    const detail2 = issue2?.code === "invalid_type" && issue2.input === void 0 ? "required key is missing" : issue2?.message ?? "invalid";
+    throw new FrameParseError(channel, type, field3, detail2);
+  }
+  return { kind: "frame", channel, type, data: result.data };
+}
+
+// src/ws/generated/channels.ts
+var CHANNELS = {
+  analysis: {
+    address: "/ws/gatling-analysis/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["gatling-analysis:progress", "gatling-analysis:complete", "gatling-analysis:error"],
+    clientTypes: [],
+    terminalFrames: ["gatling-analysis:complete", "gatling-analysis:error"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "analyze_execution_async_api_v1_projects__project_id__gatling_executions__execution_id__analyze_async_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "gatling-analysis:progress": "payload", "gatling-analysis:complete": "payload", "gatling-analysis:error": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  batch: {
+    address: "/ws/batch-generation/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["batch-generation:basket-progress", "batch-generation:basket-complete", "batch-generation:basket-error", "batch-generation:complete", "batch-generation:error"],
+    clientTypes: [],
+    terminalFrames: ["batch-generation:complete", "batch-generation:error"],
+    replay: { "mode": "events" },
+    closeCodes: { "4404": "Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found." },
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "batch_generate_flows_api_v1_projects__project_id__flow_suggestions_batch_generate_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "batch-generation:basket-progress": "payload", "batch-generation:basket-complete": "payload", "batch-generation:basket-error": "payload", "batch-generation:complete": "payload", "batch-generation:error": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  describe: {
+    address: "/ws/projects/{project_id}/scenario-from-description/runs/{run_id}",
+    params: ["project_id", "run_id"],
+    security: ["bearerToken", "sessionCookie"],
+    serverTypes: ["progress", "path_done", "path_failed", "path_stage", "split_proposal", "split_resume_refused", "drive_snapshot", "complete", "error", "cancelled", "interrupted", "agent_step", "agent_plan", "hint_accepted", "hint_refused", "hint_read", "hint_not_read", "stop_accepted", "stop_refused", "redrive_started", "redrive_diverged", "redrive_continued", "redrive_operator_part", "redrive_cancelled", "redrive_result", "replay_continue_refused", "help_requested", "control_taken", "control_returned", "message_denied"],
+    clientTypes: ["stop", "hint", "cancel", "replay_continue", "split_resume"],
+    terminalFrames: ["complete", "error", "cancelled", "interrupted"],
+    replay: { "mode": "state" },
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: Origin missing or not same-origin, or no viewer access to the project. After accept: follows message_denied project_access_denied.", "4404": "Handshake: run not found or not owned. After accept: follows message_denied run_not_found." },
+    requiresOrigin: true,
+    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_api_v1_projects__project_id__scenario_from_description_generate_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "progress": "flat", "path_done": "flat", "path_failed": "flat", "path_stage": "flat", "split_proposal": "flat", "split_resume_refused": "flat", "drive_snapshot": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "interrupted": "flat", "agent_step": "flat", "agent_plan": "flat", "hint_accepted": "flat", "hint_refused": "flat", "hint_read": "flat", "hint_not_read": "flat", "stop_accepted": "flat", "stop_refused": "flat", "redrive_started": "flat", "redrive_diverged": "flat", "redrive_continued": "flat", "redrive_operator_part": "flat", "redrive_cancelled": "flat", "redrive_result": "flat", "replay_continue_refused": "flat", "help_requested": "flat", "control_taken": "flat", "control_returned": "flat", "message_denied": "flat", "stop": "flat", "hint": "flat", "cancel": "flat", "replay_continue": "flat", "split_resume": "flat" },
+    rawServer: [],
+    rawClient: []
+  },
+  execution: {
+    address: "/ws/executions/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["execution:api_request", "api_request", "execution:api_response", "api_response", "execution:execution_complete", "execution_complete", "heartbeat"],
+    clientTypes: [],
+    terminalFrames: ["execution:execution_complete", "execution_complete"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "run_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "execution:api_request": "flat", "api_request": "flat", "execution:api_response": "flat", "api_response": "flat", "execution:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat" },
+    rawServer: [{ key: "ExecutionPong", kind: "text", text: "pong" }],
+    rawClient: [{ key: "ExecutionPing", kind: "text", text: "ping" }]
+  },
+  flowGeneration: {
+    address: "/ws/flow-generation/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["flow-generation:progress", "flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
+    clientTypes: ["flow-generation:cancel"],
+    terminalFrames: ["flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
+    replay: { "mode": "state" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "generate_flow_async_api_v1_projects__project_id__flows_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "flow-generation:progress": "payload", "flow-generation:complete": "payload", "flow-generation:error": "payload", "flow-generation:cancelled": "payload", "flow-generation:cancel": "flat" },
+    rawServer: [],
+    rawClient: []
+  },
+  gatlingExecution: {
+    address: "/ws/gatling/executions/{execution_id}",
+    params: ["execution_id"],
+    security: [],
+    serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
+    clientTypes: [],
+    terminalFrames: ["gatling:execution_complete", "execution_complete"],
+    replay: { "mode": "none" },
+    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
+    requiresOrigin: false,
+    startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
+    envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
+    rawServer: [{ key: "GatlingExecutionPong", kind: "text", text: "pong" }],
+    rawClient: [{ key: "GatlingExecutionPing", kind: "text", text: "ping" }]
+  },
+  gatlingExecutionLive: {
+    address: "/ws/gatling/executions/{execution_id}/live",
+    params: ["execution_id"],
+    security: [],
+    serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
+    clientTypes: [],
+    terminalFrames: ["gatling:execution_complete", "execution_complete"],
+    replay: { "mode": "none" },
+    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
+    requiresOrigin: false,
+    startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
+    envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
+    rawServer: [{ key: "GatlingExecutionPong", kind: "text", text: "pong" }],
+    rawClient: [{ key: "GatlingExecutionPing", kind: "text", text: "ping" }]
+  },
+  gatlingFeeder: {
+    address: "/ws/gatling-feeder/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
+    clientTypes: [],
+    terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post", "parameter": "run_id", "source": "request" }],
+    envelopes: { "gatling-feeder:progress": "payload", "gatling-feeder:complete": "payload", "gatling-feeder:error": "payload", "feeder.source_decided": "payload", "feeder.recipe_received": "payload", "feeder.budget_fallback": "payload", "feeder.validation_failed": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  har: {
+    address: "/ws/projects/{project_id}/har/{session_id}",
+    params: ["project_id", "session_id"],
+    security: ["bearerToken", "sessionCookie"],
+    serverTypes: ["har:progress", "har:complete", "har:error", "har:cancelled", "split_proposal"],
+    clientTypes: ["har:upload", "har:analyze", "har:generate", "har:cancel", "split_resume"],
+    terminalFrames: ["har:complete", "har:error", "har:cancelled"],
+    replay: { "mode": "none" },
+    closeCodes: { "4001": "No credentials, invalid token or Authorization header, or an API token in ?token= (reason query_token_not_accepted)", "4003": "Project access denied: not a member with viewer role, project not found, or API token pinned to another project" },
+    requiresOrigin: false,
+    startedBy: [{ "field": "har_session_id", "operationId": "upload_har_api_v1_projects__project_id__har_upload_post", "parameter": "session_id", "source": "response" }],
+    envelopes: { "har:progress": "payload", "har:complete": "payload", "har:error": "payload", "har:cancelled": "payload", "split_proposal": "flat", "har:upload": "flat", "har:analyze": "flat", "har:generate": "flat", "har:cancel": "flat", "split_resume": "flat" },
+    rawServer: [],
+    rawClient: []
+  },
+  healthCheck: {
+    address: "/ws/health-check/{session_id}",
+    params: ["session_id"],
+    security: [],
+    serverTypes: ["progress", "complete", "error", "cancelled"],
+    clientTypes: ["cancel"],
+    terminalFrames: ["complete", "error", "cancelled"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "session_id", "operationId": "trigger_health_check_api_scenarios__scenario_id__health_check_post", "parameter": "session_id", "source": "response" }],
+    envelopes: { "progress": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "cancel": "flat" },
+    rawServer: [],
+    rawClient: []
+  },
+  liveView: {
+    address: "/ws/projects/{project_id}/scenario-from-description/runs/{run_id}/live",
+    params: ["project_id", "run_id"],
+    security: ["sessionCookie"],
+    serverTypes: ["no_browser", "opening", "live", "blocked", "blank_page", "invalid_watch", "take_refused", "lease_refused", "control_granted", "control_ended", "control_idle", "input_refused", "navigation_refused", "select_options", "file_requested", "file_refused", "file_sent", "page_dialog", "page_dialog_closed", "message_denied"],
+    clientTypes: ["watch", "take_control", "claim_control", "hand_back", "input", "navigate", "choose_option", "send_file", "answer_dialog"],
+    terminalFrames: [],
+    replay: { "mode": "none" },
+    closeCodes: { "1011": "The image sender failed; reconnect for a new one.", "4001": "Handshake: no or invalid credentials, an API token, or a ?token= query parameter.", "4003": "Handshake: Origin missing or not same-origin, or no viewer access to the project. After accept: follows message_denied project_access_denied.", "4404": "Handshake: run not found or not owned. After accept: follows message_denied run_not_found." },
+    requiresOrigin: true,
+    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_api_v1_projects__project_id__scenario_from_description_generate_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "no_browser": "flat", "opening": "flat", "live": "flat", "blocked": "flat", "blank_page": "flat", "invalid_watch": "flat", "take_refused": "flat", "lease_refused": "flat", "control_granted": "flat", "control_ended": "flat", "control_idle": "flat", "input_refused": "flat", "navigation_refused": "flat", "select_options": "flat", "file_requested": "flat", "file_refused": "flat", "file_sent": "flat", "page_dialog": "flat", "page_dialog_closed": "flat", "message_denied": "flat", "watch": "flat", "take_control": "flat", "claim_control": "flat", "hand_back": "flat", "input": "flat", "navigate": "flat", "choose_option": "flat", "send_file": "flat", "answer_dialog": "flat" },
+    rawServer: [{ key: "LiveViewFrame", kind: "binary" }],
+    rawClient: []
+  },
+  payloadGen: {
+    address: "/ws/payload-gen/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["payload-gen:progress", "payload-gen:complete", "payload-gen:error"],
+    clientTypes: [],
+    terminalFrames: ["payload-gen:complete", "payload-gen:error"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "generate_payloads_async_api_v1_projects__project_id__generate_payloads_async_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "payload-gen:progress": "payload", "payload-gen:complete": "payload", "payload-gen:error": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  projectExecution: {
+    address: "/ws/projects/{project_id}/executions/{execution_id}",
+    params: ["project_id", "execution_id"],
+    security: [],
+    serverTypes: ["heartbeat"],
+    clientTypes: [],
+    terminalFrames: [],
+    replay: { "mode": "none" },
+    closeCodes: { "1008": "Token missing or under 16 chars, or run not found in project (before accept)", "1013": "100 connections server-wide or 10 for this execution (before accept)" },
+    requiresOrigin: false,
+    startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "execution_id", "source": "response" }],
+    envelopes: { "heartbeat": "flat" },
+    rawServer: [{ key: "ProjectExecutionPong", kind: "text", text: "pong" }],
+    rawClient: [{ key: "ProjectExecutionPing", kind: "text", text: "ping" }]
+  },
+  projectSetup: {
+    address: "/ws/project-setup/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["project-setup:connected", "project-setup:snapshot", "project-setup:progress", "project-setup:log", "project-setup:readiness", "project-setup:analysis_complete", "project-setup:project_created", "project-setup:complete", "project-setup:error", "project-setup:pong"],
+    clientTypes: ["project-setup:ping"],
+    terminalFrames: ["project-setup:complete", "project-setup:error"],
+    replay: { "mode": "state" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "analyze_project_setup_api_v1_project_setup_analyze_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "analyze_project_setup_for_project_api_v1_projects__project_id__setup_analyze_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "project-setup:connected": "payload", "project-setup:snapshot": "payload", "project-setup:progress": "payload", "project-setup:log": "payload", "project-setup:readiness": "payload", "project-setup:analysis_complete": "payload", "project-setup:project_created": "payload", "project-setup:complete": "payload", "project-setup:error": "payload", "project-setup:pong": "payload", "project-setup:ping": "flat" },
+    rawServer: [],
+    rawClient: []
+  },
+  refine: {
+    address: "/ws/flow-suggestions-refine/{job_id}",
+    params: ["job_id"],
+    security: [],
+    serverTypes: ["flow-suggestions-refine:progress", "flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
+    clientTypes: [],
+    terminalFrames: ["flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
+    replay: { "mode": "state" },
+    closeCodes: { "4404": "Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found." },
+    requiresOrigin: false,
+    startedBy: [{ "field": "job_id", "operationId": "suggest_refined_api_v1_projects__project_id__flow_suggestions_refine_post", "parameter": "job_id", "source": "response" }],
+    envelopes: { "flow-suggestions-refine:progress": "payload", "flow-suggestions-refine:complete": "payload", "flow-suggestions-refine:error": "payload", "flow-suggestions-refine:cancelled": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  scenario: {
+    address: "/ws/gatling-scenario/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["gatling-scenario:progress", "gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
+    clientTypes: [],
+    terminalFrames: ["gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
+    replay: { "mode": "state", "once": true },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_async_api_v1_projects__project_id__gatling_scenarios_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_scenario_async_api_v1_projects__project_id__gatling_scenarios__scenario_id__regenerate_async_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "gatling-scenario:progress": "payload", "gatling-scenario:complete": "payload", "gatling-scenario:error": "payload", "gatling-scenario:cancelled": "payload" },
+    rawServer: [],
+    rawClient: []
+  },
+  testTypes: {
+    address: "/ws/test-types/{run_id}",
+    params: ["run_id"],
+    security: [],
+    serverTypes: ["test-types:progress", "test-types:complete", "test-types:error"],
+    clientTypes: [],
+    terminalFrames: ["test-types:complete", "test-types:error"],
+    replay: { "mode": "none" },
+    closeCodes: {},
+    requiresOrigin: false,
+    startedBy: [{ "field": "run_id", "operationId": "suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "generate_test_types_async_api_v1_projects__project_id__test_types_generate_async_post", "parameter": "run_id", "source": "response" }],
+    envelopes: { "test-types:progress": "payload", "test-types:complete": "payload", "test-types:error": "payload" },
+    rawServer: [],
+    rawClient: []
+  }
+};
+
+// src/ws/url.ts
+var IDENTITY_NOT_DECLARED = /* @__PURE__ */ new Set(["gatlingExecution"]);
+function channelRequirement(channel) {
+  const { security, requiresOrigin } = CHANNELS[channel];
+  if (requiresOrigin) return "identity_and_origin";
+  if (IDENTITY_NOT_DECLARED.has(channel)) return "identity";
+  return security.includes("bearerToken") ? "identity" : "none";
+}
+var PLACEHOLDER = /\{([a-z_]+)\}/g;
+var DOT_SEGMENT = /^\.{1,2}$/;
+function encodeSegment(name2, value2) {
+  if (typeof value2 !== "string" || value2 === "" || DOT_SEGMENT.test(value2)) {
+    throw new Error(`Channel path parameter "${name2}" must be a non-empty identifier.`);
+  }
+  return encodeURIComponent(value2);
+}
+var CREDENTIAL_NAME = /token|secret|password|passwd|api[-_]?key|authorization|credential/i;
+function channelUrl(apiUrl, channel, params, query = {}) {
+  const template = CHANNELS[channel].address;
+  const given = params;
+  const expected = new Set([...template.matchAll(PLACEHOLDER)].map((match) => match[1]));
+  for (const key2 of Object.keys(given)) {
+    if (!expected.has(key2)) {
+      throw new Error(`Channel "${channel}" has no path parameter "${key2}".`);
+    }
+  }
+  const path = template.replace(
+    PLACEHOLDER,
+    (_match, name2) => encodeSegment(name2, given[name2])
+  );
+  const api = new URL(apiUrl);
+  const scheme = api.protocol === "https:" ? "wss:" : "ws:";
+  const url2 = new URL(`${scheme}//${api.host}${path}`);
+  for (const [name2, value2] of Object.entries(query)) {
+    if (CREDENTIAL_NAME.test(name2)) {
+      throw new Error(
+        `Channel query parameter "${name2}" looks like a credential: it goes in a header, never in the address.`
+      );
+    }
+    url2.searchParams.set(name2, value2);
+  }
+  return url2;
+}
+function apiOrigin(apiUrl) {
+  return new URL(apiUrl).origin;
+}
+function redactUrl(url2) {
+  const parsed2 = typeof url2 === "string" ? new URL(url2) : url2;
+  return `${parsed2.protocol}//${parsed2.host}${parsed2.pathname}`;
+}
+
+// src/ws/channel.ts
+var DEFAULT_RECONNECT = Object.freeze({
+  attempts: 3,
+  delaysMs: Object.freeze([500, 2e3, 5e3])
+});
+var ChannelLost = class extends Error {
+  constructor(channel, reason, closeCode, attempts, options3) {
+    const why = reason === "silence" ? "no frame arrived within the silence limit" : `close code ${String(closeCode ?? 1006)}`;
+    const tried2 = attempts > 0 ? `, ${String(attempts)} reconnect attempts failed` : "";
+    super(`The "${channel}" channel was lost (${why}${tried2}).`, options3);
+    this.channel = channel;
+    this.reason = reason;
+    this.attempts = attempts;
+    if (closeCode !== void 0) this.closeCode = closeCode;
+  }
+  channel;
+  reason;
+  attempts;
+  name = "ChannelLost";
+  closeCode;
+};
+var ChannelUnavailable = class extends Error {
+  constructor(channel, message2, options3) {
+    super(message2, options3);
+    this.channel = channel;
+  }
+  channel;
+  name = "ChannelUnavailable";
+};
+var OPEN_TIMEOUT_MS = 1e4;
+var NORMAL_CLOSURE = 1e3;
+var ABNORMAL_CLOSURE = 1006;
+var KEEP_ALIVE_TYPES = /* @__PURE__ */ new Set(["heartbeat", "ping"]);
+var AUTH_FOR = {
+  none: "none",
+  identity: "token",
+  identity_and_origin: "token+origin"
+};
+var systemClock = {
+  now: () => Date.now(),
+  sleep(ms2, signal) {
+    return new Promise((resolve5, reject) => {
+      if (signal.aborted) {
+        reject(abortError(signal));
+        return;
+      }
+      const onAbort = () => {
+        clearTimeout(timer);
+        reject(abortError(signal));
+      };
+      const timer = setTimeout(() => {
+        signal.removeEventListener("abort", onAbort);
+        resolve5();
+      }, ms2);
+      signal.addEventListener("abort", onAbort, { once: true });
+    });
+  }
+};
+function abortError(signal) {
+  const reason = signal.reason;
+  if (reason instanceof Error) return reason;
+  return new DOMException("The operation was aborted.", "AbortError");
+}
+function wait(clock2, ms2, signal) {
+  if (signal.aborted) return Promise.reject(abortError(signal));
+  let onAbort;
+  const aborted2 = new Promise((_resolve, reject) => {
+    onAbort = () => reject(abortError(signal));
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+  return Promise.race([clock2.sleep(ms2, signal), aborted2]).finally(() => {
+    if (onAbort !== void 0) signal.removeEventListener("abort", onAbort);
+  });
+}
+function textOf(data) {
+  if (Array.isArray(data)) return Buffer.concat(data).toString("utf8");
+  if (Buffer.isBuffer(data)) return data.toString("utf8");
+  return Buffer.from(data).toString("utf8");
+}
+function refusalForClose(channel, code, reason) {
+  const said = reason === "" ? "" : `: ${reason}`;
+  const details = { channel, closeCode: code };
+  switch (code) {
+    case 4001:
+      return new LoadcraftApiError({
+        status: 401,
+        code: "unauthorized",
+        message: `The "${channel}" channel did not accept the API token (close code 4001${said}).`,
+        details
+      });
+    case 4003:
+      return new LoadcraftApiError({
+        status: 403,
+        code: "forbidden",
+        message: `The "${channel}" channel refused access (close code 4003${said}).`,
+        details
+      });
+    case 4404:
+      return new LoadcraftApiError({
+        status: 404,
+        code: "not_found",
+        message: `The "${channel}" channel does not know this job or run: it is unknown or has expired (close code 4404${said}).`,
+        details
+      });
+    default:
+      return void 0;
+  }
+}
+function refusalForStatus(channel, status) {
+  const details = { channel, httpStatus: status };
+  switch (status) {
+    case 401:
+      return new LoadcraftApiError({
+        status,
+        code: "unauthorized",
+        message: `The "${channel}" channel refused the handshake (HTTP 401): the API token was not accepted.`,
+        details
+      });
+    case 403:
+      return new LoadcraftApiError({
+        status,
+        code: "forbidden",
+        message: `The "${channel}" channel refused the handshake (HTTP 403). The server compares the Origin header with the address it is reached at, so LOADCRAFT_API_URL must be the public address of the API.`,
+        details
+      });
+    case 404:
+      return new LoadcraftApiError({
+        status,
+        code: "not_found",
+        message: `The "${channel}" channel address was not found (HTTP 404).`,
+        details
+      });
+    default:
+      return void 0;
+  }
+}
+function isRefusal(error2) {
+  return error2 instanceof LoadcraftApiError;
+}
+var ChannelSession = class {
+  channel;
+  url;
+  safeUrl;
+  auth;
+  token;
+  masker = new Masker();
+  origin;
+  log;
+  clock;
+  openTimeoutMs;
+  silenceMs;
+  reconnect;
+  /** Aborted by the caller's signals or by `close()`. */
+  stop = new AbortController();
+  signal;
+  ws;
+  queue = [];
+  waiters = [];
+  terminal;
+  failedAttempts = 0;
+  lastClose = { code: ABNORMAL_CLOSURE, reason: "" };
+  silence;
+  resolveClosed;
+  closed;
+  constructor(ctx, options3) {
+    this.channel = options3.channel;
+    this.url = channelUrl(ctx.config.apiUrl, options3.channel, options3.params, options3.query);
+    this.safeUrl = redactUrl(this.url);
+    this.auth = AUTH_FOR[channelRequirement(options3.channel)];
+    this.token = ctx.config.token.reveal();
+    this.origin = apiOrigin(ctx.config.apiUrl);
+    this.log = ctx.log.child({ channel: options3.channel, url: this.safeUrl });
+    this.clock = options3.clock ?? systemClock;
+    this.openTimeoutMs = options3.openTimeoutMs ?? OPEN_TIMEOUT_MS;
+    this.silenceMs = options3.silenceMs;
+    this.reconnect = options3.reconnect;
+    const signals = [ctx.signal, options3.signal, this.stop.signal].filter(
+      (signal) => signal !== void 0
+    );
+    this.signal = AbortSignal.any(signals);
+    this.closed = new Promise((resolve5) => {
+      this.resolveClosed = resolve5;
+    });
+    ctx.log.registerSecret(this.token);
+    this.masker.add(this.token);
+  }
+  async start() {
+    await this.connect();
+    if (this.terminal !== void 0) return;
+    if (this.signal.aborted) {
+      this.onAbort();
+      throw abortError(this.signal);
+    }
+    this.signal.addEventListener("abort", this.onAbort, { once: true });
+  }
+  handle() {
+    const frames = {
+      [Symbol.asyncIterator]: () => ({
+        next: () => this.next(),
+        return: () => {
+          this.close();
+          return Promise.resolve({ done: true, value: void 0 });
+        }
+      })
+    };
+    return {
+      frames,
+      send: (message2) => this.send(message2),
+      close: () => this.close(),
+      closed: this.closed
+    };
+  }
+  // ---- connecting ----
+  /**
+   * One opening attempt: binds the socket to the session as it opens and resolves, or rejects with
+   * a classified error. Binding happens inside the 'open' event: frames the server sends right
+   * after accepting arrive before any promise continuation would run.
+   */
+  connect() {
+    return new Promise((resolve5, reject) => {
+      if (this.signal.aborted) {
+        reject(abortError(this.signal));
+        return;
+      }
+      const headers = { "User-Agent": `loadcraft-mcp/${VERSION}` };
+      if (this.auth !== "none") headers["Authorization"] = `Bearer ${this.token}`;
+      this.log.debug("channel opening");
+      const ws = new import_websocket.default(this.url, {
+        headers,
+        ...this.auth === "token+origin" ? { origin: this.origin } : {},
+        followRedirects: false,
+        perMessageDeflate: false
+      });
+      let settled = false;
+      let status;
+      const timer = new AbortController();
+      const settle2 = (error2) => {
+        if (settled) return;
+        settled = true;
+        timer.abort();
+        this.signal.removeEventListener("abort", onAbort);
+        if (error2 === void 0) resolve5();
+        else reject(error2);
+      };
+      const onAbort = () => {
+        ws.terminate();
+        settle2(abortError(this.signal));
+      };
+      ws.on("error", (error2) => {
+        if (settled) {
+          this.log.debug("channel socket error", { error: error2 });
+          return;
+        }
+        settle2(this.openFailure(error2, status));
+      });
+      ws.once("unexpected-response", (_request, response) => {
+        status = response.statusCode;
+        response.resume();
+        ws.terminate();
+      });
+      ws.once("open", () => {
+        this.log.debug("channel open");
+        this.bind(ws);
+        settle2();
+      });
+      this.signal.addEventListener("abort", onAbort, { once: true });
+      wait(this.clock, this.openTimeoutMs, timer.signal).then(
+        () => {
+          if (settled) return;
+          ws.terminate();
+          settle2(
+            new ChannelUnavailable(
+              this.channel,
+              `The "${this.channel}" channel at ${this.safeUrl} did not open within ${String(this.openTimeoutMs / 1e3)} s.`
+            )
+          );
+        },
+        () => void 0
+      );
+    });
+  }
+  openFailure(error2, status) {
+    if (status !== void 0) {
+      const refusal2 = refusalForStatus(this.channel, status);
+      if (refusal2 !== void 0) return refusal2;
+      return new ChannelUnavailable(
+        this.channel,
+        `The "${this.channel}" channel at ${this.safeUrl} answered the handshake with HTTP ${String(status)}.`
+      );
+    }
+    return new ChannelUnavailable(
+      this.channel,
+      `The "${this.channel}" channel at ${this.safeUrl} could not be opened: ${this.scrub(error2.message)}`,
+      { cause: error2 }
+    );
+  }
+  // ---- an open socket ----
+  bind(ws) {
+    this.ws = ws;
+    ws.on("message", (data, isBinary) => this.onMessage(data, isBinary));
+    ws.on("ping", () => this.armSilence());
+    ws.on("close", (code, reason) => this.onClose(ws, code, reason));
+    this.armSilence();
+  }
+  onMessage(data, isBinary) {
+    if (this.terminal !== void 0) return;
+    this.armSilence();
+    let parsed2;
+    try {
+      if (isBinary) {
+        throw new FrameParseError(
+          this.channel,
+          "",
+          "",
+          "binary frames are not part of the contract"
+        );
+      }
+      parsed2 = parseFrame(this.channel, textOf(data));
+    } catch (error2) {
+      const failure3 = error2 instanceof Error ? error2 : new Error(String(error2));
+      this.log.warn("channel frame rejected", { error: failure3 });
+      this.fail(failure3);
+      return;
+    }
+    if (parsed2.kind === "unknown") {
+      const what = KEEP_ALIVE_TYPES.has(parsed2.type) ? "keep-alive" : "unknown";
+      this.log.debug(`channel skipped ${what} frame`, { type: parsed2.type });
+      return;
+    }
+    this.failedAttempts = 0;
+    const waiter = this.waiters.shift();
+    if (waiter !== void 0) waiter.resolve({ done: false, value: parsed2 });
+    else this.queue.push(parsed2);
+  }
+  onClose(ws, code, reasonBytes) {
+    const reason = this.scrub(reasonBytes.toString("utf8"));
+    if (ws !== this.ws) return;
+    this.ws = void 0;
+    this.disarmSilence();
+    this.lastClose = { code, reason };
+    this.log.debug("channel closed", { code, reason });
+    if (this.terminal !== void 0) {
+      this.settleClosed();
+      return;
+    }
+    if (code === NORMAL_CLOSURE) {
+      this.finish({ kind: "done" });
+      return;
+    }
+    const refusal2 = refusalForClose(this.channel, code, reason);
+    if (refusal2 !== void 0) {
+      this.fail(refusal2);
+      return;
+    }
+    this.lost("closed", code);
+  }
+  armSilence() {
+    if (this.silenceMs === void 0) return;
+    this.disarmSilence();
+    const timer = new AbortController();
+    this.silence = timer;
+    const ws = this.ws;
+    wait(this.clock, this.silenceMs, timer.signal).then(
+      () => {
+        if (this.silence !== timer || ws === void 0 || ws !== this.ws) return;
+        this.ws = void 0;
+        this.silence = void 0;
+        ws.terminate();
+        this.lost("silence", void 0);
+      },
+      () => void 0
+    );
+  }
+  disarmSilence() {
+    this.silence?.abort();
+    this.silence = void 0;
+  }
+  // ---- losing and reconnecting ----
+  lost(reason, closeCode) {
+    this.log.info("channel lost", { reason, ...closeCode === void 0 ? {} : { closeCode } });
+    const policy = this.reconnect;
+    if (policy === void 0 || policy.attempts <= 0) {
+      this.fail(new ChannelLost(this.channel, reason, closeCode, 0));
+      return;
+    }
+    void this.reconnectLoop(policy, reason, closeCode);
+  }
+  async reconnectLoop(policy, reason, closeCode) {
+    let lastError;
+    while (this.failedAttempts < policy.attempts) {
+      const attempt = this.failedAttempts + 1;
+      const delayMs = policy.delaysMs[Math.min(attempt, policy.delaysMs.length) - 1] ?? 0;
+      this.failedAttempts = attempt;
+      this.log.debug("channel reconnect scheduled", { attempt, delayMs });
+      try {
+        await wait(this.clock, delayMs, this.signal);
+        await this.connect();
+        this.log.info("channel reconnected", { attempt });
+        return;
+      } catch (error2) {
+        if (this.terminal !== void 0) return;
+        if (this.signal.aborted || isRefusal(error2)) {
+          this.fail(error2 instanceof Error ? error2 : new Error(String(error2)));
+          return;
+        }
+        lastError = error2;
+        this.log.info("channel reconnect failed", { attempt, error: error2 });
+      }
+    }
+    this.fail(
+      new ChannelLost(this.channel, reason, closeCode, policy.attempts, { cause: lastError })
+    );
+  }
+  // ---- ending ----
+  onAbort = () => {
+    if (this.terminal !== void 0) return;
+    this.queue.length = 0;
+    this.ws?.terminate();
+    this.fail(abortError(this.signal));
+  };
+  fail(error2) {
+    if (this.terminal !== void 0) return;
+    if (this.ws !== void 0 && this.ws.readyState === import_websocket.default.OPEN) {
+      this.ws.close(NORMAL_CLOSURE);
+    }
+    this.finish({ kind: "error", error: error2 });
+  }
+  finish(terminal) {
+    if (this.terminal !== void 0) return;
+    this.terminal = terminal;
+    this.disarmSilence();
+    this.signal.removeEventListener("abort", this.onAbort);
+    if (!this.stop.signal.aborted) this.stop.abort();
+    for (const waiter of this.waiters.splice(0)) {
+      if (terminal.kind === "done") waiter.resolve({ done: true, value: void 0 });
+      else waiter.reject(terminal.error);
+    }
+    if (this.ws === void 0) this.settleClosed();
+  }
+  settleClosed() {
+    const resolve5 = this.resolveClosed;
+    if (resolve5 === void 0) return;
+    this.resolveClosed = void 0;
+    const error2 = this.terminal?.kind === "error" ? this.terminal.error : void 0;
+    resolve5({ ...this.lastClose, ...error2 === void 0 ? {} : { error: error2 } });
+  }
+  close() {
+    if (this.terminal !== void 0) return;
+    this.log.debug("channel closing");
+    this.queue.length = 0;
+    const ws = this.ws;
+    this.finish({ kind: "done" });
+    if (ws !== void 0 && ws.readyState === import_websocket.default.OPEN) ws.close(NORMAL_CLOSURE);
+  }
+  // ---- consumer side ----
+  next() {
+    const queued = this.queue.shift();
+    if (queued !== void 0) return Promise.resolve({ done: false, value: queued });
+    if (this.terminal?.kind === "done") return Promise.resolve({ done: true, value: void 0 });
+    if (this.terminal?.kind === "error") return Promise.reject(this.terminal.error);
+    return new Promise((resolve5, reject) => this.waiters.push({ resolve: resolve5, reject }));
+  }
+  send(message2) {
+    const { type, ...keys } = message2;
+    const schema = CLIENT_SCHEMAS[this.channel][type];
+    if (schema === void 0) {
+      throw new Error(`The "${this.channel}" channel takes no client message "${type}".`);
+    }
+    const checked2 = schema.safeParse(keys);
+    if (!checked2.success) {
+      const issue2 = checked2.error.issues[0];
+      const field3 = (issue2?.path ?? []).map(String).join(".");
+      throw new Error(
+        `Client message "${type}" on the "${this.channel}" channel: field "${field3}" ${issue2?.message ?? "is invalid"}.`
+      );
+    }
+    const ws = this.ws;
+    if (this.terminal !== void 0 || ws === void 0 || ws.readyState !== import_websocket.default.OPEN) {
+      const state = this.terminal === void 0 ? "reconnecting" : "closed";
+      throw new Error(
+        `Cannot send "${type}" on the "${this.channel}" channel: the channel is ${state}.`
+      );
+    }
+    ws.send(JSON.stringify(message2));
+  }
+  scrub(text13) {
+    return this.masker.text(text13);
+  }
+};
+async function openChannel(ctx, options3) {
+  const session = new ChannelSession(ctx, options3);
+  await session.start();
+  return session.handle();
+}
+
+// src/api/liveFeed.ts
+var LIVE_STALE_MS = 5e3;
+var LIVE_IDLE_MS = 3e4;
+var LIVE_RETRY_MS = 15e3;
+var OVERRUN_S = 600;
+var UNPLANNED_S = 3600;
+var OPEN_TIMEOUT_MS2 = 5e3;
+var registry2 = /* @__PURE__ */ new WeakMap();
+function feedsOf(services) {
+  let feeds = registry2.get(services);
+  if (feeds === void 0) {
+    feeds = /* @__PURE__ */ new Map();
+    registry2.set(services, feeds);
+  }
+  return feeds;
+}
+function closeFeed(feed) {
+  feed.closed = true;
+  feed.listeners.clear();
+  feed.stop.abort();
+  feed.handle?.close();
+  feed.handle = void 0;
+  if (feed.feeds.get(feed.key) === feed) feed.feeds.delete(feed.key);
+}
+async function follow(ctx, feed, projectId, id) {
+  feed.state = "opening";
+  try {
+    const handle2 = await openChannel(
+      { config: ctx.config, log: ctx.log, signal: feed.stop.signal },
+      {
+        channel: "gatlingExecution",
+        params: { execution_id: id },
+        query: { project_id: projectId },
+        signal: feed.stop.signal,
+        clock: feed.clock,
+        openTimeoutMs: OPEN_TIMEOUT_MS2
+      }
+    );
+    if (feed.stop.signal.aborted) {
+      handle2.close();
+      return;
+    }
+    feed.handle = handle2;
+    feed.state = "open";
+    for await (const frame of handle2.frames) {
+      if (frame.type === "live_metrics") {
+        feed.frame = {
+          users: frame.data.data.active_users,
+          rps: frame.data.data.rps,
+          at: feed.clock.now()
+        };
+        for (const listener of [...feed.listeners]) {
+          try {
+            listener({ projectId: feed.projectId, id: feed.id, ...feed.frame });
+          } catch (error2) {
+            ctx.log.info("a listener of the live feed failed", { error: error2 });
+          }
+        }
+      }
+    }
+    ctx.log.debug("live feed ended", { execution: id });
+  } catch (error2) {
+    if (feed.stop.signal.aborted) return;
+    ctx.log.info("live feed unavailable, the numbers come from REST", { execution: id, error: error2 });
+  }
+  if (feed.stop.signal.aborted) return;
+  feed.handle = void 0;
+  feed.frame = void 0;
+  feed.state = "down";
+  feed.retryAt = feed.clock.now() + LIVE_RETRY_MS;
+}
+async function watch(feed, deadline) {
+  while (!feed.stop.signal.aborted) {
+    const now = feed.clock.now();
+    if (feed.holds > 0) feed.lastRead = now;
+    const wait2 = Math.min(feed.lastRead + LIVE_IDLE_MS - now, deadline - now);
+    if (wait2 <= 0) {
+      closeFeed(feed);
+      return;
+    }
+    const woken = new AbortController();
+    feed.nudge = () => {
+      woken.abort();
+    };
+    try {
+      await feed.clock.sleep(wait2, AbortSignal.any([feed.stop.signal, woken.signal]));
+    } catch {
+      if (feed.stop.signal.aborted) return;
+    }
+  }
+}
+function feedOf(ctx, projectId, id, plannedS) {
+  const feeds = feedsOf(ctx.services);
+  const key2 = `${projectId}/${id}`;
+  const now = ctx.clock.now();
+  const found = feeds.get(key2);
+  if (found !== void 0) return { feed: found, created: false };
+  const feed = {
+    key: key2,
+    projectId,
+    id,
+    stop: new AbortController(),
+    clock: ctx.clock,
+    feeds,
+    state: "opening",
+    frame: void 0,
+    lastRead: now,
+    retryAt: 0,
+    handle: void 0,
+    listeners: /* @__PURE__ */ new Set(),
+    holds: 0,
+    nudge: void 0,
+    closed: false
+  };
+  feeds.set(key2, feed);
+  void follow(ctx, feed, projectId, id);
+  void watch(feed, now + ((plannedS ?? UNPLANNED_S) + OVERRUN_S) * 1e3);
+  return { feed, created: true };
+}
+function liveNow(ctx, projectId, id, plannedS) {
+  const now = ctx.clock.now();
+  const { feed, created: created3 } = feedOf(ctx, projectId, id, plannedS);
+  if (created3) return void 0;
+  feed.lastRead = now;
+  if (feed.state === "down" && now >= feed.retryAt) void follow(ctx, feed, projectId, id);
+  const frame = feed.frame;
+  if (feed.state !== "open" || frame === void 0 || now - frame.at > LIVE_STALE_MS) {
+    return void 0;
+  }
+  return { users: frame.users, rps: frame.rps };
+}
+function holdLive(ctx, projectId, id, plannedS, listener) {
+  const { feed } = feedOf(ctx, projectId, id, plannedS);
+  feed.holds += 1;
+  feed.listeners.add(listener);
+  let released = false;
+  return {
+    closed: () => feed.closed,
+    poke: () => {
+      if (!feed.closed && feed.state === "down" && feed.clock.now() >= feed.retryAt) {
+        void follow(ctx, feed, projectId, id);
+      }
+    },
+    release: () => {
+      if (released) return;
+      released = true;
+      feed.holds -= 1;
+      feed.lastRead = feed.clock.now();
+      feed.nudge?.();
+    }
+  };
+}
+function endLiveFeed(ctx, projectId, id) {
+  const feeds = registry2.get(ctx.services);
+  const feed = feeds?.get(`${projectId}/${id}`);
+  if (feed !== void 0) closeFeed(feed);
+}
+
 // src/config.ts
 import { resolve } from "node:path";
 
 // src/secret.ts
 import { inspect } from "node:util";
-
-// src/redacted.ts
-var REDACTED = "[redacted]";
-
-// src/secret.ts
 var Secret = class {
   #value;
   constructor(value2) {
@@ -26095,14 +28360,14 @@ function pathSegments(path) {
   }
   return out;
 }
-function isRecord(value2) {
+function isRecord2(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function textsUnder(value2, out) {
   if (typeof value2 === "string") out.push(value2);
   else if (typeof value2 === "number" || typeof value2 === "bigint") out.push(String(value2));
   else if (Array.isArray(value2)) for (const item of value2) textsUnder(item, out);
-  else if (isRecord(value2)) for (const item of Object.values(value2)) textsUnder(item, out);
+  else if (isRecord2(value2)) for (const item of Object.values(value2)) textsUnder(item, out);
 }
 function walk(value2, segments, named3, out) {
   const [head, ...rest2] = segments;
@@ -26113,7 +28378,7 @@ function walk(value2, segments, named3, out) {
   if (head === "[]" || head === "[secret]") {
     if (!Array.isArray(value2)) return;
     for (const item of value2) {
-      const kept2 = head === "[]" || isRecord(item) && typeof item.name === "string" && named3(item.name);
+      const kept2 = head === "[]" || isRecord2(item) && typeof item.name === "string" && named3(item.name);
       if (kept2) walk(item, rest2, named3, out);
     }
     return;
@@ -26125,7 +28390,7 @@ function walk(value2, segments, named3, out) {
     }
     return;
   }
-  if (!isRecord(value2)) return;
+  if (!isRecord2(value2)) return;
   if (head === "*" || head === "*secret") {
     for (const [key2, item] of Object.entries(value2)) {
       if (head === "*" || named3(key2)) walk(item, rest2, named3, out);
@@ -26812,674 +29077,6 @@ function removeTrailingSlash(url2) {
   return url2;
 }
 
-// src/security/bytes.ts
-var encoder = new TextEncoder();
-var decoder = new TextDecoder("utf-8");
-function utf8Length(text13) {
-  return encoder.encode(text13).length;
-}
-function utf8Hex(text13) {
-  let out = "";
-  for (const byte of encoder.encode(text13)) out += byte.toString(16).padStart(2, "0");
-  return out;
-}
-function utf8Base64(text13) {
-  let binary = "";
-  for (const byte of encoder.encode(text13)) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-function base64Utf8(base642) {
-  const bare2 = base642.replace(/=+$/u, "");
-  const binary = atob(bare2.length % 4 === 1 ? bare2.slice(0, -1) : bare2);
-  const bytes3 = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes3[i] = binary.charCodeAt(i);
-  return decoder.decode(bytes3);
-}
-
-// src/render/primitives.ts
-var VIEW_WIDTH = 77;
-var PL_GROUP = "\u202F";
-var NO_VALUE = "\u2014";
-var segmenter = new Intl.Segmenter(void 0, { granularity: "grapheme" });
-var WIDE_RANGES = [
-  [4352, 4447],
-  // Hangul Jamo
-  [11904, 12350],
-  // CJK radicals, Kangxi, CJK symbols
-  [12353, 13311],
-  // Hiragana, Katakana, Bopomofo, CJK compatibility
-  [13312, 19903],
-  // CJK extension A
-  [19968, 40959],
-  // CJK unified ideographs
-  [40960, 42191],
-  // Yi
-  [44032, 55203],
-  // Hangul syllables
-  [63744, 64255],
-  // CJK compatibility ideographs
-  [65072, 65135],
-  // CJK compatibility forms
-  [65280, 65376],
-  // fullwidth forms
-  [65504, 65510],
-  [127744, 128591],
-  // pictographs, emoticons
-  [129280, 129535],
-  // supplemental pictographs
-  [131072, 262141]
-  // CJK extensions B and up
-];
-var ZERO_WIDTH = /^[\p{Mn}\p{Me}\p{Cf}\p{Cc}]+$/u;
-var EMOJI_PRESENTATION = new RegExp("\\p{Emoji_Presentation}", "u");
-function graphemeWidth(grapheme) {
-  if (ZERO_WIDTH.test(grapheme)) return 0;
-  const cp = grapheme.codePointAt(0);
-  if (cp === void 0) return 0;
-  if (EMOJI_PRESENTATION.test(grapheme)) return 2;
-  for (const [lo, hi] of WIDE_RANGES) {
-    if (cp >= lo && cp <= hi) return 2;
-  }
-  return 1;
-}
-function graphemes(text13) {
-  return Array.from(segmenter.segment(text13), (s) => s.segment);
-}
-function visibleWidth(text13) {
-  let width = 0;
-  for (const g of graphemes(text13)) width += graphemeWidth(g);
-  return width;
-}
-function pad(text13, width, align) {
-  const fill = " ".repeat(Math.max(0, width - visibleWidth(text13)));
-  return align === "right" ? fill + text13 : text13 + fill;
-}
-function columns(rows, options3 = {}) {
-  const gap = " ".repeat(options3.gap ?? 2);
-  const widths = [];
-  for (const row3 of rows) {
-    row3.forEach((cell, i) => {
-      widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
-    });
-  }
-  return rows.map(
-    (row3) => row3.map((cell, i) => {
-      const align = options3.align?.[i] ?? "left";
-      if (align === "left" && i === row3.length - 1) return cell;
-      return pad(cell, widths[i] ?? 0, align);
-    }).join(gap).trimEnd()
-  );
-}
-var MIN_DETAIL_WIDTH = 24;
-var BLOCK_INDENT = 2;
-function hangingRows(rows, options3 = {}) {
-  const gap = options3.gap ?? 2;
-  const width = options3.width ?? VIEW_WIDTH;
-  const minDetail = options3.minDetail ?? MIN_DETAIL_WIDTH;
-  const widths = [];
-  for (const row3 of rows) {
-    row3.cells.forEach((cell, i) => {
-      widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
-    });
-  }
-  const prefix = widths.reduce((sum, w) => sum + w + gap, 0);
-  const spacer = " ".repeat(gap);
-  if (width - prefix >= minDetail) {
-    return rows.flatMap((row3) => {
-      const [first = "", ...rest2] = wrap(row3.detail, width - prefix);
-      const head = row3.cells.map((cell, i) => pad(cell, widths[i] ?? 0, "left")).join(spacer);
-      return [(head + spacer + first).trimEnd(), ...rest2.map((line2) => " ".repeat(prefix) + line2)];
-    });
-  }
-  return rows.flatMap((row3) => [
-    ...wrap(row3.cells.join(spacer).trimEnd(), width),
-    ...row3.detail === "" ? [] : wrap(row3.detail, width - BLOCK_INDENT).map((line2) => " ".repeat(BLOCK_INDENT) + line2)
-  ]);
-}
-function hardBreak(word, width) {
-  const chunks = [];
-  let current = "";
-  let currentWidth = 0;
-  for (const g of graphemes(word)) {
-    const w = graphemeWidth(g);
-    if (currentWidth + w > width && current !== "") {
-      chunks.push(current);
-      current = "";
-      currentWidth = 0;
-    }
-    current += g;
-    currentWidth += w;
-  }
-  if (current !== "") chunks.push(current);
-  return chunks;
-}
-function wrap(text13, width = VIEW_WIDTH, indent3 = 0) {
-  const prefix = " ".repeat(indent3);
-  const room = Math.max(1, width - indent3);
-  const lines2 = [];
-  text13.split("\n").forEach((paragraph, index) => {
-    const firstRoom = index === 0 && lines2.length === 0 ? width : room;
-    let limit = firstRoom;
-    let current = "";
-    let currentWidth = 0;
-    const flush = () => {
-      lines2.push(lines2.length === 0 || current === "" ? current : prefix + current);
-      current = "";
-      currentWidth = 0;
-      limit = room;
-    };
-    for (const word of paragraph.split(" ").filter((w) => w !== "")) {
-      const wordWidth = visibleWidth(word);
-      if (current !== "" && currentWidth + 1 + wordWidth <= limit) {
-        current += ` ${word}`;
-        currentWidth += 1 + wordWidth;
-        continue;
-      }
-      if (current !== "") flush();
-      if (wordWidth <= limit) {
-        current = word;
-        currentWidth = wordWidth;
-        continue;
-      }
-      const chunks = hardBreak(word, limit);
-      chunks.slice(0, -1).forEach((chunk) => {
-        current = chunk;
-        flush();
-      });
-      current = chunks[chunks.length - 1] ?? "";
-      currentWidth = visibleWidth(current);
-    }
-    if (current !== "" || paragraph === "" || lines2.length === 0) flush();
-  });
-  return lines2;
-}
-var ESC = String.fromCharCode(27);
-var BEL = String.fromCharCode(7);
-var CSI_8BIT = String.fromCharCode(155);
-var OSC_8BIT = String.fromCharCode(157);
-var ST_8BIT = String.fromCharCode(156);
-var OSC = new RegExp(
-  `(?:${ESC}\\]|${OSC_8BIT})[^${BEL}${ESC}${ST_8BIT}]*(?:${BEL}|${ESC}\\\\|${ST_8BIT})?`,
-  "gu"
-);
-var CSI = new RegExp(`(?:${ESC}\\[|${CSI_8BIT})[0-?]*[ -/]*[@-~]`, "gu");
-var ESCAPE = new RegExp(`${ESC}[@-_]`, "gu");
-var BREAKS = /[\t\n\v\f\r\u0085\u2028\u2029]/gu;
-var INVISIBLE = /[\p{Cc}\p{Cf}\p{Cs}\u{E0000}-\u{E007F}]/gu;
-var SPACES = / {2,}/gu;
-function oneLine(text13) {
-  return text13.replace(OSC, "").replace(CSI, "").replace(ESCAPE, "").replace(BREAKS, " ").replace(INVISIBLE, "").replace(SPACES, " ").trim();
-}
-function inline(text13, maxLen) {
-  const clean = oneLine(text13);
-  if (maxLen === void 0) return clean;
-  if (maxLen < 1) return "";
-  const parts = graphemes(clean);
-  if (parts.length <= maxLen) return clean;
-  return `${parts.slice(0, maxLen - 1).join("").trimEnd()}\u2026`;
-}
-function bar(fraction, width) {
-  if (!(fraction > 0) || width <= 0) return "";
-  const blocks = Math.min(width, Math.max(1, Math.round(fraction * width)));
-  return "\u2588".repeat(blocks);
-}
-var SPARK = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
-function sparkline(values) {
-  const max = Math.max(0, ...values.filter(Number.isFinite));
-  return values.map((v) => {
-    if (!Number.isFinite(v) || !(v > 0) || max === 0) return SPARK[0];
-    return SPARK[Math.min(SPARK.length - 1, Math.round(v / max * (SPARK.length - 1)))];
-  }).join("");
-}
-function group(digits, locale) {
-  const separator = locale === "pl" ? PL_GROUP : ",";
-  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
-}
-function num(value2, locale) {
-  return decimal(value2, 0, locale);
-}
-function decimal(value2, digits, locale) {
-  if (!Number.isFinite(value2)) return NO_VALUE;
-  const fixed = Math.abs(value2).toFixed(digits);
-  const [whole = "0", fraction] = fixed.split(".");
-  const mark2 = locale === "pl" ? "," : ".";
-  const body2 = group(whole, locale) + (fraction === void 0 ? "" : mark2 + fraction);
-  const negative = value2 < 0 && /[1-9]/.test(fixed);
-  return negative ? `-${body2}` : body2;
-}
-function ms(value2, locale) {
-  return Number.isFinite(value2) ? `${num(value2, locale)} ms` : NO_VALUE;
-}
-function seconds(value2, locale) {
-  return Number.isFinite(value2) ? `${decimal(value2, 1, locale)} s` : NO_VALUE;
-}
-function clock(totalSeconds) {
-  if (!Number.isFinite(totalSeconds)) return NO_VALUE;
-  const total = Math.max(0, Math.round(totalSeconds));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor(total % 3600 / 60);
-  const s = total % 60;
-  const ss = String(s).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
-}
-function percent(value2, digits, locale) {
-  return Number.isFinite(value2) ? `${decimal(value2, digits, locale)}%` : NO_VALUE;
-}
-function keyValue(rows) {
-  const labelWidth = Math.max(0, ...rows.map(([label3]) => visibleWidth(label3)));
-  const indent3 = " ".repeat(labelWidth + 2);
-  return rows.flatMap(([label3, value2]) => {
-    if (value2 === "") return [label3];
-    return value2.split("\n").map((line2, i) => {
-      if (i === 0) return `${pad(label3, labelWidth, "left")}  ${line2}`;
-      return line2 === "" ? "" : indent3 + line2;
-    });
-  });
-}
-
-// src/security/mask.ts
-var MIN_SECRET_LENGTH = 4;
-function percentEncodings(value2) {
-  const component = encodeURIComponent(value2);
-  const form = new URLSearchParams({ v: value2 }).toString().slice(2);
-  const lower = (s) => s.replace(/%[0-9A-F]{2}/g, (m) => m.toLowerCase());
-  return [component, lower(component), form, lower(form), encodeURI(value2)];
-}
-function base64Encodings(value2) {
-  const out = [];
-  for (let offset = 0; offset < 3; offset += 1) {
-    const shifted = "x".repeat(offset) + value2;
-    const encoded = utf8Base64(shifted);
-    if (offset === 0) out.push(encoded, encoded.replace(/=+$/, ""));
-    const unpadded = encoded.replace(/=+$/, "");
-    const head = Math.ceil(offset * 8 / 6);
-    const tail = utf8Length(shifted) % 3 === 0 ? 0 : 1;
-    out.push(unpadded.slice(head, unpadded.length - tail));
-  }
-  return out.flatMap((s) => [s, s.replaceAll("+", "-").replaceAll("/", "_")]);
-}
-function jsonEncodings(value2) {
-  const plain4 = JSON.stringify(value2).slice(1, -1);
-  const escape2 = (upper) => plain4.replace(/[^\x20-\x7e]/g, (ch) => {
-    const hex = ch.charCodeAt(0).toString(16).padStart(4, "0");
-    return `\\u${upper ? hex.toUpperCase() : hex}`;
-  });
-  return [plain4, escape2(false), escape2(true)];
-}
-function hexEncodings(value2) {
-  const hex = utf8Hex(value2);
-  return [hex, hex.toUpperCase()];
-}
-var SHORT_SECRET_LENGTH = 8;
-var CUT_MARK = "\u2026";
-var CUT_CODE = CUT_MARK.charCodeAt(0);
-var WORD = /[\p{L}\p{N}_]/u;
-function isWordAt(text13, index) {
-  return index >= 0 && index < text13.length && WORD.test(text13.charAt(index));
-}
-var lastForms;
-function formsOf(value2) {
-  if (lastForms?.value === value2) return lastForms.forms;
-  const forms = makeForms(value2);
-  lastForms = { value: value2, forms };
-  return forms;
-}
-function makeForms(value2) {
-  if (value2.length < MIN_SECRET_LENGTH) return [];
-  const plain4 = [value2, oneLine(value2), ...jsonEncodings(value2), ...percentEncodings(value2)];
-  const encoded = [...base64Encodings(value2), ...hexEncodings(value2)];
-  const forms = /* @__PURE__ */ new Map();
-  for (const text13 of plain4) {
-    if (text13.length < MIN_SECRET_LENGTH) continue;
-    const short = text13.length < SHORT_SECRET_LENGTH;
-    forms.set(text13, {
-      text: text13,
-      boundStart: short && isWordAt(text13, 0),
-      boundEnd: short && isWordAt(text13, text13.length - 1)
-    });
-  }
-  for (const text13 of encoded) {
-    if (text13.length >= MIN_SECRET_LENGTH)
-      forms.set(text13, { text: text13, boundStart: false, boundEnd: false });
-  }
-  return [...forms.values()];
-}
-var CHUNK = MIN_SECRET_LENGTH;
-var TrieNode = class {
-  children = /* @__PURE__ */ new Map();
-  tails = [];
-  /** First 1..CHUNK-1 characters of every child key and of every tail that goes on past them. */
-  heads = /* @__PURE__ */ new Set();
-  /** Some needle through this node asks for no boundary before it (a cut head may stand anywhere). */
-  freeStart = false;
-};
-var NeedleTrie = class {
-  #root = new TrieNode();
-  #seen = /* @__PURE__ */ new Map();
-  /** Adds the needle; a form some value needs without a boundary keeps no boundary. */
-  add(needle) {
-    const known = this.#seen.get(needle.text);
-    const merged = known === void 0 ? needle : {
-      text: needle.text,
-      boundStart: known.boundStart && needle.boundStart,
-      boundEnd: known.boundEnd && needle.boundEnd
-    };
-    if (known !== void 0 && known.boundStart === merged.boundStart && known.boundEnd === merged.boundEnd) {
-      return;
-    }
-    this.#seen.set(needle.text, merged);
-    const { text: text13 } = merged;
-    let node2 = this.#root;
-    let depth = 0;
-    for (; ; ) {
-      if (!merged.boundStart) node2.freeStart = true;
-      if (text13.length - depth < CHUNK) break;
-      const key2 = text13.slice(depth, depth + CHUNK);
-      let child = node2.children.get(key2);
-      if (child === void 0) {
-        for (let n = 1; n < CHUNK; n += 1) node2.heads.add(key2.slice(0, n));
-        child = new TrieNode();
-        node2.children.set(key2, child);
-      }
-      node2 = child;
-      depth += CHUNK;
-    }
-    const rest2 = text13.slice(depth);
-    const at = node2.tails.findIndex((tail) => tail.rest === rest2);
-    if (at === -1) {
-      node2.tails.push({ rest: rest2, needle: merged });
-      for (let n = 1; n < rest2.length; n += 1) node2.heads.add(rest2.slice(0, n));
-    } else {
-      node2.tails[at] = { rest: rest2, needle: merged };
-    }
-  }
-  /**
-   * End of the longest stretch from `at` this trie masks, or -1: a whole needle, or with `cuts` the
-   * head (at least MIN_SECRET_LENGTH characters) of one right before CUT_MARK.
-   */
-  endAt(input26, at, cuts) {
-    let wordBefore;
-    const isWordBefore = () => wordBefore ??= isWordAt(input26, at - 1);
-    let end = -1;
-    let node2 = this.#root.children.get(input26.slice(at, at + CHUNK));
-    let depth = CHUNK;
-    while (node2 !== void 0) {
-      for (const { rest: rest2, needle } of node2.tails) {
-        if (!input26.startsWith(rest2, at + depth)) continue;
-        const stop = at + depth + rest2.length;
-        if (needle.boundStart && isWordBefore()) continue;
-        if (needle.boundEnd && isWordAt(input26, stop)) continue;
-        end = Math.max(end, stop);
-      }
-      if (cuts && (node2.freeStart || !isWordBefore())) {
-        for (let n = 0; n < CHUNK && at + depth + n < input26.length; n += 1) {
-          if (input26.charCodeAt(at + depth + n) !== CUT_CODE) continue;
-          const goesOn = n === 0 ? node2.children.size > 0 || node2.tails.some((tail) => tail.rest !== "") : node2.heads.has(input26.slice(at + depth, at + depth + n));
-          if (goesOn) end = Math.max(end, at + depth + n);
-          break;
-        }
-      }
-      if (at + depth + CHUNK > input26.length) break;
-      node2 = node2.children.get(input26.slice(at + depth, at + depth + CHUNK));
-      depth += CHUNK;
-    }
-    return end;
-  }
-};
-var Masker = class _Masker {
-  #parent;
-  #own = new NeedleTrie();
-  #empty = true;
-  #values = /* @__PURE__ */ new Set();
-  constructor(parent) {
-    this.#parent = parent;
-  }
-  fork() {
-    return new _Masker(this);
-  }
-  add(value2) {
-    if (this.#knows(value2)) return;
-    this.#values.add(value2);
-    for (const needle of formsOf(value2)) {
-      this.#own.add(needle);
-      this.#empty = false;
-    }
-  }
-  #knows(value2) {
-    return this.#values.has(value2) || this.#parent !== void 0 && this.#parent.#knows(value2);
-  }
-  /** This masker's trie and those of its ancestors, the ones that hold a needle. */
-  #tries() {
-    const own2 = this.#empty ? [] : [this.#own];
-    return this.#parent === void 0 ? own2 : [...own2, ...this.#parent.#tries()];
-  }
-  /**
-   * Stretches `[start, end)` of `input` that hold a registered value, in order of their start. With
-   * `cuts`, also the head of a value right before CUT_MARK; with `first`, stops at the first one.
-   */
-  #stretches(input26, cuts, first) {
-    const tries = this.#tries();
-    const found = [];
-    if (tries.length === 0) return found;
-    const withCuts = cuts && input26.includes(CUT_MARK);
-    for (let at = 0; at + MIN_SECRET_LENGTH <= input26.length; at += 1) {
-      let end = -1;
-      for (const trie of tries) end = Math.max(end, trie.endAt(input26, at, withCuts));
-      if (end === -1) continue;
-      found.push([at, end]);
-      if (first) return found;
-    }
-    return found;
-  }
-  text(input26) {
-    const found = this.#stretches(input26, true, false);
-    if (found.length === 0) return input26;
-    const joined3 = [];
-    for (const [start, end] of found) {
-      const last = joined3[joined3.length - 1];
-      if (last !== void 0 && start < last[1]) last[1] = Math.max(last[1], end);
-      else joined3.push([start, end]);
-    }
-    let out = "";
-    let from = 0;
-    for (const [start, end] of joined3) {
-      out += `${input26.slice(from, start)}${REDACTED}`;
-      from = end;
-    }
-    return out + input26.slice(from);
-  }
-  /** Whether a whole registered value is in `input` (a cut head is not counted). */
-  has(input26) {
-    return this.#stretches(input26, false, true).length > 0;
-  }
-};
-
-// src/security/secretFields.ts
-var SECRET_FIELD = new RegExp(
-  [
-    "pass(?:word|wd|phrase)",
-    "(?:^|[^a-z])(?:pass|pin|otp)(?:$|[^a-z])",
-    "pwd",
-    "has[l\u0142]o",
-    "secret",
-    "token",
-    "credential",
-    "(?:api|private|access)[_-]?key",
-    "^key$",
-    "authorization",
-    "cookie",
-    "session",
-    "sessid",
-    "(?:^|[^a-z])sid(?:$|[^a-z])",
-    "jwt",
-    "bearer",
-    "signature",
-    "signing",
-    "[_-]key$",
-    "^(?:x[_-])?auth$",
-    "totp",
-    "(?:^|[^a-z])(?:mfa|2fa)(?:$|[^a-z])",
-    "verification[_-]?code",
-    "code[_-]?verifier",
-    "^(?:x[_-])?_?(?:csrf|xsrf)$",
-    "nonce",
-    "^(?:saml[_-]?|client[_-])?assertion$",
-    "(?:device|auth|authorization|access)[_-]?code",
-    "samlresponse",
-    "(?:^|[^a-z])(?:cvv|cvc)\\d?(?:$|[^a-z])"
-  ].join("|"),
-  "iu"
-);
-var TOKEN_ENDPOINT_FIELD = /endpoint$/iu;
-var KIND_FIELD = /(?:^|[_-])(?:type|kind|scheme)$/iu;
-function isKindField(name2) {
-  return KIND_FIELD.test(name2);
-}
-function isKindWord(name2, value2) {
-  return typeof value2 === "string" && isKindField(name2);
-}
-function isSecretField(name2) {
-  return SECRET_FIELD.test(name2) && !TOKEN_ENDPOINT_FIELD.test(name2) && !isKindField(name2);
-}
-var NAMES_FIELD = /(?:^|[_-])(?:operations|reasons|vars?|variables|without[_-][a-z]+|endpoint[_-]ids?)$/iu;
-var SCHEMA_CONTAINERS = /* @__PURE__ */ new Set([
-  "properties",
-  "patternProperties",
-  "shape",
-  "$defs",
-  "definitions",
-  "session_variables",
-  "modular_files",
-  "schema",
-  "schema_def",
-  "required",
-  "locals",
-  "contract"
-]);
-var CREDENTIAL_LEAF = /^(?:x[_-])?(?:pass(?:word|wd|phrase)?|pwd|secret|client[_-]?secret|secret[_-]?key|api[_-]?key|apikey|private[_-]?key|access[_-]?key|(?:access|refresh|id|auth|bearer|session)?[_-]?token)$/iu;
-var VARIABLE_REFERENCE = /^\s*(?:(?:Bearer|Basic|Token)\s+)?(?:#\{[^{}]+\}|\{\{[^{}]+\}\}|\$\{[^{}]+\}|[$][A-Z][A-Z0-9_]{2,}|<[A-Za-z_ -]+>)\s*$/u;
-var OPERATION_KEY = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE) \/\S*$/u;
-function looksLikeName(value2) {
-  return value2.length <= 32 && /^[A-Za-z][a-z0-9]*(?:[ _.-]?[A-Za-z][a-z0-9]*)*$/u.test(value2) && (value2.match(/\d/gu)?.length ?? 0) <= 2;
-}
-function isSecretValue(value2, options3) {
-  if (VARIABLE_REFERENCE.test(value2)) return false;
-  if (options3.ownContract === true && (OPERATION_KEY.test(value2) || looksLikeName(value2))) {
-    return false;
-  }
-  return true;
-}
-function holdsNames(name2, value2) {
-  if (!NAMES_FIELD.test(name2)) return false;
-  return typeof value2 === "string" || Array.isArray(value2) && value2.every((item) => typeof item === "string");
-}
-function holdsSecret(name2, value2) {
-  return isSecretField(name2) && !holdsNames(name2, value2);
-}
-var SECRET_PARAMETER = /^(?:code|sig|ticket|otp_code|SAMLart)$/iu;
-function isSecretParameter(name2) {
-  return isSecretField(name2) || SECRET_PARAMETER.test(name2.trim());
-}
-function isObject2(value2) {
-  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-}
-function stringsIn(value2, out) {
-  if (typeof value2 === "string") out.push(value2);
-  else if (Array.isArray(value2)) for (const item of value2) stringsIn(item, out);
-  else if (isObject2(value2)) {
-    for (const [key2, item] of Object.entries(value2))
-      if (!isKindWord(key2, item)) stringsIn(item, out);
-  }
-}
-function fieldOfLocation(loc) {
-  if (!Array.isArray(loc)) return void 0;
-  const names4 = loc.filter((part) => typeof part === "string");
-  return names4[names4.length - 1];
-}
-function isSecretInput(item) {
-  const field3 = fieldOfLocation(item.loc);
-  return field3 !== void 0 && "input" in item && isSecretField(field3);
-}
-function secretFieldValues(body2, options3 = {}) {
-  const out = [];
-  const credentials = [];
-  const collect = (key2, item, inside = false) => {
-    if (isCredentialLeaf(key2, item, options3)) credentials.push(item);
-    else if (typeof item === "string") {
-      if (!(inside && isOwnMetadata(key2, item, options3))) out.push(item);
-    } else if (Array.isArray(item)) for (const inner of item) collect("", inner, inside);
-    else if (isObject2(item)) {
-      for (const [inner, value2] of Object.entries(item)) {
-        if (SCHEMA_CONTAINERS.has(inner)) walk4(value2, true);
-        else if (!isKindWord(inner, value2)) collect(inner, value2, true);
-      }
-    }
-  };
-  const walk4 = (value2, namesFields) => {
-    if (Array.isArray(value2)) {
-      for (const item of value2) walk4(item, false);
-      return;
-    }
-    if (!isObject2(value2)) return;
-    if (isSecretInput(value2)) stringsIn(value2.input, out);
-    for (const [key2, item] of Object.entries(value2)) {
-      if (SCHEMA_CONTAINERS.has(key2)) walk4(item, true);
-      else if (!namesFields && holdsSecret(key2, item)) collect(key2, item);
-      else walk4(item, false);
-    }
-  };
-  walk4(body2, false);
-  return [.../* @__PURE__ */ new Set([...credentials, ...out.filter((value2) => isSecretValue(value2, options3))])];
-}
-var OWN_METADATA_KEY = /^(?:id|label|created_by|last_outcome|[a-z0-9_]+_(?:id|at|codes))$/iu;
-var ISO_MOMENT = /^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/u;
-function isOwnMetadata(key2, item, options3) {
-  return options3.ownContract === true && (OWN_METADATA_KEY.test(key2) || ISO_MOMENT.test(item));
-}
-function isCredentialLeaf(key2, item, options3) {
-  return options3.ownContract === true && typeof item === "string" && item.trim() !== "" && CREDENTIAL_LEAF.test(key2) && !VARIABLE_REFERENCE.test(item) && !OPERATION_KEY.test(item);
-}
-function redactStrings(value2, masker) {
-  if (typeof value2 === "string") return REDACTED;
-  if (Array.isArray(value2)) return value2.map((item) => redactStrings(item, masker));
-  if (isObject2(value2)) {
-    return Object.fromEntries(
-      Object.entries(value2).map(([key2, item]) => [
-        key2,
-        isKindWord(key2, item) ? hideIn(item, masker) : redactStrings(item, masker)
-      ])
-    );
-  }
-  return value2;
-}
-function hideIn(value2, masker) {
-  if (typeof value2 === "string") return masker.text(value2);
-  if (Array.isArray(value2)) return value2.map((item) => hideIn(item, masker));
-  if (!isObject2(value2)) return value2;
-  const secretInput = isSecretInput(value2);
-  return Object.fromEntries(
-    Object.entries(value2).map(([key2, item]) => [
-      key2,
-      holdsSecret(key2, item) || secretInput && key2 === "input" ? redactStrings(item, masker) : hideIn(item, masker)
-    ])
-  );
-}
-function secretFieldMasker(body2) {
-  const values = secretFieldValues(body2);
-  if (values.length === 0) return void 0;
-  const masker = new Masker();
-  for (const value2 of values) masker.add(value2);
-  return masker;
-}
-function hideSecretFields(value2, masker) {
-  return hideIn(value2, masker);
-}
-function holdsOwnSecret(key2, item) {
-  if (!holdsSecret(key2, item)) return false;
-  if (isCredentialLeaf(key2, item, { ownContract: true })) return true;
-  return secretFieldValues({ [key2]: item }, { ownContract: true }).length > 0;
-}
-
 // src/security/traceMask.ts
 var BACKEND_MASK = "<redacted>";
 var CREDENTIAL_HEADERS = /* @__PURE__ */ new Set([
@@ -27620,18 +29217,19 @@ function maskShapes(text13, found) {
 var JSON_PAIR = /"((?:[^"\\]|\\.)*)"(\s*:\s*)("(?:[^"\\]|\\.)*(?:"|$)|-?\d[\d.eE+-]*)/gu;
 var QUOTED = String.raw`"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?`;
 var EQUALS_PAIR = new RegExp(
-  String.raw`(^|[\s?&;,("'#{[/])([\w.[\]-]+)(\s*=\s*)(${QUOTED}|[^\s&;"'][^\n\r&;]*)`,
+  String.raw`(^|[\s\p{Cc}\p{Cf}?&;,("'#{[/])([\w.[\]-]+)(\s*=\s*)(${QUOTED}|[^\s&;"'][^\n\r&;]*)`,
   "gu"
 );
 var COLON_PAIR = new RegExp(
-  String.raw`(^|[\s,{([])([\w.-]+)(\s*:\s*)(${QUOTED}|[^\s"'][^\n\r]*)`,
+  String.raw`(^|[\s\p{Cc}\p{Cf},{([])([\w.-]+)(\s*:\s*)(${QUOTED}|[^\s"'][^\n\r]*)`,
   "gu"
 );
 var AUTH_SCHEME = /^(?:Bearer|Basic|Token|ApiKey|Api-Key|Digest|Negotiate|NTLM|HMAC|MAC|AWS4-HMAC-SHA256)$/iu;
+var SCHEME_NOUN = /^(?:token|key|secret|password|credentials?|auth|header|value)$/iu;
 var WORD_CREDENTIAL = /\b(Bearer|Basic|Token|ApiKey|Api-Key)\s+(?!<[A-Za-z_ -]+>)([^\s"',;)]{4,})/gu;
 var LINE_CREDENTIAL = /\b(Digest|Negotiate|NTLM|HMAC|MAC|AWS4-HMAC-SHA256)\s+([^\n\r]+)/gu;
 var USERINFO = /(\b[a-z][a-z0-9+.-]*:\/\/[^\s/:@]*:)([^\s/@]+)(@)/giu;
-var URL_IN_TEXT = /\bhttps?:\/\/[^\s"'<>\\]+/giu;
+var URL_IN_TEXT = /https?:\/\/[^\s"'<>\\]+/giu;
 function unquoted(value2) {
   const quote = value2.startsWith('"') || value2.startsWith("'") ? value2.charAt(0) : "";
   if (quote === "") return value2.trim();
@@ -27698,6 +29296,53 @@ function isRouteSegment(segment) {
   return !(segment.length >= MIXED_CASE_MIN && /[a-z]/u.test(segment) && /[A-Z]/u.test(segment));
 }
 var PLAIN_WORD = /^[A-Za-z][a-z]*$/u;
+var PROSE_NOUNS = /* @__PURE__ */ new Set([
+  "csrf",
+  "xsrf",
+  "jwt",
+  "jwks",
+  "otp",
+  "totp",
+  "hotp",
+  "sso",
+  "saml",
+  "oidc",
+  "oauth",
+  "http",
+  "https",
+  "cors",
+  "hmac",
+  "rsa",
+  "api",
+  "sms",
+  "tls",
+  "ssl",
+  "field",
+  "fields",
+  "header",
+  "headers",
+  "cookie",
+  "cookies",
+  "manager",
+  "parameter",
+  "parameters",
+  "param",
+  "input",
+  "column",
+  "prefix",
+  "format",
+  "authorization",
+  "pole",
+  "pola",
+  "polu",
+  "nag\u0142\xF3wek",
+  "nag\u0142\xF3wka",
+  "parametr",
+  "ciasteczko"
+]);
+function isProseWord(value2) {
+  return PROSE_NOUNS.has(value2.toLowerCase());
+}
 var FILLER_WORDS = 3;
 var WORD2 = /[\p{L}\p{N}_+/=.-]+/gu;
 function maskNearKeywords(text13, found) {
@@ -27714,14 +29359,19 @@ function maskNearKeywords(text13, found) {
       continue;
     }
     WORD2.lastIndex = from;
+    let stated = false;
     for (let words2 = 0; words2 <= FILLER_WORDS; words2 += 1) {
       const word = WORD2.exec(text13);
       if (word === null) break;
-      if (!/^[\s:=,'"()]*$/u.test(text13.slice(from, word.index).replace(/[\p{L}\p{N}_+/=.-]+/gu, " ")))
-        break;
+      const gap = text13.slice(from, word.index);
+      if (!/^[\s:=,'"()]*$/u.test(gap.replace(/[\p{L}\p{N}_+/=.-]+/gu, " "))) break;
+      if (/[:='"]/u.test(gap)) stated = true;
       const value2 = word[0].replace(/[.,]+$/u, "");
-      if (FILLER.has(value2.toLowerCase())) continue;
-      if (value2.length >= 4 && !AUTH_SCHEME.test(value2) && !value2.includes(REDACTED.slice(1, -1)) && !(found.documentation && PLAIN_WORD.test(value2))) {
+      if (FILLER.has(value2.toLowerCase())) {
+        stated = true;
+        continue;
+      }
+      if (value2.length >= 4 && (stated || !isProseWord(value2)) && !AUTH_SCHEME.test(value2) && !value2.includes(REDACTED.slice(1, -1)) && !(found.documentation && PLAIN_WORD.test(value2))) {
         hits.push([word.index, word.index + value2.length]);
       }
       break;
@@ -27752,7 +29402,7 @@ function maskPairs(text13, found, depth) {
     return `"${key2}"${colon}"${REDACTED}"`;
   }).replace(
     WORD_CREDENTIAL,
-    (all, scheme, value2) => value2 === REDACTED ? all : credential(all, scheme, value2)
+    (all, scheme, value2) => value2 === REDACTED || SCHEME_NOUN.test(value2) ? all : credential(all, scheme, value2)
   ).replace(
     LINE_CREDENTIAL,
     (all, scheme, value2) => value2 === REDACTED ? all : credential(all, scheme, value2)
@@ -27775,7 +29425,7 @@ function maskPairs(text13, found, depth) {
 }
 function maskText(text13, options3 = {}) {
   const found = new Found(options3.documentation === true);
-  return found.done(maskString(text13, found, 0));
+  return found.done(maskString(readableText(text13), found, 0));
 }
 var FORM = /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/u;
 var BASE64 = /^[A-Za-z0-9+/_-]{12,}={0,2}$/u;
@@ -27875,7 +29525,7 @@ function maskUrl(url2) {
   const found = new Found();
   return found.done(maskAddress(url2, found, 0));
 }
-function isRecord2(value2) {
+function isRecord3(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function redactAll(value2, found) {
@@ -27884,7 +29534,7 @@ function redactAll(value2, found) {
     return REDACTED;
   }
   if (Array.isArray(value2)) return value2.map((item) => redactAll(item, found));
-  if (isRecord2(value2)) {
+  if (isRecord3(value2)) {
     return Object.fromEntries(
       Object.entries(value2).map(([key2, item]) => [key2, redactAll(item, found)])
     );
@@ -27911,7 +29561,7 @@ function hideInJson(value2, found, depth, names4 = false) {
     return value2;
   }
   if (Array.isArray(value2)) return value2.map((item) => hideInJson(item, found, depth));
-  if (!isRecord2(value2)) return value2;
+  if (!isRecord3(value2)) return value2;
   const secret = (key2, item) => found.documentation ? !names4 && holdsOwnSecret(key2, item) : secretIn(value2, key2) && !(typeof item === "string" && isReference(item));
   return Object.fromEntries(
     Object.entries(value2).map(([key2, item]) => [
@@ -28001,22 +29651,22 @@ function maskBody(text13, type = null, side = "response", options3 = {}) {
 }
 
 // src/ops/clock.ts
-function abortError(signal) {
+function abortError2(signal) {
   const reason = signal?.reason;
   if (reason instanceof Error && reason.name === "AbortError") return reason;
   return new DOMException("The operation was aborted.", "AbortError");
 }
-var systemClock = {
+var systemClock2 = {
   now: () => Date.now(),
   sleep(ms2, signal) {
     return new Promise((resolve5, reject) => {
       if (signal.aborted) {
-        reject(abortError(signal));
+        reject(abortError2(signal));
         return;
       }
       const onAbort = () => {
         clearTimeout(timer);
-        reject(abortError(signal));
+        reject(abortError2(signal));
       };
       const timer = setTimeout(() => {
         signal.removeEventListener("abort", onAbort);
@@ -28166,197 +29816,6 @@ var CallSecretScope = class {
     return out;
   }
 };
-
-// src/version.ts
-var VERSION = true ? "0.1.0" : readPackageVersion();
-
-// src/errors.ts
-var ToolError = class extends Error {
-  name = "ToolError";
-  code;
-  hint;
-  details;
-  params;
-  constructor(code, options3 = {}) {
-    super(
-      options3.message ?? code,
-      options3.cause === void 0 ? void 0 : { cause: options3.cause }
-    );
-    this.code = code;
-    if (options3.hint !== void 0) this.hint = options3.hint;
-    if (options3.details !== void 0) this.details = options3.details;
-    if (options3.params !== void 0) this.params = options3.params;
-  }
-};
-
-// src/http/apiError.ts
-var LoadcraftApiError = class extends ToolError {
-  status;
-  retryable;
-  logText;
-  constructor(init) {
-    super(init.code, {
-      message: init.message,
-      ...init.details === void 0 ? {} : { details: init.details },
-      ...init.hint === void 0 ? {} : { hint: init.hint },
-      ...init.cause === void 0 ? {} : { cause: init.cause }
-    });
-    this.status = init.status;
-    this.retryable = init.retryable ?? false;
-    if (init.logText !== void 0) this.logText = init.logText;
-  }
-};
-var STATUS_CODES = {
-  400: "invalid",
-  401: "unauthorized",
-  403: "forbidden",
-  404: "not_found",
-  405: "method_not_allowed",
-  409: "conflict",
-  413: "payload_too_large",
-  422: "invalid",
-  429: "rate_limited",
-  500: "server_error",
-  502: "bad_gateway",
-  503: "unavailable",
-  504: "gateway_timeout"
-};
-var RETRYABLE_STATUSES = /* @__PURE__ */ new Set([502, 503, 504]);
-var SNIPPET_LENGTH = 200;
-var ENVELOPE_KEYS = /* @__PURE__ */ new Set(["error", "code", "message", "retryable"]);
-function codeForStatus(status) {
-  return STATUS_CODES[status] ?? `http_${String(status)}`;
-}
-function quotesBackendText(status) {
-  return status !== void 0 && status < 500 && status !== 401;
-}
-var PLAIN_CODE = /^[a-z][a-z0-9_]{0,63}$/u;
-var LOG_TEXT_LIMIT = 500;
-function cutForLog(text13) {
-  const line2 = text13.replace(/\s+/gu, " ").trim();
-  return line2.length > LOG_TEXT_LIMIT ? `${line2.slice(0, LOG_TEXT_LIMIT)}\u2026` : line2;
-}
-function logTextOf(text13, parsed2) {
-  const cut3 = cutForLog(secretFieldMasker(parsed2)?.text(text13) ?? text13);
-  return cut3 === "" ? void 0 : cut3;
-}
-function withoutText(status, named3, retryable, logText) {
-  const code = status === 401 ? "unauthorized" : named3 !== void 0 && PLAIN_CODE.test(named3) ? named3 : codeForStatus(status);
-  return {
-    status,
-    code,
-    message: genericMessage(status),
-    retryable: retryable ?? RETRYABLE_STATUSES.has(status),
-    ...logText === void 0 ? {} : { logText }
-  };
-}
-function isObject3(value2) {
-  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-}
-function nonEmpty(value2) {
-  return typeof value2 === "string" && value2.trim() !== "" ? value2 : void 0;
-}
-function withheldCopy(error2) {
-  if (!quotesBackendText(error2.status)) return error2;
-  return new LoadcraftApiError({
-    status: error2.status,
-    code: codeForStatus(error2.status),
-    message: genericMessage(error2.status),
-    retryable: error2.retryable
-  });
-}
-function genericMessage(status) {
-  return `LoadCraft API answered HTTP ${String(status)}.`;
-}
-function rest(body2) {
-  const entries = Object.entries(body2).filter(([key2]) => !ENVELOPE_KEYS.has(key2));
-  return entries.length === 0 ? void 0 : Object.fromEntries(entries);
-}
-function fromEnvelope(status, body2) {
-  const code = nonEmpty(body2.error) ?? nonEmpty(body2.code);
-  if (code === void 0) return void 0;
-  const details = rest(body2);
-  const retryable = typeof body2.retryable === "boolean" ? body2.retryable : void 0;
-  return {
-    status,
-    code,
-    message: nonEmpty(body2.message) ?? nonEmpty(body2.detail) ?? genericMessage(status),
-    ...details === void 0 ? {} : { details },
-    retryable: retryable ?? RETRYABLE_STATUSES.has(status)
-  };
-}
-function validationMessage(errors) {
-  const parts = errors.slice(0, 5).map((item) => {
-    if (!isObject3(item)) return String(item);
-    const loc = Array.isArray(item.loc) ? item.loc.filter((part) => part !== "body").join(".") : "";
-    const msg = nonEmpty(item.msg) ?? "invalid value";
-    return loc === "" ? msg : `${loc}: ${msg}`;
-  });
-  const more2 = errors.length > 5 ? ` (+${String(errors.length - 5)} more)` : "";
-  return `${parts.join("; ")}${more2}`;
-}
-function initOfBody(status, body2) {
-  const statusRetryable = RETRYABLE_STATUSES.has(status);
-  const plain4 = { status, code: codeForStatus(status), retryable: statusRetryable };
-  if (!isObject3(body2)) return { ...plain4, message: genericMessage(status), details: body2 };
-  const outer = fromEnvelope(status, body2);
-  if (outer !== void 0) return outer;
-  const { detail: detail2 } = body2;
-  if (typeof detail2 === "string") return { ...plain4, message: detail2 };
-  if (Array.isArray(detail2)) {
-    return { ...plain4, message: validationMessage(detail2), details: { errors: detail2 } };
-  }
-  if (isObject3(detail2)) {
-    const inner = fromEnvelope(status, detail2);
-    if (inner !== void 0) return inner;
-    return {
-      ...plain4,
-      message: nonEmpty(detail2.message) ?? genericMessage(status),
-      details: detail2
-    };
-  }
-  return { ...plain4, message: nonEmpty(body2.message) ?? genericMessage(status), details: body2 };
-}
-function apiErrorInit(status, text13) {
-  const statusRetryable = RETRYABLE_STATUSES.has(status);
-  if (text13.trim() === "") {
-    return {
-      status,
-      code: codeForStatus(status),
-      retryable: statusRetryable,
-      message: genericMessage(status)
-    };
-  }
-  let body2;
-  try {
-    body2 = JSON.parse(text13);
-  } catch {
-    if (!quotesBackendText(status)) {
-      return withoutText(status, void 0, statusRetryable, logTextOf(text13, void 0));
-    }
-    return {
-      status,
-      code: "bad_gateway",
-      message: `LoadCraft API answered HTTP ${String(status)} with a non-JSON body: ${text13.slice(0, SNIPPET_LENGTH)}`,
-      retryable: statusRetryable
-    };
-  }
-  const read3 = initOfBody(status, body2);
-  const masker = secretFieldMasker(body2);
-  const init = masker === void 0 ? read3 : {
-    ...read3,
-    message: masker.text(read3.message),
-    ...read3.details === void 0 ? {} : { details: hideSecretFields(read3.details, masker) }
-  };
-  if (quotesBackendText(status)) return init;
-  return {
-    ...withoutText(status, init.code, init.retryable, logTextOf(text13, body2)),
-    ...status === 401 || init.details === void 0 ? {} : { details: init.details }
-  };
-}
-function isRunNotFound(error2, executionId) {
-  return error2 instanceof LoadcraftApiError && error2.status === 404 && error2.message === `Execution ${executionId} not found`;
-}
 
 // src/http/compat.ts
 var MIN_API_REVISION = 1;
@@ -28514,7 +29973,7 @@ function redirectHost(location, base3) {
   }
 }
 function createHttp(config2, log, options3 = {}) {
-  const clock2 = options3.clock ?? systemClock;
+  const clock2 = options3.clock ?? systemClock2;
   const pauseClock = options3.pauseClock ?? clock2;
   const baseUrl = baseUrlOf(config2.apiUrl);
   const secrets = new CallSecretScope(log);
@@ -28528,7 +29987,7 @@ function createHttp(config2, log, options3 = {}) {
   });
   const send = async (request) => {
     const caller = request.signal;
-    if (caller.aborted) throw abortError(caller);
+    if (caller.aborted) throw abortError2(caller);
     const timeoutMs = timeoutOf(request);
     const maxResponseBytes = maxResponseBytesOf(request);
     const token = config2.token.reveal();
@@ -28638,7 +30097,7 @@ function createHttp(config2, log, options3 = {}) {
       }
     } catch (error2) {
       if (error2 instanceof LoadcraftApiError) throw error2;
-      if (caller.aborted) throw abortError(caller);
+      if (caller.aborted) throw abortError2(caller);
       if (timer.signal.aborted) {
         httpLog.warn("http timeout", { method, path: logPath, timeoutMs });
         throw new LoadcraftApiError({
@@ -28858,6 +30317,16 @@ var LOG_META = {
         "level": 1
       }
     ]
+  },
+  "process_watch": {
+    "module": "process",
+    "level": 1,
+    "class": "read",
+    "log": {
+      "args": "{timeout_s}s",
+      "result": "changed {changed}"
+    },
+    "undo": []
   },
   "project_list": {
     "module": "project",
@@ -31924,20 +33393,16 @@ function confirmOnce(ctx, id, message2, refusal2) {
 var LIMITS = {
   log: 300,
   reads: 100,
-  pending: 50,
   operations: 50,
   problems: 50,
-  finished_card_hours: 24,
-  // karty zakończone starsze niż tyle znikają
   finished_operation_hours: 24,
   // operacje done/failed/cancelled/lost starsze niż tyle znikają
   log_details: { hours: 24, entry_kb: 8, total_mb: 2 },
   // sekcja cache logDetails: termin, rozmiar wpisu, razem
   options: 200,
-  picked: 500,
-  pending_options_total: 1e3,
-  // opcje jednej karty, zaznaczenia, opcje wszystkich kart razem
-  op_payloads: 50,
+  // opcje pytania
+  op_payload_kb: 64,
+  // ładunek wiersza operacji (`operations[i].payload`) po masce sekretów
   run_loads: 50,
   call_progress: 50,
   // liczba wpisów sekcji cache
@@ -31985,8 +33450,6 @@ var Module = _enum(MODULES);
 var Owner = Module.or(literal("process"));
 var Level = union([literal(1), literal(2), literal(3)]);
 var Origin = _enum(["model", "panel"]);
-var EscalationName = _enum(["protected_env", "secret_ref", "scheduled_run", "backend_question"]);
-var Reversible = _enum(["yes", "no", "nothing"]);
 var Ids = strictObject({
   project_id: Uuid.optional(),
   env_id: Uuid.optional(),
@@ -32134,118 +33597,13 @@ var Steps = strictObject({
   traffic: step("traffic"),
   github: step("github")
 });
-var Field = strictObject({ label: Short(40), value: Short(300) });
-var Call = strictObject({
-  n: number2().int().min(1).max(8),
-  tool: Short(64),
-  title: Short(160),
-  // z szablonu karty narzędzia
-  fields: array(Field).max(12).default([]),
-  // tabela pól: etykieta i wartość z argumentów
-  // DOKŁADNE argumenty EFEKTYWNE, zamrożone przy zapisie karty: `ids` z procesu i środowisko po precedencji
-  // (freezeArgs) są już w args (stary model: wykonanie nie czytało ponownie `choices` ani `ids`). Sekretów nie ma (tylko wskazania plików).
-  args: record(string2(), unknown()),
-  // Jedyny wyjątek: id obiektu, który powstaje wcześniejszym wywołaniem TEJ SAMEJ karty (np. project_id po
-  // project_create). Jawny znacznik: argument, z którego wywołania (`from_call` < `n`); rejestr podstawia go po
-  // wykonaniu tamtego wywołania. Każda inna wartość jest zamrożona.
-  deferred: array(strictObject({ arg: Short(64), from_call: number2().int().min(1).max(8) })).default([]),
-  args_hash: Short(64),
-  // hash argumentów (nie obiektów, na które wskazują)
-  snapshot: Short(64).optional(),
-  // hash obiektów z `resolve` karty; brak = karta bez resolve
-  effect: _enum(["write", "costly", "destructive"]),
-  cost: Short(160).optional(),
-  reversible: Reversible,
-  undo: Short(200).optional(),
-  // jak cofnąć albo dlaczego się nie da, słowami
-  status: _enum(["queued", "running", "done", "failed", "skipped"]).default("queued"),
-  log_id: Short(16).optional(),
-  // wpis dziennika po wykonaniu
-  handle: Short(160).optional()
-  // gdy wywołanie zaczęło długą operację
-});
-var Decision = strictObject({
-  value: _enum(["yes", "no", "change"]),
-  at: Iso,
-  // mod: decyzja z okna moda (rozwiązanie przejściowe); chat: tryb awaryjny bez moda; client_dialog: pytanie serwera
-  // (elicitation MCP) w oknie klienta: usunięcia (requiresUserInteraction), „Stop test” i docelowo karty poziomu 2 i 3
-  via: _enum(["mod", "chat", "client_dialog"]),
-  surface: _enum(["terminal", "desktop", "vscode"]).optional(),
-  picked: array(Short(200)).max(LIMITS.picked).optional(),
-  // review: opcje zaznaczone (identyfikatory, mało danych)
-  note: Short(200).optional()
-  // co zmienić (value = change)
-});
 var Question = strictObject({
-  // pytanie backendu albo propozycja do przejrzenia
   source: _enum(["backend_rest", "backend_ws", "tool"]),
   code: Short(64),
-  // Opcje karty. Do LIMITS.options pozycji leżą w stanie; dłuższa lista leży w sekcji cache `suggestions`, a karta
-  // odwołuje się do niej przez Pending.ref (`total` = ile pozycji ma pełna lista, mod czyta ją przez format=data).
   options: array(Short(200)).max(LIMITS.options).default([]),
   total: number2().int().min(0).optional(),
   resume: Short(120)
   // co zrobi wykonanie (ramka albo flaga potwierdzenia)
-});
-var PendingBase = strictObject({
-  id: Short(16),
-  // p-xxxxxxxx
-  kind: _enum(["consent", "question", "review", "needs_user"]),
-  level: Level,
-  // consent: 2 albo 3; review propozycji narzędzia: 1 (wybór)
-  module: Owner,
-  origin: Origin,
-  // 'panel' tylko dla „Cofnij” z panelu; poza tym 'model'
-  title: Short(160),
-  // jedno wywołanie: jego tytuł; kilka: tytuł zakresu
-  fields: array(Field).max(16).default([]),
-  // karty bez wywołań (pytanie, przegląd, czynność człowieka)
-  calls: array(Call).max(8).default([]),
-  // consent: zapisane wywołania (poziom 3: dokładnie jedno)
-  scope: Short(160).optional(),
-  // <moduł>:<grupa>[:<cel>] — co karta obejmuje
-  cost: Short(200).optional(),
-  // suma kosztów wywołań, słowami
-  reversible: Reversible.default("no"),
-  // najsłabsze z wywołań: no < yes < nothing
-  why: Short(120).optional(),
-  // poziom 3: powód (ruch, usuwanie, sekret, chronione…)
-  warnings: array(Short(200)).max(8).default([]),
-  // miękkie bramki: brakujące kontrole
-  covers: strictObject({
-    // poziom 2: co zgoda obejmuje po „tak”
-    tools: array(Short(64)).max(12),
-    // wyłącznie następne kroki z katalogu (FOLLOW_UPS), nie cała grupa
-    // i nie same wywołania karty; bez nadpisania i destructive.
-    // Ponowienie po failed rozstrzyga coverDecision (args_hash)
-    calls_left: number2().int().min(0).max(8),
-    // ile dalszych wywołań zakresu przejdzie bez nowej karty
-    ttl_min: number2().int().min(1).max(240),
-    // jak długo zgoda obowiązuje po „tak” (mod nie powiela stałej)
-    target: strictObject({ key: Short(32), id: Short(128) }).optional(),
-    // typowany cel zakresu (np. flow_id), jeśli jest
-    expires_at: Iso.optional()
-    // ustawiane przy „tak”: decyzja + ttl_min
-  }).optional(),
-  question: Question.optional(),
-  ref: strictObject({ section: Short(32), key: Short(128) }).optional(),
-  // treść propozycji w cache
-  link: string2().url().optional(),
-  // needs_user: strona aplikacji
-  undo_of: Short(16).optional(),
-  // karta powstała z „Cofnij” wpisu dziennika
-  stale_of: Short(16).optional(),
-  // karta powstała po consent_stale: zastępuje kartę o tym id
-  decision: Decision.optional(),
-  status: _enum(["open", "granted", "running", "done", "failed", "denied", "expired", "stale"]).default("open"),
-  created_at: Iso,
-  expires_at: Iso.optional(),
-  resolved_at: Iso.optional()
-});
-var Pending = PendingBase.superRefine((c, ctx) => {
-  if (c.question?.total !== void 0 && c.question.total > c.question.options.length && c.ref === void 0) {
-    ctx.addIssue({ code: "custom", path: ["ref"], message: "total > options: pe\u0142na lista musi by\u0107 w cache (ref)" });
-  }
 });
 var LogEntry = strictObject({
   id: Short(16),
@@ -32327,8 +33685,11 @@ var Operation = strictObject({
   expected_s: number2().int().optional(),
   started_at: Iso,
   updated_at: Iso,
-  expires_at: Iso.optional()
+  expires_at: Iso.optional(),
   // wynik trzymany w pamięci backendu
+  // Ładunek `saved`, z którego wznawia process_wait: jedyne miejsce, gdzie leży (nie ma osobnej sekcji). Do LIMITS.op_payload_kb
+  // po masce sekretów (Process.superRefine); znika razem z wierszem, a z wiersza o statusie końcowym przy zapisie (pruneProcess).
+  payload: unknown().optional()
 });
 var ProblemBase = strictObject({
   flow_ids: array(Uuid).min(1).max(100).optional(),
@@ -32361,13 +33722,16 @@ var Problem = ProblemBase.superRefine((p, ctx) => {
 var Process = strictObject({
   rev: number2().int().min(0),
   updated_at: Iso,
+  // Zatrzask fazy pracy: moment, w którym projekt pierwszy raz doszedł do fazy `work`. Pole istnieje od schematu 4;
+  // ustawia je `ProcessUpdate.work_since` przy zapisie narzędzia (tekstowy odczyt statusu), tylko gdy pola jeszcze nie ma,
+  // i nic go nie cofa poza zerowaniem stanu.
+  work_since: Iso.optional(),
   step: _enum(PIPELINE),
   ids: Ids,
   labels: record(Short(64), Label).default({}),
   // klucz: identyfikator z ids
   choices: Choices.default({ flows: {}, scenario: {}, run: {}, data: {}, functional: {} }),
   steps: Steps,
-  pending: array(Pending).max(LIMITS.pending).default([]),
   operations: array(Operation).max(LIMITS.operations).default([]),
   problems: array(Problem).max(LIMITS.problems).default([]),
   log: array(LogEntry).max(LIMITS.log).default([]),
@@ -32376,10 +33740,11 @@ var Process = strictObject({
   reads_total: number2().int().min(0).default(0)
   // ile odczytów z rozmowy było łącznie (pierścień się zawija)
 }).superRefine((p, ctx) => {
-  const optionsTotal = p.pending.reduce((n, c) => n + (c.question?.options.length ?? 0), 0);
-  if (optionsTotal > LIMITS.pending_options_total) {
-    ctx.addIssue({ code: "custom", path: ["pending"], message: "opcje kart razem ponad limit" });
-  }
+  p.operations.forEach((o, i) => {
+    if (o.payload !== void 0 && bytes(o.payload) > LIMITS.op_payload_kb * 1024) {
+      ctx.addIssue({ code: "custom", path: ["operations", i, "payload"], message: "\u0142adunek operacji ponad limit rozmiaru" });
+    }
+  });
   p.log.forEach((e, i) => {
     if (e.effect === "read" && e.status === "ok") {
       ctx.addIssue({ code: "custom", path: ["log", i], message: "udany odczyt idzie do reads, nie do log" });
@@ -32395,6 +33760,8 @@ var Process = strictObject({
   });
 });
 var ProcessUpdate = strictObject({
+  work_since: Iso.optional(),
+  // zatrzask fazy pracy: ustawiany raz, kolejne wartości ignorowane
   ids: Ids.omit({ flow_ids: true, dataset_ids: true }).partial().optional(),
   // podmiana; scenario_ids scalane
   unset: array(Ids.keyof()).optional(),
@@ -32424,16 +33791,6 @@ var ProcessUpdate = strictObject({
     // np. poprzednie wartości, poprzednia wersja
   }).optional()
 });
-var DecisionInput = union([
-  strictObject({
-    id: Short(16),
-    value: _enum(["yes", "no", "change"]),
-    picked: array(Short(200)).max(LIMITS.picked).optional(),
-    note: Short(200).optional()
-  }),
-  strictObject({ log_id: Short(16), value: literal("undo") })
-  // tworzy kartę cofnięcia
-]);
 var CacheKey = string2().min(1).max(160).refine((k) => !k.startsWith("@"), "klucz sekcji nie zaczyna si\u0119 od @");
 var CacheEntry = strictObject({ savedAt: Iso, value: unknown() });
 var FlowListItem = strictObject({
@@ -32574,7 +33931,6 @@ var SelfCheckView = strictObject({
 var SelfCheckEntry = strictObject({ savedAt: Iso, value: SelfCheckView });
 var LogDetail = strictObject({ savedAt: Iso, truncated: boolean2().optional(), value: unknown() });
 var bytes = (v) => new TextEncoder().encode(JSON.stringify(v) ?? "").length;
-var OpPayload = strictObject({ savedAt: Iso, value: unknown() });
 var RunLoad = strictObject({
   // obciążenie przycięte przez plugin
   run_id: Short(64),
@@ -32595,7 +33951,15 @@ var CallProgress = strictObject({
   updatedAt: Iso
 });
 var State = object({
-  schema: literal(3),
+  schema: literal(4),
+  // Licznik zapisów pliku: każdy zapis podnosi go o jeden (magazyn, pod blokadą, od wartości w pliku), więc rośnie
+  // monotonicznie dla wszystkich sesji piszących do tego samego pliku. Czytelnicy porównują go zamiast bajtów pliku.
+  revision: number2().int().min(0).default(0),
+  // Identyfikator pliku: losowy, nadawany przy jego tworzeniu (brak pliku, reset starszego schematu do .bak, plik sprzed
+  // epok przy pierwszym zapisie) i niezmienny przy kolejnych zapisach. Nie jest sekretem i niczego nie wyprowadza ze ścieżek
+  // ani z danych użytkownika. Klient, który widzi inną epokę, wie, że to inny plik: numer `revision` liczony od zera nie jest
+  // wtedy „starszą” odpowiedzią. Opcjonalna, by plik sprzed epok nadal się czytał.
+  epoch: string2().regex(/^[0-9a-f]{8,32}$/).optional(),
   bound_project_id: Uuid.optional(),
   // projekt katalogu roboczego (ustawia plugin przy przeniesieniu procesu: bindProject)
   process: record(string2(), Process).default({}),
@@ -32612,10 +33976,7 @@ var State = object({
   // Szczegóły wpisów dziennika (żądanie i odpowiedź po masce), klucz: id wpisu `log[]`. TTL, osierocone, 8 KB na wpis i
   // 2 MB łącznie przycina pruneCache; schemat pilnuje limitów (wpis ponad 8 KB ma `truncated: true` i skrót).
   logDetails: record(CacheKey, LogDetail).default({}),
-  // Dane operacji mają własne sekcje (nie `drafts` pod prefiksami). Postęp operacji z uchwytem leży w
-  // process[…].operations[i].progress, nie tutaj.
-  opPayloads: record(CacheKey, OpPayload).default({}),
-  // prune przy końcu operacji, najwyżej LIMITS.op_payloads
+  // Ładunek operacji i jej postęp leżą w wierszu: process[…].operations[i].payload i .progress, nie tutaj.
   runLoads: record(CacheKey, RunLoadEntry).default({}),
   // przeżywa operację, najwyżej LIMITS.run_loads
   callProgress: record(CacheKey, CallProgress).default({}),
@@ -32674,7 +34035,6 @@ var State = object({
   }
   const caps = [
     ["selfCheckViews", LIMITS.self_check.views],
-    ["opPayloads", LIMITS.op_payloads],
     ["runLoads", LIMITS.run_loads],
     ["callProgress", LIMITS.call_progress],
     ["suggestions", LIMITS.suggestions.max],
@@ -32704,7 +34064,6 @@ var OP_ENDED = new Set(
   Operation.shape.status.options.filter((st) => st !== "running" && st !== "waiting_user")
 );
 function pruneCache(s, nowMs) {
-  const statusOf = new Map(Object.values(s.process).flatMap((p) => p.operations.map((o) => [o.handle, o.status])));
   const logIds = new Set(Object.values(s.process).flatMap((p) => p.log.map((e) => e.id)));
   const detailCutoff = nowMs - LIMITS.log_details.hours * 36e5;
   const maxEntry = LIMITS.log_details.entry_kb * 1024;
@@ -32716,11 +34075,6 @@ function pruneCache(s, nowMs) {
   };
   let detailBytes = 0;
   const details = Object.fromEntries(Object.entries(s.logDetails).filter(([id, d]) => logIds.has(id) && Date.parse(d.savedAt) >= detailCutoff).map(([id, d]) => [id, fit2(d)]).sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt)).filter(([, d]) => (detailBytes += bytes(d.value)) <= LIMITS.log_details.total_mb * 1024 * 1024));
-  const orphanCutoff = nowMs - LIMITS.finished_operation_hours * 36e5;
-  const keepPayload = ([h, v]) => {
-    const st = statusOf.get(h);
-    return st === void 0 ? Date.parse(v.savedAt) >= orphanCutoff : !OP_ENDED.has(st);
-  };
   const newest = (rec, max) => Object.fromEntries(Object.entries(rec).sort(([, a], [, b]) => Date.parse(b.savedAt ?? b.updatedAt ?? "") - Date.parse(a.savedAt ?? a.updatedAt ?? "")).slice(0, max));
   const capLists = (rec) => {
     const out = {};
@@ -32743,7 +34097,6 @@ function pruneCache(s, nowMs) {
   const kept2 = {
     ...s,
     logDetails: details,
-    opPayloads: newest(Object.fromEntries(Object.entries(s.opPayloads).filter(keepPayload)), LIMITS.op_payloads),
     runLoads: newest(s.runLoads, LIMITS.run_loads),
     suggestions: capLists(aged(s.suggestions, LIMITS.suggestions.hours * 36e5, LIMITS.suggestions.max)),
     harSessions: aged(s.harSessions, LIMITS.harSessions.hours * 36e5, LIMITS.harSessions.max),
@@ -32771,15 +34124,6 @@ function pruneCache(s, nowMs) {
   return rest2;
 }
 function pruneProcess(p, nowMs) {
-  const live = /* @__PURE__ */ new Set(["open", "granted", "running"]);
-  const cutoff = nowMs - LIMITS.finished_card_hours * 36e5;
-  const when = (c) => Date.parse(c.resolved_at ?? c.created_at);
-  const covering = (c) => c.covers?.expires_at !== void 0 && Date.parse(c.covers.expires_at) > nowMs;
-  let pending = p.pending.filter((c) => live.has(c.status) || covering(c) || when(c) >= cutoff);
-  if (pending.length > LIMITS.pending) {
-    const drop = new Set(pending.filter((c) => !live.has(c.status) && !covering(c)).sort((a, b) => when(a) - when(b)).slice(0, pending.length - LIMITS.pending));
-    pending = pending.filter((c) => !drop.has(c));
-  }
   const opLive = /* @__PURE__ */ new Set(["running", "waiting_user"]);
   const opCutoff = nowMs - LIMITS.finished_operation_hours * 36e5;
   let operations = p.operations.filter((o) => opLive.has(o.status) || Date.parse(o.updated_at) >= opCutoff);
@@ -32787,6 +34131,11 @@ function pruneProcess(p, nowMs) {
     const drop = new Set(operations.filter((o) => !opLive.has(o.status)).sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at)).slice(0, operations.length - LIMITS.operations));
     operations = operations.filter((o) => !drop.has(o));
   }
+  operations = operations.map((o) => {
+    if (o.payload === void 0 || !OP_ENDED.has(o.status)) return o;
+    const { payload: _dropped, ...rest2 } = o;
+    return rest2;
+  });
   const seen = /* @__PURE__ */ new Map();
   for (const pr of p.problems) {
     const k = pr.code + "|" + (pr.ref?.id ?? "");
@@ -32797,7 +34146,7 @@ function pruneProcess(p, nowMs) {
   if (problems.length > LIMITS.problems) {
     problems = [...problems].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-LIMITS.problems);
   }
-  return { ...p, pending, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };
+  return { ...p, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };
 }
 function recordCall(p, call, nowIso) {
   const e = LogEntry.parse(call.entry);
@@ -33118,6 +34467,10 @@ function parseMessage(message2) {
 function percentOf(fraction) {
   return fraction === void 0 || !Number.isFinite(fraction) ? void 0 : Math.round(Math.min(1, Math.max(0, fraction)) * 100);
 }
+function shownPercent(fraction, parsed2) {
+  const percent3 = percentOf(fraction) ?? parsed2;
+  return percent3 === 0 ? void 0 : percent3;
+}
 var sequence = 0;
 function createLiveProgress(state, clock2, tool, options3 = {}) {
   sequence += 1;
@@ -33134,7 +34487,7 @@ function createLiveProgress(state, clock2, tool, options3 = {}) {
   const write = async () => {
     if (last === void 0) return;
     const parsed2 = parseMessage(last.message);
-    const percent3 = percentOf(last.fraction) ?? parsed2.percent;
+    const percent3 = shownPercent(last.fraction, parsed2.percent);
     lastWrite = clock2.now();
     lastPercent = percentOf(last.fraction);
     await state.setProgress(
@@ -33202,11 +34555,14 @@ function counterOf(counter) {
 function listLive(state, now) {
   const rows = [];
   const followed = /* @__PURE__ */ new Set();
+  const running2 = state.runningOperations();
+  const rowOf15 = new Map(running2.map((operation) => [operation.handle, operation]));
   for (const row3 of state.progressRows()) {
     for (const handle2 of row3.ended ?? []) followed.add(handle2);
     if (now - row3.updatedAt > OPEN_STALE_MS) continue;
     if (row3.handle !== void 0) followed.add(row3.handle);
     const counter = counterOf(row3.counter);
+    const operation = row3.handle === void 0 ? void 0 : rowOf15.get(row3.handle);
     rows.push({
       key: row3.key,
       call: row3.key,
@@ -33217,10 +34573,12 @@ function listLive(state, now) {
       ...counter ?? {},
       startedAt: new Date(row3.startedAt).toISOString(),
       updatedAt: new Date(row3.updatedAt).toISOString(),
-      open: true
+      open: true,
+      status: operation?.status === "waiting_user" ? "waiting_user" : "running",
+      ...operation?.label === void 0 ? {} : { label: operation.label }
     });
   }
-  for (const operation of state.runningOperations()) {
+  for (const operation of running2) {
     if (followed.has(operation.handle)) continue;
     if (now - Date.parse(operation.updated_at) > CLOSED_STALE_MS) continue;
     followed.add(operation.handle);
@@ -33237,7 +34595,9 @@ function listLive(state, now) {
       ...counter ?? {},
       startedAt: operation.started_at,
       updatedAt: operation.updated_at,
-      open: false
+      open: false,
+      status: operation.status === "waiting_user" ? "waiting_user" : "running",
+      ...operation.label === void 0 ? {} : { label: operation.label }
     });
   }
   return rows.sort((a, b) => a.startedAt < b.startedAt ? -1 : a.startedAt > b.startedAt ? 1 : 0).slice(0, MAX_ROWS);
@@ -33403,6 +34763,480 @@ var stepsPl = {
   "band.step.7": "Raport",
   "band.step.8": "Diagnoza",
   "band.skipped": "pomini\u0119ty"
+};
+
+// src/render/i18n/band.ts
+var bandEn = {
+  "band.setup.step.project": "Project",
+  "band.setup.step.source": "API source",
+  "band.setup.step.environment": "Environment",
+  "band.setup.step.profile": "Profile",
+  "band.setup.step.flows": "Flows",
+  "band.setup.step.scenario": "Scenario",
+  "band.setup.step.data": "Data",
+  "band.setup.noProject": "(no project)",
+  "band.setup.ahead": "{count} more",
+  "band.setup.warnings": { one: "{count} warning", other: "{count} warnings" },
+  "band.setup.say": "say",
+  "band.setup.quote": "\u201C{text}\u201D",
+  "band.setup.phrase.project": "create a project",
+  "band.setup.phrase.docs": "add the API documentation",
+  "band.setup.phrase.har": "import the HAR recording",
+  "band.setup.phrase.environment": "add an environment",
+  "band.setup.phrase.analyze": "analyze the app",
+  "band.setup.phrase.confirm": "confirm the profile",
+  "band.setup.phrase.flows": "build the flows",
+  "band.setup.phrase.scenario": "build a scenario",
+  "band.setup.phrase.data": "prepare test data",
+  "band.setup.phrase.run": "start a test",
+  "band.setup.phrase.report": "read the report",
+  "band.idle.last": "Last:",
+  "band.idle.firstTest": "Ready for the first test",
+  "band.idle.p95": "p95 {ms} ms",
+  "band.idle.verdict.sla_passed": "SLA",
+  "band.idle.verdict.sla_failed": "SLA",
+  "band.idle.verdict.sla_not_judged": "no SLA verdict",
+  "band.idle.verdict.invariants_violated": "invariants violated",
+  "band.idle.verdict.completed_with_errors": "with errors",
+  "band.idle.verdict.run_failed": "test failed",
+  "band.idle.verdict.cancelled": "cancelled",
+  "band.idle.verdict.in_progress": "in progress",
+  "band.idle.trend.better": "{pct}% better than baseline",
+  "band.idle.trend.worse": "{pct}% worse than baseline",
+  "band.idle.trend.vs": "{pct}% vs baseline",
+  "band.idle.trend.same": "same as baseline",
+  "band.idle.trend.self": "(baseline)",
+  "band.idle.age.now": "just now",
+  "band.idle.age.minutes": "{count} min ago",
+  "band.idle.age.hours": "{count} h ago",
+  "band.idle.age.days": { one: "{count} day ago", other: "{count} days ago" },
+  "band.idle.ageShort.now": "now",
+  "band.idle.ageShort.minutes": "{count} min",
+  "band.idle.ageShort.hours": "{count} h",
+  "band.idle.ageShort.days": "{count} d",
+  "band.nudge.firstTest.phrase": "run a test",
+  "band.nudge.worseThanBaseline.leadP95": "slower than baseline (p95 {pct}%)",
+  "band.nudge.worseThanBaseline.leadErrors": "more errors than baseline ({pp} pp)",
+  "band.nudge.worseThanBaseline.phrase": "compare with the baseline",
+  "band.nudge.oldDocs.lead": "new documentation",
+  "band.nudge.oldDocs.phrase": "update the flows",
+  "band.nudge.noBaseline.lead": "no baseline",
+  "band.nudge.noBaseline.phrase": "set this run as the baseline",
+  "band.nudge.stale.lead": {
+    one: "last test {count} day ago",
+    other: "last test {count} days ago"
+  },
+  "band.nudge.stale.phrase": "run the test again",
+  "band.nudge.otherEnvironment.lead": "tested only on {tested}",
+  "band.nudge.otherEnvironment.phrase": "run on {env}",
+  "band.nudge.oneScenario.lead": "one scenario",
+  "band.nudge.oneScenario.phrase": "add a scenario",
+  "band.alert.unauthorized": "No access: token rejected (401)",
+  "band.alert.unauthorized.short": "Token rejected (401)",
+  "band.alert.unauthorized.advice": "fix the token in the plugin settings",
+  "band.alert.forbidden": "No rights to the project (403)",
+  "band.alert.forbidden.short": "No rights (403)",
+  "band.alert.network": "No connection to the LoadCraft server",
+  "band.alert.network.short": "No connection",
+  "band.alert.network.advice": "/loadcraft:doctor",
+  "band.alert.unavailable": "The LoadCraft server does not answer ({status})",
+  "band.alert.unavailable.short": "Server down ({status})",
+  "band.alert.unavailable.advice": "/loadcraft:doctor",
+  "band.alert.tooOld": "The LoadCraft server is too old for this plugin",
+  "band.alert.tooOld.short": "Server too old",
+  "band.alert.tooOld.advice": "update the server or the plugin",
+  "band.decision.long": "Waiting for your decision",
+  "band.decision.short": "Your decision",
+  "band.active.test": "Test",
+  "band.active.building": "Test: building the simulation \xB7 {time}",
+  "band.active.starting": "Test \xB7 {time}",
+  "band.active.of": "{elapsed} of {planned}",
+  "band.active.left": "{left} left",
+  "band.active.users": "{count} VU",
+  "band.active.rps": "{count} req/s",
+  "band.active.p95": "p95 {ms} ms",
+  "band.active.errors": "errors {pct}%",
+  "band.active.errorsShort": "{pct}%",
+  "band.active.flash.test": "Test {run} finished",
+  "band.active.flash.testShort": "Test finished",
+  "band.active.flash.testStopped": "Test {run} stopped",
+  "band.active.flash.testStoppedShort": "Test stopped",
+  "band.active.flash.testFailed": "Test {run} failed",
+  "band.active.flash.testFailedShort": "Test failed",
+  "band.active.flash.done": "{label} finished",
+  "band.active.flash.failed": "{label} failed",
+  "band.active.flash.cancelled": "{label} cancelled",
+  "band.active.sla.passed": "SLA met",
+  "band.active.sla.failed": "SLA missed",
+  "band.details.since": "failing for {age}",
+  "band.details.sinceNow": "just started",
+  "band.details.failures": { one: "{count} failed read", other: "{count} failed reads" },
+  "band.details.waiting": "Waiting on you:",
+  "band.details.waitingCount": {
+    one: "{count} operation waits for your answer",
+    other: "{count} operations wait for your answer"
+  },
+  "band.details.askOpen": "A question of the plugin waits for your answer",
+  "band.details.attention": "Needs a look:",
+  "band.details.reason.probe_failed": "connection check failed",
+  "band.details.reason.self_check_failed": "self-check failed",
+  "band.details.reason.needs_input": "open items",
+  "band.details.reason.slot_missing": "data missing",
+  "band.details.reason.old_docs": "older documentation",
+  "band.details.reason.flow_stale": "flow outdated",
+  "band.details.reason.drifted": "drifted",
+  "band.details.reason.never_probed": "never checked",
+  "band.details.reason.self_check_none": "no self-check",
+  "band.details.runs": { one: "{count} run", other: "{count} runs" },
+  "band.details.testedOn": "tested on {env}",
+  "band.details.also": "also:",
+  "band.details.phase.pending": "queued",
+  "band.details.phase.building": "building the simulation",
+  "band.details.phase.running": "applying load",
+  "band.details.warning.old_docs": {
+    one: "{count} flow on older documentation",
+    other: "{count} flows on older documentation"
+  },
+  "band.details.warning.needs_input": {
+    one: "{count} flow with open items",
+    other: "{count} flows with open items"
+  },
+  "band.details.warning.uncertain_fields": {
+    one: "{count} profile field to confirm",
+    other: "{count} profile fields to confirm"
+  },
+  "band.details.warning.env_unchecked": "environment not checked",
+  "band.details.warning.env_failed": "environment not answering",
+  "band.details.warning.env_missing": "no environment",
+  "band.details.warning.needs_data": "test data missing"
+};
+var bandPl = {
+  "band.setup.step.project": "Projekt",
+  "band.setup.step.source": "\u0179r\xF3d\u0142o API",
+  "band.setup.step.environment": "\u015Arodowisko",
+  "band.setup.step.profile": "Profil",
+  "band.setup.step.flows": "Flowy",
+  "band.setup.step.scenario": "Scenariusz",
+  "band.setup.step.data": "Dane",
+  "band.setup.noProject": "(brak projektu)",
+  "band.setup.ahead": "{count} dalej",
+  "band.setup.warnings": {
+    one: "{count} ostrze\u017Cenie",
+    few: "{count} ostrze\u017Cenia",
+    many: "{count} ostrze\u017Ce\u0144",
+    other: "{count} ostrze\u017Cenia"
+  },
+  "band.setup.say": "powiedz",
+  "band.setup.quote": "\u201E{text}\u201D",
+  "band.setup.phrase.project": "utw\xF3rz projekt",
+  "band.setup.phrase.docs": "dodaj dokumentacj\u0119 API",
+  "band.setup.phrase.har": "zaimportuj nagranie HAR",
+  "band.setup.phrase.environment": "dodaj \u015Brodowisko",
+  "band.setup.phrase.analyze": "przeanalizuj aplikacj\u0119",
+  "band.setup.phrase.confirm": "potwierd\u017A profil",
+  "band.setup.phrase.flows": "zbuduj flowy",
+  "band.setup.phrase.scenario": "zbuduj scenariusz",
+  "band.setup.phrase.data": "przygotuj dane testowe",
+  "band.setup.phrase.run": "uruchom test",
+  "band.setup.phrase.report": "poka\u017C raport",
+  "band.idle.last": "Ostatni:",
+  "band.idle.firstTest": "Gotowe do pierwszego testu",
+  "band.idle.p95": "p95 {ms} ms",
+  "band.idle.verdict.sla_passed": "SLA",
+  "band.idle.verdict.sla_failed": "SLA",
+  "band.idle.verdict.sla_not_judged": "brak werdyktu SLA",
+  "band.idle.verdict.invariants_violated": "naruszone niezmienniki",
+  "band.idle.verdict.completed_with_errors": "z b\u0142\u0119dami",
+  "band.idle.verdict.run_failed": "test nieudany",
+  "band.idle.verdict.cancelled": "anulowany",
+  "band.idle.verdict.in_progress": "w toku",
+  "band.idle.trend.better": "{pct}% lepiej ni\u017C baseline",
+  "band.idle.trend.worse": "{pct}% gorzej ni\u017C baseline",
+  "band.idle.trend.vs": "{pct}% vs baseline",
+  "band.idle.trend.same": "jak baseline",
+  "band.idle.trend.self": "(baseline)",
+  "band.idle.age.now": "przed chwil\u0105",
+  "band.idle.age.minutes": "{count} min temu",
+  "band.idle.age.hours": "{count} h temu",
+  "band.idle.age.days": {
+    one: "{count} dzie\u0144 temu",
+    few: "{count} dni temu",
+    many: "{count} dni temu",
+    other: "{count} dni temu"
+  },
+  "band.idle.ageShort.now": "teraz",
+  "band.idle.ageShort.minutes": "{count} min",
+  "band.idle.ageShort.hours": "{count} h",
+  "band.idle.ageShort.days": "{count} d",
+  "band.nudge.firstTest.phrase": "uruchom test",
+  "band.nudge.worseThanBaseline.leadP95": "wolniej ni\u017C baseline (p95 {pct}%)",
+  "band.nudge.worseThanBaseline.leadErrors": "wi\u0119cej b\u0142\u0119d\xF3w ni\u017C baseline ({pp} pp)",
+  "band.nudge.worseThanBaseline.phrase": "por\xF3wnaj z baseline",
+  "band.nudge.oldDocs.lead": "nowa dokumentacja",
+  "band.nudge.oldDocs.phrase": "zaktualizuj flowy",
+  "band.nudge.noBaseline.lead": "brak baseline",
+  "band.nudge.noBaseline.phrase": "ustaw ten run jako baseline",
+  "band.nudge.stale.lead": {
+    one: "ostatni test {count} dzie\u0144 temu",
+    few: "ostatni test {count} dni temu",
+    many: "ostatni test {count} dni temu",
+    other: "ostatni test {count} dni temu"
+  },
+  "band.nudge.stale.phrase": "uruchom test ponownie",
+  "band.nudge.otherEnvironment.lead": "testowane tylko na {tested}",
+  "band.nudge.otherEnvironment.phrase": "uruchom na {env}",
+  "band.nudge.oneScenario.lead": "jeden scenariusz",
+  "band.nudge.oneScenario.phrase": "dodaj scenariusz",
+  "band.alert.unauthorized": "Brak dost\u0119pu: token odrzucony (401)",
+  "band.alert.unauthorized.short": "Token odrzucony (401)",
+  "band.alert.unauthorized.advice": "popraw token w ustawieniach pluginu",
+  "band.alert.forbidden": "Brak uprawnie\u0144 do projektu (403)",
+  "band.alert.forbidden.short": "Brak uprawnie\u0144 (403)",
+  "band.alert.network": "Brak po\u0142\u0105czenia z serwerem LoadCraft",
+  "band.alert.network.short": "Brak po\u0142\u0105czenia",
+  "band.alert.network.advice": "/loadcraft:doctor",
+  "band.alert.unavailable": "Serwer LoadCraft nie odpowiada ({status})",
+  "band.alert.unavailable.short": "Serwer nie odpowiada ({status})",
+  "band.alert.unavailable.advice": "/loadcraft:doctor",
+  "band.alert.tooOld": "Serwer LoadCraft za stary dla tej wersji pluginu",
+  "band.alert.tooOld.short": "Serwer za stary",
+  "band.alert.tooOld.advice": "zaktualizuj serwer albo plugin",
+  "band.decision.long": "Czeka na Twoj\u0105 decyzj\u0119",
+  "band.decision.short": "Twoja decyzja",
+  "band.active.test": "Test",
+  "band.active.building": "Test: budowanie symulacji \xB7 {time}",
+  "band.active.starting": "Test \xB7 {time}",
+  "band.active.of": "{elapsed} z {planned}",
+  "band.active.left": "zosta\u0142o {left}",
+  "band.active.users": "{count} VU",
+  "band.active.rps": "{count} \u017C\u0105d/s",
+  "band.active.p95": "p95 {ms} ms",
+  "band.active.errors": "b\u0142\u0119dy {pct}%",
+  "band.active.errorsShort": "{pct}%",
+  "band.active.flash.test": "Test {run} zako\u0144czony",
+  "band.active.flash.testShort": "Test zako\u0144czony",
+  "band.active.flash.testStopped": "Test {run} zatrzymany",
+  "band.active.flash.testStoppedShort": "Test zatrzymany",
+  "band.active.flash.testFailed": "Test {run} nieudany",
+  "band.active.flash.testFailedShort": "Test nieudany",
+  "band.active.flash.done": "{label} zako\u0144czone",
+  "band.active.flash.failed": "{label} nie powiod\u0142o si\u0119",
+  "band.active.flash.cancelled": "{label} anulowane",
+  "band.active.sla.passed": "SLA spe\u0142nione",
+  "band.active.sla.failed": "SLA niespe\u0142nione",
+  "band.details.since": "od {age}",
+  "band.details.sinceNow": "przed chwil\u0105",
+  "band.details.failures": {
+    one: "{count} nieudany odczyt",
+    few: "{count} nieudane odczyty",
+    many: "{count} nieudanych odczyt\xF3w",
+    other: "{count} nieudane odczyty"
+  },
+  "band.details.waiting": "Czeka na Ciebie:",
+  "band.details.waitingCount": {
+    one: "{count} operacja czeka na Twoj\u0105 odpowied\u017A",
+    few: "{count} operacje czekaj\u0105 na Twoj\u0105 odpowied\u017A",
+    many: "{count} operacji czeka na Twoj\u0105 odpowied\u017A",
+    other: "{count} operacje czekaj\u0105 na Twoj\u0105 odpowied\u017A"
+  },
+  "band.details.askOpen": "Pytanie pluginu czeka na Twoj\u0105 odpowied\u017A",
+  "band.details.attention": "Wymaga uwagi:",
+  "band.details.reason.probe_failed": "sprawdzenie po\u0142\u0105czenia nie przesz\u0142o",
+  "band.details.reason.self_check_failed": "self-check nie przeszed\u0142",
+  "band.details.reason.needs_input": "otwarte pozycje",
+  "band.details.reason.slot_missing": "brak danych",
+  "band.details.reason.old_docs": "starsza dokumentacja",
+  "band.details.reason.flow_stale": "flow nieaktualny",
+  "band.details.reason.drifted": "rozjechany",
+  "band.details.reason.never_probed": "nigdy nie sprawdzone",
+  "band.details.reason.self_check_none": "brak self-checku",
+  "band.details.runs": {
+    one: "{count} run",
+    few: "{count} runy",
+    many: "{count} run\xF3w",
+    other: "{count} runy"
+  },
+  "band.details.testedOn": "testowane na {env}",
+  "band.details.also": "tak\u017Ce:",
+  "band.details.phase.pending": "w kolejce",
+  "band.details.phase.building": "budowanie symulacji",
+  "band.details.phase.running": "obci\u0105\u017Cenie",
+  "band.details.warning.old_docs": {
+    one: "{count} flow na starszej dokumentacji",
+    few: "{count} flowy na starszej dokumentacji",
+    many: "{count} flow\xF3w na starszej dokumentacji",
+    other: "{count} flowy na starszej dokumentacji"
+  },
+  "band.details.warning.needs_input": {
+    one: "{count} flow z otwartymi pozycjami",
+    few: "{count} flowy z otwartymi pozycjami",
+    many: "{count} flow\xF3w z otwartymi pozycjami",
+    other: "{count} flowy z otwartymi pozycjami"
+  },
+  "band.details.warning.uncertain_fields": {
+    one: "{count} pole profilu do potwierdzenia",
+    few: "{count} pola profilu do potwierdzenia",
+    many: "{count} p\xF3l profilu do potwierdzenia",
+    other: "{count} pola profilu do potwierdzenia"
+  },
+  "band.details.warning.env_unchecked": "\u015Brodowisko niesprawdzone",
+  "band.details.warning.env_failed": "\u015Brodowisko nie odpowiada",
+  "band.details.warning.env_missing": "brak \u015Brodowiska",
+  "band.details.warning.needs_data": "brak danych testowych"
+};
+
+// src/render/i18n/panel.ts
+var panelEn = {
+  "panel.title": "LoadCraft",
+  "panel.command": "Open the LoadCraft panel (optionally a group: project, build, run, results)",
+  "panel.group.p": "Project",
+  "panel.group.b": "Build",
+  "panel.group.u": "Run",
+  "panel.group.w": "Results",
+  "panel.section.docs": "API docs",
+  "panel.section.envs": "Environments",
+  "panel.section.flows": "Flows",
+  "panel.section.scenarios": "Scenarios",
+  "panel.section.datasets": "Test data",
+  "panel.section.profiles": "Traffic profiles",
+  "panel.section.tests": "Tests",
+  "panel.section.runs": "Runs",
+  "panel.soon": "{section}: coming soon",
+  "panel.loading": "Loading {section}\u2026",
+  "panel.empty": "Nothing here yet.",
+  "panel.error": "\u2717 Could not refresh {section}: {reason}",
+  "panel.error.keepOld": "Older data below.",
+  "panel.key.refresh": "refresh",
+  "panel.key.retry": "try again",
+  "panel.key.close": "close",
+  "panel.key.back": "\u2039 list",
+  "panel.key.filter": "Filter:",
+  "panel.key.hint": "put in the prompt",
+  "panel.footer.keys": "Esc closes \xB7 p b u w groups \xB7 digits sections",
+  "panel.footer.refreshing": "refreshing\u2026",
+  "panel.counter": "{from}\u2013{to} of {total}",
+  "panel.counter.filtered": "{from}\u2013{to} of {count} (filter \u201C{filter}\u201D, {total} in all)",
+  "panel.counter.none": "0 of 0",
+  "panel.tooSmall": "Not enough room: make the panel taller (drag it or ctrl+x \u2191)",
+  "panel.fill.done": "Placed in the prompt box. Esc closes the panel, Enter sends.",
+  "panel.fill.draft": "The prompt has a draft: clear it or retype: \u201C{phrase}\u201D",
+  "panel.phrase.rerunSaved": "run the test \u201C{name}\u201D again",
+  "panel.phrase.rerunRun": "run {handle} again (same target, environment and load)",
+  "panel.phrase.selfCheck": "run the self-check of the scenario \u201C{name}\u201D",
+  "panel.phrase.baseline": "set the run {handle} as the baseline",
+  "panel.phrase.checkEnv": "check the environment \u201C{name}\u201D",
+  "panel.phrase.compare": "compare the run {handle} with ",
+  "panel.phrase.importDocs": "import a new version of the API documentation",
+  "panel.phrase.rebuildFlow": "rebuild the flow \u201C{name}\u201D",
+  "panel.phrase.showFlow": "show the flow \u201C{name}\u201D",
+  "panel.phrase.buildFlows": "build flows from the API documentation",
+  "panel.key.checkEnv": "check",
+  "panel.key.importDocs": "import",
+  "panel.age.now": "just now",
+  "panel.age.min": "{n} min ago",
+  "panel.age.hour": "{n} h ago",
+  "panel.age.day": "{n} d ago",
+  "panel.col.version": "Version",
+  "panel.col.state": "State",
+  "panel.col.flows": "Flows",
+  "panel.col.endpoints": "Endpoints",
+  "panel.col.imported": "Imported",
+  "panel.col.name": "Name",
+  "panel.col.protection": "Protection",
+  "panel.col.check": "Checked",
+  "panel.docs.current": "current",
+  "panel.docs.older": "older",
+  "panel.docs.empty": "No API documentation in the project.",
+  "panel.docs.reason.superseded": "Flows are still built on this older version.",
+  "panel.envs.empty": "No environments in the project.",
+  "panel.envs.protected": "protected",
+  "panel.envs.never": "never",
+  "panel.envs.reason.never_probed": "The connection has not been checked yet.",
+  "panel.envs.reason.probe_failed": "The last connection check failed.",
+  "panel.detail.version": "Version",
+  "panel.detail.state": "State",
+  "panel.detail.flows": "Flows on it",
+  "panel.detail.endpoints": "Endpoints",
+  "panel.detail.imported": "Imported",
+  "panel.detail.name": "Name",
+  "panel.detail.protection": "Protection",
+  "panel.detail.check": "Checked"
+};
+var panelPl = {
+  "panel.title": "LoadCraft",
+  "panel.command": "Otw\xF3rz panel LoadCraft (opcjonalnie grupa: projekt, budowa, uruchamianie, wyniki)",
+  "panel.group.p": "Projekt",
+  "panel.group.b": "Budowa",
+  "panel.group.u": "Uruchamianie",
+  "panel.group.w": "Wyniki",
+  "panel.section.docs": "Dokumentacja API",
+  "panel.section.envs": "\u015Arodowiska",
+  "panel.section.flows": "Flowy",
+  "panel.section.scenarios": "Scenariusze",
+  "panel.section.datasets": "Dane testowe",
+  "panel.section.profiles": "Profile ruchu",
+  "panel.section.tests": "Testy",
+  "panel.section.runs": "Runy",
+  "panel.soon": "{section}: wkr\xF3tce",
+  "panel.loading": "Wczytuj\u0119: {section}\u2026",
+  "panel.empty": "Nic tu jeszcze nie ma.",
+  "panel.error": "\u2717 Nie uda\u0142o si\u0119 od\u015Bwie\u017Cy\u0107 ({section}): {reason}",
+  "panel.error.keepOld": "Ni\u017Cej dane sprzed b\u0142\u0119du.",
+  "panel.key.refresh": "od\u015Bwie\u017C",
+  "panel.key.retry": "spr\xF3buj ponownie",
+  "panel.key.close": "zamknij",
+  "panel.key.back": "\u2039 lista",
+  "panel.key.filter": "Filtr:",
+  "panel.key.hint": "wstaw do promptu",
+  "panel.footer.keys": "Esc zamyka \xB7 p b u w grupy \xB7 cyfry sekcje",
+  "panel.footer.refreshing": "od\u015Bwie\u017Cam\u2026",
+  "panel.counter": "{from}\u2013{to} z {total}",
+  "panel.counter.filtered": "{from}\u2013{to} z {count} (filtr \u201E{filter}\u201D, wszystkich {total})",
+  "panel.counter.none": "0 z 0",
+  "panel.tooSmall": "Za ma\u0142o miejsca: powi\u0119ksz panel (przeci\u0105gnij albo ctrl+x \u2191)",
+  "panel.fill.done": "Wstawiono do promptu. Esc zamyka panel, Enter wysy\u0142a.",
+  "panel.fill.draft": "Prompt ma szkic: wyczy\u015B\u0107 go albo przepisz: \u201E{phrase}\u201D",
+  "panel.phrase.rerunSaved": "uruchom ponownie test \u201E{name}\u201D",
+  "panel.phrase.rerunRun": "uruchom ponownie run {handle} (ten sam cel, \u015Brodowisko i obci\u0105\u017Cenie)",
+  "panel.phrase.selfCheck": "uruchom self-check scenariusza \u201E{name}\u201D",
+  "panel.phrase.baseline": "ustaw run {handle} jako baz\u0119",
+  "panel.phrase.checkEnv": "sprawd\u017A \u015Brodowisko \u201E{name}\u201D",
+  "panel.phrase.compare": "por\xF3wnaj run {handle} z ",
+  "panel.phrase.importDocs": "zaimportuj now\u0105 wersj\u0119 dokumentacji",
+  "panel.phrase.rebuildFlow": "przebuduj flow \u201E{name}\u201D",
+  "panel.phrase.showFlow": "poka\u017C flow \u201E{name}\u201D",
+  "panel.phrase.buildFlows": "zbuduj flowy z dokumentacji API",
+  "panel.key.checkEnv": "sprawd\u017A",
+  "panel.key.importDocs": "importuj",
+  "panel.age.now": "przed chwil\u0105",
+  "panel.age.min": "{n} min temu",
+  "panel.age.hour": "{n} godz. temu",
+  "panel.age.day": "{n} dn. temu",
+  "panel.col.version": "Wersja",
+  "panel.col.state": "Stan",
+  "panel.col.flows": "Flowy",
+  "panel.col.endpoints": "Endpointy",
+  "panel.col.imported": "Zaimportowana",
+  "panel.col.name": "Nazwa",
+  "panel.col.protection": "Ochrona",
+  "panel.col.check": "Sprawdzone",
+  "panel.docs.current": "aktualna",
+  "panel.docs.older": "starsza",
+  "panel.docs.empty": "Brak dokumentacji API w projekcie.",
+  "panel.docs.reason.superseded": "Flowy s\u0105 jeszcze zbudowane na tej starszej wersji.",
+  "panel.envs.empty": "Brak \u015Brodowisk w projekcie.",
+  "panel.envs.protected": "chronione",
+  "panel.envs.never": "nigdy",
+  "panel.envs.reason.never_probed": "Po\u0142\u0105czenie nie by\u0142o jeszcze sprawdzone.",
+  "panel.envs.reason.probe_failed": "Ostatnie sprawdzenie po\u0142\u0105czenia nie przesz\u0142o.",
+  "panel.detail.version": "Wersja",
+  "panel.detail.state": "Stan",
+  "panel.detail.flows": "Flowy na niej",
+  "panel.detail.endpoints": "Endpointy",
+  "panel.detail.imported": "Zaimportowana",
+  "panel.detail.name": "Nazwa",
+  "panel.detail.protection": "Ochrona",
+  "panel.detail.check": "Sprawdzone"
 };
 
 // src/render/i18n/results.ts
@@ -33977,6 +35811,8 @@ var en = {
   ...operationEn,
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsEn,
+  ...bandEn,
+  ...panelEn,
   ...resultsEn,
   ...profileEn,
   ...deletionEn,
@@ -34081,6 +35917,13 @@ var en = {
   "status.section.flows": "flows",
   "status.section.scenarios": "scenarios",
   "status.section.compositions": "compositions: {names}",
+  "status.section.journeys": "journey suggestions",
+  "status.journeys.none": "No journey suggestions are saved; flows_suggest_journeys proposes them.",
+  "status.journeys.built": "flow built",
+  "status.noMatch.flows": "No flow matches the query.",
+  "status.noMatch.scenarios": "No scenario matches the query.",
+  "status.noMatch.runs": "No run matches the query.",
+  "status.noMatch.journeys": "No journey matches the query.",
   "status.section.data": "data slots",
   "status.scenario.flow": "flow {flow}",
   "status.scenario.version": "v{version}",
@@ -34480,16 +36323,10 @@ var en = {
   "error.state_unreadable.hint": "Remove loadcraft/.cache/state.json by hand.",
   "error.env_missing.message": "No environment is chosen: the call names none, and neither the process nor the project has one.",
   "error.env_missing.hint": "Name the environment (env) or set one for the project, then call again.",
-  "error.new_project_pending.message": "A card to create a project already waits for a decision in this folder.",
-  "error.new_project_pending.hint": "Answer that card (yes or no) before you create another project.",
   "error.state_schema_unsupported.message": "The state file uses schema {schema}, which this plugin version does not know.",
   "error.state_schema_unsupported.hint": "Update the LoadCraft plugin.",
   "error.secret_not_storable.message": "A secret value cannot be written to the state file.",
   "error.state_update_invalid.message": "The state change does not match the state schema: {fields}.",
-  "error.pending_full.message": "More than {limit} cards wait for a decision; no new card fits.",
-  "error.pending_full.hint": "Answer or cancel the open cards first, then call again.",
-  "error.rebind_cards_dropped.message": "{count} cards from before the project was created were dropped: the project holds too many cards.",
-  "error.rebind_cards_dropped.hint": "Re-propose what is missing, after answering or cancelling the open cards.",
   "error.state_conflict.message": "The state file kept changing during the write; nothing was saved.",
   "error.state_conflict.hint": "Call again. If it repeats, check that no other program edits loadcraft/.cache/state.json.",
   "error.state_locked.message": "Another LoadCraft process holds the lock of the state file.",
@@ -34600,7 +36437,7 @@ var en = {
   "error.composition_flows_differ.message": 'Composition "{name}" already exists and combines other flows: {saved}. Asked for: {requested}. Nothing was changed.',
   "error.composition_flows_differ.hint": "Call again with another composition name, or ask the user what to do with the existing composition.",
   "error.scenario_generation_failed.message": 'Composition "{name}" was not created: no scenario for {failed} of {total} flows.\n{failures}\nReady: {ready}.',
-  "error.scenario_generation_failed.hint": "Call scenario_generate again with the same arguments: ready scenarios are reused and only the missing ones are generated.",
+  "error.scenario_generation_failed.hint": "Call scenario_generate again with the same arguments: ready scenarios are reused and only the missing ones are generated. When the reason says the build environment failed (the container runtime could not run the build), nothing in the flow or the documentation needs to change: tell the user to fix it first, then call again.",
   "error.scenario_generation_refused.message": 'Composition "{name}" was not created: no scenario for {failed} of {total} flows.\n{failures}\nReady: {ready}.',
   "error.scenario_generation_refused.hint": "LoadCraft refused these flows, or the failure came back with the same cause; a call with unchanged input ends the same way. Read the reason of each flow and change what it names (the data in a step of the flow, the flow, or the API documentation the flow was built from), then call scenario_generate again. When the reason is not shown, tell the user which flows failed instead of calling again.",
   // project_connect_telemetry
@@ -34669,6 +36506,8 @@ var en = {
   "error.compare_no_result.hint": "Compare with a run that finished and left a result; process_get_status lists the recent ones.",
   "error.result_needs_data.message": "The data of a result is only given in the data format.",
   "error.result_needs_data.hint": "This is for a client that draws results. To read a result, call its own tool (results_get_report, results_analyze_run, flows_get).",
+  "error.watch_mod_only.message": "process_watch is for the LoadCraft mod and waits for nothing here.",
+  "error.watch_mod_only.hint": "Models do not call it. To see what changed, call process_get_status; to follow a running operation, call process_wait.",
   "error.result_not_available.message": "LoadCraft holds no {kind} for {id}.",
   "error.result_not_available.hint": "Call the tool of that result (results_analyze_run starts an analysis when the user wants one) instead of asking process_get_status for it.",
   "error.run_in_progress.message": "The test {execution} is still running, so there is no report yet.",
@@ -34875,6 +36714,10 @@ var en = {
   "selfCheck.phase.pending": "queued",
   "selfCheck.phase.running": "checking",
   "selfCheck.phase.repairing": "AI repair",
+  "selfCheck.phase.repairingRound": "AI repair, round {round}",
+  "selfCheck.phase.recheck": "checking after repair {round}",
+  "selfCheck.progress.steps": "{done}/{total} steps",
+  "selfCheck.progress.scenarios": "{done}/{total} scenarios",
   "selfCheck.pending": "queued",
   "selfCheck.running": "checking",
   "selfCheck.repairing": "AI repair in progress",
@@ -35325,6 +37168,8 @@ var pl = {
   ...operationPl,
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsPl,
+  ...bandPl,
+  ...panelPl,
   ...resultsPl,
   ...profilePl,
   ...deletionPl,
@@ -35474,6 +37319,13 @@ var pl = {
   "status.section.flows": "flowy",
   "status.section.scenarios": "scenariusze",
   "status.section.compositions": "kompozycje: {names}",
+  "status.section.journeys": "propozycje \u015Bcie\u017Cek",
+  "status.journeys.none": "Brak zapisanych propozycji \u015Bcie\u017Cek; flows_suggest_journeys je proponuje.",
+  "status.journeys.built": "flow zbudowany",
+  "status.noMatch.flows": "\u017Baden flow nie pasuje do zapytania.",
+  "status.noMatch.scenarios": "\u017Baden scenariusz nie pasuje do zapytania.",
+  "status.noMatch.runs": "\u017Baden przebieg nie pasuje do zapytania.",
+  "status.noMatch.journeys": "\u017Badna \u015Bcie\u017Cka nie pasuje do zapytania.",
   "status.section.data": "sloty danych",
   "status.scenario.flow": "flow {flow}",
   "status.scenario.version": "v{version}",
@@ -35895,16 +37747,10 @@ var pl = {
   "error.state_unreadable.hint": "Usu\u0144 loadcraft/.cache/state.json r\u0119cznie.",
   "error.env_missing.message": "Nie wybrano \u015Brodowiska: wywo\u0142anie go nie podaje, a proces ani projekt nie maj\u0105 ustawionego.",
   "error.env_missing.hint": "Podaj \u015Brodowisko (env) albo ustaw je dla projektu i wywo\u0142aj ponownie.",
-  "error.new_project_pending.message": "W tym katalogu na decyzj\u0119 czeka ju\u017C karta utworzenia projektu.",
-  "error.new_project_pending.hint": "Odpowiedz na t\u0119 kart\u0119 (tak albo nie), zanim utworzysz kolejny projekt.",
   "error.state_schema_unsupported.message": "Plik stanu ma schemat {schema}, kt\xF3rego ta wersja wtyczki nie zna.",
   "error.state_schema_unsupported.hint": "Zaktualizuj wtyczk\u0119 LoadCraft.",
   "error.secret_not_storable.message": "Warto\u015B\u0107 sekretu nie mo\u017Ce trafi\u0107 do pliku stanu.",
   "error.state_update_invalid.message": "Zmiana stanu nie pasuje do schematu stanu: {fields}.",
-  "error.pending_full.message": "Na decyzj\u0119 czeka ponad {limit} kart; nowa karta si\u0119 nie mie\u015Bci.",
-  "error.pending_full.hint": "Najpierw odpowiedz na otwarte karty albo je anuluj, potem wywo\u0142aj ponownie.",
-  "error.rebind_cards_dropped.message": "{count} kart sprzed utworzenia projektu odrzucono: projekt ma za du\u017Co kart.",
-  "error.rebind_cards_dropped.hint": "Zaproponuj ponownie to, czego brakuje, po odpowiedzi na otwarte karty albo ich anulowaniu.",
   "error.state_conflict.message": "Plik stanu zmienia\u0142 si\u0119 w trakcie zapisu; niczego nie zapisano.",
   "error.state_conflict.hint": "Wywo\u0142aj ponownie. Je\u015Bli si\u0119 powtarza, sprawd\u017A, czy \u017Caden inny program nie edytuje loadcraft/.cache/state.json.",
   "error.state_locked.message": "Inny proces LoadCraft trzyma blokad\u0119 pliku stanu.",
@@ -36019,7 +37865,7 @@ var pl = {
   "error.composition_flows_differ.message": "Kompozycja \u201E{name}\u201D ju\u017C istnieje i \u0142\u0105czy inne flowy: {saved}. Pro\u015Bba: {requested}. Nic nie zmieniono.",
   "error.composition_flows_differ.hint": "Wywo\u0142aj ponownie z inn\u0105 nazw\u0105 kompozycji albo zapytaj u\u017Cytkownika, co zrobi\u0107 z istniej\u0105c\u0105.",
   "error.scenario_generation_failed.message": "Nie utworzono kompozycji \u201E{name}\u201D: brak scenariusza dla {failed} z {total} flow\xF3w.\n{failures}\nGotowe: {ready}.",
-  "error.scenario_generation_failed.hint": "Wywo\u0142aj scenario_generate ponownie z tymi samymi argumentami: gotowe scenariusze zostan\u0105 u\u017Cyte, wygenerowane b\u0119d\u0105 tylko brakuj\u0105ce.",
+  "error.scenario_generation_failed.hint": "Wywo\u0142aj scenario_generate ponownie z tymi samymi argumentami: gotowe scenariusze zostan\u0105 u\u017Cyte, wygenerowane b\u0119d\u0105 tylko brakuj\u0105ce. Gdy przyczyna m\xF3wi, \u017Ce zawiod\u0142o \u015Brodowisko budowania (\u015Brodowisko kontener\xF3w nie uruchomi\u0142o budowy), nic we flow ani w dokumentacji nie wymaga zmiany: powiedz u\u017Cytkownikowi, \u017Ceby je naprawi\u0142, i dopiero wtedy wywo\u0142aj ponownie.",
   "error.scenario_generation_refused.message": "Nie utworzono kompozycji \u201E{name}\u201D: brak scenariusza dla {failed} z {total} flow\xF3w.\n{failures}\nGotowe: {ready}.",
   "error.scenario_generation_refused.hint": "LoadCraft odm\xF3wi\u0142 tych flow\xF3w albo pora\u017Cka wr\xF3ci\u0142a z t\u0105 sam\u0105 przyczyn\u0105; wywo\u0142anie z niezmienionymi danymi sko\u0144czy si\u0119 tak samo. Przeczytaj przyczyn\u0119 przy ka\u017Cdym flow i zmie\u0144 to, co ona wskazuje (dane w kroku flow, sam flow albo dokumentacj\u0119 API, z kt\xF3rej flow powsta\u0142), a potem wywo\u0142aj scenario_generate ponownie. Gdy przyczyna nie jest pokazana, powiedz u\u017Cytkownikowi, kt\xF3re flowy nie powsta\u0142y, zamiast ponawia\u0107.",
   // project_connect_telemetry
@@ -36090,6 +37936,8 @@ var pl = {
   "error.compare_no_result.hint": "Por\xF3wnaj z wykonaniem, kt\xF3re si\u0119 sko\u0144czy\u0142o i zostawi\u0142o wynik; process_get_status wymienia ostatnie.",
   "error.result_needs_data.message": "Dane wyniku podaj\u0119 tylko w formacie danych.",
   "error.result_needs_data.hint": "To jest dla klienta, kt\xF3ry rysuje wyniki. \u017Beby odczyta\u0107 wynik, wywo\u0142aj jego w\u0142asne narz\u0119dzie (results_get_report, results_analyze_run, flows_get).",
+  "error.watch_mod_only.message": "process_watch jest dla moda LoadCraft i niczego tu nie czeka.",
+  "error.watch_mod_only.hint": "Modele go nie wo\u0142aj\u0105. \u017Beby zobaczy\u0107, co si\u0119 zmieni\u0142o, wywo\u0142aj process_get_status; \u017Ceby \u015Bledzi\u0107 trwaj\u0105c\u0105 operacj\u0119, wywo\u0142aj process_wait.",
   "error.result_not_available.message": "LoadCraft nie ma wyniku \u201E{kind}\u201D dla {id}.",
   "error.result_not_available.hint": "Wywo\u0142aj narz\u0119dzie tego wyniku (results_analyze_run uruchomi analiz\u0119, gdy u\u017Cytkownik jej chce), zamiast pyta\u0107 o ni\u0105 process_get_status.",
   "error.run_in_progress.message": "Test {execution} jeszcze trwa, wi\u0119c raportu jeszcze nie ma.",
@@ -36341,6 +38189,10 @@ var pl = {
   "selfCheck.phase.pending": "w kolejce",
   "selfCheck.phase.running": "sprawdzanie",
   "selfCheck.phase.repairing": "naprawa AI",
+  "selfCheck.phase.repairingRound": "naprawa AI, runda {round}",
+  "selfCheck.phase.recheck": "sprawdzanie po naprawie {round}",
+  "selfCheck.progress.steps": "{done}/{total} krok\xF3w",
+  "selfCheck.progress.scenarios": "{done}/{total} scenariuszy",
   "selfCheck.pending": "w kolejce",
   "selfCheck.running": "sprawdzanie",
   "selfCheck.repairing": "naprawa AI w toku",
@@ -36870,7 +38722,11 @@ var processEn = {
   "process_set_choices.value": "{path} = {value}",
   "process_set_choices.cleared": "{path} cleared",
   "process_set_choices.unchanged": "Choices: nothing to change, they are already as given.",
-  "process_set_choices.not_undoable": "A previous value held a secret and is not kept, so this change cannot be undone from the log."
+  "process_set_choices.not_undoable": "A previous value held a secret and is not kept, so this change cannot be undone from the log.",
+  "process_watch.changed": "The workspace state changed ({reasons}).",
+  "process_watch.full": "The workspace state, read in full.",
+  "process_watch.timed_out": "Nothing changed in the workspace state.",
+  "process_watch.superseded": "Another wait took the place of this one."
 };
 
 // src/render/i18n/process.pl.ts
@@ -36879,7 +38735,11 @@ var processPl = {
   "process_set_choices.value": "{path} = {value}",
   "process_set_choices.cleared": "{path} wyczyszczone",
   "process_set_choices.unchanged": "Wybory: nic do zmiany, s\u0105 ju\u017C takie, jak podano.",
-  "process_set_choices.not_undoable": "Poprzednia warto\u015B\u0107 zawiera\u0142a sekret i nie jest zapami\u0119tana, wi\u0119c tej zmiany nie da si\u0119 cofn\u0105\u0107 z dziennika."
+  "process_set_choices.not_undoable": "Poprzednia warto\u015B\u0107 zawiera\u0142a sekret i nie jest zapami\u0119tana, wi\u0119c tej zmiany nie da si\u0119 cofn\u0105\u0107 z dziennika.",
+  "process_watch.changed": "Stan katalogu roboczego si\u0119 zmieni\u0142 ({reasons}).",
+  "process_watch.full": "Stan katalogu roboczego, odczytany w ca\u0142o\u015Bci.",
+  "process_watch.timed_out": "Stan katalogu roboczego si\u0119 nie zmieni\u0142.",
+  "process_watch.superseded": "Inne oczekiwanie zaj\u0119\u0142o miejsce tego."
 };
 
 // src/render/i18n/project.en.ts
@@ -37967,6 +39827,8 @@ var scenarioEn = {
   "scenario_list.older_generator": "built with an older generator, rebuild it",
   "scenario_list.no_flow": "no source flow",
   "scenario_list.check": "self-check: {state}",
+  "scenario_list.no_match": "No scenario matches the query.",
+  "scenario_list.searched": "Searched the first {read} of {total} scenarios.",
   "scenario_list.more": "\u2026 {rest} more \u2014 say what to look for",
   "scenario_get.none": "none",
   "scenario_get.inactive": "inactive",
@@ -38394,6 +40256,8 @@ var scenarioPl = {
   "scenario_list.older_generator": "zbudowany starszym generatorem, przebuduj go",
   "scenario_list.no_flow": "bez flow \u017Ar\xF3d\u0142owego",
   "scenario_list.check": "self-check: {state}",
+  "scenario_list.no_match": "\u017Baden scenariusz nie pasuje do zapytania.",
+  "scenario_list.searched": "Przeszukano pierwsze {read} z {total} scenariuszy.",
   "scenario_list.more": "\u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "scenario_get.none": "brak",
   "scenario_get.inactive": "nieaktywny",
@@ -41789,11 +43653,10 @@ function createTranslator(locale, options3 = {}) {
 }
 
 // src/workspace/cache.ts
-import { existsSync as existsSync5, readFileSync as readFileSync5, renameSync as renameSync2 } from "node:fs";
+import { existsSync as existsSync5, readFileSync as readFileSync5, renameSync as renameSync3 } from "node:fs";
 import { join as join6 } from "node:path";
 
-// src/workspace/migrate.ts
-var STATE_SCHEMA = 3;
+// src/workspace/rows.ts
 var encodeKey = (key2) => key2.startsWith("@") ? `%40${key2.slice(1)}` : key2.startsWith("%") ? `%25${key2.slice(1)}` : key2;
 var decodeKey = (stored) => stored.startsWith("%40") ? `@${stored.slice(3)}` : stored.startsWith("%25") ? `%${stored.slice(3)}` : stored;
 var OPERATION_MODULE = {
@@ -41816,18 +43679,12 @@ var OPERATION_MODULE = {
   dataset_generation: "data"
 };
 var entrySchema = object({ savedAt: number2(), value: unknown() });
-var SERIES_PREFIX = "provision:";
-var seriesValue = strictObject({
-  baseline: number2().int().min(0),
-  count: number2().int().min(0)
+var operationValue = object({
+  kind: string2(),
+  id: string2(),
+  startedAt: number2(),
+  saved: unknown().optional()
 });
-var operationValue = object({ kind: string2(), id: string2(), startedAt: number2() });
-var runLoadValue = object({
-  execution_id: string2().min(1).max(64),
-  requested_vu: number2().int().min(0),
-  effective_vu: number2().int().min(0)
-});
-var isRecord3 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function isoOf(ms2) {
   return Number.isFinite(ms2) && Math.abs(ms2) <= 864e13 ? new Date(ms2).toISOString() : void 0;
 }
@@ -41843,11 +43700,11 @@ function operationRow(handle2, entry, tool) {
   if (!parsed2.success) return void 0;
   const value2 = operationValue.safeParse(parsed2.data.value);
   if (!value2.success) return void 0;
-  const { kind: kind2, id, startedAt } = value2.data;
+  const { kind: kind2, id, startedAt, saved: saved8 } = value2.data;
   if (!isKnownKind(kind2) || handle2 !== `${kind2}:${id}` || handle2.length > 160) return void 0;
   const started3 = isoOf(startedAt);
-  const saved8 = isoOf(parsed2.data.savedAt);
-  if (started3 === void 0 || saved8 === void 0) return void 0;
+  const stamped = isoOf(parsed2.data.savedAt);
+  if (started3 === void 0 || stamped === void 0) return void 0;
   return {
     handle: handle2,
     kind: kind2,
@@ -41855,7 +43712,23 @@ function operationRow(handle2, entry, tool) {
     tool: (tool ?? kind2).slice(0, 64),
     status: "running",
     started_at: started3,
-    updated_at: saved8
+    updated_at: stamped,
+    ...saved8 === void 0 ? {} : { payload: saved8 }
+  };
+}
+function entryOfRow(row3) {
+  const at = row3.handle.indexOf(":");
+  const kind2 = row3.handle.slice(0, at);
+  const started3 = Date.parse(row3.started_at);
+  if (at < 0 || !isKnownKind(kind2) || Number.isNaN(started3)) return void 0;
+  return {
+    savedAt: Date.parse(row3.updated_at),
+    value: {
+      kind: kind2,
+      id: row3.handle.slice(at + 1),
+      startedAt: started3,
+      ...row3.payload === void 0 ? {} : { saved: row3.payload }
+    }
   };
 }
 function newProcess(key2, now) {
@@ -41866,182 +43739,6 @@ function newProcess(key2, now) {
     ids: key2 === NEW_KEY ? {} : { project_id: key2 },
     steps: Object.fromEntries(MODULES.map((module) => [module, {}]))
   });
-}
-function section(value2) {
-  if (value2 === void 0) return {};
-  if (!isRecord3(value2)) return void 0;
-  const out = {};
-  for (const [key2, entry] of Object.entries(value2)) {
-    const parsed2 = entrySchema.safeParse(entry);
-    if (!parsed2.success) return void 0;
-    out[key2] = entry;
-  }
-  return out;
-}
-var KNOWN = [
-  "schema",
-  "suggestions",
-  "harSessions",
-  "drafts",
-  "operations",
-  "runLoads",
-  "progress"
-];
-var newestOf = (entries, max) => Object.fromEntries(
-  Object.entries(entries).sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt)).slice(0, max)
-);
-var CONTENT_SECTIONS = [
-  ["suggestions", LIMITS.suggestions.max],
-  ["harSessions", LIMITS.harSessions.max],
-  ["drafts", LIMITS.drafts.max]
-];
-var isoEntry = strictObject({ savedAt: iso_exports.datetime(), value: unknown() });
-function tolerateSchema3(input26, options3) {
-  let changed = false;
-  const moved2 = {};
-  const next = { ...input26 };
-  const series = isRecord3(input26["accountSeries"]) ? { ...input26["accountSeries"] } : {};
-  for (const [name2, max] of CONTENT_SECTIONS) {
-    const section3 = input26[name2];
-    if (section3 === void 0) continue;
-    if (!isRecord3(section3)) {
-      moved2[name2] = section3;
-      Reflect.deleteProperty(next, name2);
-      changed = true;
-      continue;
-    }
-    const kept2 = {};
-    for (const [key2, entry] of Object.entries(section3)) {
-      if (isoEntry.safeParse(entry).success) {
-        kept2[key2] = entry;
-        continue;
-      }
-      changed = true;
-      const old = entrySchema.safeParse(entry);
-      const saved8 = old.success ? isoOf(old.data.savedAt) : void 0;
-      const value2 = old.success ? seriesValue.safeParse(old.data.value) : void 0;
-      const dataset = key2.startsWith(SERIES_PREFIX) ? key2.slice(SERIES_PREFIX.length) : "";
-      if (old.success && saved8 !== void 0 && name2 === "drafts" && dataset !== "" && value2?.success) {
-        series[dataset] = { savedAt: saved8, value: value2.data };
-      } else if (old.success && saved8 !== void 0 && !key2.startsWith("@")) {
-        kept2[key2] = { savedAt: saved8, value: old.data.value };
-      } else {
-        moved2[name2] = { ...isRecord3(moved2[name2]) ? moved2[name2] : {}, [key2]: entry };
-      }
-    }
-    const capped2 = newestOf(kept2, max);
-    if (Object.keys(capped2).length !== Object.keys(kept2).length) changed = true;
-    next[name2] = capped2;
-  }
-  if (!changed) return input26;
-  next["accountSeries"] = series;
-  if (Object.keys(moved2).length > 0) {
-    const masked2 = options3.scrubDeep === void 0 ? moved2 : options3.scrubDeep(moved2);
-    const earlier = isRecord3(input26["legacy"]) ? input26["legacy"] : {};
-    const merged = { ...earlier };
-    for (const [name2, entries] of Object.entries(masked2)) {
-      merged[name2] = isRecord3(earlier[name2]) && isRecord3(entries) ? { ...earlier[name2], ...entries } : entries;
-    }
-    next["legacy"] = merged;
-  }
-  return next;
-}
-function migrateState(input26, options3 = {}) {
-  if (!isRecord3(input26)) return void 0;
-  if (input26["schema"] === STATE_SCHEMA) return tolerateSchema3(input26, options3);
-  if (input26["schema"] !== 1) return void 0;
-  const legacy = {};
-  for (const [field3, value2] of Object.entries(input26)) {
-    if (!KNOWN.includes(field3)) legacy[field3] = value2;
-  }
-  const take = (name2) => {
-    const checked2 = section(input26[name2]);
-    if (checked2 === void 0) {
-      legacy[name2] = input26[name2];
-      return {};
-    }
-    return checked2;
-  };
-  const toLegacy = (name2, key2, entry) => {
-    const earlier = legacy[name2] ?? {};
-    legacy[name2] = { ...earlier, [key2]: entry };
-  };
-  const stamped = (name2, max) => {
-    const out = {};
-    for (const [key2, entry] of Object.entries(take(name2))) {
-      const saved8 = isoOf(entry.savedAt);
-      const at = encodeKey(key2);
-      if (saved8 === void 0 || at === "" || at.length > 160) toLegacy(name2, key2, entry);
-      else out[at] = { savedAt: saved8, value: entry.value };
-    }
-    return newestOf(out, max);
-  };
-  const suggestions = stamped("suggestions", LIMITS.suggestions.max);
-  const harSessions = stamped("harSessions", LIMITS.harSessions.max);
-  const operations = take("operations");
-  const runLoads = take("runLoads");
-  take("progress");
-  const drafts = stamped("drafts", LIMITS.drafts.max);
-  const series = {};
-  const rows = [];
-  const opPayloads = {};
-  for (const [handle2, entry] of Object.entries(operations)) {
-    const row3 = operationRow(handle2, entry);
-    if (row3 !== void 0) {
-      rows.push(row3);
-      opPayloads[handle2] = { savedAt: row3.updated_at, value: entry.value };
-      continue;
-    }
-    const dataset = handle2.startsWith(SERIES_PREFIX) ? encodeKey(handle2.slice(SERIES_PREFIX.length)) : "";
-    const value2 = seriesValue.safeParse(entry.value);
-    const saved8 = isoOf(entry.savedAt);
-    if (dataset !== "" && dataset.length <= 160 && value2.success && saved8 !== void 0) {
-      series[dataset] = { savedAt: saved8, value: value2.data };
-    } else {
-      toLegacy("operations", handle2, entry);
-    }
-  }
-  const kept2 = rows.slice(-LIMITS.operations);
-  const keptHandles = new Set(kept2.map((row3) => row3.handle));
-  for (const handle2 of Object.keys(opPayloads)) {
-    if (!keptHandles.has(handle2)) Reflect.deleteProperty(opPayloads, handle2);
-  }
-  const loads = {};
-  for (const [id, entry] of Object.entries(runLoads)) {
-    const value2 = runLoadValue.safeParse(entry.value);
-    const saved8 = isoOf(entry.savedAt);
-    if (!value2.success || saved8 === void 0 || id.startsWith("@") || id.length > 160 || id === "") {
-      toLegacy("runLoads", id, entry);
-      continue;
-    }
-    loads[id] = {
-      savedAt: saved8,
-      value: {
-        run_id: value2.data.execution_id,
-        requested_vu: value2.data.requested_vu,
-        effective_vu: value2.data.effective_vu
-      }
-    };
-  }
-  const newest = Object.entries(loads).sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt)).slice(0, LIMITS.run_loads);
-  const process3 = {};
-  if (kept2.length > 0) {
-    const latest = kept2.map((row3) => row3.updated_at).sort().at(-1) ?? kept2[0]?.updated_at ?? "";
-    process3[NEW_KEY] = { ...newProcess(NEW_KEY, latest), operations: kept2 };
-  }
-  const scrubbed = options3.scrubDeep === void 0 ? legacy : options3.scrubDeep(legacy);
-  const next = {
-    schema: STATE_SCHEMA,
-    process: process3,
-    suggestions,
-    harSessions,
-    drafts,
-    accountSeries: newestOf(series, LIMITS.account_series.max),
-    opPayloads,
-    runLoads: Object.fromEntries(newest)
-  };
-  if (Object.keys(scrubbed).length > 0) next["legacy"] = scrubbed;
-  return next;
 }
 
 // src/workspace/paths.ts
@@ -42278,40 +43975,12 @@ function removeBinding(root, projectId, currentUrl) {
 }
 
 // src/workspace/rebind.ts
-var LIVE = /* @__PURE__ */ new Set(["open", "granted", "running"]);
 var union2 = (first, second) => [
   .../* @__PURE__ */ new Set([...first, ...second])
 ];
 function mergeEntries(first, second) {
   const seen = /* @__PURE__ */ new Set();
   return [...first, ...second].filter((item) => !seen.has(item.id) && Boolean(seen.add(item.id))).map((item, index) => ({ item, index })).sort((a, b) => Date.parse(a.item.at) - Date.parse(b.item.at) || a.index - b.index).map(({ item }) => item);
-}
-var signature = (card) => LIVE.has(card.status) && card.calls.length > 0 ? card.calls.map((c) => `${c.tool}|${c.args_hash}`).join(";") : void 0;
-function mergeCards(existing, fresh) {
-  const pending = [...existing];
-  const replaced = /* @__PURE__ */ new Map();
-  const incoming = [];
-  for (const card of fresh) {
-    const sig = signature(card);
-    const twin = sig === void 0 ? -1 : pending.findIndex((kept3) => signature(kept3) === sig);
-    const kept2 = pending[twin];
-    if (kept2 === void 0) {
-      incoming.push(card);
-      continue;
-    }
-    pending[twin] = kept2;
-    replaced.set(card.id, kept2.id);
-  }
-  const excess = pending.length + incoming.length - LIMITS.pending;
-  const rank = (card) => LIVE.has(card.status) ? 1 : 0;
-  const doomed = new Set(
-    excess <= 0 ? [] : [...incoming].sort((a, b) => rank(a) - rank(b) || Date.parse(a.created_at) - Date.parse(b.created_at)).slice(0, excess)
-  );
-  return {
-    pending: [...pending, ...incoming.filter((card) => !doomed.has(card))],
-    replaced,
-    dropped: doomed.size
-  };
 }
 var newer = (kept2, other) => Date.parse(other.at) > Date.parse(kept2.at) ? other : kept2;
 function mergeSteps(existing, fresh) {
@@ -42328,31 +43997,14 @@ function mergeSteps(existing, fresh) {
   }
   return out;
 }
-function merge2(existing, fresh, now) {
+function merge2(existing, fresh) {
   const operations = new Map(existing.operations.map((o) => [o.handle, o]));
-  const cards = mergeCards(existing.pending, fresh.pending);
   for (const o of fresh.operations) {
     const held = operations.get(o.handle);
     if (held === void 0 || Date.parse(o.updated_at) > Date.parse(held.updated_at)) {
-      const target = o.pending_id === void 0 ? void 0 : cards.replaced.get(o.pending_id);
-      operations.set(o.handle, target === void 0 ? o : { ...o, pending_id: target });
+      operations.set(o.handle, o);
     }
   }
-  const log = mergeEntries(existing.log, fresh.log).map((e) => {
-    const target = e.consent?.pending_id === void 0 ? void 0 : cards.replaced.get(e.consent.pending_id);
-    return target === void 0 || e.consent === void 0 ? e : { ...e, consent: { ...e.consent, pending_id: target } };
-  });
-  const note = cards.dropped === 0 ? [] : [
-    {
-      id: "pr-rebind",
-      module: "process",
-      tool: "project_create",
-      code: "rebind_cards_dropped",
-      severity: "warning",
-      message: `${String(cards.dropped)} cards from before the project was created were dropped: the project holds too many cards.`,
-      at: now
-    }
-  ];
   return {
     ...existing,
     ids: {
@@ -42371,24 +44023,23 @@ function merge2(existing, fresh, now) {
       functional: { ...fresh.choices.functional, ...existing.choices.functional }
     },
     steps: mergeSteps(existing.steps, fresh.steps),
-    pending: cards.pending,
     operations: [...operations.values()],
-    problems: [...existing.problems, ...fresh.problems, ...note],
-    log,
+    problems: [...existing.problems, ...fresh.problems],
+    log: mergeEntries(existing.log, fresh.log),
     reads: mergeEntries(existing.reads, fresh.reads),
     reads_total: existing.reads_total + fresh.reads_total
   };
 }
-function rebindState(state, projectId, now) {
+function rebindState(state, projectId) {
   const fresh = state.process[NEW_KEY];
   if (fresh === void 0) return state;
   const rest2 = Object.fromEntries(Object.entries(state.process).filter(([key2]) => key2 !== NEW_KEY));
   const existing = rest2[projectId];
-  const moved2 = existing === void 0 ? { ...fresh, ids: { ...fresh.ids, project_id: projectId } } : merge2(existing, fresh, now);
+  const moved2 = existing === void 0 ? { ...fresh, ids: { ...fresh.ids, project_id: projectId } } : merge2(existing, fresh);
   return { ...state, bound_project_id: projectId, process: { ...rest2, [projectId]: moved2 } };
 }
 function bindProject(store, newId) {
-  return store.writeState((state, now) => rebindState(state, newId, now));
+  return store.writeState((state) => rebindState(state, newId));
 }
 function forgetProjectsState(state, projectIds) {
   const gone = new Set(projectIds);
@@ -42424,7 +44075,7 @@ async function adoptBinding(store, root, key2) {
 
 // src/workspace/reducer.ts
 import { randomBytes as randomBytes3 } from "node:crypto";
-import { existsSync as existsSync4, readFileSync as readFileSync4 } from "node:fs";
+import { existsSync as existsSync4, readFileSync as readFileSync4, renameSync as renameSync2 } from "node:fs";
 import { join as join5 } from "node:path";
 
 // src/workspace/build.ts
@@ -42478,7 +44129,7 @@ function invalidatedBy(triggers) {
 }
 function invalidateChecks(steps, targets, now) {
   const next = { ...steps };
-  const changed = [];
+  const changed2 = [];
   for (const target of targets) {
     const step2 = next[target.module];
     const held = step2?.checks[target.check];
@@ -42490,9 +44141,9 @@ function invalidateChecks(steps, targets, now) {
         [target.check]: { ok: null, at: now, by: `invalidated:${target.trigger}` }
       }
     };
-    changed.push(target);
+    changed2.push(target);
   }
-  return { steps: next, changed };
+  return { steps: next, changed: changed2 };
 }
 
 // src/workspace/lock.ts
@@ -42717,7 +44368,8 @@ function settleProcess(p) {
 }
 
 // src/workspace/reducer.ts
-var PROCESS_STATE_SCHEMA = 3;
+var PROCESS_STATE_SCHEMA = 4;
+var newEpoch = () => randomBytes3(8).toString("hex");
 var STATE_FILE = join5("loadcraft", ".cache", "state.json");
 var STATE_FIELDS = [
   "ids",
@@ -42728,14 +44380,17 @@ var STATE_FIELDS = [
   "choices",
   "checks",
   "operations",
-  "problems"
+  "problems",
+  "work_since"
 ];
 function reduce(p, u, ctx) {
+  const latch = p.work_since === void 0 ? u.work_since : void 0;
+  const changes2 = (field3) => field3 === "work_since" ? latch !== void 0 : u[field3] !== void 0;
   const triggers = triggersOf(ctx.tool, p.choices, u.choices).filter(
     (trigger) => ctx.failed !== true && ctx.inert !== true || trigger !== ctx.tool
   );
   const invalidation = invalidatedBy(triggers);
-  if (STATE_FIELDS.every((field3) => u[field3] === void 0) && invalidation.length === 0) return p;
+  if (!STATE_FIELDS.some(changes2) && invalidation.length === 0) return p;
   const newId = ctx.newId ?? (() => randomBytes3(4).toString("hex"));
   const ids = { ...p.ids };
   for (const key2 of u.unset ?? []) {
@@ -42777,7 +44432,7 @@ function reduce(p, u, ctx) {
     }
     steps[module] = { ...step2, checks: merged };
   }
-  if (STATE_FIELDS.every((field3) => u[field3] === void 0) && invalidated.changed.length === 0) {
+  if (!STATE_FIELDS.some(changes2) && invalidated.changed.length === 0) {
     return p;
   }
   const operations = [...p.operations];
@@ -42851,6 +44506,7 @@ function reduce(p, u, ctx) {
   }
   return {
     ...p,
+    ...latch === void 0 ? {} : { work_since: latch },
     // the step of the process is the reducer's alone: ProcessUpdate has no key for it
     step: currentStep(settledSteps.steps),
     ids,
@@ -42862,6 +44518,7 @@ function reduce(p, u, ctx) {
   };
 }
 var KNOWN_FIELDS = new Set(Object.keys(State.shape));
+var isOlderSchema = (schema) => typeof schema === "number" && Number.isInteger(schema) && schema < PROCESS_STATE_SCHEMA;
 var WRITER_FIELD = "writer";
 var ownWrites = /* @__PURE__ */ new Map();
 var writeSeq = 0;
@@ -42882,7 +44539,7 @@ function deepFreeze(value2) {
   return value2;
 }
 function createProcessStore(root, options3) {
-  const clock2 = options3.clock ?? systemClock;
+  const clock2 = options3.clock ?? systemClock2;
   const statePath = join5(root, STATE_FILE);
   const invalid3 = (error2) => {
     const fields3 = error2.issues.slice(0, 5).map((issue2) => {
@@ -42913,8 +44570,11 @@ function createProcessStore(root, options3) {
       throw unreadable2();
     }
     if (typeof parsed2 !== "object" || parsed2 === null || Array.isArray(parsed2)) throw unreadable2();
-    let raw = parsed2;
-    raw = options3.migrate?.(raw) ?? raw;
+    const raw = parsed2;
+    if (isOlderSchema(raw.schema)) {
+      const fresh = { schema: PROCESS_STATE_SCHEMA };
+      return { raw: fresh, text: text13, state: typed(fresh), older: true };
+    }
     if (raw.schema !== PROCESS_STATE_SCHEMA) {
       throw new ToolError("state_schema_unsupported", {
         message: `The state file uses schema ${String(raw.schema)}, which this plugin version does not know.`,
@@ -42940,16 +44600,10 @@ function createProcessStore(root, options3) {
     if (!checked2.success) throw invalid3(checked2.error);
     return checked2.data;
   };
-  const finishProcess = (changed, previous, nowMs, now) => {
-    const rev = (previous ?? changed).rev + 1;
-    const trimmed2 = pruneProcess({ ...changed, rev, updated_at: now }, nowMs);
+  const finishProcess = (changed2, previous, nowMs, now) => {
+    const rev = (previous ?? changed2).rev + 1;
+    const trimmed2 = pruneProcess({ ...changed2, rev, updated_at: now }, nowMs);
     const pruned = { ...trimmed2, ...settleProcess(trimmed2) };
-    if (pruned.pending.length > LIMITS.pending) {
-      throw new ToolError("pending_full", {
-        message: `More than ${String(LIMITS.pending)} cards wait for a decision; no new card fits.`,
-        params: { limit: LIMITS.pending }
-      });
-    }
     const checked2 = Process.safeParse(options3.secrets.scrubDeep(pruned));
     if (!checked2.success) throw invalid3(checked2.error);
     return checked2.data;
@@ -42957,22 +44611,29 @@ function createProcessStore(root, options3) {
   const prepare5 = (seen, change3, foreign) => {
     const nowMs = clock2.now();
     const now = new Date(nowMs).toISOString();
-    const changed = change3(deepFreeze(seen), now, foreign);
-    if (changed === seen) return void 0;
+    const changed2 = change3(deepFreeze(seen), now, foreign);
+    if (changed2 === seen) return void 0;
     const process3 = {};
-    for (const [key2, p] of Object.entries(changed.process)) {
+    for (const [key2, p] of Object.entries(changed2.process)) {
       const previous = seen.process[key2];
       process3[key2] = p === previous ? p : finishProcess(p, previous, nowMs, now);
     }
-    const next = options3.secrets.scrubDeep(pruneCache({ ...changed, process: process3 }, nowMs));
+    const next = options3.secrets.scrubDeep(
+      pruneCache(
+        { ...changed2, process: process3, revision: seen.revision + 1, epoch: changed2.epoch ?? newEpoch() },
+        nowMs
+      )
+    );
     const checked2 = State.safeParse(next);
     if (!checked2.success) throw invalid3(checked2.error);
     return checked2.data;
   };
-  const commit2 = (raw, next) => {
+  const commit2 = (read3, next) => {
+    const raw = read3.raw;
     const unknown2 = Object.fromEntries(
       Object.entries(raw).filter(([field3]) => !KNOWN_FIELDS.has(field3) && field3 !== WRITER_FIELD)
     );
+    if (read3.older === true) renameSync2(statePath, `${statePath}.bak`);
     writeSeq += 1;
     const writer = { build: WRITER_BUILD, pid: process.pid, seq: writeSeq };
     const out = { ...unknown2, ...next, schema: PROCESS_STATE_SCHEMA, [WRITER_FIELD]: writer };
@@ -42997,7 +44658,7 @@ function createProcessStore(root, options3) {
       () => {
         const fresh = readFile2();
         if (fresh.text === seen.text) {
-          commit2(fresh.raw, first);
+          commit2(fresh, first);
           return { state: first, written: true, attempts: 1, ...flagged(seenForeign) };
         }
         const foreign = foreignOf(statePath, fresh) ?? seenForeign;
@@ -43012,7 +44673,7 @@ function createProcessStore(root, options3) {
             hint: "Call again."
           });
         }
-        commit2(latest.raw, retry);
+        commit2(latest, retry);
         return { state: retry, written: true, attempts: 2, ...flagged(foreign) };
       },
       options3.lock
@@ -43070,7 +44731,7 @@ function createProcessStore(root, options3) {
 }
 
 // src/workspace/cache.ts
-var STATE_SCHEMA_VERSION = 3;
+var STATE_SCHEMA_VERSION = 4;
 var MIN_ROW_PROGRESS_MS = 1e3;
 function containsSecret(value2, seen = /* @__PURE__ */ new WeakSet()) {
   if (typeof value2 !== "object" || value2 === null) return false;
@@ -43087,27 +44748,25 @@ var TTL_MS = {
   accountSeries: LIMITS.account_series.days * 864e5,
   selfCheckViews: LIMITS.self_check.hours * 36e5
 };
-function place(section3, key2) {
-  if (section3 === "operations") return isHandleKey(key2) ? { field: "opPayloads", key: key2 } : void 0;
-  if (section3 === "runLoads") return { field: "runLoads", key: key2 };
-  return { field: section3, key: encodeKey(key2) };
+function place(section2, key2) {
+  if (section2 === "runLoads") return { field: "runLoads", key: key2 };
+  return { field: section2, key: encodeKey(key2) };
 }
-var fieldOf = (section3) => section3 === "operations" ? "opPayloads" : section3;
-var nameOf = (field3, stored) => field3 === "opPayloads" || field3 === "runLoads" ? stored : decodeKey(stored);
-var runLoadValue2 = object({
+var nameOf = (field3, stored) => field3 === "runLoads" ? stored : decodeKey(stored);
+var runLoadValue = object({
   run_id: string2(),
   requested_vu: number2(),
   effective_vu: number2()
 });
-var isoEntry2 = object({ savedAt: string2(), value: unknown() });
+var isoEntry = object({ savedAt: string2(), value: unknown() });
 var readEntry = (field3, value2, nowMs) => {
-  const checked2 = isoEntry2.safeParse(value2);
+  const checked2 = isoEntry.safeParse(value2);
   if (!checked2.success) return void 0;
   const savedAt = Date.parse(checked2.data.savedAt);
   const ttl = TTL_MS[field3];
   if (nowMs !== void 0 && ttl !== void 0 && savedAt < nowMs - ttl) return void 0;
   if (field3 !== "runLoads") return { savedAt, value: checked2.data.value };
-  const load = runLoadValue2.safeParse(checked2.data.value);
+  const load = runLoadValue.safeParse(checked2.data.value);
   if (!load.success) return void 0;
   const { run_id: id, requested_vu: requested, effective_vu: effective } = load.data;
   return {
@@ -43142,13 +44801,21 @@ function withRow(state, owner, handle2, row3, now) {
     found = true;
     const operations2 = [...p2.operations];
     if (row3 === void 0) operations2.splice(at, 1);
-    else operations2[at] = { ...p2.operations[at], updated_at: row3.updated_at };
+    else {
+      const kept2 = { ...p2.operations[at], updated_at: row3.updated_at };
+      delete kept2.payload;
+      operations2[at] = row3.payload === void 0 ? kept2 : { ...kept2, payload: row3.payload };
+    }
     process3[key2] = { ...p2, operations: operations2 };
   }
   if (found || row3 === void 0) return { ...state, process: process3 };
   const p = process3[owner] ?? newProcess(owner, now);
   const operations = withRoom(p.operations, Date.parse(now));
-  if (operations === void 0) return { ...state, process: process3 };
+  if (operations === void 0) {
+    throw new ToolError("internal_error", {
+      message: "The list of operations is full of running operations; this one cannot be recorded."
+    });
+  }
   process3[owner] = { ...p, operations: [...operations, row3] };
   return { ...state, process: process3 };
 }
@@ -43169,16 +44836,18 @@ function withEnded(state, call, handles) {
   else next.callEnded = Object.fromEntries(entries);
   return next;
 }
+function stateFilePath(root) {
+  return join6(root, "loadcraft", ".cache", "state.json");
+}
 function createStateCache(root, options3) {
-  const clock2 = options3.clock ?? systemClock;
-  const statePath = () => join6(root, "loadcraft", ".cache", "state.json");
-  const migrate2 = (input26) => migrateState(input26, { scrubDeep: (value2) => options3.secrets.scrubDeep(value2) });
+  const clock2 = options3.clock ?? systemClock2;
+  const statePath = () => stateFilePath(root);
   const empty4 = () => State.parse({ schema: STATE_SCHEMA_VERSION });
   const quarantine = (reason) => {
     const path = statePath();
     const target = existsSync5(`${path}.bak`) ? `${path}.${String(clock2.now())}.bak` : `${path}.bak`;
     try {
-      renameSync2(path, target);
+      renameSync3(path, target);
     } catch (cause) {
       throw new ToolError("state_unreadable", {
         message: "The state file is unreadable; moving it aside failed.",
@@ -43199,17 +44868,20 @@ function createStateCache(root, options3) {
       quarantine("invalid JSON");
       return empty4();
     }
-    if (typeof parsed2 === "object" && parsed2 !== null && "schema" in parsed2 && typeof parsed2.schema === "number" && parsed2.schema !== 1 && parsed2.schema !== STATE_SCHEMA_VERSION) {
+    const schema = typeof parsed2 === "object" && parsed2 !== null && "schema" in parsed2 ? parsed2.schema : void 0;
+    if (typeof schema === "number" && Number.isInteger(schema) && schema < STATE_SCHEMA_VERSION) {
+      return empty4();
+    }
+    if (typeof schema === "number" && schema !== STATE_SCHEMA_VERSION) {
       throw new ToolError("state_schema_unsupported", {
-        message: `The state file uses schema ${String(parsed2.schema)}, which this plugin version does not know.`,
+        message: `The state file uses schema ${String(schema)}, which this plugin version does not know.`,
         hint: "Update the LoadCraft plugin.",
-        params: { schema: String(parsed2.schema) }
+        params: { schema: String(schema) }
       });
     }
-    const migrated = migrate2(parsed2);
-    const checked2 = State.safeParse(migrated);
+    const checked2 = State.safeParse(parsed2);
     if (!checked2.success) {
-      if (migrated !== void 0 && migrated["schema"] === STATE_SCHEMA_VERSION) {
+      if (schema === STATE_SCHEMA_VERSION) {
         throw new ToolError("state_unreadable", {
           message: "The state file is unreadable.",
           hint: "Remove loadcraft/.cache/state.json by hand."
@@ -43223,16 +44895,20 @@ function createStateCache(root, options3) {
   const ends = /* @__PURE__ */ new Map();
   const progressAt = /* @__PURE__ */ new Map();
   const owner = () => processKey(root, options3.appUrl);
-  const storeOptions = { secrets: options3.secrets, clock: clock2, migrate: (raw) => migrate2(raw) };
+  const storeOptions = { secrets: options3.secrets, clock: clock2 };
   const store = createProcessStore(root, storeOptions);
   const quickStore = createProcessStore(root, { ...storeOptions, lock: { timeoutMs: 250 } });
   const write = async (change3, how) => {
     load();
     await (how?.quick === true ? quickStore : store).writeState(change3);
   };
-  const stored = (section3) => {
+  const operationEntries = () => Object.values(load().process).flatMap((p) => p.operations).filter((row3) => !OP_ENDED.has(row3.status) && !ends.has(row3.handle)).flatMap((row3) => {
+    const entry = entryOfRow(row3);
+    return entry === void 0 ? [] : [[row3.handle, entry]];
+  });
+  const stored = (section2) => {
     const state = load();
-    const field3 = fieldOf(section3);
+    const field3 = section2;
     const nowMs = clock2.now();
     const out = [];
     for (const [key2, raw] of Object.entries(state[field3])) {
@@ -43242,14 +44918,15 @@ function createStateCache(root, options3) {
     return out;
   };
   return {
-    get: (section3, key2) => {
-      if (section3 === "operations" && ends.has(key2)) return void 0;
-      const placed = place(section3, key2);
-      if (placed === void 0) return void 0;
+    get: (section2, key2) => {
+      if (section2 === "operations") {
+        return operationEntries().find(([handle2]) => handle2 === key2)?.[1];
+      }
+      const placed = place(section2, key2);
       return readEntry(placed.field, load()[placed.field][placed.key], clock2.now());
     },
-    entries: (section3) => section3 === "operations" ? stored(section3).filter(([key2]) => !ends.has(key2)) : stored(section3),
-    set: async (section3, key2, value2, how) => {
+    entries: (section2) => section2 === "operations" ? operationEntries() : stored(section2),
+    set: async (section2, key2, value2, how) => {
       if (containsSecret(value2)) {
         throw new ToolError("secret_not_storable", {
           message: "A secret value cannot be written to the state file."
@@ -43260,23 +44937,24 @@ function createStateCache(root, options3) {
           message: "A registered secret value cannot be written to the state file."
         });
       }
-      const placed = place(section3, key2);
-      if (placed === void 0) {
-        throw new ToolError("internal_error", {
-          message: `The operations section takes handles of operations only, not "${key2}".`
-        });
-      }
-      if (section3 === "operations") ends.delete(key2);
       const savedAt = clock2.now();
-      const { field: field3, key: at } = placed;
+      if (section2 === "operations") {
+        const row3 = isHandleKey(key2) ? operationRow(key2, { savedAt, value: value2 }, options3.tool) : void 0;
+        if (row3 === void 0) {
+          throw new ToolError("internal_error", {
+            message: `The operations section takes the entry of an operation under its handle, not "${key2}".`
+          });
+        }
+        ends.delete(key2);
+        await write((state, now) => withRow(state, owner(), key2, row3, now), how);
+        return;
+      }
+      const { field: field3, key: at } = place(section2, key2);
       const entry = storedEntry(field3, savedAt, value2);
-      await write((state, now) => {
-        const next = { ...state, [field3]: { ...state[field3], [at]: entry } };
-        return section3 === "operations" ? withRow(next, owner(), key2, operationRow(key2, { savedAt, value: value2 }, options3.tool), now) : next;
-      }, how);
+      await write((state) => ({ ...state, [field3]: { ...state[field3], [at]: entry } }), how);
     },
-    update: async (section3, key2, change3, how) => {
-      const { field: field3, key: at } = place(section3, key2) ?? { field: fieldOf(section3), key: key2 };
+    update: async (section2, key2, change3, how) => {
+      const { field: field3, key: at } = place(section2, key2);
       const savedAt = clock2.now();
       await write((state) => {
         const current = readEntry(field3, state[field3][at], savedAt)?.value;
@@ -43294,16 +44972,22 @@ function createStateCache(root, options3) {
         return { ...state, [field3]: { ...state[field3], [at]: storedEntry(field3, savedAt, value2) } };
       }, how);
     },
-    delete: async (section3, key2, how) => {
-      const placed = place(section3, key2);
-      if (placed === void 0) return;
-      if (section3 === "operations") ends.delete(key2);
-      const { field: field3, key: at } = placed;
-      await write((state, now) => {
+    delete: async (section2, key2, how) => {
+      if (section2 === "operations") {
+        if (!isHandleKey(key2)) return;
+        ends.delete(key2);
+        const held = Object.values(load().process).some(
+          (p) => p.operations.some((o) => o.handle === key2)
+        );
+        if (!held) return;
+        await write((state, now) => withRow(state, owner(), key2, void 0, now), how);
+        return;
+      }
+      const { field: field3, key: at } = place(section2, key2);
+      await write((state) => {
         if (!(at in state[field3])) return state;
         const rest2 = Object.fromEntries(Object.entries(state[field3]).filter(([k]) => k !== at));
-        const next = { ...state, [field3]: rest2 };
-        return section3 === "operations" ? withRow(next, owner(), key2, void 0, now) : next;
+        return { ...state, [field3]: rest2 };
       }, how);
     },
     prune: async (maxAgeMs) => {
@@ -43317,19 +45001,23 @@ function createStateCache(root, options3) {
           "harSessions",
           "drafts",
           "accountSeries",
-          "opPayloads",
           "runLoads",
           "selfCheckViews"
         ]) {
           const kept2 = {};
           for (const [key2, raw] of Object.entries(next[field3])) {
             const entry = readEntry(field3, raw);
-            if (entry !== void 0 && entry.savedAt < limit) {
-              removed += 1;
-              if (field3 === "opPayloads") next = withRow(next, owner(), key2, void 0, now);
-            } else kept2[key2] = raw;
+            if (entry !== void 0 && entry.savedAt < limit) removed += 1;
+            else kept2[key2] = raw;
           }
           next = { ...next, [field3]: kept2 };
+        }
+        for (const p of Object.values(next.process)) {
+          for (const row3 of p.operations) {
+            if (OP_ENDED.has(row3.status) || Date.parse(row3.updated_at) >= limit) continue;
+            removed += 1;
+            next = withRow(next, owner(), row3.handle, void 0, now);
+          }
         }
         return removed === 0 ? state : next;
       });
@@ -43381,6 +45069,8 @@ function createStateCache(root, options3) {
       }, how);
     },
     process: () => load().process[owner()],
+    revision: () => load().revision,
+    epoch: () => load().epoch,
     endOperation: (row3) => {
       ends.set(row3.handle, row3);
     },
@@ -43437,7 +45127,7 @@ function logToolOf(tool, args, data) {
 var AWAITING_DECISION = "awaiting the user's decision";
 var PLANNING = "run_plan";
 var LIMIT = { summary: 200, value: 120, pair: 40, handle: 160, note: 160 };
-var PLACEHOLDER = /\{([A-Za-z_][A-Za-z0-9_]*(?:\|[A-Za-z_][A-Za-z0-9_]*)*)\}/g;
+var PLACEHOLDER2 = /\{([A-Za-z_][A-Za-z0-9_]*(?:\|[A-Za-z_][A-Za-z0-9_]*)*)\}/g;
 var CODE_SHAPE = /^[a-z][a-z0-9_]{0,63}$/;
 var Url = url();
 function cut(text13, max) {
@@ -43479,7 +45169,7 @@ function agrees(own2, other) {
 function logValueCollisions(template, values, data) {
   if (values === void 0) return [];
   const slots2 = new Set(
-    [...template.matchAll(PLACEHOLDER)].flatMap(([, inner = ""]) => inner.split("|"))
+    [...template.matchAll(PLACEHOLDER2)].flatMap(([, inner = ""]) => inner.split("|"))
   );
   const fromData = templateValues(data);
   return Object.entries(values).filter(([key2, raw]) => {
@@ -43501,11 +45191,11 @@ function slotText(inner, map) {
 }
 function fillWith(template, values, missing) {
   const map = isValueMap(values) ? values : templateValues(values);
-  return template.replace(PLACEHOLDER, (_slot, inner) => slotText(inner, map) ?? missing);
+  return template.replace(PLACEHOLDER2, (_slot, inner) => slotText(inner, map) ?? missing);
 }
 function unfilledSlots(template, values) {
   const map = isValueMap(values) ? values : templateValues(values);
-  return [...template.matchAll(PLACEHOLDER)].map(([, inner = ""]) => inner).filter((inner) => slotText(inner, map) === void 0);
+  return [...template.matchAll(PLACEHOLDER2)].map(([, inner = ""]) => inner).filter((inner) => slotText(inner, map) === void 0);
 }
 var UNFILLED_SLOT = "none";
 function summary(template, values) {
@@ -44633,8 +46323,7 @@ function withLog(tool, journal) {
           const built = { ...draft, has_detail: keepsDetail };
           const store = journal(ctx.config.stateRoot, {
             secrets: ctx.secrets,
-            clock: ctx.clock,
-            migrate: (raw) => migrateState(raw, { scrubDeep: (value2) => ctx.secrets.scrubDeep(value2) })
+            clock: ctx.clock
           });
           const key2 = processKey(ctx.config.stateRoot, ctx.config.appUrl);
           await adoptBinding(store, ctx.config.stateRoot, key2);
@@ -44827,7 +46516,7 @@ async function handleCall(tool, args, mcpCtx, deps, canAsk) {
   const log = deps.log.scope({ tool: tool.name });
   const scope = new CallSecretScope(log);
   scope.add(config2.token.reveal());
-  const clock2 = deps.clock ?? systemClock;
+  const clock2 = deps.clock ?? systemClock2;
   const state = createStateCache(config2.stateRoot, {
     logger: log,
     secrets: scope,
@@ -44885,10 +46574,10 @@ function failureOf(error2) {
   return { error: error2.name, message: message2, frames };
 }
 function registerTools(server, tools11, deps) {
-  const sorted = [...tools11].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  const sorted2 = [...tools11].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   const { journal } = deps;
   const { telemetry } = deps.services;
-  const logged2 = sorted.map((one) => journal === void 0 ? one : withLog(one, journal));
+  const logged2 = sorted2.map((one) => journal === void 0 ? one : withLog(one, journal));
   const registered = telemetry === void 0 ? logged2 : logged2.map((one) => observeTool(one, telemetry));
   for (const tool of registered) {
     server.registerTool(
@@ -45274,17 +46963,6 @@ function renderBindings(data, t) {
     ...data.unchanged ? [t("data.bindings.unchanged")] : [],
     ...nextLines(data.next, t)
   ].join("\n");
-}
-
-// src/contract/reads.ts
-function reads() {
-  return (schema) => schema;
-}
-function readsTable() {
-  return (table3) => table3;
-}
-function sendsTable() {
-  return (table3) => table3;
 }
 
 // src/api/context.ts
@@ -46321,6 +47999,27 @@ function provenanceOf(map) {
 }
 
 // src/api/status.ts
+var PROBE_CODE = /^[a-z][a-z_]{0,31}$/u;
+var lastProbeSchema = reads()(
+  looseObject({
+    checked_at: string2().optional().catch(void 0),
+    ok: boolean2().optional().catch(void 0),
+    results: array(looseObject({ kind: string2().catch(""), status: string2().catch("") })).optional().catch(void 0)
+  }).nullish().catch(null)
+);
+function probeOf(lastProbe) {
+  const probe = lastProbeSchema.parse(lastProbe);
+  if (probe === null || probe === void 0) return { state: "never" };
+  const at = probe.checked_at === void 0 ? {} : { at: probe.checked_at };
+  const results = probe.results ?? [];
+  const bad = results.find((result) => result.status !== "ok");
+  if (bad !== void 0) {
+    return { state: "failed", ...at, code: PROBE_CODE.test(bad.status) ? bad.status : "unknown" };
+  }
+  if (results.length > 0 || probe.ok === true) return { state: "ok", ...at };
+  if (probe.ok === false) return { state: "failed", ...at, code: "unknown" };
+  return { state: "never" };
+}
 var nullable4 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var identitySchema = reads()(
   object({ user_id: nullable4(string2()) })
@@ -46370,11 +48069,13 @@ async function listEnvironmentFacts(api, projectId) {
   );
   return {
     states: data.items.map((item) => ({
+      id: item.id,
       name: item.name,
       isDefault: item.is_default,
       protected: item.protected,
       active: item.is_active,
-      caps: capsSchema.parse(item.workload_caps)
+      caps: capsSchema.parse(item.workload_caps),
+      probe: probeOf(item.last_probe)
     })),
     frontend: data.items.some((item) => (item.frontend_url?.trim() ?? "") !== "")
   };
@@ -46387,7 +48088,11 @@ var scenarioList2 = reads()(
         name: string2(),
         source_flow_id: nullable4(string2()),
         current_version: nullable4(number2()),
-        self_check: object({ status: string2(), missing_slots: array(string2()).catch([]) }).nullish().catch(null),
+        self_check: object({
+          status: string2(),
+          scenario_version: nullable4(number2()),
+          missing_slots: array(string2()).catch([])
+        }).nullish().catch(null),
         feeder_slots: array(object({ slot: string2(), label: nullable4(string2()) })).catch([])
       })
     )
@@ -46408,6 +48113,7 @@ async function listScenarioStates(api, projectId) {
       sourceFlowId: scenario.source_flow_id,
       version: scenario.current_version,
       selfCheck: scenario.self_check?.status ?? null,
+      selfCheckVersion: scenario.self_check?.scenario_version ?? null,
       slots: scenario.feeder_slots.map((slot) => ({
         slot: slot.slot,
         label: slot.label ?? slot.slot,
@@ -46439,7 +48145,8 @@ var executionList2 = reads()(
         source: nullable4(string2()),
         run_exit_code: nullable4(number2()),
         result_has_errors: nullable4(boolean2()),
-        sla_verdict: slaVerdictSchema
+        sla_verdict: slaVerdictSchema,
+        run_manifest: object({ target_environment_name: nullable4(string2()) }).nullish().catch(null)
       })
     )
   })
@@ -46453,12 +48160,14 @@ async function listRecentRuns(api, projectId) {
     })
   );
   return executionList2.parse(data).executions.filter((run) => run.source !== SELF_CHECK_SOURCE).map((run) => {
+    const environment = run.run_manifest?.target_environment_name ?? "";
     const base3 = {
       id: run.id,
       status: run.status,
       scenarioId: run.scenario_id,
       compositeId: run.composite_id,
-      when: run.started_at ?? run.created_at ?? ""
+      when: run.started_at ?? run.created_at ?? "",
+      ...environment === "" ? {} : { environment }
     };
     if (!isExecutionStatus(run.status)) return base3;
     const verdict = runVerdict({
@@ -46485,6 +48194,94 @@ async function hasAnalysis(api, projectId, executionId) {
   } catch (error2) {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) return false;
     throw error2;
+  }
+}
+var resultsList = reads()(
+  object({
+    results: array(object({ execution_id: string2(), p95: nullable4(number2()) }))
+  })
+);
+async function listRunP95(api, projectId) {
+  try {
+    const data = await must(
+      api.services.http.GET("/api/v1/projects/{project_id}/gatling/results", {
+        params: { path: { project_id: projectId }, query: { limit: LIST_LIMIT2 } },
+        signal: api.signal
+      })
+    );
+    return new Map(
+      resultsList.parse(data).results.flatMap((row3) => row3.p95 === null ? [] : [[row3.execution_id, row3.p95]])
+    );
+  } catch (error2) {
+    if (api.signal.aborted || !(error2 instanceof LoadcraftApiError)) throw error2;
+    return /* @__PURE__ */ new Map();
+  }
+}
+var baselineAnswer = reads()(
+  object({
+    state: string2(),
+    baseline: object({
+      execution_id: string2(),
+      is_this_execution: boolean2(),
+      has_measurements: boolean2().catch(false)
+    }).nullish().catch(null)
+  })
+);
+var metricPair = object({ a: nullable4(number2()), b: nullable4(number2()) });
+var comparisonAnswer = reads()(
+  object({
+    comparable: boolean2().nullish().catch(null),
+    metrics: record(string2(), metricPair.catch({ a: null, b: null }))
+  })
+);
+var tenthOf = (value2) => Math.sign(value2) * Math.round(Math.abs(value2) * 10) / 10;
+async function readBaselineFacts(api, projectId, runId) {
+  let pinned;
+  try {
+    pinned = baselineAnswer.parse(
+      await must(
+        api.services.http.GET(
+          "/api/v1/projects/{project_id}/gatling/executions/{execution_id}/baseline",
+          { params: { path: { project_id: projectId, execution_id: runId } }, signal: api.signal }
+        )
+      )
+    );
+  } catch (error2) {
+    if (api.signal.aborted || !(error2 instanceof LoadcraftApiError)) throw error2;
+    return void 0;
+  }
+  const { baseline } = pinned;
+  if (pinned.state === "not_established" || baseline === null || baseline === void 0) {
+    return { baseline: "none" };
+  }
+  if (baseline.is_this_execution) return { baseline: "this" };
+  if (pinned.state === "unmeasured" || !baseline.has_measurements) return { baseline: "set" };
+  try {
+    const body2 = comparisonAnswer.parse(
+      await must(
+        api.services.http.GET("/api/v1/projects/{project_id}/gatling/executions/compare", {
+          params: {
+            path: { project_id: projectId },
+            query: { a: baseline.execution_id, b: runId }
+          },
+          signal: api.signal
+        })
+      )
+    );
+    if (body2.comparable === false) return { baseline: "set" };
+    const p95 = body2.metrics["p95"];
+    const failed2 = body2.metrics["ko_count"];
+    const total = body2.metrics["total_requests"];
+    const p95DeltaPct = p95?.a != null && p95.b !== null && p95.a > 0 ? tenthOf((p95.b - p95.a) / p95.a * 100) : void 0;
+    const errorDeltaPp = failed2?.a != null && failed2.b !== null && total?.a != null && total.a > 0 && total.b !== null && total.b > 0 ? tenthOf((failed2.b / total.b - failed2.a / total.a) * 100) : void 0;
+    return {
+      baseline: "set",
+      ...p95DeltaPct === void 0 ? {} : { p95DeltaPct },
+      ...errorDeltaPp === void 0 ? {} : { errorDeltaPp }
+    };
+  } catch (error2) {
+    if (api.signal.aborted || !(error2 instanceof LoadcraftApiError)) throw error2;
+    return { baseline: "set" };
   }
 }
 
@@ -47498,11 +49295,28 @@ function uuidArgument() {
 function asksForData(args) {
   return typeof args === "object" && args !== null && "format" in args && args.format === "data";
 }
+function withoutUpdateForPanel(outcome3, args) {
+  const fromPanel = typeof args === "object" && args !== null && "from_panel" in args && args.from_panel === true;
+  if (!fromPanel || outcome3.update === void 0) return outcome3;
+  const rest2 = { ...outcome3 };
+  const log = outcome3.update.log;
+  if (log === void 0) delete rest2.update;
+  else rest2.update = { log };
+  return rest2;
+}
 function notImplemented() {
   return Promise.reject(new ToolError("not_implemented"));
 }
 function moduleTool(meta2, spec) {
-  const input26 = strictObject({ ...spec.input, format: formatInput });
+  const panel = meta2.arguments?.find((argument) => argument.name === "from_panel");
+  const panelInput = panel !== void 0 && !("from_panel" in spec.input) ? {
+    from_panel: boolean2().default(false).describe(panel.doc ?? "Set only by the LoadCraft mod.")
+  } : {};
+  const input26 = strictObject({
+    ...spec.input,
+    ...panelInput,
+    format: formatInput
+  });
   const carded = "run" in spec && "card" in spec && (asksOnACard(meta2) || asksConditionally(meta2) || asksForSecret(meta2) || asksForProbe(meta2) || asksForRun(meta2) && (!lowersByArgument(meta2) || "lowered" in spec && typeof spec.lowered === "function") || // a tool lowered by argument is written only with the predicate that says which call it is
   asksUnlessLowered(meta2) && "lowered" in spec && typeof spec.lowered === "function") ? spec : void 0;
   const quiet = "run" in spec && !("card" in spec) && asksNothing(meta2) ? spec : void 0;
@@ -47514,7 +49328,7 @@ function moduleTool(meta2, spec) {
     input: input26,
     annotations: annotationsOf(meta2),
     ...extra === void 0 ? {} : { meta: extra },
-    run: (ctx, args) => carded !== void 0 ? runOnACard(meta2, carded, ctx, args) : quiet !== void 0 ? quiet.run(ctx, args) : notImplemented(),
+    run: (ctx, args) => carded !== void 0 ? runOnACard(meta2, carded, ctx, args) : quiet !== void 0 ? quiet.run(ctx, args).then((outcome3) => withoutUpdateForPanel(outcome3, args)) : notImplemented(),
     render: (data, t, args) => {
       const written = carded ?? quiet;
       if (asksForData(args) || written === void 0) return renderDataBlock(data);
@@ -47696,6 +49510,7 @@ var resultSchema = reads()(
     requests_per_second: nullableNumber,
     p95_histogram: nullableNumber,
     error_rate: nullableNumber,
+    peak_active_users: nullableNumber,
     time_series_data: array(object({ requests_per_second: nullableNumber })).catch([]).default([])
   })
 );
@@ -47711,7 +49526,9 @@ async function readRunNumbers(api, projectId, executionId) {
     )
   );
   const parsed2 = resultSchema.safeParse(data);
-  if (!parsed2.success) return { rps: null, p95Ms: null, errorRate: null, series: [] };
+  if (!parsed2.success) {
+    return { rps: null, p95Ms: null, errorRate: null, series: [], peakUsers: null };
+  }
   const result = parsed2.data;
   const series = result.time_series_data.flatMap(
     (row3) => row3.requests_per_second === null ? [] : [row3.requests_per_second]
@@ -47721,7 +49538,8 @@ async function readRunNumbers(api, projectId, executionId) {
     rps: series.at(-1) ?? result.requests_per_second,
     p95Ms: result.p95_histogram,
     errorRate: result.error_rate,
-    series
+    series,
+    peakUsers: result.peak_active_users
   };
 }
 var LIST_LIMIT3 = 100;
@@ -47825,1217 +49643,14 @@ async function listRunningExecutions(api, projectId, now) {
   });
 }
 
-// node_modules/ws/wrapper.mjs
-var import_stream = __toESM(require_stream(), 1);
-var import_extension = __toESM(require_extension(), 1);
-var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
-var import_receiver = __toESM(require_receiver(), 1);
-var import_sender = __toESM(require_sender(), 1);
-var import_subprotocol = __toESM(require_subprotocol(), 1);
-var import_websocket = __toESM(require_websocket(), 1);
-var import_websocket_server = __toESM(require_websocket_server(), 1);
-
-// src/ws/frames.ts
-var str = string2();
-var int2 = number2().int();
-var bool = boolean2();
-var obj = looseObject({});
-var refineServer = readsTable()({
-  "flow-suggestions-refine:progress": looseObject({
-    job_id: str,
-    status: str,
-    progress: int2,
-    current_step: str.optional(),
-    step_label: str.optional(),
-    described: int2.nullish(),
-    total: int2.nullish()
-  }),
-  "flow-suggestions-refine:complete": looseObject({
-    job_id: str,
-    status: str,
-    result: obj
-  }),
-  "flow-suggestions-refine:error": looseObject({
-    job_id: str,
-    error: str.nullable(),
-    recoverable: bool.nullish(),
-    reason: str.nullish()
-  }),
-  "flow-suggestions-refine:cancelled": looseObject({ job_id: str })
-});
-var batchServer = readsTable()({
-  "batch-generation:basket-progress": looseObject({
-    basket_id: str,
-    step_label: str.optional(),
-    progress: int2.optional()
-  }),
-  "batch-generation:basket-complete": looseObject({
-    basket_id: str,
-    flow_id: str,
-    flow_name: str.optional(),
-    needs_input: array(unknown()).nullish()
-  }),
-  "batch-generation:basket-error": looseObject({
-    basket_id: str,
-    error: str,
-    retryable: bool.optional()
-  }),
-  "batch-generation:complete": looseObject({
-    success_count: int2,
-    failed_count: int2
-  }),
-  "batch-generation:error": looseObject({
-    error: str.nullable(),
-    recoverable: bool.nullish(),
-    reason: str.nullish(),
-    success_count: int2.optional(),
-    failed_count: int2.optional()
-  })
-});
-var scenarioServer = readsTable()({
-  "gatling-scenario:progress": looseObject({
-    progress: int2,
-    current_step: str.optional(),
-    step_label: str.optional(),
-    planner_path: str.optional(),
-    planner_path_reason: str.optional()
-  }),
-  "gatling-scenario:complete": looseObject({
-    run_id: str.optional(),
-    scenario_id: str
-  }),
-  "gatling-scenario:error": looseObject({
-    error: str,
-    recoverable: bool.optional(),
-    status_code: int2.optional()
-  }),
-  "gatling-scenario:cancelled": looseObject({ run_id: str.optional() })
-});
-var analysisServer = readsTable()({
-  "gatling-analysis:progress": looseObject({
-    progress: int2,
-    current_step: str.optional(),
-    step_label: str.optional()
-  }),
-  "gatling-analysis:complete": looseObject({
-    run_id: str.optional(),
-    analysis: obj
-  }),
-  "gatling-analysis:error": looseObject({
-    error: str,
-    recoverable: bool.optional()
-  })
-});
-var harPath = looseObject({
-  name: str,
-  steps: array(unknown()),
-  depends_on_prior: bool.optional(),
-  rationale: str.optional()
-});
-var harServer = readsTable()({
-  "har:progress": looseObject({
-    status: str.optional(),
-    progress: int2,
-    current_step: str.optional(),
-    step_label: str.optional()
-  }),
-  split_proposal: looseObject({ proposed_paths: array(harPath) }),
-  "har:complete": looseObject({
-    session_id: str.optional(),
-    status: str.optional(),
-    flow_id: str.optional(),
-    flow_name: str.optional(),
-    flows: array(looseObject({ flow_id: str, flow_name: str })).nullish()
-  }),
-  "har:error": looseObject({
-    error: str,
-    recoverable: bool.optional()
-  }),
-  "har:cancelled": looseObject({ session_id: str.optional() })
-});
-var harClient = sendsTable()({
-  "har:generate": looseObject({
-    flow_name: str,
-    action_groups: array(unknown()).optional(),
-    rejected_correlations: array(unknown()).optional(),
-    excluded_entry_indices: array(unknown()).optional(),
-    auth_username: str.optional(),
-    auth_password: str.optional()
-  }),
-  split_resume: looseObject({
-    paths: array(looseObject({ name: str, steps: array(unknown()) }))
-  }),
-  "har:cancel": looseObject({})
-});
-var describePath = looseObject({
-  name: str,
-  steps: array(unknown()),
-  depends_on_prior: bool.optional()
-});
-var describeProposedPath = describePath.extend({ creates_own_identity: bool.optional() });
-var describeServer = readsTable()({
-  split_proposal: looseObject({
-    proposed_paths: array(describeProposedPath),
-    shared_sign_in: bool.optional()
-  }),
-  drive_snapshot: looseObject({
-    setup: str,
-    paths: array(
-      looseObject({
-        path_index: int2,
-        name: str.optional(),
-        state: str,
-        stop_cause: str.nullish(),
-        reason: str.nullish(),
-        not_driven: bool.optional()
-      })
-    )
-  }),
-  path_stage: looseObject({
-    path_index: int2,
-    attempt: int2.optional(),
-    stage: str
-  }),
-  path_done: looseObject({
-    path_index: int2,
-    path_name: str.optional()
-  }),
-  path_failed: looseObject({
-    path_index: int2,
-    path_name: str.optional(),
-    reason: str.optional(),
-    attempt: int2.optional(),
-    will_retry: bool,
-    not_driven: bool.optional()
-  }),
-  agent_step: looseObject({
-    step: looseObject({
-      path_index: int2,
-      attempt: int2.nullish(),
-      step_number: int2.nullish(),
-      label: str,
-      plan_step_index: int2.nullish(),
-      outcome: str,
-      failure: str.nullish()
-    })
-  }),
-  help_requested: looseObject({
-    path_index: int2,
-    attempt: int2.optional(),
-    reason: str,
-    agent_says: str.nullish(),
-    expires_at: str.nullish()
-  }),
-  control_returned: looseObject({
-    path_index: int2,
-    attempt: int2.optional(),
-    reason: str,
-    choice: str.nullish(),
-    obstacle_kind: str.nullish()
-  }),
-  stop_accepted: looseObject({
-    reason: str.optional(),
-    path_index: int2.nullish(),
-    attempt: int2.nullish()
-  }),
-  stop_refused: looseObject({ code: str }),
-  split_resume_refused: looseObject({
-    detail: looseObject({
-      error: str.optional(),
-      message: str.optional(),
-      limit: int2.optional()
-    })
-  }),
-  message_denied: looseObject({
-    message_type: str.nullish(),
-    code: str
-  }),
-  complete: looseObject({ result: obj }),
-  error: looseObject({
-    error: str,
-    node: str.nullish(),
-    technical: str.nullish()
-  }),
-  cancelled: looseObject({}),
-  interrupted: looseObject({ error: str.nullish() }),
-  // the re-drive of one path of a finished walk (`flows_retry_walk`)
-  redrive_started: looseObject({
-    attempt: int2,
-    from_step: int2.nullable(),
-    path_index: int2,
-    started_at: str.nullable()
-  }),
-  redrive_cancelled: looseObject({ attempt: int2, path_index: int2 }),
-  redrive_result: looseObject({
-    attempt: int2,
-    path_index: int2,
-    outcome: str,
-    flow_id: str.nullable(),
-    flow_version: int2.nullable(),
-    failure: str.nullable(),
-    note: str.nullable(),
-    partial: bool,
-    stop_cause: str.nullable(),
-    refusal: obj.nullable()
-  })
-});
-var describeClient = sendsTable()({
-  split_resume: looseObject({ paths: array(describePath) }),
-  stop: looseObject({})
-});
-var healthCheckServer = readsTable()({
-  progress: looseObject({ node: str, progress: int2, status: str, details: obj.optional() }),
-  complete: looseObject({ result: obj }),
-  error: looseObject({ error: str, node: str.nullish(), technical: str.nullish() }),
-  cancelled: looseObject({})
-});
-var healthCheckClient = sendsTable()({
-  cancel: looseObject({})
-});
-var testTypesServer = readsTable()({
-  "test-types:progress": looseObject({
-    current_step: str,
-    mode: str,
-    progress: int2,
-    status: str,
-    step_label: str
-  }),
-  "test-types:complete": looseObject({
-    mode: str,
-    omitted_operations: array(unknown()),
-    run_id: str,
-    status: str,
-    created: int2.optional(),
-    rationale: str.nullish(),
-    skipped: int2.optional(),
-    soft_error_status_path: str.nullish(),
-    suggestions: array(unknown()).optional(),
-    test_types: array(unknown()).optional(),
-    total: int2.optional(),
-    uses_soft_errors: bool.optional()
-  }),
-  "test-types:error": looseObject({ error: str, mode: str, recoverable: bool })
-});
-var payloadGenServer = readsTable()({
-  "payload-gen:progress": looseObject({
-    current_step: str,
-    progress: int2,
-    status: str,
-    step_label: str
-  }),
-  "payload-gen:complete": looseObject({ run_id: str, status: str }),
-  "payload-gen:error": looseObject({ error: str, recoverable: bool })
-});
-var gatlingFeederServer = readsTable()({
-  "gatling-feeder:progress": looseObject({
-    progress: int2,
-    current_step: str.optional(),
-    step_label: str.optional()
-  }),
-  "gatling-feeder:complete": looseObject({ feeder_id: str, run_id: str.optional() }),
-  "gatling-feeder:error": looseObject({ error: str, recoverable: bool.optional() })
-});
-var serverSchemas = {
-  refine: refineServer,
-  batch: batchServer,
-  scenario: scenarioServer,
-  analysis: analysisServer,
-  har: harServer,
-  describe: describeServer,
-  healthCheck: healthCheckServer,
-  testTypes: testTypesServer,
-  payloadGen: payloadGenServer,
-  gatlingFeeder: gatlingFeederServer
-};
-var clientSchemas = {
-  refine: {},
-  batch: {},
-  scenario: {},
-  analysis: {},
-  har: harClient,
-  describe: describeClient,
-  healthCheck: healthCheckClient,
-  testTypes: {},
-  payloadGen: {},
-  gatlingFeeder: {}
-};
-var SERVER_SCHEMAS = serverSchemas;
-var CLIENT_SCHEMAS = clientSchemas;
-var CHANNEL_ENVELOPE = {
-  refine: "payload",
-  batch: "payload",
-  scenario: "payload",
-  analysis: "payload",
-  har: "payload",
-  describe: "flat",
-  healthCheck: "flat",
-  testTypes: "payload",
-  payloadGen: "payload",
-  gatlingFeeder: "payload"
-};
-var FLAT_OVERRIDES = {
-  har: ["split_proposal"]
-};
-function frameEnvelope(channel, type) {
-  return FLAT_OVERRIDES[channel]?.includes(type) === true ? "flat" : CHANNEL_ENVELOPE[channel];
-}
-var FrameParseError = class extends Error {
-  constructor(channel, frameType, field3, detail2) {
-    const where = field3 === "" ? "" : `, field "${field3}"`;
-    const what = frameType === "" ? "frame" : `frame "${frameType}"`;
-    super(`Channel "${channel}", ${what}${where}: ${detail2}`);
-    this.channel = channel;
-    this.frameType = frameType;
-    this.field = field3;
-    this.name = "FrameParseError";
-  }
-  channel;
-  frameType;
-  field;
-};
-function isRecord9(value2) {
-  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-}
-function decode2(channel, raw) {
-  let value2 = raw;
-  if (typeof raw === "string") {
-    try {
-      value2 = JSON.parse(raw);
-    } catch {
-      throw new FrameParseError(channel, "", "", "the text is not valid JSON");
-    }
-  }
-  if (!isRecord9(value2)) {
-    throw new FrameParseError(channel, "", "", "a frame must be a JSON object");
-  }
-  return value2;
-}
-function parseFrame(channel, raw) {
-  const frame = decode2(channel, raw);
-  const type = frame["type"];
-  if (typeof type !== "string" || type === "") {
-    throw new FrameParseError(channel, "", "type", "missing or not a string");
-  }
-  const schema = SERVER_SCHEMAS[channel][type];
-  if (schema === void 0) return { kind: "unknown", type };
-  const enveloped = frameEnvelope(channel, type) === "payload";
-  const payload = frame["payload"];
-  if (enveloped && !isRecord9(payload)) {
-    throw new FrameParseError(channel, type, "payload", "missing or not an object");
-  }
-  const body2 = enveloped ? payload : Object.fromEntries(Object.entries(frame).filter(([key2]) => key2 !== "type"));
-  const result = schema.safeParse(body2);
-  if (!result.success) {
-    const issue2 = result.error.issues[0];
-    const path = (issue2?.path ?? []).map(String).join(".");
-    const field3 = enveloped ? ["payload", path].filter((p) => p !== "").join(".") : path;
-    const detail2 = issue2?.code === "invalid_type" && issue2.input === void 0 ? "required key is missing" : issue2?.message ?? "invalid";
-    throw new FrameParseError(channel, type, field3, detail2);
-  }
-  return { kind: "frame", channel, type, data: result.data };
-}
-
-// src/ws/generated/channels.ts
-var CHANNELS = {
-  analysis: {
-    address: "/ws/gatling-analysis/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["gatling-analysis:progress", "gatling-analysis:complete", "gatling-analysis:error"],
-    clientTypes: [],
-    terminalFrames: ["gatling-analysis:complete", "gatling-analysis:error"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "analyze_execution_async_api_v1_projects__project_id__gatling_executions__execution_id__analyze_async_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "gatling-analysis:progress": "payload", "gatling-analysis:complete": "payload", "gatling-analysis:error": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  batch: {
-    address: "/ws/batch-generation/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["batch-generation:basket-progress", "batch-generation:basket-complete", "batch-generation:basket-error", "batch-generation:complete", "batch-generation:error"],
-    clientTypes: [],
-    terminalFrames: ["batch-generation:complete", "batch-generation:error"],
-    replay: { "mode": "events" },
-    closeCodes: { "4404": "Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found." },
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "batch_generate_flows_api_v1_projects__project_id__flow_suggestions_batch_generate_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "batch-generation:basket-progress": "payload", "batch-generation:basket-complete": "payload", "batch-generation:basket-error": "payload", "batch-generation:complete": "payload", "batch-generation:error": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  describe: {
-    address: "/ws/projects/{project_id}/scenario-from-description/runs/{run_id}",
-    params: ["project_id", "run_id"],
-    security: ["bearerToken", "sessionCookie"],
-    serverTypes: ["progress", "path_done", "path_failed", "path_stage", "split_proposal", "split_resume_refused", "drive_snapshot", "complete", "error", "cancelled", "interrupted", "agent_step", "agent_plan", "hint_accepted", "hint_refused", "hint_read", "hint_not_read", "stop_accepted", "stop_refused", "redrive_started", "redrive_diverged", "redrive_continued", "redrive_operator_part", "redrive_cancelled", "redrive_result", "replay_continue_refused", "help_requested", "control_taken", "control_returned", "message_denied"],
-    clientTypes: ["stop", "hint", "cancel", "replay_continue", "split_resume"],
-    terminalFrames: ["complete", "error", "cancelled", "interrupted"],
-    replay: { "mode": "state" },
-    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: Origin missing or not same-origin, or no viewer access to the project. After accept: follows message_denied project_access_denied.", "4404": "Handshake: run not found or not owned. After accept: follows message_denied run_not_found." },
-    requiresOrigin: true,
-    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_api_v1_projects__project_id__scenario_from_description_generate_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "progress": "flat", "path_done": "flat", "path_failed": "flat", "path_stage": "flat", "split_proposal": "flat", "split_resume_refused": "flat", "drive_snapshot": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "interrupted": "flat", "agent_step": "flat", "agent_plan": "flat", "hint_accepted": "flat", "hint_refused": "flat", "hint_read": "flat", "hint_not_read": "flat", "stop_accepted": "flat", "stop_refused": "flat", "redrive_started": "flat", "redrive_diverged": "flat", "redrive_continued": "flat", "redrive_operator_part": "flat", "redrive_cancelled": "flat", "redrive_result": "flat", "replay_continue_refused": "flat", "help_requested": "flat", "control_taken": "flat", "control_returned": "flat", "message_denied": "flat", "stop": "flat", "hint": "flat", "cancel": "flat", "replay_continue": "flat", "split_resume": "flat" },
-    rawServer: [],
-    rawClient: []
-  },
-  execution: {
-    address: "/ws/executions/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["execution:api_request", "api_request", "execution:api_response", "api_response", "execution:execution_complete", "execution_complete", "heartbeat"],
-    clientTypes: [],
-    terminalFrames: ["execution:execution_complete", "execution_complete"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "run_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "execution:api_request": "flat", "api_request": "flat", "execution:api_response": "flat", "api_response": "flat", "execution:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat" },
-    rawServer: [{ key: "ExecutionPong", kind: "text", text: "pong" }],
-    rawClient: [{ key: "ExecutionPing", kind: "text", text: "ping" }]
-  },
-  flowGeneration: {
-    address: "/ws/flow-generation/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["flow-generation:progress", "flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
-    clientTypes: ["flow-generation:cancel"],
-    terminalFrames: ["flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
-    replay: { "mode": "state" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "generate_flow_async_api_v1_projects__project_id__flows_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "flow-generation:progress": "payload", "flow-generation:complete": "payload", "flow-generation:error": "payload", "flow-generation:cancelled": "payload", "flow-generation:cancel": "flat" },
-    rawServer: [],
-    rawClient: []
-  },
-  gatlingExecution: {
-    address: "/ws/gatling/executions/{execution_id}",
-    params: ["execution_id"],
-    security: [],
-    serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
-    clientTypes: [],
-    terminalFrames: ["gatling:execution_complete", "execution_complete"],
-    replay: { "mode": "none" },
-    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
-    requiresOrigin: false,
-    startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
-    envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
-    rawServer: [{ key: "GatlingExecutionPong", kind: "text", text: "pong" }],
-    rawClient: [{ key: "GatlingExecutionPing", kind: "text", text: "ping" }]
-  },
-  gatlingExecutionLive: {
-    address: "/ws/gatling/executions/{execution_id}/live",
-    params: ["execution_id"],
-    security: [],
-    serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
-    clientTypes: [],
-    terminalFrames: ["gatling:execution_complete", "execution_complete"],
-    replay: { "mode": "none" },
-    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
-    requiresOrigin: false,
-    startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
-    envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
-    rawServer: [{ key: "GatlingExecutionPong", kind: "text", text: "pong" }],
-    rawClient: [{ key: "GatlingExecutionPing", kind: "text", text: "ping" }]
-  },
-  gatlingFeeder: {
-    address: "/ws/gatling-feeder/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
-    clientTypes: [],
-    terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post", "parameter": "run_id", "source": "request" }],
-    envelopes: { "gatling-feeder:progress": "payload", "gatling-feeder:complete": "payload", "gatling-feeder:error": "payload", "feeder.source_decided": "payload", "feeder.recipe_received": "payload", "feeder.budget_fallback": "payload", "feeder.validation_failed": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  har: {
-    address: "/ws/projects/{project_id}/har/{session_id}",
-    params: ["project_id", "session_id"],
-    security: ["bearerToken", "sessionCookie"],
-    serverTypes: ["har:progress", "har:complete", "har:error", "har:cancelled", "split_proposal"],
-    clientTypes: ["har:upload", "har:analyze", "har:generate", "har:cancel", "split_resume"],
-    terminalFrames: ["har:complete", "har:error", "har:cancelled"],
-    replay: { "mode": "none" },
-    closeCodes: { "4001": "No credentials, invalid token or Authorization header, or an API token in ?token= (reason query_token_not_accepted)", "4003": "Project access denied: not a member with viewer role, project not found, or API token pinned to another project" },
-    requiresOrigin: false,
-    startedBy: [{ "field": "har_session_id", "operationId": "upload_har_api_v1_projects__project_id__har_upload_post", "parameter": "session_id", "source": "response" }],
-    envelopes: { "har:progress": "payload", "har:complete": "payload", "har:error": "payload", "har:cancelled": "payload", "split_proposal": "flat", "har:upload": "flat", "har:analyze": "flat", "har:generate": "flat", "har:cancel": "flat", "split_resume": "flat" },
-    rawServer: [],
-    rawClient: []
-  },
-  healthCheck: {
-    address: "/ws/health-check/{session_id}",
-    params: ["session_id"],
-    security: [],
-    serverTypes: ["progress", "complete", "error", "cancelled"],
-    clientTypes: ["cancel"],
-    terminalFrames: ["complete", "error", "cancelled"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "session_id", "operationId": "trigger_health_check_api_scenarios__scenario_id__health_check_post", "parameter": "session_id", "source": "response" }],
-    envelopes: { "progress": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "cancel": "flat" },
-    rawServer: [],
-    rawClient: []
-  },
-  liveView: {
-    address: "/ws/projects/{project_id}/scenario-from-description/runs/{run_id}/live",
-    params: ["project_id", "run_id"],
-    security: ["sessionCookie"],
-    serverTypes: ["no_browser", "opening", "live", "blocked", "blank_page", "invalid_watch", "take_refused", "lease_refused", "control_granted", "control_ended", "control_idle", "input_refused", "navigation_refused", "select_options", "file_requested", "file_refused", "file_sent", "page_dialog", "page_dialog_closed", "message_denied"],
-    clientTypes: ["watch", "take_control", "claim_control", "hand_back", "input", "navigate", "choose_option", "send_file", "answer_dialog"],
-    terminalFrames: [],
-    replay: { "mode": "none" },
-    closeCodes: { "1011": "The image sender failed; reconnect for a new one.", "4001": "Handshake: no or invalid credentials, an API token, or a ?token= query parameter.", "4003": "Handshake: Origin missing or not same-origin, or no viewer access to the project. After accept: follows message_denied project_access_denied.", "4404": "Handshake: run not found or not owned. After accept: follows message_denied run_not_found." },
-    requiresOrigin: true,
-    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_api_v1_projects__project_id__scenario_from_description_generate_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "no_browser": "flat", "opening": "flat", "live": "flat", "blocked": "flat", "blank_page": "flat", "invalid_watch": "flat", "take_refused": "flat", "lease_refused": "flat", "control_granted": "flat", "control_ended": "flat", "control_idle": "flat", "input_refused": "flat", "navigation_refused": "flat", "select_options": "flat", "file_requested": "flat", "file_refused": "flat", "file_sent": "flat", "page_dialog": "flat", "page_dialog_closed": "flat", "message_denied": "flat", "watch": "flat", "take_control": "flat", "claim_control": "flat", "hand_back": "flat", "input": "flat", "navigate": "flat", "choose_option": "flat", "send_file": "flat", "answer_dialog": "flat" },
-    rawServer: [{ key: "LiveViewFrame", kind: "binary" }],
-    rawClient: []
-  },
-  payloadGen: {
-    address: "/ws/payload-gen/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["payload-gen:progress", "payload-gen:complete", "payload-gen:error"],
-    clientTypes: [],
-    terminalFrames: ["payload-gen:complete", "payload-gen:error"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "generate_payloads_async_api_v1_projects__project_id__generate_payloads_async_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "payload-gen:progress": "payload", "payload-gen:complete": "payload", "payload-gen:error": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  projectExecution: {
-    address: "/ws/projects/{project_id}/executions/{execution_id}",
-    params: ["project_id", "execution_id"],
-    security: [],
-    serverTypes: ["heartbeat"],
-    clientTypes: [],
-    terminalFrames: [],
-    replay: { "mode": "none" },
-    closeCodes: { "1008": "Token missing or under 16 chars, or run not found in project (before accept)", "1013": "100 connections server-wide or 10 for this execution (before accept)" },
-    requiresOrigin: false,
-    startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "execution_id", "source": "response" }],
-    envelopes: { "heartbeat": "flat" },
-    rawServer: [{ key: "ProjectExecutionPong", kind: "text", text: "pong" }],
-    rawClient: [{ key: "ProjectExecutionPing", kind: "text", text: "ping" }]
-  },
-  projectSetup: {
-    address: "/ws/project-setup/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["project-setup:connected", "project-setup:snapshot", "project-setup:progress", "project-setup:log", "project-setup:readiness", "project-setup:analysis_complete", "project-setup:project_created", "project-setup:complete", "project-setup:error", "project-setup:pong"],
-    clientTypes: ["project-setup:ping"],
-    terminalFrames: ["project-setup:complete", "project-setup:error"],
-    replay: { "mode": "state" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "analyze_project_setup_api_v1_project_setup_analyze_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "analyze_project_setup_for_project_api_v1_projects__project_id__setup_analyze_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "project-setup:connected": "payload", "project-setup:snapshot": "payload", "project-setup:progress": "payload", "project-setup:log": "payload", "project-setup:readiness": "payload", "project-setup:analysis_complete": "payload", "project-setup:project_created": "payload", "project-setup:complete": "payload", "project-setup:error": "payload", "project-setup:pong": "payload", "project-setup:ping": "flat" },
-    rawServer: [],
-    rawClient: []
-  },
-  refine: {
-    address: "/ws/flow-suggestions-refine/{job_id}",
-    params: ["job_id"],
-    security: [],
-    serverTypes: ["flow-suggestions-refine:progress", "flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
-    clientTypes: [],
-    terminalFrames: ["flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
-    replay: { "mode": "state" },
-    closeCodes: { "4404": "Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found." },
-    requiresOrigin: false,
-    startedBy: [{ "field": "job_id", "operationId": "suggest_refined_api_v1_projects__project_id__flow_suggestions_refine_post", "parameter": "job_id", "source": "response" }],
-    envelopes: { "flow-suggestions-refine:progress": "payload", "flow-suggestions-refine:complete": "payload", "flow-suggestions-refine:error": "payload", "flow-suggestions-refine:cancelled": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  scenario: {
-    address: "/ws/gatling-scenario/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["gatling-scenario:progress", "gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
-    clientTypes: [],
-    terminalFrames: ["gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
-    replay: { "mode": "state", "once": true },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "generate_scenario_async_api_v1_projects__project_id__gatling_scenarios_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_scenario_async_api_v1_projects__project_id__gatling_scenarios__scenario_id__regenerate_async_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "gatling-scenario:progress": "payload", "gatling-scenario:complete": "payload", "gatling-scenario:error": "payload", "gatling-scenario:cancelled": "payload" },
-    rawServer: [],
-    rawClient: []
-  },
-  testTypes: {
-    address: "/ws/test-types/{run_id}",
-    params: ["run_id"],
-    security: [],
-    serverTypes: ["test-types:progress", "test-types:complete", "test-types:error"],
-    clientTypes: [],
-    terminalFrames: ["test-types:complete", "test-types:error"],
-    replay: { "mode": "none" },
-    closeCodes: {},
-    requiresOrigin: false,
-    startedBy: [{ "field": "run_id", "operationId": "suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "generate_test_types_async_api_v1_projects__project_id__test_types_generate_async_post", "parameter": "run_id", "source": "response" }],
-    envelopes: { "test-types:progress": "payload", "test-types:complete": "payload", "test-types:error": "payload" },
-    rawServer: [],
-    rawClient: []
-  }
-};
-
-// src/ws/url.ts
-function channelRequirement(channel) {
-  const { security, requiresOrigin } = CHANNELS[channel];
-  if (requiresOrigin) return "identity_and_origin";
-  return security.includes("bearerToken") ? "identity" : "none";
-}
-var PLACEHOLDER2 = /\{([a-z_]+)\}/g;
-var DOT_SEGMENT = /^\.{1,2}$/;
-function encodeSegment(name2, value2) {
-  if (typeof value2 !== "string" || value2 === "" || DOT_SEGMENT.test(value2)) {
-    throw new Error(`Channel path parameter "${name2}" must be a non-empty identifier.`);
-  }
-  return encodeURIComponent(value2);
-}
-function channelUrl(apiUrl, channel, params) {
-  const template = CHANNELS[channel].address;
-  const given = params;
-  const expected = new Set([...template.matchAll(PLACEHOLDER2)].map((match) => match[1]));
-  for (const key2 of Object.keys(given)) {
-    if (!expected.has(key2)) {
-      throw new Error(`Channel "${channel}" has no path parameter "${key2}".`);
-    }
-  }
-  const path = template.replace(
-    PLACEHOLDER2,
-    (_match, name2) => encodeSegment(name2, given[name2])
-  );
-  const api = new URL(apiUrl);
-  const scheme = api.protocol === "https:" ? "wss:" : "ws:";
-  return new URL(`${scheme}//${api.host}${path}`);
-}
-function apiOrigin(apiUrl) {
-  return new URL(apiUrl).origin;
-}
-function redactUrl(url2) {
-  const parsed2 = typeof url2 === "string" ? new URL(url2) : url2;
-  return `${parsed2.protocol}//${parsed2.host}${parsed2.pathname}`;
-}
-
-// src/ws/channel.ts
-var DEFAULT_RECONNECT = Object.freeze({
-  attempts: 3,
-  delaysMs: Object.freeze([500, 2e3, 5e3])
-});
-var ChannelLost = class extends Error {
-  constructor(channel, reason, closeCode, attempts, options3) {
-    const why = reason === "silence" ? "no frame arrived within the silence limit" : `close code ${String(closeCode ?? 1006)}`;
-    const tried2 = attempts > 0 ? `, ${String(attempts)} reconnect attempts failed` : "";
-    super(`The "${channel}" channel was lost (${why}${tried2}).`, options3);
-    this.channel = channel;
-    this.reason = reason;
-    this.attempts = attempts;
-    if (closeCode !== void 0) this.closeCode = closeCode;
-  }
-  channel;
-  reason;
-  attempts;
-  name = "ChannelLost";
-  closeCode;
-};
-var ChannelUnavailable = class extends Error {
-  constructor(channel, message2, options3) {
-    super(message2, options3);
-    this.channel = channel;
-  }
-  channel;
-  name = "ChannelUnavailable";
-};
-var OPEN_TIMEOUT_MS = 1e4;
-var NORMAL_CLOSURE = 1e3;
-var ABNORMAL_CLOSURE = 1006;
-var KEEP_ALIVE_TYPES = /* @__PURE__ */ new Set(["heartbeat", "ping"]);
-var AUTH_FOR = {
-  none: "none",
-  identity: "token",
-  identity_and_origin: "token+origin"
-};
-var systemClock2 = {
-  now: () => Date.now(),
-  sleep(ms2, signal) {
-    return new Promise((resolve5, reject) => {
-      if (signal.aborted) {
-        reject(abortError2(signal));
-        return;
-      }
-      const onAbort = () => {
-        clearTimeout(timer);
-        reject(abortError2(signal));
-      };
-      const timer = setTimeout(() => {
-        signal.removeEventListener("abort", onAbort);
-        resolve5();
-      }, ms2);
-      signal.addEventListener("abort", onAbort, { once: true });
-    });
-  }
-};
-function abortError2(signal) {
-  const reason = signal.reason;
-  if (reason instanceof Error) return reason;
-  return new DOMException("The operation was aborted.", "AbortError");
-}
-function wait(clock2, ms2, signal) {
-  if (signal.aborted) return Promise.reject(abortError2(signal));
-  let onAbort;
-  const aborted2 = new Promise((_resolve, reject) => {
-    onAbort = () => reject(abortError2(signal));
-    signal.addEventListener("abort", onAbort, { once: true });
-  });
-  return Promise.race([clock2.sleep(ms2, signal), aborted2]).finally(() => {
-    if (onAbort !== void 0) signal.removeEventListener("abort", onAbort);
-  });
-}
-function textOf(data) {
-  if (Array.isArray(data)) return Buffer.concat(data).toString("utf8");
-  if (Buffer.isBuffer(data)) return data.toString("utf8");
-  return Buffer.from(data).toString("utf8");
-}
-function refusalForClose(channel, code, reason) {
-  const said = reason === "" ? "" : `: ${reason}`;
-  const details = { channel, closeCode: code };
-  switch (code) {
-    case 4001:
-      return new LoadcraftApiError({
-        status: 401,
-        code: "unauthorized",
-        message: `The "${channel}" channel did not accept the API token (close code 4001${said}).`,
-        details
-      });
-    case 4003:
-      return new LoadcraftApiError({
-        status: 403,
-        code: "forbidden",
-        message: `The "${channel}" channel refused access (close code 4003${said}).`,
-        details
-      });
-    case 4404:
-      return new LoadcraftApiError({
-        status: 404,
-        code: "not_found",
-        message: `The "${channel}" channel does not know this job or run: it is unknown or has expired (close code 4404${said}).`,
-        details
-      });
-    default:
-      return void 0;
-  }
-}
-function refusalForStatus(channel, status) {
-  const details = { channel, httpStatus: status };
-  switch (status) {
-    case 401:
-      return new LoadcraftApiError({
-        status,
-        code: "unauthorized",
-        message: `The "${channel}" channel refused the handshake (HTTP 401): the API token was not accepted.`,
-        details
-      });
-    case 403:
-      return new LoadcraftApiError({
-        status,
-        code: "forbidden",
-        message: `The "${channel}" channel refused the handshake (HTTP 403). The server compares the Origin header with the address it is reached at, so LOADCRAFT_API_URL must be the public address of the API.`,
-        details
-      });
-    case 404:
-      return new LoadcraftApiError({
-        status,
-        code: "not_found",
-        message: `The "${channel}" channel address was not found (HTTP 404).`,
-        details
-      });
-    default:
-      return void 0;
-  }
-}
-function isRefusal(error2) {
-  return error2 instanceof LoadcraftApiError;
-}
-var ChannelSession = class {
-  channel;
-  url;
-  safeUrl;
-  auth;
-  token;
-  masker = new Masker();
-  origin;
-  log;
-  clock;
-  openTimeoutMs;
-  silenceMs;
-  reconnect;
-  /** Aborted by the caller's signals or by `close()`. */
-  stop = new AbortController();
-  signal;
-  ws;
-  queue = [];
-  waiters = [];
-  terminal;
-  failedAttempts = 0;
-  lastClose = { code: ABNORMAL_CLOSURE, reason: "" };
-  silence;
-  resolveClosed;
-  closed;
-  constructor(ctx, options3) {
-    this.channel = options3.channel;
-    this.url = channelUrl(ctx.config.apiUrl, options3.channel, options3.params);
-    this.safeUrl = redactUrl(this.url);
-    this.auth = AUTH_FOR[channelRequirement(options3.channel)];
-    this.token = ctx.config.token.reveal();
-    this.origin = apiOrigin(ctx.config.apiUrl);
-    this.log = ctx.log.child({ channel: options3.channel, url: this.safeUrl });
-    this.clock = options3.clock ?? systemClock2;
-    this.openTimeoutMs = options3.openTimeoutMs ?? OPEN_TIMEOUT_MS;
-    this.silenceMs = options3.silenceMs;
-    this.reconnect = options3.reconnect;
-    const signals = [ctx.signal, options3.signal, this.stop.signal].filter(
-      (signal) => signal !== void 0
-    );
-    this.signal = AbortSignal.any(signals);
-    this.closed = new Promise((resolve5) => {
-      this.resolveClosed = resolve5;
-    });
-    ctx.log.registerSecret(this.token);
-    this.masker.add(this.token);
-  }
-  async start() {
-    await this.connect();
-    if (this.terminal !== void 0) return;
-    if (this.signal.aborted) {
-      this.onAbort();
-      throw abortError2(this.signal);
-    }
-    this.signal.addEventListener("abort", this.onAbort, { once: true });
-  }
-  handle() {
-    const frames = {
-      [Symbol.asyncIterator]: () => ({
-        next: () => this.next(),
-        return: () => {
-          this.close();
-          return Promise.resolve({ done: true, value: void 0 });
-        }
-      })
-    };
-    return {
-      frames,
-      send: (message2) => this.send(message2),
-      close: () => this.close(),
-      closed: this.closed
-    };
-  }
-  // ---- connecting ----
-  /**
-   * One opening attempt: binds the socket to the session as it opens and resolves, or rejects with
-   * a classified error. Binding happens inside the 'open' event: frames the server sends right
-   * after accepting arrive before any promise continuation would run.
-   */
-  connect() {
-    return new Promise((resolve5, reject) => {
-      if (this.signal.aborted) {
-        reject(abortError2(this.signal));
-        return;
-      }
-      const headers = { "User-Agent": `loadcraft-mcp/${VERSION}` };
-      if (this.auth !== "none") headers["Authorization"] = `Bearer ${this.token}`;
-      this.log.debug("channel opening");
-      const ws = new import_websocket.default(this.url, {
-        headers,
-        ...this.auth === "token+origin" ? { origin: this.origin } : {},
-        followRedirects: false,
-        perMessageDeflate: false
-      });
-      let settled = false;
-      let status;
-      const timer = new AbortController();
-      const settle2 = (error2) => {
-        if (settled) return;
-        settled = true;
-        timer.abort();
-        this.signal.removeEventListener("abort", onAbort);
-        if (error2 === void 0) resolve5();
-        else reject(error2);
-      };
-      const onAbort = () => {
-        ws.terminate();
-        settle2(abortError2(this.signal));
-      };
-      ws.on("error", (error2) => {
-        if (settled) {
-          this.log.debug("channel socket error", { error: error2 });
-          return;
-        }
-        settle2(this.openFailure(error2, status));
-      });
-      ws.once("unexpected-response", (_request, response) => {
-        status = response.statusCode;
-        response.resume();
-        ws.terminate();
-      });
-      ws.once("open", () => {
-        this.log.debug("channel open");
-        this.bind(ws);
-        settle2();
-      });
-      this.signal.addEventListener("abort", onAbort, { once: true });
-      wait(this.clock, this.openTimeoutMs, timer.signal).then(
-        () => {
-          if (settled) return;
-          ws.terminate();
-          settle2(
-            new ChannelUnavailable(
-              this.channel,
-              `The "${this.channel}" channel at ${this.safeUrl} did not open within ${String(this.openTimeoutMs / 1e3)} s.`
-            )
-          );
-        },
-        () => void 0
-      );
-    });
-  }
-  openFailure(error2, status) {
-    if (status !== void 0) {
-      const refusal2 = refusalForStatus(this.channel, status);
-      if (refusal2 !== void 0) return refusal2;
-      return new ChannelUnavailable(
-        this.channel,
-        `The "${this.channel}" channel at ${this.safeUrl} answered the handshake with HTTP ${String(status)}.`
-      );
-    }
-    return new ChannelUnavailable(
-      this.channel,
-      `The "${this.channel}" channel at ${this.safeUrl} could not be opened: ${this.scrub(error2.message)}`,
-      { cause: error2 }
-    );
-  }
-  // ---- an open socket ----
-  bind(ws) {
-    this.ws = ws;
-    ws.on("message", (data, isBinary) => this.onMessage(data, isBinary));
-    ws.on("ping", () => this.armSilence());
-    ws.on("close", (code, reason) => this.onClose(ws, code, reason));
-    this.armSilence();
-  }
-  onMessage(data, isBinary) {
-    if (this.terminal !== void 0) return;
-    this.armSilence();
-    let parsed2;
-    try {
-      if (isBinary) {
-        throw new FrameParseError(
-          this.channel,
-          "",
-          "",
-          "binary frames are not part of the contract"
-        );
-      }
-      parsed2 = parseFrame(this.channel, textOf(data));
-    } catch (error2) {
-      const failure3 = error2 instanceof Error ? error2 : new Error(String(error2));
-      this.log.warn("channel frame rejected", { error: failure3 });
-      this.fail(failure3);
-      return;
-    }
-    if (parsed2.kind === "unknown") {
-      const what = KEEP_ALIVE_TYPES.has(parsed2.type) ? "keep-alive" : "unknown";
-      this.log.debug(`channel skipped ${what} frame`, { type: parsed2.type });
-      return;
-    }
-    this.failedAttempts = 0;
-    const waiter = this.waiters.shift();
-    if (waiter !== void 0) waiter.resolve({ done: false, value: parsed2 });
-    else this.queue.push(parsed2);
-  }
-  onClose(ws, code, reasonBytes) {
-    const reason = this.scrub(reasonBytes.toString("utf8"));
-    if (ws !== this.ws) return;
-    this.ws = void 0;
-    this.disarmSilence();
-    this.lastClose = { code, reason };
-    this.log.debug("channel closed", { code, reason });
-    if (this.terminal !== void 0) {
-      this.settleClosed();
-      return;
-    }
-    if (code === NORMAL_CLOSURE) {
-      this.finish({ kind: "done" });
-      return;
-    }
-    const refusal2 = refusalForClose(this.channel, code, reason);
-    if (refusal2 !== void 0) {
-      this.fail(refusal2);
-      return;
-    }
-    this.lost("closed", code);
-  }
-  armSilence() {
-    if (this.silenceMs === void 0) return;
-    this.disarmSilence();
-    const timer = new AbortController();
-    this.silence = timer;
-    const ws = this.ws;
-    wait(this.clock, this.silenceMs, timer.signal).then(
-      () => {
-        if (this.silence !== timer || ws === void 0 || ws !== this.ws) return;
-        this.ws = void 0;
-        this.silence = void 0;
-        ws.terminate();
-        this.lost("silence", void 0);
-      },
-      () => void 0
-    );
-  }
-  disarmSilence() {
-    this.silence?.abort();
-    this.silence = void 0;
-  }
-  // ---- losing and reconnecting ----
-  lost(reason, closeCode) {
-    this.log.info("channel lost", { reason, ...closeCode === void 0 ? {} : { closeCode } });
-    const policy = this.reconnect;
-    if (policy === void 0 || policy.attempts <= 0) {
-      this.fail(new ChannelLost(this.channel, reason, closeCode, 0));
-      return;
-    }
-    void this.reconnectLoop(policy, reason, closeCode);
-  }
-  async reconnectLoop(policy, reason, closeCode) {
-    let lastError;
-    while (this.failedAttempts < policy.attempts) {
-      const attempt = this.failedAttempts + 1;
-      const delayMs = policy.delaysMs[Math.min(attempt, policy.delaysMs.length) - 1] ?? 0;
-      this.failedAttempts = attempt;
-      this.log.debug("channel reconnect scheduled", { attempt, delayMs });
-      try {
-        await wait(this.clock, delayMs, this.signal);
-        await this.connect();
-        this.log.info("channel reconnected", { attempt });
-        return;
-      } catch (error2) {
-        if (this.terminal !== void 0) return;
-        if (this.signal.aborted || isRefusal(error2)) {
-          this.fail(error2 instanceof Error ? error2 : new Error(String(error2)));
-          return;
-        }
-        lastError = error2;
-        this.log.info("channel reconnect failed", { attempt, error: error2 });
-      }
-    }
-    this.fail(
-      new ChannelLost(this.channel, reason, closeCode, policy.attempts, { cause: lastError })
-    );
-  }
-  // ---- ending ----
-  onAbort = () => {
-    if (this.terminal !== void 0) return;
-    this.queue.length = 0;
-    this.ws?.terminate();
-    this.fail(abortError2(this.signal));
-  };
-  fail(error2) {
-    if (this.terminal !== void 0) return;
-    if (this.ws !== void 0 && this.ws.readyState === import_websocket.default.OPEN) {
-      this.ws.close(NORMAL_CLOSURE);
-    }
-    this.finish({ kind: "error", error: error2 });
-  }
-  finish(terminal) {
-    if (this.terminal !== void 0) return;
-    this.terminal = terminal;
-    this.disarmSilence();
-    this.signal.removeEventListener("abort", this.onAbort);
-    if (!this.stop.signal.aborted) this.stop.abort();
-    for (const waiter of this.waiters.splice(0)) {
-      if (terminal.kind === "done") waiter.resolve({ done: true, value: void 0 });
-      else waiter.reject(terminal.error);
-    }
-    if (this.ws === void 0) this.settleClosed();
-  }
-  settleClosed() {
-    const resolve5 = this.resolveClosed;
-    if (resolve5 === void 0) return;
-    this.resolveClosed = void 0;
-    const error2 = this.terminal?.kind === "error" ? this.terminal.error : void 0;
-    resolve5({ ...this.lastClose, ...error2 === void 0 ? {} : { error: error2 } });
-  }
-  close() {
-    if (this.terminal !== void 0) return;
-    this.log.debug("channel closing");
-    this.queue.length = 0;
-    const ws = this.ws;
-    this.finish({ kind: "done" });
-    if (ws !== void 0 && ws.readyState === import_websocket.default.OPEN) ws.close(NORMAL_CLOSURE);
-  }
-  // ---- consumer side ----
-  next() {
-    const queued = this.queue.shift();
-    if (queued !== void 0) return Promise.resolve({ done: false, value: queued });
-    if (this.terminal?.kind === "done") return Promise.resolve({ done: true, value: void 0 });
-    if (this.terminal?.kind === "error") return Promise.reject(this.terminal.error);
-    return new Promise((resolve5, reject) => this.waiters.push({ resolve: resolve5, reject }));
-  }
-  send(message2) {
-    const { type, ...keys } = message2;
-    const schema = CLIENT_SCHEMAS[this.channel][type];
-    if (schema === void 0) {
-      throw new Error(`The "${this.channel}" channel takes no client message "${type}".`);
-    }
-    const checked2 = schema.safeParse(keys);
-    if (!checked2.success) {
-      const issue2 = checked2.error.issues[0];
-      const field3 = (issue2?.path ?? []).map(String).join(".");
-      throw new Error(
-        `Client message "${type}" on the "${this.channel}" channel: field "${field3}" ${issue2?.message ?? "is invalid"}.`
-      );
-    }
-    const ws = this.ws;
-    if (this.terminal !== void 0 || ws === void 0 || ws.readyState !== import_websocket.default.OPEN) {
-      const state = this.terminal === void 0 ? "reconnecting" : "closed";
-      throw new Error(
-        `Cannot send "${type}" on the "${this.channel}" channel: the channel is ${state}.`
-      );
-    }
-    ws.send(JSON.stringify(message2));
-  }
-  scrub(text13) {
-    return this.masker.text(text13);
-  }
-};
-async function openChannel(ctx, options3) {
-  const session = new ChannelSession(ctx, options3);
-  await session.start();
-  return session.handle();
-}
-
 // src/api/describe.ts
-var lastProbeSchema = reads()(
+var lastProbeSchema2 = reads()(
   object({
     results: array(looseObject({ kind: string2(), status: string2() }))
   }).nullish()
 );
 function frontendProbe(lastProbe) {
-  const parsed2 = lastProbeSchema.safeParse(lastProbe);
+  const parsed2 = lastProbeSchema2.safeParse(lastProbe);
   if (!parsed2.success) return null;
   return parsed2.data?.results.find((result) => result.kind === "frontend_url")?.status ?? null;
 }
@@ -49280,11 +49895,11 @@ function isRetryable(error2) {
   return typeof error2 === "object" && error2 !== null && "retryable" in error2 && error2.retryable === true;
 }
 async function raceAbort(work, signal) {
-  if (signal.aborted) throw abortError(signal);
+  if (signal.aborted) throw abortError2(signal);
   let onAbort;
   const aborted2 = new Promise((_, reject) => {
     onAbort = () => {
-      reject(abortError(signal));
+      reject(abortError2(signal));
     };
     signal.addEventListener("abort", onAbort, { once: true });
   });
@@ -49304,7 +49919,7 @@ async function pollUntil(read3, opts3) {
   let last;
   let lastError;
   for (; ; ) {
-    if (signal.aborted) throw abortError(signal);
+    if (signal.aborted) throw abortError2(signal);
     attempt += 1;
     let fresh;
     try {
@@ -49312,7 +49927,7 @@ async function pollUntil(read3, opts3) {
       failures = 0;
       last = fresh;
     } catch (error2) {
-      if (signal.aborted) throw abortError(signal);
+      if (signal.aborted) throw abortError2(signal);
       failures += 1;
       if (!isRetryable(error2) || failures > MAX_RETRYABLE_RETRIES) throw error2;
       lastError = error2;
@@ -49330,7 +49945,7 @@ async function pollUntil(read3, opts3) {
   }
 }
 
-// src/ops/operation.ts
+// src/ops/kinds.ts
 var OPERATION_KINDS2 = [
   "setup_analysis",
   "refine",
@@ -49350,6 +49965,8 @@ var OPERATION_KINDS2 = [
   "payload_generation",
   "dataset_generation"
 ];
+
+// src/ops/operation.ts
 var ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 var HANDLE_FORMAT = '<kind>:<id>, e.g. "test_run:0b5c77aa-\u2026"';
 function isKindName(value2) {
@@ -49405,7 +50022,7 @@ async function stopOnChannel(ctx, channel, message2, id, saved8) {
     }
     return "stopping";
   } catch (error2) {
-    if (ctx.signal.aborted) throw abortError(ctx.signal);
+    if (ctx.signal.aborted) throw abortError2(ctx.signal);
     if (error2 instanceof ChannelLost || error2 instanceof ChannelUnavailable) return false;
     throw error2;
   } finally {
@@ -49448,7 +50065,8 @@ function defineOperationKind(spec) {
           live: {
             rps: shown5.live.rps,
             p95_ms: shown5.live.p95Ms,
-            error_pct: shown5.live.errorPct
+            error_pct: shown5.live.errorPct,
+            ...shown5.live.users === void 0 ? {} : { users: shown5.live.users }
           }
         },
         ...shown5.needsUser === void 0 ? {} : { needs_user: shown5.needsUser },
@@ -49548,8 +50166,8 @@ function operationLost(handle2, cause) {
 function isNotFound(error2) {
   return error2 instanceof LoadcraftApiError && error2.status === 404;
 }
-async function followChannel(ctx, spec, channel, id, follow2) {
-  const { start, deadline } = follow2;
+async function followChannel(ctx, spec, channel, id, follow3) {
+  const { start, deadline } = follow3;
   let state = start;
   let timedOut = false;
   const limit = new AbortController();
@@ -49563,12 +50181,12 @@ async function followChannel(ctx, spec, channel, id, follow2) {
   );
   let handle2;
   try {
-    if (follow2.connected === void 0) {
+    if (follow3.connected === void 0) {
       handle2 = await openChannel(
         { config: ctx.config, log: ctx.log, signal: ctx.signal },
         {
           channel: channel.name,
-          params: channel.params(id, follow2.saved()),
+          params: channel.params(id, follow3.saved()),
           signal: limit.signal,
           reconnect: channel.reconnect ?? DEFAULT_RECONNECT,
           clock: ctx.clock,
@@ -49576,13 +50194,13 @@ async function followChannel(ctx, spec, channel, id, follow2) {
         }
       );
     } else {
-      const opened = follow2.connected;
+      const opened = follow3.connected;
       handle2 = opened;
       limit.signal.addEventListener("abort", () => opened.close(), { once: true });
     }
     for await (const frame of handle2.frames) {
       state = channel.reduce(state, channel.accept?.(ctx, frame) ?? frame);
-      const answer = follow2.respond?.(state, frame);
+      const answer = follow3.respond?.(state, frame);
       if (answer !== void 0) {
         try {
           handle2.send(answer);
@@ -49595,18 +50213,18 @@ async function followChannel(ctx, spec, channel, id, follow2) {
           });
         }
       }
-      follow2.seen(state);
+      follow3.seen(state);
       const { message: message2, fraction } = spec.describe(state, ctx.t);
       ctx.progress.report(message2, fraction);
       if (spec.isTerminal(state)) return { kind: "terminal", state };
-      if (spec.needsUser?.(ctx, id, state, follow2.saved()) !== void 0)
+      if (spec.needsUser?.(ctx, id, state, follow3.saved()) !== void 0)
         return { kind: "needs_user", state };
     }
     if (timedOut) return { kind: "timeout", state };
     ctx.log.info("channel ended before the operation did", { channel: channel.name });
     return { kind: "fallback", state };
   } catch (error2) {
-    if (ctx.signal.aborted) throw abortError(ctx.signal);
+    if (ctx.signal.aborted) throw abortError2(ctx.signal);
     if (timedOut) return { kind: "timeout", state };
     if (error2 instanceof ChannelLost || error2 instanceof ChannelUnavailable) {
       ctx.log.info("channel failed, reading the state through REST", {
@@ -49656,7 +50274,7 @@ async function followOperation(ctx, kind2, id, opts3, writes) {
   let saved8 = resolved.saved;
   ctx.progress.attach?.(handle2);
   await spec.secrets?.(ctx, saved8);
-  const observe = (state2) => {
+  const observe2 = (state2) => {
     if (spec.observe === void 0 || spec.isTerminal(state2)) return;
     const current = saved8;
     void writes.run(async () => {
@@ -49680,7 +50298,7 @@ async function followOperation(ctx, kind2, id, opts3, writes) {
   const seen = (state2) => {
     if (spec.advance !== void 0) saved8 = spec.advance(state2, saved8);
     void keep2();
-    observe(state2);
+    observe2(state2);
   };
   await keep2();
   const deadline = ctx.clock.now() + callWaitS(opts3.maxWaitS) * 1e3;
@@ -49824,7 +50442,7 @@ async function startOrJoin(ctx, kind2, plan3) {
         ...channel.silenceMs === void 0 ? {} : { silenceMs: channel.silenceMs }
       }
     ).catch((error2) => {
-      if (ctx.signal.aborted) throw abortError(ctx.signal);
+      if (ctx.signal.aborted) throw abortError2(ctx.signal);
       if (!(error2 instanceof ChannelLost || error2 instanceof ChannelUnavailable)) throw error2;
       ctx.log.info("channel not reached before the start", {
         channel: channel.name,
@@ -50027,7 +50645,7 @@ var PROCESS_GET_STATUS = {
     "problems",
     "log",
     "selfCheckViews",
-    "pending"
+    "suggestions"
   ],
   state_writes: ["problems", "ids.env_id"],
   next_steps: [],
@@ -50060,10 +50678,18 @@ var PROCESS_GET_STATUS = {
     {
       name: "detail",
       type: "enum",
-      enum: ["summary", "flows", "scenarios", "data", "runs"],
+      enum: ["summary", "flows", "scenarios", "data", "runs", "journeys"],
       default: "summary",
       from_state: null,
-      doc: "One section to list in full; default: the compact summary."
+      doc: "One section to list in full; journeys: the saved journey suggestions; default: the compact summary."
+    },
+    {
+      name: "query",
+      type: "string",
+      min_length: 1,
+      max_length: 200,
+      from_state: null,
+      doc: "With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored)."
     },
     {
       name: "operation",
@@ -50097,7 +50723,7 @@ var PROCESS_GET_STATUS = {
       type: "boolean",
       default: false,
       from_state: null,
-      doc: "Set only by the LoadCraft panel."
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -50165,8 +50791,8 @@ var PROCESS_WAIT = {
     "execution",
     "payloadGen"
   ],
-  state_reads: ["operations", "pending"],
-  state_writes: ["operations", "steps", "problems", "pending"],
+  state_reads: ["operations"],
+  state_writes: ["operations", "steps", "problems"],
   next_steps: [],
   pending_operations: null,
   requires_capability: null,
@@ -50341,14 +50967,8 @@ var PROCESS_CANCEL = {
   ],
   also_calls: ["get_active_executions_api_v1_gatling_executions_active_get"],
   channels: ["flowGeneration", "healthCheck"],
-  state_reads: [
-    "operations",
-    "ids.run_id",
-    "ids.functional_run_id",
-    "ids.har_session_id",
-    "pending"
-  ],
-  state_writes: ["operations", "steps", "pending"],
+  state_reads: ["operations", "ids.run_id", "ids.functional_run_id", "ids.har_session_id"],
+  state_writes: ["operations", "steps"],
   next_steps: [],
   pending_operations: null,
   requires_capability: null,
@@ -50430,6 +51050,96 @@ var PROCESS_SET_CHOICES = {
   install_allow: false,
   annotations: {
     readOnlyHint: false,
+    destructiveHint: false,
+    override_reason: null
+  },
+  known_debt: null
+};
+var PROCESS_WATCH = {
+  name: "process_watch",
+  module: "process",
+  full_name: "mcp__plugin_loadcraft_lc__process_watch",
+  tier: "core",
+  audience: "mod",
+  always_load: false,
+  kind: "composite",
+  class: "read",
+  safety: "read",
+  secret: false,
+  consent: {
+    level: 1,
+    level3_reason: null,
+    by_argument: null,
+    escalate_to_3: [],
+    target_traffic: null,
+    scope: null,
+    cost: null,
+    card: null,
+    resolve: [],
+    snapshot: false,
+    follow_ups: [],
+    freeze: [],
+    max_items: null
+  },
+  undo: {
+    reversible: null,
+    ways: [],
+    reason: null
+  },
+  log: {
+    args: "{timeout_s}s",
+    result: "changed {changed}"
+  },
+  route: null,
+  description: "For the LoadCraft mod: waits up to timeout_s for a change of the workspace state or of the tracked operation; returns at once on a change. Models do not call it.",
+  operations: [],
+  also_calls: [],
+  channels: [],
+  state_reads: ["operations", "selfCheckViews", "log"],
+  state_writes: [],
+  next_steps: [],
+  pending_operations: null,
+  requires_capability: null,
+  requires_user_interaction: false,
+  views: null,
+  arguments: [
+    {
+      name: "since",
+      type: "string",
+      min_length: 1,
+      max_length: 100,
+      from_state: null,
+      doc: "The cursor of the previous answer; without it the answer is the current state and a cursor."
+    },
+    {
+      name: "timeout_s",
+      type: "integer",
+      min: 1,
+      max: 25,
+      default: 20,
+      from_state: null,
+      doc: "Seconds to wait for a change (1-25)."
+    },
+    {
+      name: "operation",
+      type: "string",
+      min_length: 1,
+      max_length: 200,
+      from_state: null,
+      doc: "An operation handle (<kind>:<id>) whose phase and status changes also end the wait."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod; a call without it is refused."
+    }
+  ],
+  shows_content: null,
+  install_allow: false,
+  annotations: {
+    readOnlyHint: true,
     destructiveHint: false,
     override_reason: null
   },
@@ -51879,6 +52589,13 @@ var FLOWS_LIST = {
       default: 50,
       from_state: null,
       doc: "How many flows to return (1-200)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -51962,6 +52679,13 @@ var FLOWS_GET = {
       max_length: 200,
       from_state: "ids.flow_ids",
       doc: "The flow: its id or name; default: the only flow of this workspace."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -53381,9 +54105,9 @@ function header(outline, t) {
 }
 function stepLines2(outline, t) {
   const rows = outline.steps.map((step2) => {
-    const [num2 = "", method = "", where = "", notes = ""] = row(step2, t);
+    const [num3 = "", method = "", where = "", notes = ""] = row(step2, t);
     const padded = where + " ".repeat(Math.max(0, WHERE_WIDTH - visibleWidth(where)));
-    return [num2, method, padded, notes];
+    return [num3, method, padded, notes];
   });
   return columns(rows, { align: ["right"] }).map((line2) => `  ${line2}`);
 }
@@ -54385,7 +55109,7 @@ var SINGLE_VAR_FIELDS = [
   "save_url_as",
   "save_all_pages_as"
 ];
-function isRecord10(value2) {
+function isRecord9(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function text(value2) {
@@ -54397,7 +55121,7 @@ function idList(value2) {
 function readBlock(raw) {
   const id = text(raw["id"]);
   if (id === "") return void 0;
-  const config2 = isRecord10(raw["config"]) ? raw["config"] : {};
+  const config2 = isRecord9(raw["config"]) ? raw["config"] : {};
   const top = Object.fromEntries(Object.entries(raw).filter(([key2]) => !RESERVED_KEYS.has(key2)));
   return {
     id,
@@ -54421,7 +55145,7 @@ function collectRefs(value2, out) {
     }
   } else if (Array.isArray(value2)) {
     for (const item of value2) collectRefs(item, out);
-  } else if (isRecord10(value2)) {
+  } else if (isRecord9(value2)) {
     for (const item of Object.values(value2)) collectRefs(item, out);
   }
 }
@@ -54433,17 +55157,17 @@ function producedBy(data) {
   for (const key2 of ["request_checks", "response_checks"]) {
     const checks = data[key2];
     if (!Array.isArray(checks)) continue;
-    for (const check of checks) if (isRecord10(check)) add(check["save_as"]);
+    for (const check of checks) if (isRecord9(check)) add(check["save_as"]);
   }
   const saveVariables = data["save_variables"];
-  if (isRecord10(saveVariables)) Object.keys(saveVariables).forEach(add);
+  if (isRecord9(saveVariables)) Object.keys(saveVariables).forEach(add);
   for (const field3 of SINGLE_VAR_FIELDS) add(data[field3]);
   const sessionSet = data["session_set"];
-  if (isRecord10(sessionSet)) Object.keys(sessionSet).forEach(add);
+  if (isRecord9(sessionSet)) Object.keys(sessionSet).forEach(add);
   add(data["output_variable"]);
   const transforms = data["transforms"];
   if (Array.isArray(transforms)) {
-    for (const spec of transforms) if (isRecord10(spec)) add(spec["target"]);
+    for (const spec of transforms) if (isRecord9(spec)) add(spec["target"]);
   }
   const loopType = data["loop_type"] ?? data["loopType"];
   if (loopType === "foreach") add(data["foreach_variable"]);
@@ -54453,7 +55177,7 @@ function producedBy(data) {
 function displayPath2(data) {
   let path = text(data["path"]);
   const query = data["query_params"];
-  if (isRecord10(query)) {
+  if (isRecord9(query)) {
     const pairs2 = Object.entries(query).filter(([, value2]) => ["string", "number", "boolean"].includes(typeof value2)).map(([key2, value2]) => `${key2}=${String(value2)}`);
     if (pairs2.length > 0) path += `${path.includes("?") ? "&" : "?"}${pairs2.join("&")}`;
   }
@@ -54464,7 +55188,7 @@ function statusesOf(value2) {
 }
 function actionClassOf(data) {
   const start = data["action_start"];
-  if (!isRecord10(start)) return void 0;
+  if (!isRecord9(start)) return void 0;
   const value2 = start["class"];
   return typeof value2 === "string" && ACTION_CLASSES.includes(value2) ? value2 : void 0;
 }
@@ -54543,7 +55267,7 @@ function walkBranch(start, merge3, graph) {
 }
 function branchesOf(data) {
   const switchType = text(data["switch_type"]) || "if_else";
-  const cases = Array.isArray(data["switch_cases"]) ? data["switch_cases"].filter(isRecord10) : [];
+  const cases = Array.isArray(data["switch_cases"]) ? data["switch_cases"].filter(isRecord9) : [];
   if (switchType === "if_else" && cases.length === 0) {
     const trueLabel = text(data["true_label"]) || "TRUE";
     const falseLabel = text(data["false_label"]) || "FALSE";
@@ -54666,13 +55390,13 @@ function flatten(ids, level, graph, emitted, out) {
     if (block === void 0 || emitted.has(id)) continue;
     emitted.add(id);
     index += 1;
-    const num2 = level.prefix === "" ? String(index) : `${level.prefix}.${String(index)}`;
+    const num3 = level.prefix === "" ? String(index) : `${level.prefix}.${String(index)}`;
     const branch = level.branchOf.get(id);
     const disabled = level.disabled || !block.enabled;
     const { depth } = level;
-    out.push({ block, num: num2, depth, disabled, ...branch === void 0 ? {} : { branch } });
+    out.push({ block, num: num3, depth, disabled, ...branch === void 0 ? {} : { branch } });
     const info = graph.containment.get(id);
-    const inner = { depth: depth + 1, prefix: num2, disabled };
+    const inner = { depth: depth + 1, prefix: num3, disabled };
     if (info?.kind === "body") {
       flatten(info.ids, { ...inner, branchOf: /* @__PURE__ */ new Map() }, graph, emitted, out);
     } else if (info?.kind === "switch") {
@@ -56442,7 +57166,7 @@ ${value2}\r
     );
     const tail = encoder2.encode(`--${boundary}--\r
 `);
-    let changed;
+    let changed2;
     async function* parts() {
       yield fieldsPart;
       for (const { field: field3, file, handle: handle2, size, bytes: bytes3 } of opened) {
@@ -56469,8 +57193,8 @@ Content-Type: application/octet-stream\r
           }
         }
         if (sent !== size) {
-          changed = new ToolError("file_changed_while_sending", { params: { file: file.name } });
-          throw changed;
+          changed2 = new ToolError("file_changed_while_sending", { params: { file: file.name } });
+          throw changed2;
         }
         yield encoder2.encode("\r\n");
       }
@@ -56490,7 +57214,7 @@ Content-Type: application/octet-stream\r
       });
       return data;
     } catch (error2) {
-      if (changed !== void 0) throw changed;
+      if (changed2 !== void 0) throw changed2;
       throw error2;
     }
   } finally {
@@ -56946,8 +57670,8 @@ function describe2(upload, analysis, sizeBytes, environment) {
 }
 var MAX_RECORDING_SECRETS = 2e3;
 var SECRET_HEADERS = /^(?:authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|apikey|x-auth-token|x-access-token|x-csrf-token|x-xsrf-token|x-session-id|x-amz-security-token)$/iu;
-var isRecord11 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-var pairs = (value2) => Array.isArray(value2) ? value2.filter((item) => isRecord11(item)) : [];
+var isRecord10 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var pairs = (value2) => Array.isArray(value2) ? value2.filter((item) => isRecord10(item)) : [];
 function headerParts(name2, value2) {
   const lower = name2.toLowerCase();
   if (lower === "cookie") {
@@ -56978,12 +57702,12 @@ function recordingSecrets(content2) {
   } catch {
     return { values: [], skipped: 0 };
   }
-  const entries = isRecord11(har) && isRecord11(har["log"]) ? har["log"]["entries"] : void 0;
+  const entries = isRecord10(har) && isRecord10(har["log"]) ? har["log"]["entries"] : void 0;
   const found = [];
   for (const entry of Array.isArray(entries) ? entries : []) {
-    if (!isRecord11(entry)) continue;
+    if (!isRecord10(entry)) continue;
     for (const side of [entry["request"], entry["response"]]) {
-      if (!isRecord11(side)) continue;
+      if (!isRecord10(side)) continue;
       for (const header2 of pairs(side["headers"])) {
         if (typeof header2.name !== "string" || typeof header2.value !== "string") continue;
         if (SECRET_HEADERS.test(header2.name) || isSecretField(header2.name)) {
@@ -56995,14 +57719,14 @@ function recordingSecrets(content2) {
       }
       for (const field3 of [
         ...pairs(side["queryString"]),
-        ...pairs(isRecord11(side["postData"]) ? side["postData"]["params"] : void 0)
+        ...pairs(isRecord10(side["postData"]) ? side["postData"]["params"] : void 0)
       ]) {
         if (typeof field3.name === "string" && typeof field3.value === "string" && isSecretField(field3.name)) {
           found.push(field3.value);
         }
       }
-      bodySecrets(isRecord11(side["postData"]) ? side["postData"]["text"] : void 0, found);
-      bodySecrets(isRecord11(side["content"]) ? side["content"]["text"] : void 0, found);
+      bodySecrets(isRecord10(side["postData"]) ? side["postData"]["text"] : void 0, found);
+      bodySecrets(isRecord10(side["content"]) ? side["content"]["text"] : void 0, found);
     }
   }
   const values = [...new Set(found.filter((value2) => value2.length >= MIN_SECRET_LENGTH))];
@@ -58845,6 +59569,7 @@ function renderBuildScenario(data, t) {
 }
 var NAME_LIMIT5 = 60;
 var REASON_LIMIT = 200;
+var INFRASTRUCTURE_REASON_LIMIT = 320;
 var STEP_LIMIT = 60;
 function percentText(value2, t) {
   return Number.isInteger(value2) ? String(value2) : decimal(value2, 1, t.locale);
@@ -58896,7 +59621,10 @@ function renderBuildScenarioResult(data, t) {
 function failureText(failure3, t) {
   switch (failure3.kind) {
     case "error": {
-      const reason = failure3.reason === void 0 ? t("buildScenario.failure.error") : inline(failure3.reason, REASON_LIMIT);
+      const reason = failure3.reason === void 0 ? t("buildScenario.failure.error") : inline(
+        failure3.reason,
+        failure3.infrastructure === true ? INFRASTRUCTURE_REASON_LIMIT : REASON_LIMIT
+      );
       if (failure3.retried) return t("buildScenario.failure.retried", { reason });
       return failure3.repeated === true ? t("buildScenario.failure.repeated", { reason }) : reason;
     }
@@ -58997,6 +59725,21 @@ var SCENARIO_LIST = {
       default: 50,
       from_state: null,
       doc: "How many scenarios to return (1-200)."
+    },
+    {
+      name: "query",
+      type: "string",
+      min_length: 1,
+      max_length: 200,
+      from_state: null,
+      doc: "Only the scenarios whose name contains this text (case and accents ignored)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -60501,6 +61244,13 @@ var SCENARIO_LIST_COMPOSITIONS = {
       default: 50,
       from_state: null,
       doc: "How many compositions to return (1-200)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -61274,19 +62024,93 @@ var SCENARIO_GET_TEMPLATES = {
   known_debt: null
 };
 
+// src/tools/scenario/selfCheckSteps.ts
+var UNFINISHED_CAP = 0.99;
+function planOfRun(run) {
+  const reached2 = /* @__PURE__ */ new Set();
+  const planned = /* @__PURE__ */ new Set();
+  for (const step2 of run.steps) {
+    if (step2.isPreflight || step2.planIndex === null) continue;
+    planned.add(step2.planIndex);
+    if (step2.result !== "not_run") reached2.add(step2.planIndex);
+  }
+  return { total: planned.size + run.stepsOmitted, reached: reached2.size };
+}
+function scenarioSteps(state) {
+  if (state === null) return null;
+  const runs = state.runs.map(planOfRun).filter((run) => run.total > 0);
+  const newest = runs.at(-1);
+  if (newest === void 0) return null;
+  const done2 = Math.max(...runs.map((run) => run.reached));
+  return { done: Math.min(done2, newest.total), total: newest.total };
+}
+function checksProgress(scenarios) {
+  const counted4 = scenarios.map((scenario) => ({
+    final: scenario.final,
+    count: scenarioSteps(scenario.state)
+  }));
+  const known = counted4.flatMap((scenario) => scenario.count === null ? [] : [scenario.count]);
+  if (known.length === 0) {
+    const ended3 = counted4.filter((scenario) => scenario.final).length;
+    const all = counted4.length;
+    return {
+      steps: null,
+      fraction: all === 0 ? 1 : Math.min(ended3 / all, ended3 === all ? 1 : UNFINISHED_CAP)
+    };
+  }
+  const mean2 = Math.max(1, Math.round(known.reduce((sum, c) => sum + c.total, 0) / known.length));
+  let done2 = 0;
+  let total = 0;
+  let shownDone = 0;
+  let shownTotal = 0;
+  for (const scenario of counted4) {
+    const weight = scenario.count?.total ?? mean2;
+    total += weight;
+    done2 += scenario.final ? weight : scenario.count?.done ?? 0;
+    if (scenario.count !== null) {
+      shownTotal += scenario.count.total;
+      shownDone += scenario.final ? scenario.count.total : scenario.count.done;
+    }
+  }
+  const ended2 = counted4.every((scenario) => scenario.final);
+  return {
+    steps: { done: shownDone, total: shownTotal },
+    fraction: ended2 ? 1 : Math.min(done2 / total, UNFINISHED_CAP)
+  };
+}
+
 // src/render/views/selfCheck.ts
 function renderSelfCheck(data, t) {
   return renderSelfCheckChain(data, t);
 }
+function phaseText(item, t) {
+  const round = String(item.round);
+  if (item.phase === "repairing" && item.round > 0)
+    return t("selfCheck.phase.repairingRound", { round });
+  if (item.phase === "running" && item.round > 0) return t("selfCheck.phase.recheck", { round });
+  return t(`selfCheck.phase.${item.phase}`);
+}
 function renderSelfCheckProgress(progress, t) {
-  const head = [
-    renderSelfCheckHeader(progress.environment, t),
-    `${String(progress.done)}/${String(progress.total)}`
+  const counts = [
+    ...progress.steps === null ? [] : [
+      t("selfCheck.progress.steps", {
+        done: String(progress.steps.done),
+        total: String(progress.steps.total)
+      })
+    ],
+    ...progress.steps === null || progress.total > 1 ? [
+      t("selfCheck.progress.scenarios", {
+        done: String(progress.done),
+        total: String(progress.total)
+      })
+    ] : []
   ];
-  const active = progress.active.map(
-    (item) => `${inline(item.name)}: ${t(`selfCheck.phase.${item.phase}`)}`
-  );
-  return [...head, ...active.length === 0 ? [] : [active.join(", ")]].join(" \xB7 ");
+  const active = progress.active.map((item) => `${inline(item.name)}: ${phaseText(item, t)}`);
+  return [
+    ...counts,
+    ...active.length === 0 ? [] : [active.join(", ")],
+    renderSelfCheckHeader(progress.environment, t)
+  ].join(" \xB7 ");
 }
 
 // src/tools/results/failures.ts
@@ -61472,13 +62296,13 @@ function planOf3(runs, status) {
   const last = all.at(-1);
   const awaiting = IN_FLIGHT.includes(status) && status !== "repairing";
   const current = source === last && !(awaiting && last.status !== null);
-  const worst = worstByStep(source.steps);
+  const worst2 = worstByStep(source.steps);
   const byIndex = /* @__PURE__ */ new Map();
   for (const step2 of source.steps) {
     if (step2.isPreflight || step2.planIndex === void 0 || step2.planIndex === null) continue;
     if (byIndex.has(step2.planIndex)) continue;
     const name2 = step2.group ? `${step2.group} / ${step2.name}` : step2.name;
-    const outcome3 = worst.get(step2.planIndex) ?? step2;
+    const outcome3 = worst2.get(step2.planIndex) ?? step2;
     byIndex.set(step2.planIndex, {
       name: fit(name2, 120),
       ...step2.method == null ? {} : { method: fit(step2.method, 10) },
@@ -61491,16 +62315,16 @@ function planOf3(runs, status) {
 }
 var SEVERITY = { ok: 0, skipped: 1, failed: 2 };
 function worstByStep(steps) {
-  const worst = /* @__PURE__ */ new Map();
+  const worst2 = /* @__PURE__ */ new Map();
   for (const step2 of steps) {
     if (step2.planIndex === void 0 || step2.planIndex === null) continue;
     if (step2.isPreflight && step2.result === "ok") continue;
-    const known = worst.get(step2.planIndex);
+    const known = worst2.get(step2.planIndex);
     if (known === void 0 || SEVERITY[resultOf(step2)] > SEVERITY[resultOf(known)]) {
-      worst.set(step2.planIndex, step2);
+      worst2.set(step2.planIndex, step2);
     }
   }
-  return worst;
+  return worst2;
 }
 function resultsOf(steps) {
   return [...worstByStep(steps).entries()].slice(0, VIEW_LIMITS.steps).map(([index, step2]) => ({
@@ -61810,6 +62634,13 @@ function phaseOf2(scenario) {
   const status = scenario.state?.status;
   return status === "running" || status === "repairing" ? status : "pending";
 }
+function roundOf(scenario) {
+  const state = scenario.state;
+  if (state === null) return 0;
+  const written = state.repairs.length;
+  if (state.status !== "repairing") return written;
+  return Math.min(written + 1, Math.max(state.maxRepairRounds ?? written + 1, written));
+}
 var CHAIN_STATUSES = [
   "passed",
   "passed_after_repair",
@@ -62048,17 +62879,25 @@ var selfCheckOperation = defineOperationKind({
   describe(state, t) {
     const done2 = state.scenarios.filter(isFinal2).length;
     const total = state.scenarios.length;
+    const progress = checksProgress(
+      state.scenarios.map((scenario) => ({ state: scenario.state, final: isFinal2(scenario) }))
+    );
     return {
       message: renderSelfCheckProgress(
         {
           environment: state.environment,
           done: done2,
           total,
-          active: state.scenarios.filter((scenario) => !isFinal2(scenario)).map((scenario) => ({ name: scenario.name, phase: phaseOf2(scenario) }))
+          steps: progress.steps,
+          active: state.scenarios.filter((scenario) => !isFinal2(scenario)).map((scenario) => ({
+            name: scenario.name,
+            phase: phaseOf2(scenario),
+            round: roundOf(scenario)
+          }))
         },
         t
       ),
-      fraction: total === 0 ? 1 : done2 / total
+      fraction: progress.fraction
     };
   },
   async finish(ctx, id, state) {
@@ -62313,6 +63152,15 @@ var saved2 = object({
    */
   regenerate: object({ scenarioId: string2(), versionBefore: number2().int() }).optional()
 });
+var INFRASTRUCTURE_PREFIX = /^\s*Build environment failure\b/iu;
+function failureText2(text13, status) {
+  const explanation = infrastructureReason(text13);
+  if (explanation !== void 0) return { reason: explanation, infrastructure: true };
+  return quotesBackendText(status) ? { reason: text13 } : {};
+}
+function infrastructureReason(text13) {
+  return INFRASTRUCTURE_PREFIX.test(text13) ? text13.trim().split("\n")[0] : void 0;
+}
 var CAUSE_KEY = randomBytes7(32);
 function causeOf2(text13) {
   return createHmac("sha256", CAUSE_KEY).update(text13.trim()).digest("hex").slice(0, 32);
@@ -62327,14 +63175,21 @@ function initialState(start) {
     step: null
   };
 }
-function endOf3(state) {
+function endOf3(ctx, state) {
   const flow = state.flow;
   if (state.phase === "completed" && state.scenarioId !== void 0) {
     return { status: "completed", flow, scenarioId: state.scenarioId };
   }
   const failure3 = state.phase === "cancelled" ? { kind: "cancelled" } : state.error === void 0 ? { kind: "not_produced" } : {
     kind: "error",
-    ...state.error.reason === void 0 ? {} : { reason: state.error.reason },
+    ...state.error.reason === void 0 ? {} : {
+      reason: content(
+        ctx,
+        state.error.reason,
+        state.error.infrastructure === true ? INFRASTRUCTURE_REASON_LIMIT : REASON_LIMIT
+      )
+    },
+    ...state.error.infrastructure === true ? { infrastructure: true } : {},
     recoverable: state.error.recoverable,
     retried: false,
     cause: state.error.cause
@@ -62368,8 +63223,9 @@ var scenarioGenerationOperation = defineOperationKind({
             ...state,
             phase: "failed",
             error: {
-              // The text of a failure on the server side is not shown; a refusal of the input is.
-              ...quotesBackendText(frame.data.status_code) ? { reason: frame.data.error } : {},
+              // The text of a failure on the server side is not shown; a refusal of the input is, and
+              // so is the explanation of a failure of the build environment (it is the advice to follow).
+              ...failureText2(frame.data.error, frame.data.status_code),
               recoverable: frame.data.recoverable ?? false,
               cause: causeOf2(frame.data.error)
             }
@@ -62422,7 +63278,7 @@ var scenarioGenerationOperation = defineOperationKind({
     // The last share of the call belongs to the composition and the self-checks.
     fraction: Math.min(1, (state.index - 1 + state.progress / 100) / (state.total + 1))
   }),
-  finish: (_ctx, _id, state) => Promise.resolve({ status: "done", data: endOf3(state) }),
+  finish: (ctx, _id, state) => Promise.resolve({ status: "done", data: endOf3(ctx, state) }),
   view: renderGenerationEnd
 });
 function mixKey(classMix) {
@@ -62568,7 +63424,7 @@ async function generateScenarios(ctx, project, args) {
   if (failed2.length > 0) {
     const ready = args.flows.filter((flow) => chosen.has(flow.id)).map((flow) => flow.name);
     const refused2 = failed2.some(
-      ({ failure: failure3 }) => failure3.kind === "error" && (!failure3.recoverable || failure3.repeated === true)
+      ({ failure: failure3 }) => failure3.kind === "error" && failure3.infrastructure !== true && (!failure3.recoverable || failure3.repeated === true)
     );
     throw new ToolError(refused2 ? "scenario_generation_refused" : "scenario_generation_failed", {
       params: {
@@ -63528,6 +64384,13 @@ var RESULTS_COMPARE_RUNS = {
       type: "uuid|run_handle|baseline",
       from_state: "choices.run.compare_to",
       doc: 'The run to compare with (handle or UUID), or "baseline" for the pinned baseline of this run; default: the choice of this workspace.'
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -64080,6 +64943,7 @@ function record2(item) {
     isDefault: item.is_default,
     protected: item.protected,
     caps: capsSchema.parse(item.workload_caps),
+    probe: probeOf(item.last_probe),
     headers: item.default_headers ?? {}
   };
 }
@@ -64408,17 +65272,17 @@ var AUTH_METHODS = [
   "saml",
   "none"
 ];
-var isRecord12 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isRecord11 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 var flag = boolean2().default(false);
 var names = array(string2()).default([]);
 var profileSchema = reads()(
   object({
     additional_notes: string2().nullable().default(null),
-    agent_guidance: array(custom(isRecord12)).default([]),
+    agent_guidance: array(custom(isRecord11)).default([]),
     api_area_prefixes: array(string2()).nullable().default(null),
     api_protocol: _enum(API_PROTOCOLS).default("rest"),
     app_architecture: _enum(ARCHITECTURES).default("spa"),
-    app_description: custom(isRecord12).nullable().default(null),
+    app_description: custom(isRecord11).nullable().default(null),
     auth_method: _enum(AUTH_METHODS).default("bearer_jwt"),
     auth_token_endpoint: string2().nullable().default(null),
     graphql_endpoint: string2().nullable().default(null),
@@ -65166,10 +66030,10 @@ function nothingToSet(plan3) {
 async function writeProfile(ctx, project, plan3) {
   const { stored, warning } = plan3;
   const { changes: changes2, unchanged } = plan3.facts;
-  const changed = Object.fromEntries(
+  const changed2 = Object.fromEntries(
     changes2.map((item) => [item.field, item.value])
   );
-  const next = { ...stored, ...shownProfile(stored), ...changed };
+  const next = { ...stored, ...shownProfile(stored), ...changed2 };
   await callOperation(
     ctx.services.http,
     "update_project_api_v1_projects__project_id__put",
@@ -66120,7 +66984,21 @@ function describeRun(ctx, id, saved8) {
 }
 var slots = /* @__PURE__ */ new WeakMap();
 function liveOf(numbers) {
-  return { rps: numbers.rps, p95Ms: numbers.p95Ms, errorRate: numbers.errorRate };
+  return {
+    rps: numbers.rps,
+    p95Ms: numbers.p95Ms,
+    errorRate: numbers.errorRate,
+    ...numbers.peakUsers === null ? {} : { users: numbers.peakUsers }
+  };
+}
+function foldLive(rest2, now) {
+  if (now === void 0) return rest2;
+  return {
+    rps: now.rps,
+    p95Ms: rest2?.p95Ms ?? null,
+    errorRate: rest2?.errorRate ?? null,
+    users: now.users
+  };
 }
 function liveNumbers(ctx, projectId, id) {
   let slot = slots.get(ctx);
@@ -66221,16 +67099,29 @@ var testRunOperation = defineOperationKind({
   // No channel: the state of a run is on the row, a 404 means LoadCraft forgot the run.
   async recover(ctx, id, saved8) {
     const row3 = await readRun(ctx, saved8.project.id, id);
-    const numbers = row3.status === "running" ? liveNumbers(ctx, saved8.project.id, id) : null;
+    const running2 = row3.status === "running";
+    if (!running2) endLiveFeed(ctx, saved8.project.id, id);
+    const numbers = running2 ? foldLive(
+      liveNumbers(ctx, saved8.project.id, id),
+      liveNow(ctx, saved8.project.id, id, plannedDurationSeconds(asProfile(saved8.effective)))
+    ) : null;
     return stateFrom(ctx, saved8, row3, numbers);
   },
-  cancel: (ctx, id, saved8) => cancelRun(ctx, saved8.project.id, id),
+  async cancel(ctx, id, saved8) {
+    try {
+      return await cancelRun(ctx, saved8.project.id, id);
+    } finally {
+      endLiveFeed(ctx, saved8.project.id, id);
+    }
+  },
   // One read of the row and, once the load has started, one of its numbers; no waiting.
   async snapshot(ctx, id, saved8) {
     const row3 = await readRun(ctx, saved8.project.id, id);
     const state = stateFrom(ctx, saved8, row3, null);
     const loaded = row3.status === "running" || row3.status === "completed" || row3.status === "cancelled";
-    const numbers = loaded ? await numbersWithin(ctx, saved8.project.id, id) : null;
+    const rest2 = loaded ? await numbersWithin(ctx, saved8.project.id, id) : null;
+    if (row3.status !== "running") endLiveFeed(ctx, saved8.project.id, id);
+    const numbers = row3.status === "running" ? foldLive(rest2, liveNow(ctx, saved8.project.id, id, state.plannedS)) : rest2;
     const loadS = row3.status === "running" ? state.elapsedS : state.durationS;
     const reason = state.phase === "failed" && state.errorMessage !== null ? inline(ctx.secrets.scrubDeep(state.errorMessage), MAX_SNAPSHOT_REASON) : "";
     return {
@@ -66245,7 +67136,8 @@ var testRunOperation = defineOperationKind({
         live: {
           rps: numbers.rps,
           p95Ms: numbers.p95Ms,
-          errorPct: numbers.errorRate === null ? null : numbers.errorRate * 100
+          errorPct: numbers.errorRate === null ? null : numbers.errorRate * 100,
+          ...numbers.users === void 0 ? {} : { users: numbers.users }
         }
       }
     };
@@ -66289,6 +67181,7 @@ var testRunOperation = defineOperationKind({
       if (ctx.signal.aborted) throw error2;
       ctx.log.info("final numbers of the run unavailable", { error: error2 });
     }
+    endLiveFeed(ctx, saved8.project.id, id);
     const link = ctx.services.links.executionLive(saved8.project.id, id);
     return {
       status: "done",
@@ -66820,7 +67713,7 @@ function startSeries(ctx, id, plan3) {
   );
   return series;
 }
-async function follow(ctx, id, series, maxWaitS, saved8) {
+async function follow2(ctx, id, series, maxWaitS, saved8) {
   const report = () => {
     const { message: message2, fraction } = accountProvisionOperation.spec.describe(stateOf2(series), ctx.t);
     ctx.progress.report(message2, fraction);
@@ -66889,7 +67782,7 @@ async function provisionOrJoin(ctx, args, maxWaitS) {
   );
   if (started3.kind === "confirm") return { status: "done", data: started3.data, joined: false };
   const { id, series, joined: joined3, saved: saved8 } = started3;
-  return { ...await follow(ctx, id, series, maxWaitS, saved8), joined: joined3 };
+  return { ...await follow2(ctx, id, series, maxWaitS, saved8), joined: joined3 };
 }
 
 // src/render/suggestJourneysLayout.ts
@@ -67104,7 +67997,7 @@ async function readCached(ctx, id, projectId) {
   if (answer.jobId === id) throw channelNeeded(ctx);
   if (!answer.joined) await stopStrayJob(ctx, projectId, answer.jobId);
   endOperation(ctx, encodeHandle("refine", id), "lost");
-  if (ctx.signal.aborted) throw abortError(ctx.signal);
+  if (ctx.signal.aborted) throw abortError2(ctx.signal);
   throw new ToolError("refine_expired");
 }
 var STOP_TIMEOUT_MS = 1e4;
@@ -70678,6 +71571,210 @@ function renderGetEnvs(data, t) {
   return lines2.join("\n");
 }
 
+// src/status/workSummary.ts
+var ATTENTION_LIMIT = 5;
+var WEIGHT = {
+  ready: 0,
+  unchecked: 1,
+  stale: 2,
+  incomplete: 3,
+  failing: 4
+};
+var REASON_STATUS = {
+  probe_failed: "failing",
+  self_check_failed: "failing",
+  needs_input: "incomplete",
+  slot_missing: "incomplete",
+  old_docs: "stale",
+  flow_stale: "stale",
+  drifted: "stale",
+  never_probed: "unchecked",
+  self_check_none: "unchecked",
+  self_check_old: "unchecked",
+  superseded: "stale",
+  invalid: "incomplete"
+};
+var PASSED = /* @__PURE__ */ new Set(["passed", "passed_after_repair"]);
+var FAILED3 = /* @__PURE__ */ new Set([
+  "failed",
+  "goal_step_missing",
+  "target_unreachable",
+  "not_admitted"
+]);
+var KIND_ORDER = { environment: 0, scenario: 1, flow: 2 };
+var REASON_ORDER = [
+  "probe_failed",
+  "self_check_failed",
+  "needs_input",
+  "invalid",
+  "slot_missing",
+  "old_docs",
+  "superseded",
+  "flow_stale",
+  "drifted",
+  "never_probed",
+  "self_check_none",
+  "self_check_old"
+];
+function sorted(reasons) {
+  return REASON_ORDER.filter((reason) => reasons.includes(reason));
+}
+function worst(reasons) {
+  return reasons.reduce(
+    (found, reason) => WEIGHT[REASON_STATUS[reason]] > WEIGHT[found] ? REASON_STATUS[reason] : found,
+    "ready"
+  );
+}
+function flowReasons(flow) {
+  return sorted([
+    ...flow.needsInput ? ["needs_input"] : [],
+    ...flow.stale ? ["old_docs"] : []
+  ]);
+}
+function scenarioReasons(scenario, staleFlows) {
+  const reasons = [];
+  if (scenario.slotMissing) reasons.push("slot_missing");
+  if (scenario.selfCheckOld === true) {
+    reasons.push("self_check_old");
+  } else if (scenario.selfCheck !== null && FAILED3.has(scenario.selfCheck))
+    reasons.push("self_check_failed");
+  else if (scenario.selfCheck === null || !PASSED.has(scenario.selfCheck)) {
+    if (!(scenario.slotMissing && scenario.selfCheck === "waiting_for_data")) {
+      reasons.push("self_check_none");
+    }
+  }
+  if (scenario.sourceFlowId !== null && staleFlows.has(scenario.sourceFlowId)) {
+    reasons.push("flow_stale");
+  }
+  if (scenario.drifted) reasons.push("drifted");
+  return sorted(reasons);
+}
+function workSummary(facts) {
+  const staleFlows = new Set(facts.flows.filter((flow) => flow.stale).map((flow) => flow.id));
+  const items = [];
+  const counts = { environments: { failing: 0, unchecked: 0 }, flows: { stale: 0, incomplete: 0 } };
+  const scenarioCounts = { ready: 0, unchecked: 0, stale: 0, incomplete: 0, failing: 0 };
+  const add = (kind2, item, reasons) => {
+    const status = worst(reasons);
+    if (status !== "ready") {
+      items.push({ kind: kind2, id: item.id, name: item.name, status, reasons });
+    }
+    return status;
+  };
+  for (const environment of facts.environments) {
+    const reasons = environment.probe === "failed" ? ["probe_failed"] : environment.probe === "never" ? ["never_probed"] : [];
+    const status = add("environment", environment, reasons);
+    if (status === "failing") counts.environments.failing += 1;
+    if (status === "unchecked") counts.environments.unchecked += 1;
+  }
+  for (const flow of facts.flows) {
+    const status = add("flow", flow, flowReasons(flow));
+    if (status === "stale") counts.flows.stale += 1;
+    if (status === "incomplete") counts.flows.incomplete += 1;
+  }
+  for (const scenario of facts.scenarios) {
+    const status = add("scenario", scenario, scenarioReasons(scenario, staleFlows));
+    scenarioCounts[status] += 1;
+  }
+  const attention = items.sort(
+    (a, b) => WEIGHT[b.status] - WEIGHT[a.status] || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.name.localeCompare(b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  ).slice(0, ATTENTION_LIMIT);
+  return {
+    work: {
+      environments: { total: facts.environments.length, ...counts.environments },
+      flows: { total: facts.flows.length, ...counts.flows },
+      scenarios: { total: facts.scenarios.length, ...scenarioCounts },
+      runsTotal: facts.runs
+    },
+    attention
+  };
+}
+
+// src/status/itemStatus.ts
+var stateOf3 = (reasons) => ({ status: worst(reasons), reasons });
+function flowState(flow) {
+  return stateOf3(flowReasons(flow));
+}
+function scenarioState(scenario, staleFlows) {
+  return stateOf3(scenarioReasons(scenario, staleFlows));
+}
+function compositionState(composition2) {
+  return stateOf3(
+    sorted([
+      ...composition2.valid === false ? ["invalid"] : [],
+      ...composition2.drifted ? ["drifted"] : []
+    ])
+  );
+}
+function docsVersionState(version3) {
+  return stateOf3(
+    !version3.current && version3.pinnedFlows !== null && version3.pinnedFlows > 0 ? ["superseded"] : []
+  );
+}
+function withRunning(state, running2) {
+  return running2 ? { ...state, running: true } : state;
+}
+function itemFields(state) {
+  return {
+    status: state.status,
+    reasons: state.reasons,
+    ...state.running === true ? { running: true } : {}
+  };
+}
+function problemRefs(problems, code) {
+  return new Set(
+    (problems ?? []).flatMap(
+      (problem) => problem.code === code && problem.ref !== void 0 ? [problem.ref.id] : []
+    )
+  );
+}
+function problemFlowIds(problems, code) {
+  return new Set(
+    (problems ?? []).flatMap((problem) => problem.code === code ? problem.flow_ids ?? [] : [])
+  );
+}
+function liveNames(operations, kinds) {
+  return new Set(
+    operations.flatMap(
+      (operation) => kinds.includes(operation.kind) && (operation.status === "running" || operation.status === "waiting_user") && operation.label !== void 0 ? [operation.label] : []
+    )
+  );
+}
+
+// src/tools/panelRead.ts
+var FROM_PANEL_INPUT = {
+  from_panel: boolean2().default(false).describe("Set only by the LoadCraft mod.")
+};
+function liveNamesOf(ctx, kinds) {
+  return liveNames(ctx.state.runningOperations(), kinds);
+}
+function isPanelCall(args) {
+  return args.from_panel === true;
+}
+var MASK = "***";
+var IPV4 = /^\d{1,3}(?:\.\d{1,3}){3}$/u;
+function maskedAddress(ctx, raw) {
+  if (raw === null || raw === void 0 || raw === "") return null;
+  let url2;
+  try {
+    url2 = new URL(raw);
+  } catch {
+    return MASK;
+  }
+  const labels = url2.hostname.split(".");
+  const kept2 = IPV4.test(url2.hostname) || url2.hostname.startsWith("[") || labels.length < 2 ? [] : labels.slice(labels.length >= 3 ? -2 : -1);
+  const host = kept2.length === 0 ? MASK : `${MASK}.${kept2.join(".")}`;
+  const port = url2.port === "" ? "" : `:${url2.port}`;
+  return content(ctx, `${url2.protocol}//${host}${port}`, 120);
+}
+function authStateOf(type, config2) {
+  if (type === "none") return "none";
+  const filled = Object.values(config2).some(
+    (value2) => value2 !== null && value2 !== void 0 && value2 !== ""
+  );
+  return filled ? "set" : "missing";
+}
+
 // src/tools/project/meta.generated.ts
 var PROJECT_LIST = {
   name: "project_list",
@@ -70847,6 +71944,13 @@ var PROJECT_GET = {
       max_items: 3,
       from_state: null,
       doc: "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -71362,6 +72466,13 @@ var PROJECT_GET_ENVS = {
       default: false,
       from_state: null,
       doc: "true: values inherited from the default environment are resolved (with env only)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -71743,6 +72854,13 @@ var PROJECT_GET_DOCS = {
       default: false,
       from_state: null,
       doc: "true: the list of stored versions instead (not with docs_id)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -71863,6 +72981,13 @@ var PROJECT_GET_ENDPOINTS = {
       default: 50,
       from_state: null,
       doc: "How many endpoints of the list to return (1-200)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -72701,7 +73826,15 @@ var PROJECT_LIST_NOTES = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
+    }
+  ],
   shows_content: null,
   install_allow: true,
   annotations: {
@@ -72878,6 +74011,13 @@ var PROJECT_LIST_TEAM = {
       default: false,
       from_state: null,
       doc: "true: your own role and permissions instead of the list."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -73138,7 +74278,15 @@ var PROJECT_GET_HTTP_SETTINGS = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
+    }
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -73354,14 +74502,17 @@ function capsOf(caps) {
   const number4 = (value2) => typeof value2 === "number" && Number.isFinite(value2) ? value2 : null;
   return { max_vu: number4(caps["max_vu"]), max_rps: number4(caps["max_rps"]) };
 }
-function itemOf(ctx, env, currentId) {
+function shownAddress(ctx, raw, panel) {
+  return panel ? maskedAddress(ctx, raw) ?? "" : addressOf(ctx, raw);
+}
+function itemOf(ctx, env, currentId, panel) {
   const headers = namesOf2(ctx, plain2(Object.keys(env.default_headers)));
   const variables = namesOf2(ctx, plain2(Object.keys(env.variables)));
   return {
     id: env.id,
     name: thirdParty(ctx, env.name, NAME_LIMIT11),
-    base_url: addressOf(ctx, env.base_url),
-    frontend_url: env.frontend_url === null || env.frontend_url === void 0 ? null : addressOf(ctx, env.frontend_url),
+    base_url: shownAddress(ctx, env.base_url, panel),
+    frontend_url: env.frontend_url === null || env.frontend_url === void 0 ? null : shownAddress(ctx, env.frontend_url, panel),
     proxy: env.proxy_url !== null && env.proxy_url !== void 0 && env.proxy_url !== "",
     is_default: env.is_default,
     is_active: env.is_active,
@@ -73369,14 +74520,18 @@ function itemOf(ctx, env, currentId) {
     caps: capsOf(env.workload_caps),
     current: env.id === currentId,
     parent_environment_id: env.parent_environment_id ?? null,
-    auth: { type: shownType(ctx, env.auth_type), keys: keysOf(ctx, env.auth_config) },
+    auth: panel ? {
+      type: shownType(ctx, env.auth_type),
+      keys: [],
+      state: authStateOf(env.auth_type, env.auth_config)
+    } : { type: shownType(ctx, env.auth_type), keys: keysOf(ctx, env.auth_config) },
     headers: headers.list,
     header_count: headers.count,
     variables: variables.list,
     variable_count: variables.count
   };
 }
-function effectiveItemOf(ctx, env, currentId, isDefault) {
+function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
   const headers = namesOf2(ctx, env.headers);
   const variables = namesOf2(ctx, env.variables);
   const inheritance = env.inheritance;
@@ -73386,8 +74541,8 @@ function effectiveItemOf(ctx, env, currentId, isDefault) {
   return {
     id: env.environment_id,
     name: thirdParty(ctx, env.name, NAME_LIMIT11),
-    base_url: addressOf(ctx, env.targets.api),
-    frontend_url: env.targets.ui === null || env.targets.ui === void 0 ? null : addressOf(ctx, env.targets.ui),
+    base_url: shownAddress(ctx, env.targets.api, panel),
+    frontend_url: env.targets.ui === null || env.targets.ui === void 0 ? null : shownAddress(ctx, env.targets.ui, panel),
     proxy: env.targets.proxy !== null && env.targets.proxy !== void 0 && env.targets.proxy !== "",
     // the effective answer carries no flags; the default is known when it was read as `default`
     is_default: isDefault,
@@ -73396,10 +74551,11 @@ function effectiveItemOf(ctx, env, currentId, isDefault) {
     caps: null,
     current: env.environment_id === currentId,
     parent_environment_id: inheritance?.parent_environment_id ?? null,
-    auth: {
+    auth: panel ? {
       type: shownType(ctx, env.auth.auth_type),
-      keys: keysOf(ctx, env.auth.auth_config)
-    },
+      keys: [],
+      state: authStateOf(env.auth.auth_type, env.auth.auth_config)
+    } : { type: shownType(ctx, env.auth.auth_type), keys: keysOf(ctx, env.auth.auth_config) },
     headers: headers.list,
     header_count: headers.count,
     variables: variables.list,
@@ -73411,7 +74567,8 @@ var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
   title: "Get the project's environments",
   input: {
     env: string2().regex(ENV_ARGUMENT, 'env is an environment id (UUID) or "default"').optional().describe('One environment: its id, or "default" for the default one; without it, the list.'),
-    effective: boolean2().default(false).describe("true: values inherited from the parent environment are resolved (with env only).")
+    effective: boolean2().default(false).describe("true: values inherited from the parent environment are resolved (with env only)."),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     if (args.effective && args.env === void 0) refuseRule("effective_without_env");
@@ -73420,11 +74577,12 @@ var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
     const currentId = typeof stateEnv === "string" ? stateEnv : void 0;
     const path = { project_id: projectId };
     const logValues2 = { env: args.env?.toLowerCase() ?? "" };
+    const panel = isPanelCall(args);
     let data;
     let defaultId;
     if (args.env === void 0) {
       const answer = await listProjectEnvironments(ctx, path);
-      const environments = answer.items.slice(0, ENVS_SHOWN).map((env) => itemOf(ctx, env, currentId));
+      const environments = answer.items.slice(0, ENVS_SHOWN).map((env) => itemOf(ctx, env, currentId, panel));
       data = {
         mode: "list",
         project_id: projectId,
@@ -73449,7 +74607,9 @@ var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
           project_id: projectId,
           count: 1,
           shown: 1,
-          environments: [effectiveItemOf(ctx, effective, currentId, record5?.is_default ?? null)]
+          environments: [
+            effectiveItemOf(ctx, effective, currentId, record5?.is_default ?? null, panel)
+          ]
         };
       } else if (record5 !== null) {
         data = {
@@ -73457,7 +74617,7 @@ var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
           project_id: projectId,
           count: 1,
           shown: 1,
-          environments: [itemOf(ctx, record5, currentId)]
+          environments: [itemOf(ctx, record5, currentId, panel)]
         };
       } else {
         throw new ToolError("not_found", { params: { available: "" } });
@@ -74960,6 +76120,13 @@ var DATA_GET_SLOTS = {
       type: "uuid",
       from_state: "ids.composition_id",
       doc: "The composition (not with scenario_id)."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -75118,7 +76285,15 @@ var DATA_LIST_DATASETS = {
   requires_capability: null,
   requires_user_interaction: false,
   views: null,
-  arguments: null,
+  arguments: [
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
+    }
+  ],
   shows_content: null,
   install_allow: false,
   annotations: {
@@ -75238,6 +76413,13 @@ var DATA_GET_DATASET = {
       default: 0,
       from_state: null,
       doc: "With include rows: the first row."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -76775,7 +77957,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     }
     let now = feeder;
     let datasetId = feeder.id;
-    const changed = [];
+    const changed2 = [];
     const previous = {};
     if (change3.name !== void 0 || change3.description !== void 0) {
       const updated = await updateFeeder(ctx, path, {
@@ -76793,11 +77975,11 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       });
       now = updated;
       if (change3.name !== void 0) {
-        changed.push("name");
+        changed2.push("name");
         previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT15);
       }
       if (change3.description !== void 0) {
-        changed.push("description");
+        changed2.push("description");
         previous.description = thirdPartyOrNull(ctx, feeder.description, LIMITS2.sentence);
       }
     }
@@ -76807,7 +77989,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         file_name: file.fileName
       });
       datasetId = saved8.id;
-      changed.push("rows");
+      changed2.push("rows");
       now = {
         name: saved8.name,
         description: now.description,
@@ -76823,7 +78005,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     };
     const clean = file !== void 0 || !ctx.secrets.containsSecret(undoArgs);
     const data = dataOf2(ctx, datasetId, now, {
-      changed,
+      changed: changed2,
       previous,
       undo: !clean ? "withheld" : file === void 0 ? "definition" : "rows"
     });
@@ -77066,6 +78248,9 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
   render: renderOperation(datasetGenerationOperation)
 });
 
+// src/tools/scenario/driftProblem.ts
+var DRIFT_PROBLEM = "scenario_drifted";
+
 // src/tools/scenario/checkDrift.ts
 import { createHash as createHash17 } from "node:crypto";
 
@@ -77160,8 +78345,13 @@ function selfCheckPhrase(item, t) {
   const status = t(`scenario.check_state.${check.status}`);
   return check.version === item.version ? status : t("scenario.check_state.stale", { status, checked: check.version, current: item.version });
 }
+var searchedLine = (searched, t) => t("scenario_list.searched", { read: searched.read, total: searched.total });
 function renderScenarioList(data, t) {
-  if (data.count === 0) return t("scenario_list.empty");
+  if (data.count === 0) {
+    const none = data.filtered === void 0 ? t("scenario_list.empty") : t("scenario_list.no_match");
+    return data.searched === void 0 ? none : `${none}
+${searchedLine(data.searched, t)}`;
+  }
   const lines2 = [t.plural("scenario_list.header", data.count)];
   data.scenarios.forEach((item, index) => {
     lines2.push(`${String(index + 1)}. ${item.name} v${String(item.version)} [${item.id}]`);
@@ -77177,7 +78367,18 @@ function renderScenarioList(data, t) {
   if (data.shown < data.count) {
     lines2.push(t("scenario_list.more", { rest: data.count - data.shown }));
   }
+  if (data.searched !== void 0) lines2.push(searchedLine(data.searched, t));
   return lines2.join("\n");
+}
+
+// src/tools/listQuery.ts
+var STROKED = { \u0142: "l", \u0111: "d", \u00F8: "o" };
+function foldText(text13) {
+  return text13.normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").toLowerCase().replace(/[łđø]/gu, (letter) => STROKED[letter] ?? letter);
+}
+function matchesQuery(query, texts3) {
+  const needle = foldText(query.trim());
+  return texts3.some((text13) => foldText(text13).includes(needle));
 }
 
 // src/tools/scenario/list.ts
@@ -77188,34 +78389,76 @@ function listScenarios2(ctx, path, query) {
   });
 }
 var NAME_LIMIT17 = 120;
-function itemOf3(ctx, scenario) {
+var MOST_SCENARIOS = 200;
+var SCENARIO_OPERATIONS = ["scenario_generation", "self_check", "drift_check"];
+function statusOf(scenario, name2, facts) {
   const check = scenario.self_check;
+  const missing = new Set(check?.missing_slots ?? []);
+  return itemFields(
+    withRunning(
+      scenarioState(
+        {
+          sourceFlowId: scenario.source_flow_id,
+          slotMissing: scenario.feeder_slots.some(
+            (slot) => slot.slot !== void 0 && missing.has(slot.slot)
+          ),
+          selfCheck: check?.status ?? null,
+          selfCheckOld: check !== null && check.scenario_version < scenario.current_version,
+          drifted: facts.drifted.has(scenario.id)
+        },
+        facts.staleFlows
+      ),
+      facts.live.has(name2)
+    )
+  );
+}
+function itemOf3(ctx, scenario, panel) {
+  const check = scenario.self_check;
+  const name2 = content(ctx, scenario.name, NAME_LIMIT17);
   return {
     id: scenario.id,
-    name: content(ctx, scenario.name, NAME_LIMIT17),
+    name: name2,
     source_flow_id: scenario.source_flow_id,
     source_flow_version: scenario.source_flow_version,
     version: scenario.current_version,
     self_check: check === null ? null : { status: check.status, version: check.scenario_version },
     generator_state: scenario.generator_state,
     slots: scenario.feeder_slots.length,
-    updated_at: scenario.updated_at
+    updated_at: scenario.updated_at,
+    ...panel === void 0 ? {} : statusOf(scenario, name2, panel)
   };
 }
 var scenarioList4 = moduleTool(SCENARIO_LIST, {
   title: "List the project's scenarios",
   input: {
-    limit: number2().int().min(1).max(200).default(50).describe("How many scenarios to return (1-200).")
+    limit: number2().int().min(1).max(200).default(50).describe("How many scenarios to return (1-200)."),
+    query: string2().trim().min(1).max(200).optional().describe("Only the scenarios whose name contains this text (case and accents ignored)."),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, void 0);
-    const answer = await listScenarios2(ctx, { project_id: projectId }, { limit: args.limit });
-    const scenarios = answer.scenarios.map((scenario) => itemOf3(ctx, scenario));
+    const { query } = args;
+    const answer = await listScenarios2(
+      ctx,
+      { project_id: projectId },
+      { limit: query === void 0 ? args.limit : MOST_SCENARIOS }
+    );
+    const problems = ctx.state.process()?.problems;
+    const panel = args.from_panel ? {
+      drifted: problemRefs(problems, DRIFT_PROBLEM),
+      staleFlows: problemFlowIds(problems, OLD_DOCS_CODE),
+      live: liveNamesOf(ctx, SCENARIO_OPERATIONS)
+    } : void 0;
+    const read3 = answer.scenarios.map((scenario) => itemOf3(ctx, scenario, panel));
+    const found = query === void 0 ? read3 : read3.filter((item) => matchesQuery(query, [item.name]));
+    const scenarios = query === void 0 ? found : found.slice(0, args.limit);
     const data = {
       project_id: projectId,
-      count: answer.total,
+      count: query === void 0 ? answer.total : found.length,
       shown: scenarios.length,
-      scenarios
+      scenarios,
+      ...query === void 0 ? {} : { filtered: true },
+      ...query !== void 0 && answer.total > read3.length ? { searched: { read: read3.length, total: answer.total } } : {}
     };
     return { status: "done", data };
   },
@@ -77529,7 +78772,6 @@ var DRIFTS_SHOWN = 20;
 var RECOMMENDATIONS_SHOWN = 10;
 var UNCOVERED_SHOWN = 20;
 var GIVE_UP_MS6 = 10 * 6e4;
-var DRIFT_PROBLEM = "scenario_drifted";
 var saved7 = object({
   scenarioId: string2().min(1).max(64),
   /** The name the call showed on its card, already masked. */
@@ -77594,15 +78836,15 @@ function finished2(ctx, state, run) {
     checked_at: typeof frameAt === "string" ? frameAt : state.cached?.checkedAt ?? null,
     report
   };
-  const changed = drifted(report, score);
+  const changed2 = drifted(report, score);
   return {
     status: "done",
     data,
     update: {
       log: { values: { name: run.name, score: Number(score.toFixed(2)) } },
-      checks: { scenario: { drift: { ok: !changed } } },
+      checks: { scenario: { drift: { ok: !changed2 } } },
       problems: {
-        open: changed ? [
+        open: changed2 ? [
           {
             module: "scenario",
             tool: "scenario_check_drift",
@@ -77612,7 +78854,7 @@ function finished2(ctx, state, run) {
             ref: { kind: "scenario", id: run.scenarioId }
           }
         ] : [],
-        close: changed ? [] : [{ code: DRIFT_PROBLEM, ref_id: run.scenarioId }]
+        close: changed2 ? [] : [{ code: DRIFT_PROBLEM, ref_id: run.scenarioId }]
       }
     }
   };
@@ -77759,7 +79001,7 @@ var input7 = strictObject({
   project: string2().optional().describe(
     "Project name or id, for a test execution that this workspace did not start; default: the project of this repository."
   ),
-  from_panel: boolean2().optional().describe("Set only by the LoadCraft panel.")
+  from_panel: boolean2().optional().describe("Set only by the LoadCraft mod.")
 });
 var LISTED4 = 10;
 var underWay = (status) => status === "pending" || status === "building" || status === "running";
@@ -78137,6 +79379,13 @@ var RUN_PLAN = {
       default: false,
       from_state: null,
       doc: "Also check whether the data is enough for that load."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -78549,6 +79798,13 @@ var RUN_LIST = {
       max_items: 1,
       from_state: null,
       doc: '"results": the headline numbers of each run.'
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -78832,6 +80088,13 @@ var RUN_GET_PROFILES = {
       max_length: 120,
       from_state: null,
       doc: "One load profile with its injection steps (name or id); without it, the list."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -79059,6 +80322,13 @@ var RUN_GET_SAVED = {
       max_length: 120,
       from_state: null,
       doc: "One saved run (name or id); without it, the list."
+    },
+    {
+      name: "from_panel",
+      type: "boolean",
+      default: false,
+      from_state: null,
+      doc: "Set only by the LoadCraft mod."
     }
   ],
   shows_content: null,
@@ -79698,7 +80968,35 @@ var SLOTS_SHOWN2 = 20;
 var TEXT_LIMIT4 = 200;
 var CRON_LIMIT = 60;
 var SLOT_LIMIT = 60;
-function rowOf4(ctx, saved8) {
+var NO_ENVIRONMENTS = { byId: /* @__PURE__ */ new Map(), fallback: null };
+async function environmentsOf(ctx, projectId) {
+  try {
+    const answer = await listProjectEnvironments(ctx, { project_id: projectId });
+    const byId = /* @__PURE__ */ new Map();
+    let fallback = null;
+    for (const env of answer.items) {
+      byId.set(env.id, {
+        name: thirdParty(ctx, env.name, TEXT_LIMIT4),
+        protected: env.protected,
+        isDefault: false
+      });
+      if (env.is_default && fallback === null) {
+        fallback = {
+          name: thirdParty(ctx, env.name, TEXT_LIMIT4),
+          protected: env.protected,
+          isDefault: true
+        };
+      }
+    }
+    return { byId, fallback };
+  } catch {
+    return NO_ENVIRONMENTS;
+  }
+}
+function environmentOf(saved8, known) {
+  return saved8.environment_id === null ? known.fallback : known.byId.get(saved8.environment_id) ?? null;
+}
+function rowOf4(ctx, saved8, known) {
   const targetId = saved8.scenario_id ?? saved8.composite_id;
   return {
     id: saved8.id,
@@ -79716,22 +81014,24 @@ function rowOf4(ctx, saved8) {
       lastRunAt: saved8.last_run_at,
       consecutiveFailures: saved8.consecutive_failures,
       lastError: saved8.last_error === null ? null : thirdParty(ctx, saved8.last_error, TEXT_LIMIT4)
-    }
+    },
+    ...known === void 0 ? {} : { environment: environmentOf(saved8, known) }
   };
 }
 var SLOT_STATES = /* @__PURE__ */ new Set(["pinned", "reconciled", "stale"]);
 function slotStateOf(state) {
   return SLOT_STATES.has(state) ? state : "unknown";
 }
-function detailOf7(ctx, saved8) {
+function detailOf7(ctx, saved8, known) {
   const slots2 = Object.entries(saved8.feeder_binding_states);
   return {
-    ...rowOf4(ctx, saved8),
+    ...rowOf4(ctx, saved8, known),
     targetBaseUrl: saved8.target_base_url === null ? null : thirdParty(ctx, saved8.target_base_url, TEXT_LIMIT4),
     sourceRun: saved8.source_execution_id === null ? null : runHandle2(saved8.source_execution_id),
     slots: slots2.slice(0, SLOTS_SHOWN2).map(([slot, state]) => ({
       slot: thirdParty(ctx, slot, SLOT_LIMIT),
-      state: slotStateOf(state)
+      state: slotStateOf(state),
+      ...known === void 0 ? {} : { datasetId: saved8.feeder_bindings[slot] ?? null }
     })),
     slotCount: slots2.length,
     createdAt: saved8.created_at,
@@ -79741,14 +81041,16 @@ function detailOf7(ctx, saved8) {
 var runGetSaved = moduleTool(RUN_GET_SAVED, {
   title: "Get saved runs with their schedules",
   input: {
-    saved_run: string2().trim().min(1).max(120).optional().describe("One saved run (name or id); without it, the list.")
+    saved_run: string2().trim().min(1).max(120).optional().describe("One saved run (name or id); without it, the list."),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, void 0);
     const path = { project_id: projectId };
     const all = await listSavedRuns(ctx, path);
+    const known = isPanelCall(args) ? await environmentsOf(ctx, projectId) : void 0;
     if (args.saved_run === void 0) {
-      const items = all.saved_runs.slice(0, SAVED_SHOWN).map((saved8) => rowOf4(ctx, saved8));
+      const items = all.saved_runs.slice(0, SAVED_SHOWN).map((saved8) => rowOf4(ctx, saved8, known));
       const data2 = {
         project_id: projectId,
         count: all.saved_runs.length,
@@ -79765,7 +81067,7 @@ var runGetSaved = moduleTool(RUN_GET_SAVED, {
       count: 1,
       shown: 0,
       items: [],
-      saved: detailOf7(ctx, one)
+      saved: detailOf7(ctx, one, known)
     };
     return { status: "done", data };
   },
@@ -79787,7 +81089,7 @@ var PREFLIGHTS = [
   OPERATIONS.preflight_composition_feeders_api_v1_projects__project_id__gatling_compositions__composition_id__feeders_preflight_post.path,
   OPERATIONS.feeder_preflight_api_v1_projects__project_id__gatling_executions_preflight_post.path
 ];
-var isRecord13 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isRecord12 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 var thresholdsOf = array(
   discriminatedUnion("type", [
     object({ type: literal("responseTime"), percentile: literal(95), max_ms: number2() }),
@@ -79796,7 +81098,7 @@ var thresholdsOf = array(
 );
 function profileOf(workload) {
   if (workload === null) return null;
-  const inner = isRecord13(workload["value"]) ? workload["value"] : workload;
+  const inner = isRecord12(workload["value"]) ? workload["value"] : workload;
   const { type, vusers, ramp, hold } = inner;
   if (typeof type !== "string" || !PROFILE_TYPES.includes(type)) return null;
   if (typeof vusers !== "number" || !Number.isInteger(vusers) || vusers < 1) return null;
@@ -79807,7 +81109,7 @@ function profileOf(workload) {
   return { type, vusers, ramp: ramps, hold: holds };
 }
 function storedThresholds(workload) {
-  const inner = workload !== null && isRecord13(workload["value"]) ? workload["value"] : workload;
+  const inner = workload !== null && isRecord12(workload["value"]) ? workload["value"] : workload;
   const parsed2 = thresholdsOf.safeParse(inner?.["thresholds"]);
   return parsed2.success ? parsed2.data : [];
 }
@@ -80223,6 +81525,37 @@ var runStart = moduleTool(RUN_START, {
 });
 
 // src/render/views/getStatus.ts
+function reachedWork(facts) {
+  const built = facts.setupComplete && facts.flows >= 1 && facts.scenarios + facts.compositions >= 1;
+  return built || facts.runs >= 1;
+}
+function phaseOf3(facts) {
+  if (!facts.bound) return "unbound";
+  return facts.workSince || reachedWork(facts) ? "work" : "setup";
+}
+function statusWarnings(facts) {
+  if (facts.phase === "unbound") return [];
+  const work = facts.phase === "work";
+  const warn = (code, section2, count2, severity = "warning", item) => count2 === 0 ? [] : [{ code, count: count2, section: section2, severity, ...item === void 0 ? {} : { item } }];
+  const about = (code, section2, subject, kind2) => warn(
+    code,
+    section2,
+    subject.count,
+    "warning",
+    subject.only === void 0 ? void 0 : { kind: kind2, ...subject.only }
+  );
+  const environment = facts.environments === 0 ? warn("env_missing", "environments", work ? 1 : 0, "blocker") : [
+    ...about("env_failed", "environments", facts.envFailed, "environment"),
+    ...about("env_unchecked", "environments", facts.envNever, "environment")
+  ];
+  return [
+    ...about("old_docs", "flows", facts.oldDocs, "flow"),
+    ...about("needs_input", "flows", facts.needsInput, "flow"),
+    ...warn("uncertain_fields", "project", facts.uncertainFields, work ? "blocker" : "warning"),
+    ...environment,
+    ...about("needs_data", "scenarios", facts.needsData, "scenario")
+  ];
+}
 var SHOWN_ENVIRONMENTS = 8;
 var INDENT11 = "  ";
 var MINUTE2 = 6e4;
@@ -80274,7 +81607,9 @@ function countsLine(counts, t) {
   ].join(" \xB7 ");
 }
 function runLines2(data, t) {
-  if (data.recentRuns.length === 0) return [t("status.runs.none")];
+  if (data.recentRuns.length === 0) {
+    return [data.runsFiltered === void 0 ? t("status.runs.none") : t("status.noMatch.runs")];
+  }
   const rows = data.recentRuns.map((run) => [
     INDENT11 + inline(run.handle),
     inline(run.target),
@@ -80311,48 +81646,69 @@ function hanging(rows) {
     return [head, ...rest2.map((line2) => " ".repeat(indent3 + INDENT11.length) + line2)];
   });
 }
-function sectionLines(section3, t) {
-  switch (section3.kind) {
+function noMatch(list8, filtered, t) {
+  return filtered === void 0 ? [] : [t(`status.noMatch.${list8}`)];
+}
+function journeyKind(pattern, t) {
+  const key2 = `suggest.type.${pattern}`;
+  return `[${t.has(key2) ? t(key2) : inline(pattern)}]`;
+}
+function sectionLines(section2, t) {
+  switch (section2.kind) {
     case "flows": {
-      if (section3.items.length === 0) return [];
-      const rows = section3.items.map((flow, index) => [
+      if (section2.items.length === 0) return noMatch("flows", section2.filtered, t);
+      const rows = section2.items.map((flow, index) => [
         `${INDENT11}${String(index + 1)}. ${inline(flow.name)}`,
         t.plural("common.steps", flow.steps)
       ]);
-      return [t("status.section.flows"), ...columns(rows), ...more(section3.more, t)];
+      return [t("status.section.flows"), ...columns(rows), ...more(section2.more, t)];
     }
     case "scenarios": {
-      const rows = section3.items.map((scenario, index) => [
+      const rows = section2.items.map((scenario, index) => [
         `${INDENT11}${String(index + 1)}. ${inline(scenario.name)}`,
         t("status.scenario.flow", { flow: scenario.flow === null ? "\u2014" : inline(scenario.flow) }),
         scenario.version === null ? "" : t("status.scenario.version", { version: scenario.version }),
         selfCheckText(scenario.selfCheck, t)
       ]);
-      const compositions = section3.compositions.length === 0 ? [] : wrap(
+      const compositions = section2.compositions.length === 0 ? [] : wrap(
         t("status.section.compositions", {
-          names: section3.compositions.map((name2) => inline(name2)).join(", ")
+          names: section2.compositions.map((name2) => inline(name2)).join(", ")
         }),
         VIEW_WIDTH,
         INDENT11.length
       );
+      if (rows.length === 0 && section2.compositions.length === 0) {
+        return noMatch("scenarios", section2.filtered, t);
+      }
       return [
         ...rows.length === 0 ? [] : [t("status.section.scenarios"), ...columns(rows)],
-        ...more(section3.more, t),
+        ...more(section2.more, t),
         ...compositions,
-        ...more(section3.moreCompositions, t)
+        ...more(section2.moreCompositions, t)
       ];
     }
+    case "journeys": {
+      if (section2.items.length === 0) {
+        return section2.saved === 0 ? [t("status.journeys.none")] : noMatch("journeys", section2.filtered, t);
+      }
+      const rows = section2.items.map((journey, index) => [
+        `${INDENT11}${String(index + 1)}. ${inline(journey.name)}`,
+        journeyKind(journey.pattern, t),
+        journey.built === true ? t("status.journeys.built") : ""
+      ]);
+      return [t("status.section.journeys"), ...columns(rows), ...more(section2.more, t)];
+    }
     case "data": {
-      if (section3.items.length === 0) return [t("status.data.none")];
+      if (section2.items.length === 0) return [t("status.data.none")];
       return [
         t("status.section.data"),
         ...hanging(
-          section3.items.map((item) => [
+          section2.items.map((item) => [
             inline(item.scenario),
             item.slots.map((slot) => slotText2(slot, t)).join(" \xB7 ")
           ])
         ),
-        ...more(section3.more, t),
+        ...more(section2.more, t),
         INDENT11 + t("status.data.legend")
       ];
     }
@@ -80388,12 +81744,12 @@ function renderGetStatus(data, t) {
       INDENT11.length
     )
   ];
-  const section3 = data.project === void 0 || data.section === void 0 ? [] : sectionLines(data.section, t);
+  const section2 = data.project === void 0 || data.section === void 0 ? [] : sectionLines(data.section, t);
   return [
     ...identity,
     ...project,
     ...operationLines(data, t),
-    ...section3,
+    ...section2,
     ...nextLine(data.next, t)
   ].join("\n");
 }
@@ -81147,19 +82503,19 @@ function seriesLines(data, t) {
 }
 var ARROW3 = "\u2192";
 var MINUS = "\u2212";
-function differenceText(difference, t) {
-  switch (difference.kind) {
+function differenceText(difference2, t) {
+  switch (difference2.kind) {
     case "profile":
       return t("report.compare.diff.profile", {
-        was: shape(difference.was, t),
-        is: shape(difference.is, t)
+        was: shape(difference2.was, t),
+        is: shape(difference2.is, t)
       });
     case "ended":
-      return t(`report.compare.diff.${difference.state}.${difference.run}`);
+      return t(`report.compare.diff.${difference2.state}.${difference2.run}`);
     case "backend":
-      return inline(difference.text, FAILURE_LIMIT);
+      return inline(difference2.text, FAILURE_LIMIT);
     default:
-      return t(`report.compare.diff.${difference.kind}`);
+      return t(`report.compare.diff.${difference2.kind}`);
   }
 }
 function noteText(note, t) {
@@ -81213,7 +82569,7 @@ function comparisonLines(data, t) {
   if (comparison === void 0) return [];
   const previous = inline(comparison.previous, HANDLE_LIMIT2);
   if (comparison.state === "not_comparable") {
-    const reasons = comparison.differences.map((difference) => differenceText(difference, t));
+    const reasons = comparison.differences.map((difference2) => differenceText(difference2, t));
     const sentences = [
       t("report.compare.incomparable", { previous, reasons: reasons.join("; ") }),
       t("report.compare.noFigures")
@@ -81566,7 +82922,7 @@ async function otherOf(ctx, projectId, run, compareTo) {
   return { id: baseline.execution_id, baseline: true };
 }
 var ENVIRONMENT_NAME_LIMIT2 = 80;
-async function environmentsOf(ctx, projectId, body2, ids) {
+async function environmentsOf2(ctx, projectId, body2, ids) {
   const a = body2.environment_a_id ?? null;
   const b = body2.environment_b_id ?? null;
   if (a !== null && b !== null) return { sameEnvironment: a === b, environments: null };
@@ -81647,7 +83003,7 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
       const row3 = rowOf5(body2, key2);
       return differently && key2 === "requests_per_second" ? { ...row3, judgement: null } : row3;
     });
-    const { sameEnvironment, environments } = await environmentsOf(ctx, projectId, body2, {
+    const { sameEnvironment, environments } = await environmentsOf2(ctx, projectId, body2, {
       other: other.id,
       run: run.id
     });
@@ -81988,7 +83344,7 @@ function maskedReport(ctx, data) {
       comparison: {
         ...comparison,
         differences: comparison.differences.map(
-          (difference) => difference.kind === "backend" ? { ...difference, text: text13(difference.text, LIMITS2.sentence) } : difference
+          (difference2) => difference2.kind === "backend" ? { ...difference2, text: text13(difference2.text, LIMITS2.sentence) } : difference2
         ),
         notes: comparison.notes.map(
           (note) => note.kind === "backend" ? { ...note, text: text13(note.text, LIMITS2.sentence) } : note
@@ -82037,10 +83393,14 @@ var resultsGetReport = moduleTool(RESULTS_GET_REPORT, {
 var STATUS_NAME_LIMIT = 120;
 var RESULT_KINDS = ["report", "diagnosis", "flow"];
 var OLD_DOCS_NAMES = 20;
-var DETAILS = ["summary", "flows", "scenarios", "data", "runs"];
+var DETAILS = ["summary", "flows", "scenarios", "data", "runs", "journeys"];
 var SUMMARY_RUNS = 3;
 var DETAIL_ITEMS = 20;
 var SELF_CHECK_RECENT_MS = 15 * 6e4;
+function epochOf(ctx) {
+  const epoch = ctx.state.epoch();
+  return epoch === void 0 ? {} : { epoch };
+}
 function latestSelfCheck(ctx) {
   const now = ctx.clock.now();
   let newest;
@@ -82052,6 +83412,18 @@ function latestSelfCheck(ctx) {
   const [key2, entry] = newest;
   const value2 = typeof entry.value === "object" && entry.value !== null && !Array.isArray(entry.value) ? entry.value : {};
   return { ...value2, key: key2, savedAt: new Date(entry.savedAt).toISOString() };
+}
+function progressData(ctx) {
+  const selfCheck = latestSelfCheck(ctx);
+  return {
+    v: 1,
+    revision: ctx.state.revision(),
+    ...epochOf(ctx),
+    progress: listLive(ctx.state, ctx.clock.now()),
+    ended: listEnded(ctx.state, ctx.clock.now()),
+    asOf: new Date(ctx.clock.now()).toISOString(),
+    ...selfCheck === void 0 ? {} : { selfCheck }
+  };
 }
 function isResultData(data) {
   return !("asOf" in data || "operation" in data || "dry_run" in data);
@@ -82124,6 +83496,45 @@ function lastEnvCheck(process3, shown5) {
   const note = check.note === void 0 ? "" : shown5(check.note);
   return { ok: check.ok, at: check.at, ...note === "" ? {} : { note } };
 }
+var BASELINE_HELD_MS = 6e4;
+var heldBaselines = /* @__PURE__ */ new WeakMap();
+async function baselineOf(ctx, projectId, runId) {
+  let held = heldBaselines.get(ctx.services);
+  if (held === void 0) {
+    held = /* @__PURE__ */ new Map();
+    heldBaselines.set(ctx.services, held);
+  }
+  const key2 = `${projectId}:${runId}`;
+  const now = ctx.clock.now();
+  const kept2 = held.get(key2);
+  if (kept2 !== void 0 && now - kept2.at < BASELINE_HELD_MS) return kept2.facts;
+  const facts = await readBaselineFacts(ctx, projectId, runId);
+  held.set(key2, { at: now, facts });
+  return facts;
+}
+function lastRunView(facts) {
+  return facts === void 0 ? void 0 : {
+    baseline: facts.baseline,
+    ...facts.p95DeltaPct === void 0 ? {} : { p95_delta_pct: facts.p95DeltaPct },
+    ...facts.errorDeltaPp === void 0 ? {} : { error_delta_pp: facts.errorDeltaPp }
+  };
+}
+function operationViews(state) {
+  return state.runningOperations().sort((a, b) => a.started_at.localeCompare(b.started_at) || (a.handle < b.handle ? -1 : 1)).map((row3) => ({
+    handle: row3.handle,
+    kind: row3.kind,
+    status: row3.status === "waiting_user" ? "waiting_user" : "running",
+    ...row3.label === void 0 ? {} : { label: row3.label },
+    startedAt: new Date(Date.parse(row3.started_at)).toISOString()
+  }));
+}
+function subjectOf(things, shown5) {
+  const [only] = things;
+  return {
+    count: things.length,
+    ...things.length === 1 && only !== void 0 ? { only: { id: only.id, name: shown5(only.name) } } : {}
+  };
+}
 async function nextStep(ctx, projectId, facts, resolver) {
   if (!facts.setup.complete) {
     const analysed = finishedAnalysis(ctx, facts.setup.missing);
@@ -82153,28 +83564,70 @@ async function nextStep(ctx, projectId, facts, resolver) {
   }
   return { step: "run_start", hint: "all_done" };
 }
-function section2(detail2, facts, shown5) {
+var FILTERABLE = /* @__PURE__ */ new Set(["flows", "scenarios", "runs", "journeys"]);
+function narrowed(items, query, textsOf) {
+  return query === void 0 ? [...items] : items.filter((item) => matchesQuery(query, textsOf(item)));
+}
+function section(detail2, facts, shown5, journeys, query) {
   const flowName = new Map(facts.flows.map((flow) => [flow.id, shown5(flow.name)]));
+  const narrowedBy = query === void 0 ? {} : { filtered: true };
   switch (detail2) {
-    case "flows":
+    case "flows": {
+      const kept2 = narrowed(
+        facts.flows.map((flow) => ({ name: shown5(flow.name), steps: flow.step_count })),
+        query,
+        (flow) => [flow.name]
+      );
       return {
         kind: "flows",
-        items: facts.flows.slice(0, DETAIL_ITEMS).map((flow) => ({ name: shown5(flow.name), steps: flow.step_count })),
-        more: Math.max(0, facts.flows.length - DETAIL_ITEMS)
+        items: kept2.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept2.length - DETAIL_ITEMS),
+        ...narrowedBy
       };
-    case "scenarios":
-      return {
-        kind: "scenarios",
-        items: facts.scenarios.slice(0, DETAIL_ITEMS).map((scenario) => ({
+    }
+    case "scenarios": {
+      const kept2 = narrowed(
+        facts.scenarios.map((scenario) => ({
           name: shown5(scenario.name),
           flow: scenario.sourceFlowId === null ? null : flowName.get(scenario.sourceFlowId) ?? null,
           version: scenario.version,
           selfCheck: scenario.selfCheck
         })),
-        more: Math.max(0, facts.scenarios.length - DETAIL_ITEMS),
-        compositions: facts.compositions.slice(0, DETAIL_ITEMS).map((item) => shown5(item.name)),
-        moreCompositions: Math.max(0, facts.compositions.length - DETAIL_ITEMS)
+        query,
+        (scenario) => [scenario.name]
+      );
+      const compositions = narrowed(
+        facts.compositions.map((item) => shown5(item.name)),
+        query,
+        (name2) => [name2]
+      );
+      return {
+        kind: "scenarios",
+        items: kept2.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept2.length - DETAIL_ITEMS),
+        compositions: compositions.slice(0, DETAIL_ITEMS),
+        moreCompositions: Math.max(0, compositions.length - DETAIL_ITEMS),
+        ...narrowedBy
       };
+    }
+    case "journeys": {
+      const kept2 = narrowed(
+        journeys.map((journey) => ({
+          ...journey,
+          name: shown5(journey.name),
+          ...journey.steps === void 0 ? {} : { steps: journey.steps.map((step2) => shown5(step2)) }
+        })),
+        query,
+        (journey) => [journey.name, journey.pattern, ...journey.steps ?? []]
+      );
+      return {
+        kind: "journeys",
+        items: kept2.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept2.length - DETAIL_ITEMS),
+        saved: journeys.length,
+        ...narrowedBy
+      };
+    }
     case "data": {
       const withSlots = facts.scenarios.filter((scenario) => scenario.slots.length > 0);
       return {
@@ -82191,7 +83644,12 @@ function section2(detail2, facts, shown5) {
 var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
   title: "LoadCraft status",
   input: {
-    detail: _enum(DETAILS).default("summary").describe("One section to list in full (up to 20 items); default: the compact summary."),
+    detail: _enum(DETAILS).default("summary").describe(
+      "One section to list in full; journeys: the saved journey suggestions; default: the compact summary."
+    ),
+    query: string2().trim().min(1).max(200).optional().describe(
+      "With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored)."
+    ),
     operation: string2().min(1).max(200).optional().describe(
       "An operation handle exactly as a tool returned it (<kind>:<id>): answers with one snapshot of that operation (phase, time, numbers) instead of the status, and does not wait."
     ),
@@ -82217,19 +83675,10 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     }).optional().describe(
       'For a client that draws results, with format "data": the data the view of that result is made from, as one JSON block. Read-only: it starts no analysis and changes nothing.'
     ),
-    from_panel: boolean2().default(false).describe("Set only by the LoadCraft panel.")
+    from_panel: boolean2().default(false).describe("Set only by the LoadCraft mod.")
   },
   async run(ctx, args) {
-    if (args.progress) {
-      const selfCheck = latestSelfCheck(ctx);
-      const data2 = {
-        progress: listLive(ctx.state, ctx.clock.now()),
-        ended: listEnded(ctx.state, ctx.clock.now()),
-        asOf: new Date(ctx.clock.now()).toISOString(),
-        ...selfCheck === void 0 ? {} : { selfCheck }
-      };
-      return { status: "done", data: data2 };
-    }
+    if (args.progress) return { status: "done", data: progressData(ctx) };
     if (args.preflight !== void 0) {
       const data2 = await dryRunStart(ctx, inputsOf(ctx, args.preflight));
       return { status: "done", data: data2 };
@@ -82242,20 +83691,20 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     }
     if (args.operation !== void 0) {
       await getCompat(ctx);
-      const data2 = await snapshotOperation(ctx, ALL_OPERATION_KINDS, args.operation);
+      const snapshot = await snapshotOperation(ctx, ALL_OPERATION_KINDS, args.operation);
+      const data2 = { ...snapshot, v: 1 };
       return { status: "done", data: data2 };
     }
     const compat = await getCompat(ctx);
     const identity = await getIdentity(ctx);
     const base3 = {
+      v: 1,
+      revision: ctx.state.revision(),
+      ...epochOf(ctx),
       asOf: new Date(ctx.clock.now()).toISOString(),
       identity,
       compat: { ...compat, plugin: VERSION },
-      operations: listOperations(ctx.state).map((operation) => ({
-        handle: operation.handle,
-        kind: operation.kind,
-        startedAt: new Date(operation.startedAt).toISOString()
-      }))
+      operations: operationViews(ctx.state)
     };
     if (readProjectBinding(ctx) === null) {
       const data2 = {
@@ -82264,6 +83713,8 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         counts: { flows: 0, scenarios: 0, compositions: 0 },
         recentRuns: [],
         moreRuns: 0,
+        phase: "unbound",
+        warnings: [],
         next: { step: "project_create", hint: "unbound" }
       };
       return { status: "done", data: data2 };
@@ -82295,36 +83746,127 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         shown5(composition2.name)
       ])
     ]);
+    const query = FILTERABLE.has(args.detail) ? args.query : void 0;
+    const journeys = savedJourneys(ctx, id, new Set(flows.map((flow) => flow.name)));
     const shownRuns = args.detail === "runs" ? DETAIL_ITEMS : SUMMARY_RUNS;
-    const detailSection = section2(args.detail, facts, shown5);
+    const runsQuery = args.detail === "runs" ? query : void 0;
+    const keptRuns2 = narrowed(runs, runsQuery, (run) => [
+      resolver.shortExecution(run.id),
+      targets.get(run.compositeId ?? run.scenarioId ?? "") ?? "",
+      run.status,
+      run.verdict ?? ""
+    ]);
+    const detailSection = section(args.detail, facts, shown5, journeys, query);
     const bound = readProjectBinding(ctx)?.project.id === id;
     const uncertain = bound ? openUncertain(ctx.state.process()) : [];
     const envChecked = lastEnvCheck(ctx.state.process(), shown5);
+    const shownList = keptRuns2.slice(0, shownRuns);
+    const [newest] = shownList;
+    const [p95s, newestBaseline] = shownList.length === 0 ? [/* @__PURE__ */ new Map(), void 0] : await settleAll([
+      listRunP95(ctx, id),
+      newest?.status === "completed" ? baselineOf(ctx, id, newest.id) : void 0
+    ]);
+    const lastRun = lastRunView(newestBaseline);
+    const latched = bound && ctx.state.process()?.work_since !== void 0;
+    const phaseFacts = {
+      bound: true,
+      workSince: latched,
+      setupComplete: setup.complete,
+      flows: flows.length,
+      scenarios: scenarios.length,
+      compositions: compositions.length,
+      runs: runs.length
+    };
+    const phase = phaseOf3(phaseFacts);
+    const waitingForData = scenarios.filter(
+      (scenario) => scenario.slots.some((slot) => slot.state === "missing")
+    );
+    const warnings = statusWarnings({
+      phase,
+      environments: environments.length,
+      envFailed: subjectOf(
+        environments.filter((state) => state.probe.state === "failed"),
+        shown5
+      ),
+      envNever: subjectOf(
+        environments.filter((state) => state.probe.state === "never"),
+        shown5
+      ),
+      oldDocs: subjectOf(old.flows, shown5),
+      needsInput: subjectOf(needing, shown5),
+      uncertainFields: uncertain.length,
+      needsData: subjectOf(waitingForData, shown5)
+    });
+    const drifted2 = new Set(
+      (ctx.state.process()?.problems ?? []).filter((problem) => problem.code === DRIFT_PROBLEM && problem.ref !== void 0).map((problem) => problem.ref?.id)
+    );
+    const summary2 = phase === "work" ? workSummary({
+      environments: environments.map((state) => ({
+        id: state.id,
+        name: shown5(state.name),
+        probe: state.probe.state
+      })),
+      flows: flows.map((flow) => ({
+        id: flow.id,
+        name: shown5(flow.name),
+        stale: old.flows.some((item) => item.id === flow.id),
+        needsInput: (flow.needs_input_count ?? 0) > 0
+      })),
+      scenarios: scenarios.map((scenario) => ({
+        id: scenario.id,
+        name: shown5(scenario.name),
+        sourceFlowId: scenario.sourceFlowId,
+        slotMissing: scenario.slots.some((slot) => slot.state === "missing"),
+        selfCheck: scenario.selfCheck,
+        selfCheckOld: scenario.selfCheckVersion != null && scenario.version !== null && scenario.selfCheckVersion < scenario.version,
+        drifted: drifted2.has(scenario.id)
+      })),
+      runs: runs.length
+    }) : void 0;
     const data = {
       ...base3,
+      phase,
+      warnings,
+      ...summary2 === void 0 ? {} : { work: summary2.work, attention: summary2.attention },
       project: { id, name: shown5(project.name) },
       setup,
-      environments: environments.map((state) => ({ ...state, name: shown5(state.name) })),
+      environments: environments.map((state) => ({
+        name: shown5(state.name),
+        isDefault: state.isDefault,
+        protected: state.protected,
+        active: state.active,
+        caps: state.caps,
+        check: state.probe,
+        // a check that settled every environment and found them all answering says so of each
+        ...envChecked?.ok === true ? { checked: { ok: true, at: envChecked.at } } : {}
+      })),
       path: {
         docs: setupFacts.evidence.docs,
         recording: setupFacts.evidence.recording,
         frontend: environmentFacts.frontend,
-        journeys: savedJourneys(ctx, id, new Set(flows.map((flow) => flow.name)))
+        journeys
       },
       counts: {
         flows: flows.length,
         scenarios: scenarios.length,
         compositions: compositions.length
       },
-      recentRuns: runs.slice(0, shownRuns).map((run) => ({
-        handle: resolver.shortExecution(run.id),
-        id: run.id,
-        target: targets.get(run.compositeId ?? run.scenarioId ?? "") ?? "\u2014",
-        status: run.status,
-        ...run.verdict === void 0 ? {} : { verdict: run.verdict },
-        when: run.when
-      })),
-      moreRuns: Math.max(0, runs.length - shownRuns),
+      recentRuns: shownList.map((run) => {
+        const p95 = p95s.get(run.id);
+        return {
+          handle: resolver.shortExecution(run.id),
+          id: run.id,
+          target: targets.get(run.compositeId ?? run.scenarioId ?? "") ?? "\u2014",
+          status: run.status,
+          ...run.verdict === void 0 ? {} : { verdict: run.verdict },
+          when: run.when,
+          ...p95 === void 0 ? {} : { p95_ms: p95 },
+          ...run.environment === void 0 ? {} : { environment: shown5(run.environment) }
+        };
+      }),
+      ...lastRun === void 0 ? {} : { lastRun },
+      moreRuns: Math.max(0, keptRuns2.length - shownRuns),
+      ...runsQuery === void 0 ? {} : { runsFiltered: true },
       ...detailSection === void 0 ? {} : { section: detailSection },
       ...old.flows.length === 0 ? {} : {
         oldDocs: {
@@ -82343,15 +83885,20 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       ...bound ? { checks: envChecked === void 0 ? {} : { envChecked } } : {},
       next: await nextStep(ctx, id, facts, resolver)
     };
-    const update = args.format === "data" || args.from_panel ? void 0 : mergeUpdates(
-      oldDocsUpdate(ctx.state.process(), old.flows, "process_get_status", old.partial),
-      needsInputUpdate(
-        ctx.state.process(),
-        needs,
-        "process_get_status",
-        old.partial ? "some" : "all"
+    const writes = args.format !== "data" && !args.from_panel;
+    const latch = !latched && reachedWork(phaseFacts) ? { work_since: new Date(ctx.clock.now()).toISOString() } : void 0;
+    const update = writes ? mergeUpdates(
+      latch,
+      mergeUpdates(
+        oldDocsUpdate(ctx.state.process(), old.flows, "process_get_status", old.partial),
+        needsInputUpdate(
+          ctx.state.process(),
+          needs,
+          "process_get_status",
+          old.partial ? "some" : "all"
+        )
       )
-    );
+    ) : void 0;
     return { status: "done", data, ...update === void 0 ? {} : { update } };
   },
   render(data, t, args) {
@@ -82412,7 +83959,7 @@ var processSetChoices = moduleTool(PROCESS_SET_CHOICES, {
       }
     }
     const paths = [];
-    const changed = [];
+    const changed2 = [];
     const unchanged = [];
     const next = {};
     const previous = {};
@@ -82428,7 +83975,7 @@ var processSetChoices = moduleTool(PROCESS_SET_CHOICES, {
           unchanged.push(path);
           continue;
         }
-        changed.push(path);
+        changed2.push(path);
         (next[group2] ??= {})[field3] = wanted;
         (previous[group2] ??= {})[field3] = before === void 0 ? null : before;
         if (wanted === void 0) cleared.push(path);
@@ -82442,13 +83989,13 @@ var processSetChoices = moduleTool(PROCESS_SET_CHOICES, {
       });
     }
     for (const group2 of Object.values(previous)) content(ctx, JSON.stringify(group2), 2e3);
-    const undoable = changed.length > 0 && Object.values(previous).every((group2) => {
+    const undoable = changed2.length > 0 && Object.values(previous).every((group2) => {
       const text13 = JSON.stringify(group2);
       return ctx.secrets.scrub(text13) === text13;
     });
-    const data = { changed, unchanged, set, cleared, undoable };
+    const data = { changed: changed2, unchanged, set, cleared, undoable };
     const logValues2 = { keys: paths.join(", ") };
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       return Promise.resolve({
         status: "done",
         data,
@@ -82492,12 +84039,365 @@ var processWait = moduleTool(PROCESS_WAIT, {
   )
 });
 
+// src/ops/watch.ts
+import { randomBytes as randomBytes9 } from "node:crypto";
+import { statSync } from "node:fs";
+var POLL_MS2 = 250;
+var JOIN_MS = 200;
+var MAX_WAITS = 2;
+var REST_MS = 5e3;
+var RING = 32;
+var FRAMES_KEPT = 8;
+var OVERRUN_MS = 6e5;
+var UNPLANNED_S2 = 3600;
+var OVER = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "abandoned", "done", "lost"]);
+var NO_EPOCH = "-";
+var CURSOR = /^(-|[0-9a-f]{8,32})\.(\d{1,12})\.([0-9a-f]{8})-(\d{1,12})$/u;
+function formatCursor(cursor) {
+  return `${cursor.epoch ?? NO_EPOCH}.${String(cursor.revision)}.${cursor.start}-${String(cursor.seq)}`;
+}
+function parseCursor(text13) {
+  const found = CURSOR.exec(text13);
+  if (found?.[1] === void 0 || found[2] === void 0 || found[3] === void 0 || found[4] === void 0)
+    return void 0;
+  return {
+    epoch: found[1] === NO_EPOCH ? void 0 : found[1],
+    revision: Number(found[2]),
+    start: found[3],
+    seq: Number(found[4])
+  };
+}
+var ENDED3 = /* @__PURE__ */ new Set(["done", "failed", "cancelled", "lost"]);
+var isEnded = (status) => status !== void 0 && ENDED3.has(status.split("|")[0] ?? "");
+var rowKey = (row3) => `${row3.status}|${row3.progress?.stage ?? ""}`;
+function observe(ctx, server) {
+  const { state } = ctx;
+  const now = ctx.clock.now();
+  const finished3 = state.finishedOperations();
+  const operations = /* @__PURE__ */ new Map();
+  for (const row3 of [...state.runningOperations(), ...finished3])
+    operations.set(row3.handle, rowKey(row3));
+  return {
+    cursor: { epoch: state.epoch(), revision: state.revision(), ...server },
+    bars: JSON.stringify([listLive(state, now), listEnded(state, now)]),
+    operations,
+    runsEnded: finished3.filter((row3) => row3.kind === "test_run").length,
+    lastEntry: state.process()?.log.at(-1)?.id
+  };
+}
+function difference(previous, next, tracked) {
+  const reasons = ["state"];
+  if (previous.bars !== next.bars) reasons.push("progress");
+  if (tracked !== void 0 && previous.operations.get(tracked) !== next.operations.get(tracked)) {
+    reasons.push("operation");
+  }
+  const ended2 = [...next.operations].some(
+    ([handle2, status]) => isEnded(status) && !isEnded(previous.operations.get(handle2))
+  );
+  if (ended2) reasons.push("ended");
+  const runs = next.runsEnded > previous.runsEnded;
+  if (runs) reasons.push("runs");
+  return { reasons, read: ended2 || runs || previous.lastEntry !== next.lastEntry };
+}
+var hubs = /* @__PURE__ */ new WeakMap();
+function hubOf(connection) {
+  let hub = hubs.get(connection);
+  if (hub === void 0) {
+    const made = {
+      start: randomBytes9(4).toString("hex"),
+      seq: 0,
+      waiters: [],
+      seen: /* @__PURE__ */ new Map(),
+      frames: /* @__PURE__ */ new Map(),
+      rest: /* @__PURE__ */ new Map(),
+      over: /* @__PURE__ */ new Set(),
+      listener: (frame) => {
+        const handle2 = `test_run:${frame.id}`;
+        made.seq += 1;
+        made.frames.delete(handle2);
+        made.frames.set(handle2, {
+          seq: made.seq,
+          users: frame.users,
+          rps: frame.rps,
+          at: frame.at
+        });
+        for (const old of [...made.frames.keys()].slice(
+          0,
+          Math.max(0, made.frames.size - FRAMES_KEPT)
+        ))
+          made.frames.delete(old);
+        notify(made);
+      }
+    };
+    hub = made;
+    hubs.set(connection, hub);
+  }
+  return hub;
+}
+function notify(hub) {
+  for (const waiter of hub.waiters) waiter.woken.abort();
+}
+function remember2(hub, observation) {
+  const key2 = formatCursor(observation.cursor);
+  hub.seen.delete(key2);
+  hub.seen.set(key2, observation);
+  for (const old of [...hub.seen.keys()].slice(0, Math.max(0, hub.seen.size - RING)))
+    hub.seen.delete(old);
+}
+function signatureOf(path) {
+  try {
+    const stat2 = statSync(path);
+    return `${String(stat2.ino)}:${String(stat2.size)}:${String(stat2.mtimeMs)}`;
+  } catch {
+    return "absent";
+  }
+}
+var sameFile = (a, b) => a.epoch === b.epoch && a.revision === b.revision;
+var here = (hub) => ({ start: hub.start, seq: hub.seq });
+function memoryChanges(hub, fromSeq, tracked) {
+  let newest;
+  for (const entry of hub.frames) {
+    if (entry[1].seq <= fromSeq) continue;
+    if (newest === void 0 || entry[0] === tracked || newest[0] !== tracked && entry[1].seq > newest[1].seq)
+      newest = entry;
+  }
+  const reading = tracked === void 0 ? void 0 : hub.rest.get(tracked);
+  return {
+    ...newest === void 0 ? {} : {
+      live: {
+        handle: newest[0],
+        rps: newest[1].rps,
+        users: newest[1].users,
+        at: new Date(newest[1].at).toISOString()
+      }
+    },
+    ...reading?.snapshot !== void 0 && reading.seq > fromSeq ? { operation: reading.snapshot } : {}
+  };
+}
+function hasMemoryChange(hub, fromSeq, tracked) {
+  const memory = memoryChanges(hub, fromSeq, tracked);
+  return memory.live !== void 0 || memory.operation !== void 0;
+}
+function changed(hub, previous, next, tracked, fromSeq) {
+  const full = previous === void 0 || previous.cursor.epoch !== next.cursor.epoch;
+  if (previous === void 0 || full) {
+    return { kind: "changed", cursor: next.cursor, full, reasons: ["state"], read: true };
+  }
+  const moved2 = !sameFile(previous.cursor, next.cursor);
+  const base3 = moved2 ? difference(previous, next, tracked) : { reasons: [], read: false };
+  const reasons = [...base3.reasons];
+  const memory = memoryChanges(hub, fromSeq, tracked);
+  if (memory.live !== void 0) reasons.push("live");
+  if (memory.operation !== void 0 && !reasons.includes("operation")) reasons.push("operation");
+  return {
+    kind: "changed",
+    cursor: next.cursor,
+    full: false,
+    reasons,
+    read: base3.read,
+    ...memory
+  };
+}
+var savedProject = object({ saved: object({ project: object({ id: string2() }) }) });
+function runningTests(ctx, hub) {
+  const found = [];
+  const now = ctx.clock.now();
+  for (const row3 of ctx.state.runningOperations()) {
+    if (row3.kind !== "test_run" || row3.status !== "running" || hub.over.has(row3.handle)) continue;
+    const plannedS = row3.expected_s ?? UNPLANNED_S2;
+    if (now - Date.parse(row3.started_at) > plannedS * 1e3 + OVERRUN_MS) continue;
+    const entry = savedProject.safeParse(ctx.state.get("operations", row3.handle)?.value);
+    if (!entry.success) continue;
+    found.push({
+      handle: row3.handle,
+      id: row3.handle.slice(row3.kind.length + 1),
+      projectId: entry.data.saved.project.id,
+      plannedS
+    });
+  }
+  return found;
+}
+function syncHolds(ctx, hub, mine2) {
+  const wanted = runningTests(ctx, hub);
+  for (const run of wanted) {
+    const current = mine2.get(run.handle);
+    if (current !== void 0 && !current.closed()) continue;
+    const held = ctx.services.holdLive?.(ctx, run.projectId, run.id, run.plannedS, hub.listener);
+    if (held !== void 0) mine2.set(run.handle, held);
+  }
+  for (const [handle2, held] of mine2) {
+    if (wanted.some((run) => run.handle === handle2)) continue;
+    held.release();
+    mine2.delete(handle2);
+  }
+}
+function readTracked(ctx, hub, request) {
+  const { operation: handle2, readOperation } = request;
+  if (handle2 === void 0 || readOperation === void 0 || hub.over.has(handle2)) return;
+  let reading = hub.rest.get(handle2);
+  if (reading === void 0) {
+    reading = { at: void 0, inflight: false, json: void 0, snapshot: void 0, seq: 0 };
+    hub.rest.set(handle2, reading);
+  }
+  const now = ctx.clock.now();
+  if (reading.inflight || reading.at !== void 0 && now - reading.at < REST_MS) return;
+  const current = reading;
+  current.at = now;
+  current.inflight = true;
+  readOperation(handle2).then(
+    (snapshot) => {
+      current.inflight = false;
+      const json2 = JSON.stringify(snapshot);
+      if (OVER.has(snapshot.phase ?? "")) hub.over.add(handle2);
+      if (json2 === current.json) return;
+      current.json = json2;
+      current.snapshot = snapshot;
+      hub.seq += 1;
+      current.seq = hub.seq;
+      notify(hub);
+    },
+    (error2) => {
+      current.inflight = false;
+      if (!ctx.signal.aborted) ctx.log.info("the tracked operation could not be read", { error: error2 });
+    }
+  );
+}
+async function watchState(ctx, request) {
+  const hub = hubOf(ctx.services);
+  const start = observe(ctx, here(hub));
+  remember2(hub, start);
+  const since = request.since === void 0 ? void 0 : parseCursor(request.since);
+  if (since === void 0 || since.epoch !== start.cursor.epoch || since.start !== hub.start || since.seq > hub.seq || since.revision > start.cursor.revision) {
+    return changed(hub, void 0, start, request.operation, hub.seq);
+  }
+  if (since.revision < start.cursor.revision || since.seq < hub.seq) {
+    const previous = hub.seen.get(formatCursor(since)) ?? (since.revision === start.cursor.revision ? start : void 0);
+    const result = changed(hub, previous, start, request.operation, since.seq);
+    if (result.kind !== "changed" || result.full || result.reasons.length > 0) return result;
+  }
+  const waiter = {
+    superseded: false,
+    controller: new AbortController(),
+    woken: new AbortController()
+  };
+  hub.waiters.push(waiter);
+  while (hub.waiters.length > MAX_WAITS) {
+    const oldest = hub.waiters.shift();
+    if (oldest === void 0) break;
+    oldest.superseded = true;
+    oldest.controller.abort();
+  }
+  const signal = AbortSignal.any([ctx.signal, waiter.controller.signal]);
+  const path = stateFilePath(ctx.config.stateRoot);
+  const deadline = ctx.clock.now() + request.timeoutS * 1e3;
+  const holds = /* @__PURE__ */ new Map();
+  let signature = signatureOf(path);
+  let moved2 = false;
+  try {
+    syncHolds(ctx, hub, holds);
+    for (; ; ) {
+      if (!moved2 && hasMemoryChange(hub, start.cursor.seq, request.operation)) moved2 = true;
+      const left = deadline - ctx.clock.now();
+      if (!moved2 && left <= 0) return { kind: "timeout", cursor: start.cursor };
+      if (!moved2) {
+        readTracked(ctx, hub, request);
+        for (const held of holds.values()) held.poke();
+      }
+      try {
+        await ctx.clock.sleep(
+          moved2 ? JOIN_MS : Math.min(POLL_MS2, left),
+          moved2 ? signal : AbortSignal.any([signal, waiter.woken.signal])
+        );
+      } catch (error2) {
+        if (signal.aborted || !waiter.woken.signal.aborted) throw error2;
+        waiter.woken = new AbortController();
+      }
+      if (moved2) {
+        const next = observe(ctx, here(hub));
+        remember2(hub, next);
+        return changed(hub, start, next, request.operation, start.cursor.seq);
+      }
+      const now = signatureOf(path);
+      if (now === signature) continue;
+      signature = now;
+      if (!sameFile(observe(ctx, here(hub)).cursor, start.cursor)) {
+        moved2 = true;
+        syncHolds(ctx, hub, holds);
+      }
+    }
+  } catch (error2) {
+    if (waiter.superseded) return { kind: "superseded", cursor: start.cursor };
+    throw error2;
+  } finally {
+    const at = hub.waiters.indexOf(waiter);
+    if (at >= 0) hub.waiters.splice(at, 1);
+    for (const held of holds.values()) held.release();
+  }
+}
+
+// src/tools/process/watch.ts
+var processWatch = moduleTool(PROCESS_WATCH, {
+  title: "For the LoadCraft mod",
+  input: {
+    since: string2().min(1).max(100).optional().describe(
+      "The cursor of the previous answer; without it the answer is the current state and a cursor."
+    ),
+    timeout_s: number2().int().min(1).max(25).default(20).describe("Seconds to wait for a change (1-25)."),
+    operation: string2().min(1).max(200).optional().describe(
+      "An operation handle (<kind>:<id>) whose phase and status changes also end the wait."
+    ),
+    from_panel: boolean2().default(false).describe("Set only by the LoadCraft mod; a call without it is refused.")
+  },
+  async run(ctx, args) {
+    if (!args.from_panel) throw new ToolError("watch_mod_only");
+    const result = await watchState(ctx, {
+      since: args.since,
+      timeoutS: args.timeout_s,
+      operation: args.operation,
+      readOperation: async (handle2) => ({
+        ...await snapshotOperation(ctx, ALL_OPERATION_KINDS, handle2),
+        v: 1
+      })
+    });
+    const cursor = formatCursor(result.cursor);
+    if (result.kind === "timeout") {
+      const data2 = { v: 1, cursor, changed: false, timedOut: true };
+      return { status: "done", data: data2 };
+    }
+    if (result.kind === "superseded") {
+      const data2 = { v: 1, cursor, changed: false, timedOut: false, superseded: true };
+      return { status: "done", data: data2 };
+    }
+    const data = {
+      v: 1,
+      cursor,
+      changed: true,
+      timedOut: false,
+      ...result.full ? { full: true } : {},
+      reasons: result.reasons,
+      ...result.live === void 0 ? {} : { live: result.live },
+      ...result.operation === void 0 ? {} : { operation: result.operation },
+      progress: progressData(ctx),
+      ...result.read ? { read: ["status"] } : {}
+    };
+    return { status: "done", data };
+  },
+  render(data, t, args) {
+    if (args.format === "data") return renderDataBlock(data);
+    if (data.superseded === true) return t("process_watch.superseded");
+    if (data.timedOut) return t("process_watch.timed_out");
+    if (data.full === true) return t("process_watch.full");
+    return t("process_watch.changed", { reasons: (data.reasons ?? []).join(", ") });
+  }
+});
+
 // src/tools/process/index.ts
 var tools = [
   processCancel,
   processGetStatus,
   processSetChoices,
-  processWait
+  processWait,
+  processWatch
 ];
 
 // src/tools/project/documents.ts
@@ -82885,14 +84785,49 @@ var projectApplySetup = transitionalModuleTool(PROJECT_APPLY_SETUP, {
 var input10 = strictObject({
   environment: string2().trim().min(1).optional().describe("Environment to test; default: every environment of the project.")
 });
-function checkedUpdate(environments, probed) {
-  const answer = environments.length > 0 && environments.every((environment) => environment.api.status === "ok");
+var NOTE_LIMIT2 = 200;
+var NOTE_NAMES = 3;
+function failedNow(check) {
+  return [check.api, ...check.frontend === void 0 ? [] : [check.frontend]].find(
+    (probe) => probe.status !== "ok"
+  )?.status;
+}
+function unansweredNote(all, probed, shown5) {
+  const lines2 = all.flatMap((record5) => {
+    const fresh = probed.get(record5.id);
+    if (fresh !== void 0) {
+      const status = failedNow(fresh);
+      return status === void 0 ? [] : [`${shown5(record5.name)}: ${status}`];
+    }
+    if (record5.probe.state === "ok") return [];
+    return [
+      record5.probe.state === "never" ? `${shown5(record5.name)}: never checked` : `${shown5(record5.name)}: ${record5.probe.code ?? "unknown"}`
+    ];
+  });
+  if (lines2.length === 0) return void 0;
+  const more2 = lines2.length - NOTE_NAMES;
+  const list8 = lines2.slice(0, NOTE_NAMES).join(", ");
+  return `environments not answering: ${list8}${more2 > 0 ? ` and ${String(more2)} more` : ""}`.slice(
+    0,
+    NOTE_LIMIT2
+  );
+}
+function checkedUpdate(unanswered, environments, probed) {
+  if (environments === 0 || unanswered !== void 0) {
+    return {
+      checks: {
+        project: {
+          env_checked: { ok: false, ...unanswered === void 0 ? {} : { note: unanswered } }
+        }
+      }
+    };
+  }
   return {
     checks: {
       project: {
         env_checked: {
           // an environment that answers but confirmed no documented GET stays undecided (null)
-          ok: !answer ? false : probed === void 0 ? true : probed.ok,
+          ok: probed === void 0 ? true : probed.ok,
           ...probed === void 0 ? {} : { note: probed.note }
         }
       }
@@ -82914,9 +84849,8 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     const resolver = createResolver(ctx);
     const project = await resolver.project();
     const named3 = args.environment === void 0 ? void 0 : await resolver.environment(project.id, args.environment);
-    const records = (await listEnvironmentRecords(ctx, project.id)).filter(
-      (record5) => named3 === void 0 || record5.id === named3.id
-    );
+    const all = await listEnvironmentRecords(ctx, project.id);
+    const records = all.filter((record5) => named3 === void 0 || record5.id === named3.id);
     const checks = await inBatches(
       records,
       PROBES_AT_ONCE,
@@ -82924,9 +84858,11 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     );
     const probeDocs = records.some((record5) => record5.isDefault) && (await getSetupSnapshot(ctx, project.id)).hasOpenapi;
     const conformance = probeDocs ? await checkConformance(ctx, project.id, records) : void 0;
+    const fresh = /* @__PURE__ */ new Map();
     const environments = records.map((record5, index) => {
       const check = checks[index];
       if (check === void 0) throw new Error(`no connection test for ${record5.name}`);
+      fresh.set(record5.id, check);
       const hasCaps3 = record5.caps.maxVu !== void 0 || record5.caps.maxRps !== void 0;
       return {
         // the name is shown masked, its secrets registered (FIX-76)
@@ -82940,11 +84876,11 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       };
     });
     const data = { environments };
+    const unanswered = unansweredNote(all, fresh, (name2) => content(ctx, name2, 120));
     return {
       status: "done",
       data,
-      // the check is about the project: a test of one named environment leaves it as it is
-      ...named3 === void 0 ? { update: checkedUpdate(environments, conformanceNote(conformance)) } : {}
+      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance))
     };
   },
   render: renderCheckEnv
@@ -83228,8 +85164,7 @@ var projectCreate = transitionalModuleTool(PROJECT_CREATE, {
     await bindProject(
       createProcessStore(ctx.config.stateRoot, {
         secrets: ctx.secrets,
-        clock: ctx.clock,
-        migrate: (raw) => migrateState(raw, { scrubDeep: (value2) => ctx.secrets.scrubDeep(value2) })
+        clock: ctx.clock
       }),
       project.id
     );
@@ -83357,10 +85292,10 @@ function boundProject(ctx) {
     return void 0;
   }
 }
-var LIVE2 = /* @__PURE__ */ new Set(["running", "waiting_user"]);
+var LIVE = /* @__PURE__ */ new Set(["running", "waiting_user"]);
 function liveOperation(ctx, projectId) {
   if (boundProject(ctx)?.id !== projectId) return void 0;
-  const row3 = ctx.state.process()?.operations.find((operation) => LIVE2.has(operation.status));
+  const row3 = ctx.state.process()?.operations.find((operation) => LIVE.has(operation.status));
   if (row3 === void 0) return void 0;
   return `${row3.kind} "${shownName2(ctx, row3.label ?? row3.handle)}"`;
 }
@@ -83616,8 +85551,7 @@ async function unbind(ctx, gone) {
       await forgetProjects(
         createProcessStore(ctx.config.stateRoot, {
           secrets: ctx.secrets,
-          clock: ctx.clock,
-          migrate: (raw) => migrateState(raw, { scrubDeep: (value2) => ctx.secrets.scrubDeep(value2) })
+          clock: ctx.clock
         }),
         gone
       );
@@ -83830,6 +85764,16 @@ async function telemetryOf(ctx, projectId) {
   );
   return data.telemetry_source == null ? null : { label: content(ctx, data.telemetry_source.label, 120) };
 }
+function maskedProfile(ctx, profile) {
+  const mask3 = (value2) => {
+    if (typeof value2 === "string") return masked(ctx, value2);
+    if (Array.isArray(value2)) return value2.map(mask3);
+    return value2;
+  };
+  return Object.fromEntries(
+    Object.entries(profile).map(([field3, value2]) => [field3, mask3(value2)])
+  );
+}
 var projectGet = moduleTool(PROJECT_GET, {
   title: "Get the profile of a LoadCraft project",
   input: {
@@ -83850,7 +85794,7 @@ var projectGet = moduleTool(PROJECT_GET, {
     const name2 = content(ctx, stored.name, 120);
     const data = {
       project: { id: projectId, name: name2 },
-      profile: shownProfile(stored.stored),
+      profile: maskedProfile(ctx, shownProfile(stored.stored)),
       uncertain: [.../* @__PURE__ */ new Set([...openUncertain(ctx.state.process()), ...recorded])],
       ...gate.provenance.length === 0 ? {} : { provenance: gate.provenance },
       ...stats === void 0 ? {} : { stats },
@@ -84168,6 +86112,115 @@ function renderGetDocs(data, t) {
   return detailLines2(data, data.docs, t).join("\n");
 }
 
+// src/render/flows/list.ts
+function line(flow, index, t) {
+  const parts = [
+    `${String(index + 1)}. ${flow.name} (${flow.flow_type}) v${String(flow.version)}`,
+    t.plural("flows_list.steps", flow.steps)
+  ];
+  if (flow.needs_input > 0) {
+    parts.push(
+      t("flows_list.open", { count: flow.needs_input, definite: flow.needs_input_definite })
+    );
+  }
+  if (!flow.is_active) parts.push(t("flows_list.inactive"));
+  if (flow.spec_status === "outdated") parts.push(t("flows_list.outdated"));
+  return parts.join(", ");
+}
+function renderFlowsList(data, t) {
+  if (data.fetched === 0) return t("flows_list.empty");
+  if (data.count === 0) {
+    return t("flows_list.no_match", { query: data.query ?? "", fetched: data.fetched });
+  }
+  const lines2 = [t.plural("flows_list.header", data.count)];
+  data.flows.forEach((flow, index) => lines2.push(line(flow, index, t)));
+  if (data.shown < data.count) {
+    lines2.push(t("flows_list.more", { rest: data.count - data.shown }));
+  }
+  if (data.total > data.fetched) {
+    lines2.push(t("flows_list.cut", { total: data.total, fetched: data.fetched }));
+  }
+  return lines2.join("\n");
+}
+
+// src/tools/flows/list.ts
+function listFlows3(ctx, path, query) {
+  return callBackend(ctx, "list_flows_api_v1_projects__project_id__flows_get", {
+    path,
+    ...query === void 0 ? {} : { query }
+  });
+}
+var BACKEND_MAX = 100;
+var NAME_LIMIT24 = 100;
+var SOURCE_LIMIT = 40;
+var INPUT = {
+  query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
+  limit: number2().int().min(1).max(200).default(50).describe("How many flows to return (1-200)."),
+  ...FROM_PANEL_INPUT
+};
+var FLOW_OPERATIONS = ["flow_generation", "har_generation", "har_split"];
+var flowsList = moduleTool(FLOWS_LIST, {
+  title: "List the project's flows",
+  input: INPUT,
+  async run(ctx, args) {
+    const projectId = projectIdOf(ctx, void 0);
+    const asked = args.query === void 0 ? Math.min(args.limit, BACKEND_MAX) : BACKEND_MAX;
+    const answer = await listFlows3(ctx, { project_id: projectId }, { limit: asked });
+    const needle = args.query?.toLowerCase();
+    const matching = answer.flows.filter(
+      (flow) => needle === void 0 || flow.name.toLowerCase().includes(needle)
+    );
+    const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : void 0;
+    const rows = matching.slice(0, args.limit).map((flow) => {
+      const name2 = content(ctx, flow.name, NAME_LIMIT24);
+      return {
+        id: flow.id,
+        name: name2,
+        flow_type: flow.flow_type,
+        version: flow.current_version,
+        steps: flow.step_count,
+        needs_input: flow.needs_input_count,
+        needs_input_definite: flow.needs_input_definite_count,
+        is_active: flow.is_active,
+        spec_status: flow.spec_status ?? null,
+        updated_at: flow.updated_at,
+        ...live === void 0 ? {} : {
+          ...itemFields(
+            withRunning(
+              flowState({
+                stale: flow.spec_status === "outdated",
+                needsInput: flow.needs_input_count > 0
+              }),
+              live.has(name2)
+            )
+          ),
+          // the docs version the flow is pinned to, and what it was built from: the panel's columns
+          docs_id: flow.openapi_spec_id ?? flow.asyncapi_spec_id ?? null,
+          source: flow.generated_by === null || flow.generated_by === void 0 ? null : content(ctx, flow.generated_by, SOURCE_LIMIT)
+        }
+      };
+    });
+    const data = {
+      project_id: projectId,
+      total: answer.total,
+      fetched: answer.flows.length,
+      count: matching.length,
+      shown: rows.length,
+      query: args.query ?? null,
+      flows: rows
+    };
+    const needs = answer.flows.map((flow) => ({
+      id: flow.id,
+      count: flow.needs_input_count,
+      definite: flow.needs_input_definite_count
+    }));
+    const scope = answer.flows.length >= answer.total ? "all" : "some";
+    const update = needsInputUpdate(ctx.state.process(), needs, "flows_list", scope);
+    return { status: "done", data, ...update === void 0 ? {} : { update } };
+  },
+  render: renderFlowsList
+});
+
 // src/tools/project/getDocs.ts
 function getProjectOpenapiSpec(ctx, path) {
   return callBackend(ctx, "get_project_openapi_spec_api_v1_projects__project_id__openapi_get", {
@@ -84202,7 +86255,23 @@ function getAsyncapiSpec(ctx, path) {
 var VERSIONS_SHOWN = 50;
 var TEXT_LIMIT6 = 100;
 var PROTOCOLS_SHOWN = 10;
-function itemOf4(ctx, facts, selectedId) {
+var FLOWS_READ = 100;
+async function readPinnedFlows(ctx, path) {
+  try {
+    const answer = await listFlows3(ctx, path, { limit: FLOWS_READ });
+    return {
+      pins: answer.flows.map((flow) => ({
+        openapi: flow.openapi_spec_id ?? null,
+        asyncapi: flow.asyncapi_spec_id ?? null
+      })),
+      complete: answer.flows.length >= answer.total
+    };
+  } catch (error2) {
+    if (error2 instanceof LoadcraftApiError && error2.status >= 500) return null;
+    throw error2;
+  }
+}
+function itemOf4(ctx, facts, selectedId, pinned) {
   const spec = facts.spec_version;
   return {
     id: facts.id,
@@ -84218,8 +86287,16 @@ function itemOf4(ctx, facts, selectedId) {
     protocols: (facts.protocols ?? []).slice(0, PROTOCOLS_SHOWN).map((name2) => thirdParty(ctx, name2, LIMITS2.word)),
     is_active: facts.is_active ?? null,
     is_current: facts.is_current ?? null,
-    selected: facts.id === selectedId
+    selected: facts.id === selectedId,
+    ...pinned === void 0 ? {} : pinnedFields(facts, pinned)
   };
+}
+function pinnedFields(facts, pinned) {
+  const count2 = pinned.flows === null ? null : pinned.flows.pins.filter((pin) => pin[pinned.kind] === facts.id).length;
+  const { status, reasons } = itemFields(
+    docsVersionState({ current: facts.is_current === true, pinnedFlows: count2 })
+  );
+  return { status, reasons, pinned_flows: count2 };
 }
 var openapiFacts = (spec) => ({
   id: spec.id,
@@ -84259,7 +86336,8 @@ var projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
   input: {
     kind: _enum(["openapi", "asyncapi"]).default("openapi").describe("Which documentation: openapi (default) or asyncapi."),
     docs_id: uuidArgument().optional().describe("One stored version by its id; without it, the active documentation."),
-    versions: boolean2().default(false).describe("true: the list of stored versions instead (not with docs_id).")
+    versions: boolean2().default(false).describe("true: the list of stored versions instead (not with docs_id)."),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     if (args.versions && args.docs_id !== void 0) {
@@ -84274,9 +86352,19 @@ var projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
     const base3 = { kind: kind2, project_id: projectId };
     let data;
     if (args.versions) {
-      const list8 = kind2 === "openapi" ? await listProjectOpenapiSpecs(ctx, path) : await listProjectAsyncapiSpecs(ctx, path);
+      const [list8, flows] = await settleAll([
+        kind2 === "openapi" ? listProjectOpenapiSpecs(ctx, path) : listProjectAsyncapiSpecs(ctx, path),
+        args.from_panel ? readPinnedFlows(ctx, path) : void 0
+      ]);
       const specs = list8.specs;
-      const items = specs.slice(0, VERSIONS_SHOWN).map((spec) => itemOf4(ctx, versionFacts(spec), selectedId));
+      const items = specs.slice(0, VERSIONS_SHOWN).map(
+        (spec) => itemOf4(
+          ctx,
+          versionFacts(spec),
+          selectedId,
+          flows === void 0 ? void 0 : { kind: kind2, flows }
+        )
+      );
       const current = specs.find((spec) => spec.id === list8.current_spec_id);
       data = {
         ...base3,
@@ -84286,7 +86374,8 @@ var projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
         shown: items.length,
         current_id: list8.current_spec_id ?? null,
         docs: null,
-        versions: items
+        versions: items,
+        ...flows === void 0 || flows === null ? {} : { flows_complete: flows.complete }
       };
     } else {
       const wanted = args.docs_id?.toLowerCase();
@@ -84444,7 +86533,7 @@ function getEndpointBindingMetadata(ctx, path) {
     { path }
   );
 }
-var INPUT = {
+var INPUT2 = {
   docs_id: uuidArgument().optional().describe(
     "The documentation version; default: the one of this workspace (see project_get_docs)."
   ),
@@ -84458,7 +86547,8 @@ var INPUT = {
   query: string2().min(1).max(100).optional().describe(
     "List only endpoints whose path, summary or operationId contains this text (any case)."
   ),
-  limit: number2().int().min(1).max(200).default(50).describe("How many endpoints of the list to return (1-200).")
+  limit: number2().int().min(1).max(200).default(50).describe("How many endpoints of the list to return (1-200)."),
+  ...FROM_PANEL_INPUT
 };
 var TEXT_LIMIT7 = 200;
 var DESCRIPTION_LIMIT = 300;
@@ -84560,6 +86650,14 @@ function resolve3(ctx, endpoints, wanted) {
   }
   return only.id;
 }
+function countByMethod(endpoints) {
+  const counts = {};
+  for (const endpoint2 of endpoints) {
+    const method = endpoint2.method.toUpperCase();
+    counts[method] = (counts[method] ?? 0) + 1;
+  }
+  return counts;
+}
 async function readBindings(ctx, path) {
   try {
     return await getEndpointBindingMetadata(ctx, path);
@@ -84570,7 +86668,7 @@ async function readBindings(ctx, path) {
 }
 var projectGetEndpoints = moduleTool(PROJECT_GET_ENDPOINTS, {
   title: "Get the endpoints of the API docs",
-  input: INPUT,
+  input: INPUT2,
   async run(ctx, args) {
     const one = args.endpoint !== void 0;
     if (one && (args.method !== void 0 || args.query !== void 0)) {
@@ -84600,7 +86698,9 @@ var projectGetEndpoints = moduleTool(PROJECT_GET_ENDPOINTS, {
         count: matching.length,
         total: endpoints.length,
         shown: shown5.length,
-        endpoints: shown5
+        endpoints: shown5,
+        // the panel draws the counts by method over all the endpoints that match, not over the part it was sent
+        ...isPanelCall(args) ? { by_method: countByMethod(matching) } : {}
       };
       return { status: "done", data: data2, update: { log: { values: logValues2 } } };
     }
@@ -84732,9 +86832,10 @@ var FLAGS = [
 ];
 var projectGetHttpSettings = moduleTool(PROJECT_GET_HTTP_SETTINGS, {
   title: "Get the project's HTTP settings for generated tests",
-  // the catalog names no arguments: the project is the one this workspace works on
-  input: {},
-  async run(ctx) {
+  // the project is the one this workspace works on; `from_panel` is the mod's read for its panel
+  input: { ...FROM_PANEL_INPUT },
+  async run(ctx, args) {
+    const panel = isPanelCall(args);
     const projectId = projectIdOf(ctx, void 0);
     const settings = await getGatlingProject(ctx, { project_id: projectId });
     const config2 = settings.protocol_config;
@@ -84742,15 +86843,16 @@ var projectGetHttpSettings = moduleTool(PROJECT_GET_HTTP_SETTINGS, {
     const userAgent = config2.user_agent_header;
     const data = {
       project_id: projectId,
-      base_url: address(ctx, settings.base_url),
+      base_url: panel ? maskedAddress(ctx, settings.base_url) : address(ctx, settings.base_url),
       headers: headerNames3.slice(0, HEADERS_SHOWN2).map((name2) => thirdParty(ctx, name2, 100)),
       header_count: headerNames3.length,
       protocol: {
         connection_timeout_ms: config2.connection_timeout_ms ?? null,
         request_timeout_ms: config2.request_timeout_ms ?? null,
         max_connections_per_host: config2.max_connections_per_host ?? null,
-        user_agent: userAgent === null || userAgent === void 0 ? null : thirdParty(ctx, userAgent, 100),
-        warm_up_url: address(ctx, config2.warm_up_url),
+        // the panel carries numbers and names: the user agent and the warm-up address are texts
+        user_agent: panel || userAgent === null || userAgent === void 0 ? null : thirdParty(ctx, userAgent, 100),
+        warm_up_url: panel ? null : address(ctx, config2.warm_up_url),
         proxy: config2.proxy_host === null || config2.proxy_host === void 0 || config2.proxy_host === "" ? null : { type: config2.proxy_type, port: config2.proxy_port ?? null },
         no_proxy_count: config2.no_proxy_for?.length ?? 0,
         silent_patterns_count: config2.silent_uri_patterns?.length ?? 0,
@@ -84807,7 +86909,7 @@ async function getTestTypesSource(api, projectId) {
 }
 
 // src/render/views/migrateDocs.ts
-var NAME_LIMIT24 = 60;
+var NAME_LIMIT25 = 60;
 var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
@@ -84817,7 +86919,7 @@ var INDENT14 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
   const id = inline(version3.id.slice(0, ID_SHOWN), ID_SHOWN);
-  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT24);
+  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT25);
   const detail2 = [day6, version3.version === null ? void 0 : id].filter(
     (part) => part !== void 0 && part !== ""
   );
@@ -84847,7 +86949,7 @@ function countsText(counts, t) {
   });
 }
 function valueLine(value2, t) {
-  const field3 = `${inline(value2.step, NAME_LIMIT24)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT24)}`;
+  const field3 = `${inline(value2.step, NAME_LIMIT25)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT25)}`;
   const from = value2.from === void 0 ? "\u2014" : inline(value2.from, VALUE_LIMIT2);
   const to = value2.action === "remove" ? t("migrateDocs.value.removed") : value2.to === void 0 ? "\u2014" : inline(value2.to, VALUE_LIMIT2);
   const kind2 = t(`migrateDocs.kind.${value2.kind}`);
@@ -84858,7 +86960,7 @@ function detailLines3(flow, t, staleKey) {
   const steps = capped(
     flow.unmatched,
     (step2) => indented2(
-      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT24)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
+      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT25)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
         `migrateDocs.reason.${step2.reason ?? "unbound"}`
       )})`
     ),
@@ -84869,9 +86971,9 @@ function detailLines3(flow, t, staleKey) {
     flow.checks,
     (check) => indented2(
       t("migrateDocs.check", {
-        step: inline(check.step, NAME_LIMIT24),
+        step: inline(check.step, NAME_LIMIT25),
         selector: inline(check.selector, TEXT_LIMIT8),
-        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT24)
+        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT25)
       })
     ),
     t
@@ -84882,12 +86984,12 @@ function detailLines3(flow, t, staleKey) {
     })
   );
   const scenarios = flow.scenarios.length === 0 ? [] : indented2(
-    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT24)).join(", ") })
+    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT25)).join(", ") })
   );
   return [...steps, ...values, ...checks, ...dropped, ...scenarios];
 }
 function planLines2(flow, target, t) {
-  const name2 = inline(flow.name, NAME_LIMIT24);
+  const name2 = inline(flow.name, NAME_LIMIT25);
   if (flow.refusal !== void 0) {
     return wrap(
       `${name2}  ${t("migrateDocs.refused", { reason: refusalText(flow.refusal, t) })}`,
@@ -84897,7 +86999,7 @@ function planLines2(flow, target, t) {
   }
   const head = [
     flow.version === null ? void 0 : `v${String(flow.version)}`,
-    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT24)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT24)}`,
+    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT25)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT25)}`,
     flow.counts === void 0 ? void 0 : countsText(flow.counts, t)
   ].filter((part) => part !== void 0);
   return [
@@ -84927,7 +87029,7 @@ function adoptText(adopt, t) {
   return adopt.kind === "picked" ? t.plural("migrateDocs.card.picked", adopt.count) : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 function cardViewMigrate(data, t) {
-  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT24)).join(", ");
+  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT25)).join(", ");
   const rows = [
     [t("migrateDocs.card.flows"), names4],
     [t("migrateDocs.card.target"), docsVersionText(data.target)],
@@ -84946,7 +87048,7 @@ function cardViewMigrate(data, t) {
   };
 }
 function resultLines(flow, t) {
-  const name2 = inline(flow.name, NAME_LIMIT24);
+  const name2 = inline(flow.name, NAME_LIMIT25);
   if (flow.outcome === "refused" || flow.refusal !== void 0) {
     const reason = flow.refusal === void 0 ? t("migrateDocs.refusal.unknown") : refusalText(flow.refusal, t);
     return wrap(`${name2}  ${t("migrateDocs.refused", { reason })}`, VIEW_WIDTH, 2);
@@ -85409,7 +87511,7 @@ var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
 });
 
 // src/render/views/updateOpenapi.ts
-var NAME_LIMIT25 = 80;
+var NAME_LIMIT26 = 80;
 var COMMIT_SHOWN = 7;
 var GAP6 = "  ";
 function versionLabel(data, t) {
@@ -85417,7 +87519,7 @@ function versionLabel(data, t) {
     return inline(data.previousCommit.slice(0, COMMIT_SHOWN), COMMIT_SHOWN);
   }
   if (data.previousVersion !== void 0 && data.previousVersion !== "") {
-    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT25) });
+    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT26) });
   }
   return void 0;
 }
@@ -85457,7 +87559,7 @@ function renderUpdateOpenapi(data, t) {
     text13.push(...oldDocsLines(data.oldFlows, 0, "list", t));
   }
   if (data.conformance !== void 0) {
-    const name2 = inline(data.conformance.environment, NAME_LIMIT25);
+    const name2 = inline(data.conformance.environment, NAME_LIMIT26);
     const lead = visibleWidth(name2) + GAP6.length;
     const [first = "", ...rest2] = wrap(
       conformanceText(data.conformance.result, t),
@@ -85761,7 +87863,7 @@ function listProjects2(ctx, query) {
 function searchDashboard(ctx, query) {
   return callBackend(ctx, "search_dashboard_api_v1_search_get", { query });
 }
-var NAME_LIMIT26 = 120;
+var NAME_LIMIT27 = 120;
 var TEXT_LIMIT9 = 300;
 var TYPES = /* @__PURE__ */ new Set(["api", "frontend", "both"]);
 var HITS = /* @__PURE__ */ new Set(["page", "project", "scenario", "execution"]);
@@ -85770,7 +87872,7 @@ var text7 = (ctx, value2, max) => value2 === null || value2 === void 0 || value2
 function rowOf6(ctx, project, current) {
   return {
     id: project.id,
-    name: content(ctx, project.name, NAME_LIMIT26),
+    name: content(ctx, project.name, NAME_LIMIT27),
     description: text7(ctx, project.description, TEXT_LIMIT9),
     type: TYPES.has(project.project_type) ? project.project_type : "api",
     baseUrl: text7(ctx, project.base_url, TEXT_LIMIT9),
@@ -85787,7 +87889,7 @@ function rowOf6(ctx, project, current) {
 function hitOf(ctx, hit) {
   return {
     type: HITS.has(hit.type) ? hit.type : "other",
-    title: content(ctx, hit.title, NAME_LIMIT26),
+    title: content(ctx, hit.title, NAME_LIMIT27),
     subtitle: text7(ctx, hit.subtitle, TEXT_LIMIT9),
     id: hit.id,
     run: hit.type === "execution" && UUID12.test(hit.id) ? handleOf(hit.id) : null,
@@ -85823,7 +87925,7 @@ var projectList = moduleTool(PROJECT_LIST, {
       const items2 = answer2.results.slice(0, args.limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
-        query: content(ctx, query, NAME_LIMIT26),
+        query: content(ctx, query, NAME_LIMIT27),
         count: answer2.results.length,
         shown: items2.length,
         limit: args.limit,
@@ -85882,13 +87984,14 @@ function noteOf(ctx, entry) {
     text: thirdParty(ctx, entry.text, LIMITS2.sentence),
     scope,
     at: at === null || at === void 0 || at.trim() === "" ? null : thirdParty(ctx, at, LIMITS2.name),
-    learned_from_run: entry.learned_from_run ?? null
+    learned_from_run: entry.learned_from_run ?? null,
+    created_at: entry.created_at ?? null
   };
 }
 var projectListNotes = moduleTool(PROJECT_LIST_NOTES, {
   title: "List the notes the agent learned about the project",
-  // the catalog names no arguments: the project is the one this workspace works on
-  input: {},
+  // the project is the one this workspace works on; the only argument is the mod's `from_panel`
+  input: { ...FROM_PANEL_INPUT },
   async run(ctx) {
     const projectId = projectIdOf(ctx, void 0);
     const entries = await listAgentGuidance(ctx, { project_id: projectId });
@@ -86235,27 +88338,27 @@ var projectSetActiveDocs = moduleTool(PROJECT_SET_ACTIVE_DOCS, {
     const projectId = projectIdOf(ctx, void 0);
     const path = { project_id: projectId, spec_id: wanted };
     const { current, found } = await readVersions(ctx, kind2, projectId, wanted);
-    const changed = current?.toLowerCase() !== wanted;
-    if (changed) {
+    const changed2 = current?.toLowerCase() !== wanted;
+    if (changed2) {
       if (kind2 === "openapi") await activateOpenapiSpec(ctx, path);
       else await activateAsyncapiSpec(ctx, path);
     }
     const facts = found ?? await readFacts(ctx, kind2, wanted);
-    const undoable = changed && current !== null;
+    const undoable = changed2 && current !== null;
     const data = {
       project_id: projectId,
       kind: kind2,
       docs_id: wanted,
       title: facts === void 0 ? null : thirdParty(ctx, facts.title, TEXT_LIMIT10),
       version: facts === void 0 ? null : thirdParty(ctx, facts.version, TEXT_LIMIT10),
-      changed,
+      changed: changed2,
       previous_id: current,
       undoable
     };
     return {
       status: "done",
       data,
-      ...changed ? {} : { inert: true },
+      ...changed2 ? {} : { inert: true },
       update: {
         // the state keeps the active OpenAPI documentation only
         ...kind2 === "openapi" ? { ids: { docs_id: wanted } } : {},
@@ -86320,12 +88423,12 @@ var projectSetApimap = moduleTool(PROJECT_SET_APIMAP, {
     const before = (await getProject2(ctx, path)).saved_area_prefixes ?? null;
     const after = await setProjectAreaPrefixes(ctx, path, { area_prefixes: wanted });
     const saved8 = after.saved_area_prefixes ?? null;
-    const changed = !sameList(before, saved8);
+    const changed2 = !sameList(before, saved8);
     const shown5 = (list8) => (list8 ?? []).slice(0, PREFIXES_SHOWN2).map((prefix) => thirdParty(ctx, prefix, TEXT_LIMIT11));
     const shownBefore = shown5(before);
     const shownSaved = shown5(saved8);
     const undoArgs = before === null ? { detected: true } : { prefixes: before.join(",") };
-    const undoable = changed && (before === null || !before.some((prefix) => prefix.includes(",")) && ctx.secrets.scrub(undoArgs.prefixes ?? "") === undoArgs.prefixes);
+    const undoable = changed2 && (before === null || !before.some((prefix) => prefix.includes(",")) && ctx.secrets.scrub(undoArgs.prefixes ?? "") === undoArgs.prefixes);
     const data = {
       project_id: projectId,
       mode: saved8 === null ? "detected" : "prefixes",
@@ -86333,14 +88436,14 @@ var projectSetApimap = moduleTool(PROJECT_SET_APIMAP, {
       count: saved8?.length ?? 0,
       areas: after.areas?.length ?? 0,
       empty_prefixes: shown5(after.empty_area_prefixes),
-      changed,
+      changed: changed2,
       previous: before === null ? null : shownBefore,
       undoable
     };
     return {
       status: "done",
       data,
-      ...changed ? {} : { inert: true },
+      ...changed2 ? {} : { inert: true },
       update: {
         log: {
           ...wanted === null ? { values: { prefixes: "detected" } } : {},
@@ -86643,7 +88746,7 @@ var projectSetHttpSettings = moduleTool(PROJECT_SET_HTTP_SETTINGS, {
         ...protocolConfig === void 0 ? {} : { protocol_config: protocolConfig }
       });
     }
-    const changed = [
+    const changed2 = [
       ...base3 === void 0 ? [] : ["base_url"],
       ...protocol.changes.length === 0 ? [] : ["protocol"],
       ...file === void 0 ? [] : ["headers"]
@@ -86657,7 +88760,7 @@ var projectSetHttpSettings = moduleTool(PROJECT_SET_HTTP_SETTINGS, {
     const clean = !ctx.secrets.containsSecret(undoArgs);
     const data = {
       created: current === null,
-      changed,
+      changed: changed2,
       base_url: address(ctx, base3 ?? baseNow),
       protocol: Object.fromEntries(
         Object.entries(protocol.values).map(([key2, value2]) => [key2, shown4(ctx, key2, value2)])
@@ -86769,7 +88872,7 @@ function getProject3(ctx, path) {
 function updateProject(ctx, path, body2) {
   return callBackend(ctx, "update_project_api_v1_projects__project_id__put", { path, body: body2 });
 }
-var NAME_LIMIT27 = 100;
+var NAME_LIMIT28 = 100;
 var projectUpdate = moduleTool(PROJECT_UPDATE, {
   title: "Update a project's name or description",
   input: {
@@ -86785,18 +88888,18 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
     const before = await getProject3(ctx, path);
     const nameChanged = args.name !== void 0 && args.name !== before.name;
     const descriptionChanged = args.description !== void 0 && args.description !== (before.description ?? "");
-    const changed = [
+    const changed2 = [
       ...nameChanged ? ["name"] : [],
       ...descriptionChanged ? ["description"] : []
     ];
-    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT27);
+    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT28);
     const shownDescription = (text13) => thirdPartyOrNull(ctx, text13, LIMITS2.sentence);
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
         name: shownName3(before.name),
         description: shownDescription(before.description),
-        changed,
+        changed: changed2,
         previous: {},
         undoable: false
       };
@@ -86819,7 +88922,7 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
       project_id: projectId,
       name: shownName3(after.name),
       description: shownDescription(after.description),
-      changed,
+      changed: changed2,
       previous,
       undoable
     };
@@ -86890,19 +88993,19 @@ var projectUpdateNote = moduleTool(PROJECT_UPDATE_NOTE, {
     const now = scopeOf3(before);
     const textChanged = args.text !== void 0 && args.text !== before?.text;
     const scopeChanged = args.scope !== void 0 && (now === void 0 || args.scope !== now.kind || args.at !== void 0 && args.at !== now.at);
-    const changed = [
+    const changed2 = [
       ...textChanged ? ["text"] : [],
       ...scopeChanged ? ["scope"] : []
     ];
     const logValues2 = { id: noteId };
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
         id: noteId,
         text: thirdPartyOrNull(ctx, before?.text, LIMITS2.sentence) ?? "",
         scope: now?.kind ?? "url_path",
         at: thirdPartyOrNull(ctx, now?.at, LIMITS2.name),
-        changed,
+        changed: changed2,
         previous: {},
         undo: "none"
       };
@@ -86931,7 +89034,7 @@ var projectUpdateNote = moduleTool(PROJECT_UPDATE_NOTE, {
       text: shownText2,
       scope: after?.kind ?? "url_path",
       at: shownAt,
-      changed,
+      changed: changed2,
       previous: {
         ...textChanged ? { text: shownBefore ?? "" } : {},
         ...scopeChanged && now !== void 0 ? { scope: now.kind, at: shownAtBefore } : {}
@@ -87246,7 +89349,7 @@ function recordChangeResolutions(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT28 = 100;
+var NAME_LIMIT29 = 100;
 var MAX_IDS2 = 50;
 var KNOWN_SHOWN = 10;
 var WARNINGS_SHOWN2 = 10;
@@ -87344,7 +89447,7 @@ var flowsApplyCopilotChanges = moduleTool(FLOWS_APPLY_COPILOT_CHANGES, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT28),
+      name: thirdParty(ctx, before.name, NAME_LIMIT29),
       message_id: thirdParty(ctx, args.message_id, LIMITS2.name),
       requested: requested.length,
       applied,
@@ -87810,7 +89913,7 @@ function mergeFlowsRoute(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT29 = 100;
+var NAME_LIMIT30 = 100;
 var WARNING_LIMIT = 200;
 var WARNINGS_SHOWN3 = 10;
 var MIN_FLOWS = 2;
@@ -87845,7 +89948,7 @@ var flowsMerge = moduleTool(FLOWS_MERGE, {
     const data = {
       project_id: projectId,
       flow: { id: flow.id },
-      name: content(ctx, flow.name, NAME_LIMIT29),
+      name: content(ctx, flow.name, NAME_LIMIT30),
       count: sources.length,
       version: flow.current_version,
       sources,
@@ -87879,7 +89982,7 @@ function duplicateFlowForSpec(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT30 = 100;
+var NAME_LIMIT31 = 100;
 var COPIES_SHOWN = 50;
 var MIN_FLOWS2 = 1;
 var MAX_FLOWS4 = 20;
@@ -87939,7 +90042,7 @@ var flowsDuplicate = moduleTool(FLOWS_DUPLICATE, {
     }
     const copies = created3.slice(0, COPIES_SHOWN).map((flow) => ({
       id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT30),
+      name: content(ctx, flow.name, NAME_LIMIT31),
       version: flow.current_version
     }));
     const data = {
@@ -87984,13 +90087,13 @@ function renderWalkImage(data, t) {
 }
 
 // src/tools/flows/walkImageFiles.ts
-import { randomBytes as randomBytes9 } from "node:crypto";
+import { randomBytes as randomBytes10 } from "node:crypto";
 import {
   linkSync as linkSync2,
   lstatSync as lstatSync3,
   mkdirSync as mkdirSync3,
   readdirSync as readdirSync2,
-  renameSync as renameSync3,
+  renameSync as renameSync4,
   unlinkSync as unlinkSync3,
   writeFileSync as writeFileSync2
 } from "node:fs";
@@ -88003,7 +90106,7 @@ var IMAGE_EXTENSIONS = {
   "image/jpeg": "jpg",
   "image/webp": "webp"
 };
-var KNOWN2 = new Set(Object.values(IMAGE_EXTENSIONS));
+var KNOWN = new Set(Object.values(IMAGE_EXTENSIONS));
 function entryAt2(path) {
   try {
     return lstatSync3(path);
@@ -88021,7 +90124,7 @@ function savedAs(root, handle2, name2) {
   if (entryAt2(join9(root, walkDirOf(handle2))) === null) return [];
   return readdirSync2(join9(root, walkDirOf(handle2))).filter((file) => {
     const dot = file.lastIndexOf(".");
-    return dot > 0 && file.slice(0, dot) === name2 && KNOWN2.has(file.slice(dot + 1));
+    return dot > 0 && file.slice(0, dot) === name2 && KNOWN.has(file.slice(dot + 1));
   });
 }
 function checkImageTarget(root, handle2, name2, overwrite) {
@@ -88044,12 +90147,12 @@ function saveImage(root, handle2, name2, extension2, bytes3, overwrite) {
   ensureDir2(root, walkDirOf(handle2));
   const dir = resolveInside(root, walkDirOf(handle2));
   const file = `${name2}.${extension2}`;
-  const temporary = join9(dir, `.${randomBytes9(4).toString("hex")}.tmp`);
+  const temporary = join9(dir, `.${randomBytes10(4).toString("hex")}.tmp`);
   writeFileSync2(temporary, bytes3, { flag: "wx", mode: FILE_MODE2 });
   try {
     if (overwrite) {
       for (const old of savedAs(root, handle2, name2)) unlinkSync3(join9(dir, old));
-      renameSync3(temporary, join9(dir, file));
+      renameSync4(temporary, join9(dir, file));
     } else {
       try {
         linkSync2(temporary, join9(dir, file));
@@ -88667,94 +90770,6 @@ var flowsGetWalks = moduleTool(FLOWS_GET_WALKS, {
   render: renderGetWalks
 });
 
-// src/render/flows/list.ts
-function line(flow, index, t) {
-  const parts = [
-    `${String(index + 1)}. ${flow.name} (${flow.flow_type}) v${String(flow.version)}`,
-    t.plural("flows_list.steps", flow.steps)
-  ];
-  if (flow.needs_input > 0) {
-    parts.push(
-      t("flows_list.open", { count: flow.needs_input, definite: flow.needs_input_definite })
-    );
-  }
-  if (!flow.is_active) parts.push(t("flows_list.inactive"));
-  if (flow.spec_status === "outdated") parts.push(t("flows_list.outdated"));
-  return parts.join(", ");
-}
-function renderFlowsList(data, t) {
-  if (data.fetched === 0) return t("flows_list.empty");
-  if (data.count === 0) {
-    return t("flows_list.no_match", { query: data.query ?? "", fetched: data.fetched });
-  }
-  const lines2 = [t.plural("flows_list.header", data.count)];
-  data.flows.forEach((flow, index) => lines2.push(line(flow, index, t)));
-  if (data.shown < data.count) {
-    lines2.push(t("flows_list.more", { rest: data.count - data.shown }));
-  }
-  if (data.total > data.fetched) {
-    lines2.push(t("flows_list.cut", { total: data.total, fetched: data.fetched }));
-  }
-  return lines2.join("\n");
-}
-
-// src/tools/flows/list.ts
-function listFlows3(ctx, path, query) {
-  return callBackend(ctx, "list_flows_api_v1_projects__project_id__flows_get", {
-    path,
-    ...query === void 0 ? {} : { query }
-  });
-}
-var BACKEND_MAX = 100;
-var NAME_LIMIT31 = 100;
-var INPUT2 = {
-  query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
-  limit: number2().int().min(1).max(200).default(50).describe("How many flows to return (1-200).")
-};
-var flowsList = moduleTool(FLOWS_LIST, {
-  title: "List the project's flows",
-  input: INPUT2,
-  async run(ctx, args) {
-    const projectId = projectIdOf(ctx, void 0);
-    const asked = args.query === void 0 ? Math.min(args.limit, BACKEND_MAX) : BACKEND_MAX;
-    const answer = await listFlows3(ctx, { project_id: projectId }, { limit: asked });
-    const needle = args.query?.toLowerCase();
-    const matching = answer.flows.filter(
-      (flow) => needle === void 0 || flow.name.toLowerCase().includes(needle)
-    );
-    const rows = matching.slice(0, args.limit).map((flow) => ({
-      id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT31),
-      flow_type: flow.flow_type,
-      version: flow.current_version,
-      steps: flow.step_count,
-      needs_input: flow.needs_input_count,
-      needs_input_definite: flow.needs_input_definite_count,
-      is_active: flow.is_active,
-      spec_status: flow.spec_status ?? null,
-      updated_at: flow.updated_at
-    }));
-    const data = {
-      project_id: projectId,
-      total: answer.total,
-      fetched: answer.flows.length,
-      count: matching.length,
-      shown: rows.length,
-      query: args.query ?? null,
-      flows: rows
-    };
-    const needs = answer.flows.map((flow) => ({
-      id: flow.id,
-      count: flow.needs_input_count,
-      definite: flow.needs_input_definite_count
-    }));
-    const scope = answer.flows.length >= answer.total ? "all" : "some";
-    const update = needsInputUpdate(ctx.state.process(), needs, "flows_list", scope);
-    return { status: "done", data, ...update === void 0 ? {} : { update } };
-  },
-  render: renderFlowsList
-});
-
 // src/tools/flows/recordJourneys.ts
 var ADVICE3 = "Update the LoadCraft server, or record the journeys in a browser and use flows_import_har.";
 var MAX_NAME7 = 60;
@@ -89153,7 +91168,7 @@ function retryScenarioFlow(ctx, path) {
   );
 }
 var NAME_LIMIT34 = 120;
-var NOTE_LIMIT2 = 300;
+var NOTE_LIMIT3 = 300;
 var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
   if (args.part === "flow" && args.from_step !== void 0) refuseRule("retry_walk_from_step");
@@ -89200,12 +91215,12 @@ async function assess4(ctx, args) {
         replayed: (read3.replayed_steps ?? []).length,
         skipped: (read3.skipped_steps ?? []).length,
         last_step: read3.last_step,
-        warning: read3.warning === null || read3.warning === void 0 ? null : content(ctx, read3.warning, NOTE_LIMIT2)
+        warning: read3.warning === null || read3.warning === void 0 ? null : content(ctx, read3.warning, NOTE_LIMIT3)
       };
     } catch (error2) {
       if (error2 instanceof LoadcraftApiError && error2.status >= 400 && error2.status < 500) {
         throw new ToolError("flows_walk_cannot_retry", {
-          params: { reason: content(ctx, `${error2.code}: ${error2.message}`, NOTE_LIMIT2) },
+          params: { reason: content(ctx, `${error2.code}: ${error2.message}`, NOTE_LIMIT3) },
           cause: error2
         });
       }
@@ -89276,7 +91291,7 @@ var flowsRetryWalk = moduleTool(FLOWS_RETRY_WALK, {
             name: built2.outline.name,
             version: built2.outline.version
           },
-          note: answer.note === null || answer.note === void 0 ? null : content(ctx, answer.note, NOTE_LIMIT2)
+          note: answer.note === null || answer.note === void 0 ? null : content(ctx, answer.note, NOTE_LIMIT3)
         };
         return {
           status: "done",
@@ -89363,12 +91378,12 @@ function dropSteps(flow, nums) {
   const names4 = new Map(outline.steps.map((step2) => [step2.num, step2.name]));
   const blocks = outlineBlocks(flow);
   const dropped = [];
-  for (const num2 of [...new Set(nums)]) {
-    const block = blocks.get(num2);
-    if (block === void 0) return { ok: false, step: num2, reason: "unknown_step" };
-    if (block.depth > 0) return { ok: false, step: num2, reason: "nested_step" };
-    if (CONTAINERS.has(block.type)) return { ok: false, step: num2, reason: "container" };
-    dropped.push({ num: num2, name: names4.get(num2) ?? "", id: block.id });
+  for (const num3 of [...new Set(nums)]) {
+    const block = blocks.get(num3);
+    if (block === void 0) return { ok: false, step: num3, reason: "unknown_step" };
+    if (block.depth > 0) return { ok: false, step: num3, reason: "nested_step" };
+    if (CONTAINERS.has(block.type)) return { ok: false, step: num3, reason: "container" };
+    dropped.push({ num: num3, name: names4.get(num3) ?? "", id: block.id });
   }
   const gone = new Set(dropped.map((item) => item.id));
   const lastNum = dropped.at(-1)?.num ?? "";
@@ -89407,7 +91422,7 @@ function dropSteps(flow, nums) {
       edges: keptEdges,
       entry_block_id: entry
     },
-    dropped: dropped.map(({ num: num2, name: name2 }) => ({ num: num2, name: name2 }))
+    dropped: dropped.map(({ num: num3, name: name2 }) => ({ num: num3, name: name2 }))
   };
 }
 
@@ -89431,9 +91446,9 @@ function secretInGraph(value2, path = "") {
   }
   if (!isObject4(value2)) return void 0;
   for (const [key2, item] of Object.entries(value2)) {
-    const here = path === "" ? key2 : `${path}.${key2}`;
-    if (typeof item === "string" && isSecretField(key2) && literalOf(item) !== "") return here;
-    const found = secretInGraph(item, here);
+    const here2 = path === "" ? key2 : `${path}.${key2}`;
+    if (typeof item === "string" && isSecretField(key2) && literalOf(item) !== "") return here2;
+    const found = secretInGraph(item, here2);
     if (found !== void 0) return found;
   }
   return void 0;
@@ -89597,16 +91612,16 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
         name: content(ctx, item.name, 100)
       }));
     }
-    const changed = [];
-    if (args.name !== void 0 && args.name !== before.name) changed.push("name");
+    const changed2 = [];
+    if (args.name !== void 0 && args.name !== before.name) changed2.push("name");
     if (args.description !== void 0 && args.description !== (before.description ?? void 0)) {
-      changed.push("description");
+      changed2.push("description");
     }
-    if (next !== void 0) changed.push("graph");
+    if (next !== void 0) changed2.push("graph");
     const flow = { id: found.id };
     const logValues2 = { flow_id: found.id };
     const name2 = content(ctx, before.name, NAME_LIMIT35);
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
         flow,
@@ -89614,7 +91629,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
         version: before.current_version,
         previous_version: before.current_version,
         created: false,
-        changed,
+        changed: changed2,
         renamed_from: null,
         steps: buildOutline(before).stepCount,
         dropped: [],
@@ -89623,8 +91638,8 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
       return { status: "done", data: data2, inert: true, update: { log: { values: logValues2 } } };
     }
     const after = await updateFlow(ctx, path, {
-      ...changed.includes("name") ? { name: args.name ?? "" } : {},
-      ...changed.includes("description") ? { description: args.description ?? "" } : {},
+      ...changed2.includes("name") ? { name: args.name ?? "" } : {},
+      ...changed2.includes("description") ? { description: args.description ?? "" } : {},
       ...next === void 0 ? {} : {
         blocks: next.blocks,
         edges: next.edges,
@@ -89639,8 +91654,8 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
       version: after.current_version,
       previous_version: before.current_version,
       created: false,
-      changed,
-      renamed_from: changed.includes("name") ? name2 : null,
+      changed: changed2,
+      renamed_from: changed2.includes("name") ? name2 : null,
       steps: buildOutline(after).stepCount,
       dropped,
       reason: reason === void 0 ? null : content(ctx, reason, REASON_LIMIT2)
@@ -89651,11 +91666,11 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
       "flows_save",
       "some"
     );
-    const undo = changed.includes("graph") ? { undo_tool: "flows_restore_version", flow_id: found.id, version: before.current_version } : {
+    const undo = changed2.includes("graph") ? { undo_tool: "flows_restore_version", flow_id: found.id, version: before.current_version } : {
       undo_tool: "flows_save",
       flow_id: found.id,
-      ...changed.includes("name") ? { name: before.name } : {},
-      ...changed.includes("description") && before.description !== null && before.description !== "" ? { description: before.description } : {}
+      ...changed2.includes("name") ? { name: before.name } : {},
+      ...changed2.includes("description") && before.description !== null && before.description !== "" ? { description: before.description } : {}
     };
     return {
       status: "done",
@@ -89670,7 +91685,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
   render: renderSaveFlow
 });
 function created2(ctx, projectId, made, described, withGraph) {
-  const changed = [
+  const changed2 = [
     "name",
     ...described ? ["description"] : [],
     ...withGraph ? ["graph"] : []
@@ -89682,7 +91697,7 @@ function created2(ctx, projectId, made, described, withGraph) {
     version: made.current_version,
     previous_version: null,
     created: true,
-    changed,
+    changed: changed2,
     renamed_from: null,
     steps: buildOutline(made).stepCount,
     dropped: [],
@@ -90698,23 +92713,33 @@ function listCompositions2(ctx, path, query) {
     { path, ...query === void 0 ? {} : { query } }
   );
 }
-function itemOf8(ctx, composition2) {
+function itemStatusFields(state) {
+  const { status, ...rest2 } = itemFields(state);
+  return { item_status: status, ...rest2 };
+}
+function itemOf8(ctx, composition2, panel) {
+  const hasDrift = composition2.scenarios.some((member) => member.has_drift);
+  const valid = composition2.validation === void 0 ? null : composition2.validation.is_valid;
   return {
     id: composition2.id,
     name: content(ctx, composition2.name, 120),
     status: composition2.status,
     members: composition2.scenarios.length,
     enabled_members: composition2.scenarios.filter((member) => member.enabled).length,
-    has_drift: composition2.scenarios.some((member) => member.has_drift),
-    valid: composition2.validation === void 0 ? null : composition2.validation.is_valid,
-    updated_at: composition2.updated_at
+    has_drift: hasDrift,
+    valid,
+    updated_at: composition2.updated_at,
+    // a read made for the panel carries the status of the row, told from the list itself; `status` is the
+    // composition's own (its lifecycle), so the item status goes by another name
+    ...panel ? itemStatusFields(compositionState({ drifted: hasDrift, valid })) : {}
   };
 }
 var scenarioListCompositions = moduleTool(SCENARIO_LIST_COMPOSITIONS, {
   title: "List the project's compositions",
   input: {
     status: string2().min(1).max(40).optional().describe("List only compositions with this status."),
-    limit: number2().int().min(1).max(200).default(50).describe("How many compositions to return (1-200).")
+    limit: number2().int().min(1).max(200).default(50).describe("How many compositions to return (1-200)."),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, void 0);
@@ -90723,7 +92748,9 @@ var scenarioListCompositions = moduleTool(SCENARIO_LIST_COMPOSITIONS, {
       { project_id: projectId },
       { limit: args.limit, ...args.status === void 0 ? {} : { status: args.status } }
     );
-    const compositions = answer.compositions.map((composition2) => itemOf8(ctx, composition2));
+    const compositions = answer.compositions.map(
+      (composition2) => itemOf8(ctx, composition2, args.from_panel)
+    );
     const data = {
       project_id: projectId,
       status: args.status === void 0 ? null : content(ctx, args.status, 40),
@@ -91175,7 +93202,7 @@ function renderRecipeFile(data, t) {
 }
 
 // src/tools/scenario/exportFile.ts
-import { randomBytes as randomBytes10 } from "node:crypto";
+import { randomBytes as randomBytes11 } from "node:crypto";
 import { linkSync as linkSync3, lstatSync as lstatSync4, mkdirSync as mkdirSync4, unlinkSync as unlinkSync4, writeFileSync as writeFileSync3 } from "node:fs";
 import { join as join10 } from "node:path";
 var EXPORTS_DIR = "loadcraft/exports";
@@ -91209,7 +93236,7 @@ function saveExport(root, scenarioId, bytes3) {
   const ignore = join10(root, EXPORTS_DIR, ".gitignore");
   if (entryAt3(ignore) === null) writeFileSync3(ignore, "*\n", { flag: "wx", mode: FILE_MODE3 });
   const dir = resolveInside(root, EXPORTS_DIR);
-  const temporary = join10(dir, `.${randomBytes10(4).toString("hex")}.tmp`);
+  const temporary = join10(dir, `.${randomBytes11(4).toString("hex")}.tmp`);
   writeFileSync3(temporary, bytes3, { flag: "wx", mode: FILE_MODE3 });
   try {
     for (let n = 1; n <= MAX_NAMES2; n += 1) {
@@ -92537,16 +94564,16 @@ var scenarioSave = moduleTool(SCENARIO_SAVE, {
         undo.slo_thresholds = previous;
       } else undoable = false;
     }
-    const changed = Object.keys(changes2).length > 0;
+    const changed2 = Object.keys(changes2).length > 0;
     const data = {
       project_id: projectId,
       scenario_id: found.id,
       name: changes2.name?.now ?? was,
       created: false,
       changes: changes2,
-      undoable: changed && undoable
+      undoable: changed2 && undoable
     };
-    if (!changed) {
+    if (!changed2) {
       return {
         status: "done",
         data,
@@ -92878,7 +94905,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
       ...plan3.profileChanged ? { injection_config: { ...args.profile } } : {}
     };
     await updateComposition(ctx, { project_id: projectId, composition_id: before.id }, body2);
-    const changed = [
+    const changed2 = [
       ...plan3.renamed ? ["name"] : [],
       ...plan3.membersChanged ? ["members"] : [],
       ...plan3.profileChanged ? ["profile"] : []
@@ -92899,7 +94926,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
       id: before.id,
       name: args.name ?? before.name,
       created: false,
-      changed,
+      changed: changed2,
       members: plan3.membersChanged && wanted !== void 0 ? wanted.length : before.scenarios.length,
       verdict,
       collisions: await slotCollisions(
@@ -96000,7 +98027,7 @@ function deleteSavedRun(ctx, path) {
     { path }
   );
 }
-var LIVE3 = /* @__PURE__ */ new Set(["pending", "building", "running"]);
+var LIVE2 = /* @__PURE__ */ new Set(["pending", "building", "running"]);
 var runDelete = moduleTool(RUN_DELETE, {
   title: "Delete a run, a load profile or a saved run",
   input: {
@@ -96013,7 +98040,7 @@ var runDelete = moduleTool(RUN_DELETE, {
     if (args.kind === "run") {
       const run = await getExecution3(ctx, { project_id: projectId, execution_id: id });
       const handle2 = runHandle2(id);
-      if (LIVE3.has(run.status)) {
+      if (LIVE2.has(run.status)) {
         throw busy(
           testName({
             id,
@@ -96235,6 +98262,36 @@ function renderList2(data, t) {
   return lines2.join("\n");
 }
 
+// src/tools/run/series.ts
+var SERIES_LIMIT = 20;
+var RECENT = 5;
+var THRESHOLD = 0.05;
+var mean = (values) => values.reduce((sum, value2) => sum + value2, 0) / values.length;
+function trendOf(points) {
+  const known = points.filter((point) => point.p95_ms !== null);
+  const recent = known.slice(-RECENT).map((point) => point.p95_ms);
+  if (recent.length === 0) return "unknown";
+  const baseline = known.find((point) => point.baseline === true)?.p95_ms ?? null;
+  const before = known.slice(0, -RECENT).map((point) => point.p95_ms);
+  const reference = baseline ?? (before.length === 0 ? null : mean(before));
+  if (reference === null || reference <= 0) return "unknown";
+  const ratio = mean(recent) / reference;
+  if (ratio > 1 + THRESHOLD) return "worse";
+  if (ratio < 1 - THRESHOLD) return "better";
+  return "flat";
+}
+function pointsOf(runs, baselineId) {
+  return runs.slice(0, SERIES_LIMIT).reverse().map((run) => ({
+    id: run.id,
+    run: run.handle,
+    when: run.at,
+    p95_ms: run.p95Ms,
+    error_pct: run.ko === null || run.requests === null || run.requests === 0 ? null : run.ko / run.requests * 100,
+    verdict: run.verdict,
+    ...run.id === baselineId ? { baseline: true } : {}
+  }));
+}
+
 // src/tools/run/list.ts
 function listExecutions3(ctx, path, query) {
   return callBackend(ctx, "list_executions_api_v1_projects__project_id__gatling_executions_get", {
@@ -96248,6 +98305,13 @@ function listResults(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
+function getExecutionBaseline2(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_execution_baseline_api_v1_projects__project_id__gatling_executions__execution_id__baseline_get",
+    { path }
+  );
+}
 var DEFAULT_LIMIT = 20;
 var MAX_LIMIT = 200;
 var RUNS_SHOWN3 = 50;
@@ -96260,7 +98324,7 @@ function headlineOf2(result) {
     rps: result.requests_per_second
   };
 }
-function rowOf10(ctx, execution, results) {
+function rowOf10(ctx, execution, results, panel) {
   const manifestEnvironment = execution.run_manifest?.target_environment_name;
   return {
     run: runHandle2(execution.id),
@@ -96277,7 +98341,51 @@ function rowOf10(ctx, execution, results) {
     ko: execution.ko_count,
     sla: execution.sla_verdict?.status ?? null,
     errorMessage: execution.error_message === null ? null : thirdParty(ctx, execution.error_message, ERROR_LIMIT2),
-    ...results === null ? {} : { headline: headlineOf2(results.get(execution.id)) }
+    ...results === null ? {} : { headline: headlineOf2(results.get(execution.id)) },
+    ...panel && LIVE3.has(execution.status) ? { running: true } : {}
+  };
+}
+var LIVE3 = /* @__PURE__ */ new Set(["pending", "building", "running"]);
+async function seriesOf2(ctx, projectId, executions, results, target) {
+  const finished3 = executions.filter((execution) => execution.status === "completed");
+  const [anchor2] = finished3;
+  if (anchor2 === void 0) return void 0;
+  const environmentOf2 = (execution) => execution.run_manifest?.target_environment_name ?? null;
+  const targetOf3 = (execution) => execution.scenario_id ?? execution.composite_id;
+  const samePair = finished3.filter(
+    (execution) => targetOf3(execution) === targetOf3(anchor2) && environmentOf2(execution) === environmentOf2(anchor2)
+  );
+  const runs = samePair.slice(0, SERIES_LIMIT).map((execution) => {
+    const result = results.get(execution.id);
+    return {
+      id: execution.id,
+      handle: runHandle2(execution.id),
+      at: execution.created_at,
+      p95Ms: result?.p95 ?? null,
+      // the stored result's counts are the run's final ones; the run's own are the fallback
+      ko: result?.ko_count ?? execution.ko_count,
+      requests: result?.total_requests ?? execution.total_requests,
+      verdict: execution.sla_verdict?.status ?? null
+    };
+  });
+  let baselineId = null;
+  try {
+    const pinned = await getExecutionBaseline2(ctx, {
+      project_id: projectId,
+      execution_id: anchor2.id
+    });
+    baselineId = pinned.state === "not_established" || pinned.baseline === null ? null : pinned.baseline.execution_id;
+  } catch (error2) {
+    if (!(error2 instanceof LoadcraftApiError)) throw error2;
+  }
+  const points = pointsOf(runs, baselineId);
+  const environment = environmentOf2(anchor2);
+  return {
+    target: target ?? targetOf3(anchor2),
+    environment: environment === null ? null : thirdParty(ctx, environment, LIMITS2.name),
+    points,
+    trend: trendOf(points),
+    baseline_id: baselineId
   };
 }
 var runList = moduleTool(RUN_LIST, {
@@ -96285,7 +98393,8 @@ var runList = moduleTool(RUN_LIST, {
   input: {
     limit: number2().int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT).describe("How many runs to return (1-200)."),
     target: string2().trim().min(1).max(120).optional().describe("Only runs of this scenario or composition (name or id)."),
-    include: array(_enum(["results"])).max(1).optional().describe('"results": the headline numbers of each run.')
+    include: array(_enum(["results"])).max(1).optional().describe('"results": the headline numbers of each run.'),
+    ...FROM_PANEL_INPUT
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, void 0);
@@ -96307,7 +98416,7 @@ var runList = moduleTool(RUN_LIST, {
       }) : Promise.resolve(void 0)
     ]);
     const byRun = results === void 0 || results === null ? null : new Map(results.results.map((result) => [result.execution_id, result]));
-    const items = executions.executions.slice(0, RUNS_SHOWN3).map((execution) => rowOf10(ctx, execution, byRun));
+    const items = executions.executions.slice(0, RUNS_SHOWN3).map((execution) => rowOf10(ctx, execution, byRun, args.from_panel));
     const data = {
       project_id: projectId,
       count: executions.executions.length,
@@ -96318,7 +98427,8 @@ var runList = moduleTool(RUN_LIST, {
       resultsIncluded: wantsResults,
       resultsAvailable: !wantsResults || byRun !== null
     };
-    return { status: "done", data };
+    const series = args.from_panel && byRun !== null ? await seriesOf2(ctx, projectId, executions.executions, byRun, data.target) : void 0;
+    return { status: "done", data: series === void 0 ? data : { ...data, series } };
   },
   render: renderList2
 });
@@ -96988,7 +99098,7 @@ async function change2(ctx, path, profile, args) {
     ...args.description === void 0 ? {} : { description: args.description },
     ...args.is_default === void 0 ? {} : { is_default: args.is_default }
   };
-  const changed = FIELDS.filter((field3) => now[field3] !== void 0 && now[field3] !== was[field3]);
+  const changed2 = FIELDS.filter((field3) => now[field3] !== void 0 && now[field3] !== was[field3]);
   const shown5 = (after) => ({
     type: String(after.type ?? was.type),
     users: Number(after.users ?? was.users),
@@ -96996,13 +99106,13 @@ async function change2(ctx, path, profile, args) {
     rampS: after.ramp_duration_seconds === void 0 ? before.ramp_duration_seconds : Number(after.ramp_duration_seconds),
     isDefault: Boolean(after.is_default ?? was.is_default)
   });
-  if (changed.length === 0) {
+  if (changed2.length === 0) {
     const data2 = {
       project_id: path.project_id,
       id: picked.id,
       name: thirdParty(ctx, before.name, LIMITS2.name),
       created: false,
-      changed,
+      changed: changed2,
       ...shown5({}),
       previous: {},
       undoable: false,
@@ -97012,29 +99122,29 @@ async function change2(ctx, path, profile, args) {
   }
   const sent = {};
   const body2 = bodyOf2(args);
-  for (const field3 of changed) {
+  for (const field3 of changed2) {
     const key2 = field3 === "type" ? "injection_profile" : field3;
     sent[key2] = body2[key2];
   }
   await updateConfiguration(ctx, { ...path, config_id: picked.id }, sent);
   const previous = {};
   const undoValues = { profile: picked.id };
-  for (const field3 of changed) {
+  for (const field3 of changed2) {
     previous[field3] = typeof was[field3] === "string" && (field3 === "name" || field3 === "description") ? thirdParty(ctx, String(was[field3]), field3 === "name" ? LIMITS2.name : LIMITS2.sentence) : was[field3];
     undoValues[field3] = was[field3];
   }
   const secret = ["name", "description"].some(
-    (field3) => changed.includes(field3) && ctx.secrets.scrub(String(was[field3])) !== String(was[field3])
+    (field3) => changed2.includes(field3) && ctx.secrets.scrub(String(was[field3])) !== String(was[field3])
   );
-  const wasEmptyRamp = changed.includes("ramp_duration_seconds") && before.ramp_duration_seconds === null;
-  const defaultMoved = changed.includes("is_default") && args.is_default === true;
+  const wasEmptyRamp = changed2.includes("ramp_duration_seconds") && before.ramp_duration_seconds === null;
+  const defaultMoved = changed2.includes("is_default") && args.is_default === true;
   const notUndoable = secret ? "secret" : wasEmptyRamp ? "was_empty" : defaultMoved ? "default_moved" : null;
   const data = {
     project_id: path.project_id,
     id: picked.id,
     name: thirdParty(ctx, args.name ?? before.name, LIMITS2.name),
     created: false,
-    changed,
+    changed: changed2,
     ...shown5(now),
     previous,
     undoable: notUndoable === null,
@@ -97279,7 +99389,7 @@ function undoOf2(ctx, before, after, wanted) {
   const undo = { ...cron, ...paused };
   return Object.keys(undo).length === 0 ? void 0 : undo;
 }
-var stateOf3 = (saved8) => saved8.cron_expression === null ? "cleared" : saved8.paused ? "paused" : "scheduled";
+var stateOf4 = (saved8) => saved8.cron_expression === null ? "cleared" : saved8.paused ? "paused" : "scheduled";
 var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
   title: "Set a saved run's cron schedule",
   input: {
@@ -97324,7 +99434,7 @@ var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
         schedule_enabled: after.schedule_enabled,
         paused: after.paused,
         next_run_at: after.next_run_at,
-        state: stateOf3(after),
+        state: stateOf4(after),
         ...undo === void 0 ? {} : { undo }
       };
     };
@@ -97521,7 +99631,7 @@ function loadOf5(verdict) {
   const steps = verdict.steps ?? [];
   const failed2 = steps.filter((step2) => !step2.passed);
   const off = (step2) => Math.max(step2.planned - step2.actual_hi, step2.actual_lo - step2.planned);
-  const worst = failed2.reduce(
+  const worst2 = failed2.reduce(
     (best, step2) => best === void 0 || off(step2) > off(best) || off(step2) === off(best) && step2.k < best.k ? step2 : best,
     void 0
   );
@@ -97538,12 +99648,12 @@ function loadOf5(verdict) {
       passed: steps.length - failed2.length,
       failed: failed2.length
     },
-    ...worst === void 0 ? {} : {
+    ...worst2 === void 0 ? {} : {
       worst: {
-        k: worst.k,
-        planned: worst.planned,
-        actualLo: worst.actual_lo,
-        actualHi: worst.actual_hi
+        k: worst2.k,
+        planned: worst2.planned,
+        actualLo: worst2.actual_lo,
+        actualHi: worst2.actual_hi
       }
     }
   };
@@ -97696,11 +99806,11 @@ function renderExportReport(data, t) {
 }
 
 // src/tools/results/reportFiles.ts
-import { randomBytes as randomBytes11 } from "node:crypto";
+import { randomBytes as randomBytes12 } from "node:crypto";
 import {
   lstatSync as lstatSync5,
   mkdirSync as mkdirSync5,
-  renameSync as renameSync4,
+  renameSync as renameSync5,
   rmSync as rmSync2,
   unlinkSync as unlinkSync5,
   writeFileSync as writeFileSync4
@@ -97770,7 +99880,7 @@ function stage(root, run) {
   ensureDir4(root, REPORTS_DIR);
   const ignore = join11(root, REPORTS_DIR, ".gitignore");
   if (entryAt4(ignore) === null) writeFileSync4(ignore, "*\n", { flag: "wx", mode: FILE_MODE4 });
-  const rel = `${REPORTS_DIR}/.${run}.${randomBytes11(4).toString("hex")}.tmp`;
+  const rel = `${REPORTS_DIR}/.${run}.${randomBytes12(4).toString("hex")}.tmp`;
   mkdirSync5(join11(root, rel), { mode: DIR_MODE4 });
   const dir = resolveInside(root, rel);
   return {
@@ -97795,21 +99905,21 @@ function commit(root, run, staging) {
   const target = join11(root, reportDirOf(run));
   const old = entryAt4(target);
   if (old === null) {
-    renameSync4(staging.dir, target);
+    renameSync5(staging.dir, target);
     return;
   }
   resolveInside(root, reportDirOf(run));
   if (old.isSymbolicLink()) {
     unlinkSync5(target);
-    renameSync4(staging.dir, target);
+    renameSync5(staging.dir, target);
     return;
   }
   const aside = `${staging.dir}.old`;
-  renameSync4(target, aside);
+  renameSync5(target, aside);
   try {
-    renameSync4(staging.dir, target);
+    renameSync5(staging.dir, target);
   } catch (error2) {
-    renameSync4(aside, target);
+    renameSync5(aside, target);
     throw error2;
   }
   rmSync2(aside, { recursive: true, force: true });
@@ -97837,7 +99947,7 @@ async function crawl(entry, read3, staging) {
   let missing = 0;
   let bytes3 = 0;
   let truncated = false;
-  const follow2 = (from, data) => {
+  const follow3 = (from, data) => {
     const { values, pages } = linksOf2(from, decoder2.decode(data));
     for (const raw of values) {
       const value2 = linkValue(raw);
@@ -97871,7 +99981,7 @@ async function crawl(entry, read3, staging) {
     }
     saved8.push(path);
     bytes3 += data.byteLength;
-    follow2(path, data);
+    follow3(path, data);
   };
   keep2(ENTRY, entry);
   const running2 = /* @__PURE__ */ new Set();
@@ -99672,7 +101782,7 @@ var INTERVALS_SHOWN = 10;
 var SUMMARY_ROUTES = 50;
 var POINT_ROUTES = 20;
 var POINTS_SHOWN = 60;
-function seriesOf2(ctx, series, withValues) {
+function seriesOf3(ctx, series, withValues) {
   const all = series.map((one) => {
     const points = one.points ?? [];
     const counts = points.map((point) => point.count).filter((count2) => count2 !== null && count2 !== void 0);
@@ -99752,7 +101862,7 @@ function dataOf5(ctx, detail2, mode) {
       suppressed_next_cells: profile.suppressed_next_cells ?? 0
     },
     series_mode: mode,
-    routes: { count: series.length, items: seriesOf2(ctx, series, mode === "points") }
+    routes: { count: series.length, items: seriesOf3(ctx, series, mode === "points") }
   };
 }
 var trafficGetSnapshot = moduleTool(TRAFFIC_GET_SNAPSHOT, {
@@ -100190,7 +102300,7 @@ var META_KEYS = [
   "entry_route"
 ];
 var REQUIRED_META = ["bucket_seconds", "timezone", "unit", "window", "source"];
-var isRecord14 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isRecord13 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 var isText2 = (value2, max) => typeof value2 === "string" && value2.length >= 1 && value2.length <= max;
 var isInstant = (value2) => typeof value2 === "string" && /^\d{4}-\d{2}-\d{2}T/u.test(value2) && !Number.isNaN(Date.parse(value2));
 function checkMeta(ctx, given) {
@@ -100208,10 +102318,10 @@ function checkMeta(ctx, given) {
   }
   if (!isText2(timezone, 64)) refuseRule("traffic_import_meta_timezone");
   if (unit !== "sessions" && unit !== "requests") refuseRule("traffic_import_meta_unit");
-  if (!isRecord14(window) || Object.keys(window).some((key2) => key2 !== "start" && key2 !== "end") || !isInstant(window["start"]) || !isInstant(window["end"]) || Date.parse(window["start"]) >= Date.parse(window["end"])) {
+  if (!isRecord13(window) || Object.keys(window).some((key2) => key2 !== "start" && key2 !== "end") || !isInstant(window["start"]) || !isInstant(window["end"]) || Date.parse(window["start"]) >= Date.parse(window["end"])) {
     refuseRule("traffic_import_meta_window");
   }
-  if (!isRecord14(source) || Object.keys(source).some((key2) => key2 !== "kind" && key2 !== "query") || !isText2(source["kind"], 64) || source["query"] !== void 0 && typeof source["query"] !== "string") {
+  if (!isRecord13(source) || Object.keys(source).some((key2) => key2 !== "kind" && key2 !== "query") || !isText2(source["kind"], 64) || source["query"] !== void 0 && typeof source["query"] !== "string") {
     refuseRule("traffic_import_meta_source");
   }
   if (route !== void 0 && route !== null && !isText2(route, 200)) {
@@ -100246,7 +102356,7 @@ function parsePacket(ctx, shown5, text13) {
       }
     });
   }
-  if (!isRecord14(packet)) {
+  if (!isRecord13(packet)) {
     throw new ToolError("traffic_invalid_file", {
       params: {
         file: thirdParty(ctx, shown5, 260),
@@ -100258,7 +102368,7 @@ function parsePacket(ctx, shown5, text13) {
 }
 function packetOf(ctx, packet) {
   const { window, unit } = packet;
-  if (!isRecord14(window) || typeof window["start"] !== "string" || typeof window["end"] !== "string") {
+  if (!isRecord13(window) || typeof window["start"] !== "string" || typeof window["end"] !== "string") {
     return null;
   }
   const text13 = `${window["start"]} \u2192 ${window["end"]}${typeof unit === "string" ? `, ${unit}` : ""}`;
@@ -102607,19 +104717,19 @@ var functionalSaveTemplate = moduleTool(FUNCTIONAL_SAVE_TEMPLATE, {
       (field3) => wanted[field3] !== void 0 && stable2(wanted[field3]) !== stable2(nowValues[field3])
     );
     const nameChanged = args.name !== void 0 && args.name !== before.name;
-    const changed = [...nameChanged ? ["name"] : [], ...changedFields];
+    const changed2 = [...nameChanged ? ["name"] : [], ...changedFields];
     const shownName3 = thirdParty(
       ctx,
       nameChanged && args.name !== void 0 ? args.name : before.name,
       LIMITS2.name
     );
     const logValues2 = { name: shownName3 };
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data2 = {
         template: { id },
         name: shownName3,
         created: false,
-        changed,
+        changed: changed2,
         assertions: before.assertions_count,
         not_undoable: [],
         undo: "none"
@@ -102650,7 +104760,7 @@ var functionalSaveTemplate = moduleTool(FUNCTIONAL_SAVE_TEMPLATE, {
       template: { id },
       name: thirdParty(ctx, after.name, LIMITS2.name),
       created: false,
-      changed,
+      changed: changed2,
       assertions: after.assertions_count,
       not_undoable: notUndoable,
       undo
@@ -102794,9 +104904,9 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     if (wanted.length === 0) refuseRule("catalog_nothing");
     const id = args.entry_id.toLowerCase();
     const before = await readEntry3(ctx, args.kind, id);
-    const changed = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
+    const changed2 = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
     const name2 = thirdParty(ctx, before.name, NAME_LIMIT66);
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data = {
         kind: args.kind,
         entry_id: id,
@@ -102814,7 +104924,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
       entry_id: id,
       created: false,
       builtin: before.is_builtin,
-      fields: changed.map(([key2, value2]) => factOf(ctx, key2, value2))
+      fields: changed2.map(([key2, value2]) => factOf(ctx, key2, value2))
     };
     return { facts };
   },
@@ -102848,13 +104958,13 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     }
     const id = args.entry_id.toLowerCase();
     const before = await readEntry3(ctx, args.kind, id);
-    const changed = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
-    const send = Object.fromEntries(changed);
+    const changed2 = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
+    const send = Object.fromEntries(changed2);
     const after = args.kind === "catalog_test_type" ? await updateBaseTestType(ctx, { test_type_id: id }, send) : args.kind === "catalog_validator" ? await updateBaseValidator(ctx, { validator_id: id }, send) : await updateAssertionType(ctx, { type_id: id }, send);
     const empty4 = (value2) => value2 === null || value2 === void 0;
-    const notUndoable = changed.map(([key2]) => key2).filter((key2) => empty4(before.values[key2]));
+    const notUndoable = changed2.map(([key2]) => key2).filter((key2) => empty4(before.values[key2]));
     const previous = Object.fromEntries(
-      changed.filter(([key2]) => !empty4(before.values[key2])).map(([key2]) => [key2, before.values[key2]])
+      changed2.filter(([key2]) => !empty4(before.values[key2])).map(([key2]) => [key2, before.values[key2]])
     );
     const undoArgs = { kind: args.kind, entry_id: id, fields: previous };
     const text13 = JSON.stringify(undoArgs);
@@ -102869,7 +104979,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
       entry_id: id,
       name: name2,
       created: false,
-      changed: changed.map(([key2]) => key2),
+      changed: changed2.map(([key2]) => key2),
       not_undoable: notUndoable,
       undo
     };
@@ -103057,19 +105167,19 @@ var functionalSaveFlow = moduleTool(FUNCTIONAL_SAVE_FLOW, {
     const changedFields = [...BLOCK_FIELDS, ...OTHER_FIELDS].filter(
       (field3) => wanted[field3] !== void 0 && stable2(wanted[field3]) !== stable2(nowValues[field3])
     );
-    const changed = [...nameChanged ? ["name"] : [], ...changedFields];
+    const changed2 = [...nameChanged ? ["name"] : [], ...changedFields];
     const shownName3 = thirdParty(
       ctx,
       nameChanged && args.name !== void 0 ? args.name : before.name,
       LIMITS2.name
     );
     const logValues2 = { flow_id: flowId };
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data2 = {
         flow: { id: flowId },
         name: shownName3,
         created: false,
-        changed,
+        changed: changed2,
         snapshot: null,
         snapshot_asked: false,
         blocks: before.blocks_count,
@@ -103125,7 +105235,7 @@ var functionalSaveFlow = moduleTool(FUNCTIONAL_SAVE_FLOW, {
       flow: { id: flowId },
       name: thirdParty(ctx, after.name, LIMITS2.name),
       created: false,
-      changed,
+      changed: changed2,
       snapshot: snapshot === null ? null : thirdParty(ctx, snapshot, LIMITS2.label),
       snapshot_asked: false,
       blocks: after.blocks_count,
@@ -103342,10 +105452,10 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
     const before = await getTestType(ctx, { ...path, test_type_id: id });
     const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT67);
     const now = before;
-    const changed = wanted.filter(
+    const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND[field3] ?? field3])
     );
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data = {
         mode: "update",
         saved: [{ id, name: name2 }],
@@ -103362,7 +105472,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
       n: 1,
       test_type_id: id,
       name: name2,
-      fields: changed.map(([field3, value2]) => factOf(ctx, field3, value2))
+      fields: changed2.map(([field3, value2]) => factOf(ctx, field3, value2))
     };
     return { facts };
   },
@@ -103422,16 +105532,16 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
     const wanted = pick2(args.fields ?? {}, UPDATE_FIELDS);
     const before = await getTestType(ctx, { ...path, test_type_id: id });
     const now = before;
-    const changed = wanted.filter(
+    const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND[field3] ?? field3])
     );
     const send = Object.fromEntries(
-      changed.map(([field3, value2]) => [BACKEND[field3] ?? field3, value2])
+      changed2.map(([field3, value2]) => [BACKEND[field3] ?? field3, value2])
     );
     const after = await updateTestType(ctx, { ...path, test_type_id: id }, send);
-    const notUndoable = changed.map(([field3]) => field3).filter((field3) => empty2(now[BACKEND[field3] ?? field3]));
+    const notUndoable = changed2.map(([field3]) => field3).filter((field3) => empty2(now[BACKEND[field3] ?? field3]));
     const previous = Object.fromEntries(
-      changed.filter(([field3]) => !empty2(now[BACKEND[field3] ?? field3])).map(([field3]) => [field3, now[BACKEND[field3] ?? field3]])
+      changed2.filter(([field3]) => !empty2(now[BACKEND[field3] ?? field3])).map(([field3]) => [field3, now[BACKEND[field3] ?? field3]])
     );
     const undoArgs = {
       undo_tool: "functional_save_test_types",
@@ -103450,7 +105560,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
       saved: [{ id, name: name2 }],
       count: 1,
       skipped: 0,
-      changed: changed.map(([field3]) => field3),
+      changed: changed2.map(([field3]) => field3),
       not_undoable: notUndoable,
       undo
     };
@@ -103663,10 +105773,10 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
     const before = await getValidator(ctx, { ...path, validator_id: id });
     const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT68);
     const now = before;
-    const changed = wanted.filter(
+    const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND2[field3] ?? field3])
     );
-    if (changed.length === 0) {
+    if (changed2.length === 0) {
       const data = {
         mode: "update",
         saved: [{ id, name: name2 }],
@@ -103683,7 +105793,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
       n: 1,
       validator_id: id,
       name: name2,
-      fields: changed.map(([field3, value2]) => factOf(ctx, field3, value2))
+      fields: changed2.map(([field3, value2]) => factOf(ctx, field3, value2))
     };
     return { facts };
   },
@@ -103743,16 +105853,16 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
     const wanted = pick3(args.fields ?? {}, UPDATE_FIELDS2);
     const before = await getValidator(ctx, { ...path, validator_id: id });
     const now = before;
-    const changed = wanted.filter(
+    const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND2[field3] ?? field3])
     );
     const send = Object.fromEntries(
-      changed.map(([field3, value2]) => [BACKEND2[field3] ?? field3, value2])
+      changed2.map(([field3, value2]) => [BACKEND2[field3] ?? field3, value2])
     );
     const after = await updateValidator(ctx, { ...path, validator_id: id }, send);
-    const notUndoable = changed.map(([field3]) => field3).filter((field3) => empty3(now[BACKEND2[field3] ?? field3]));
+    const notUndoable = changed2.map(([field3]) => field3).filter((field3) => empty3(now[BACKEND2[field3] ?? field3]));
     const previous = Object.fromEntries(
-      changed.filter(([field3]) => !empty3(now[BACKEND2[field3] ?? field3])).map(([field3]) => [field3, now[BACKEND2[field3] ?? field3]])
+      changed2.filter(([field3]) => !empty3(now[BACKEND2[field3] ?? field3])).map(([field3]) => [field3, now[BACKEND2[field3] ?? field3]])
     );
     const undoArgs = {
       undo_tool: "functional_save_validators",
@@ -103771,7 +105881,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
       saved: [{ id, name: name2 }],
       count: 1,
       skipped: 0,
-      changed: changed.map(([field3]) => field3),
+      changed: changed2.map(([field3]) => field3),
       not_undoable: notUndoable,
       undo
     };
@@ -105541,6 +107651,7 @@ function createServices(config2, log, clock2, telemetry) {
       ...telemetry === void 0 ? {} : { wrapFetch: (inner, routeOf) => observeFetch(inner, routeOf, telemetry) }
     }),
     links: createLinks(config2.appUrl),
+    holdLive,
     ...telemetry === void 0 ? {} : { telemetry }
   };
 }

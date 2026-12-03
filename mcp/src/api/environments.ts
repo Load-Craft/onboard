@@ -8,7 +8,7 @@
 import type { Secret } from '../secret.js';
 import { callOperation } from '../http/operation.js';
 import { must, type ApiContext, type SecretApiContext } from './context.js';
-import { capsSchema } from './status.js';
+import { capsSchema, probeOf, type EnvProbe } from './status.js';
 
 /** Load limits of a protected environment; a limit the environment does not set is absent. */
 export interface Caps {
@@ -24,6 +24,8 @@ export interface EnvironmentRecord {
   readonly isDefault: boolean;
   readonly protected: boolean;
   readonly caps: Caps;
+  /** How the last connection test of the environment ended (before the call that read it). */
+  readonly probe: EnvProbe;
   /**
    * The fixed headers as the backend shows them: a value it considers secret is `MASKED_VALUE`.
    * Held only to send back what is not masked; never shown.
@@ -75,6 +77,7 @@ type EnvironmentBody = {
   protected: boolean;
   workload_caps?: Record<string, unknown> | null;
   default_headers?: Record<string, unknown> | null;
+  last_probe?: Record<string, unknown> | null;
 };
 
 function record(item: EnvironmentBody): EnvironmentRecord {
@@ -86,6 +89,7 @@ function record(item: EnvironmentBody): EnvironmentRecord {
     isDefault: item.is_default,
     protected: item.protected,
     caps: capsSchema.parse(item.workload_caps),
+    probe: probeOf(item.last_probe),
     headers: item.default_headers ?? {},
   };
 }

@@ -100,6 +100,11 @@
               "enum": ["errors"]
             }
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",

@@ -18,7 +18,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { scenarioExport } from '../../../src/tools/scenario/export.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { DEFAULT_EXPORT, seedScenarioExport } from '../../fake-backend/routes/scenario.js';
@@ -48,7 +48,7 @@ const BOUND = JSON.stringify({
 function stateFile(): string {
   const empty = newProcess(PROJECT, NOW);
   const state = {
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: { ...empty, ids: { ...empty.ids, scenario_ids: { [FLOW]: SCENARIO } } },
     },
@@ -181,7 +181,7 @@ describe('scenario_export', () => {
       files: {
         'loadcraft/.cache/state.json': (() => {
           const empty = newProcess(PROJECT, NOW);
-          return JSON.stringify({ schema: 3, process: { [PROJECT]: empty } });
+          return JSON.stringify({ schema: 4, process: { [PROJECT]: empty } });
         })(),
       },
     });

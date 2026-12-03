@@ -185,6 +185,7 @@ describe('project_list_notes', () => {
           scope: 'url_path',
           at: '/checkout',
           learned_from_run: null,
+          created_at: '2026-11-20T10:00:00Z',
         },
         {
           id: NOTES[1]?.id,
@@ -192,6 +193,7 @@ describe('project_list_notes', () => {
           scope: 'plan_step',
           at: 'Log in',
           learned_from_run: NOTES[1]?.learned_from_run,
+          created_at: null,
         },
       ],
     });

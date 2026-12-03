@@ -96,6 +96,34 @@ describe.each([
     expect(text.split('\n')).toContain(tail);
   });
 
+  it('scenario_list: a filtered list that is cut keeps the cut line and says how much was searched', () => {
+    const text = renderScenarioList(
+      {
+        project_id: 'p',
+        count: 4,
+        shown: 1,
+        scenarios: [scenario('one')],
+        filtered: true,
+        searched: { read: 200, total: 350 },
+      },
+      t,
+    );
+    const lines = text.split('\n');
+    expect(lines[1]).toMatch(/^1\. one v1 /u);
+    expect(lines).toContain(tail);
+    expect(lines.at(-1)).toMatch(/200/u);
+    expect(lines.at(-1)).toMatch(/350/u);
+  });
+
+  it('scenario_list: a query that matched nothing says so and does not claim the project has no scenarios', () => {
+    const text = renderScenarioList(
+      { project_id: 'p', count: 0, shown: 0, scenarios: [], filtered: true },
+      t,
+    );
+    expect(text).toBe(t('scenario_list.no_match'));
+    expect(text).not.toBe(t('scenario_list.empty'));
+  });
+
   it('run_list: every run starts with its number and its handle, the figures hang under it', () => {
     const text = renderList(runs([run('e-1a2b3c4d'), run('e-5e6f7a8b')], 5), t);
     const lines = text.split('\n');

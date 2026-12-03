@@ -14,6 +14,8 @@ export interface PluralForms {
 }
 
 import { stepsEn } from './steps.js';
+import { bandEn } from './band.js';
+import { panelEn } from './panel.js';
 import { resultsEn } from './results.js';
 import { profileEn } from './profile.js';
 import { deletionEn } from './deletion.js';
@@ -26,6 +28,8 @@ export const en = {
   ...operationEn,
   // The eight steps of a test session, as the mod's band above the prompt names them.
   ...stepsEn,
+  ...bandEn,
+  ...panelEn,
   ...resultsEn,
   ...profileEn,
   ...deletionEn,
@@ -166,6 +170,13 @@ export const en = {
   'status.section.flows': 'flows',
   'status.section.scenarios': 'scenarios',
   'status.section.compositions': 'compositions: {names}',
+  'status.section.journeys': 'journey suggestions',
+  'status.journeys.none': 'No journey suggestions are saved; flows_suggest_journeys proposes them.',
+  'status.journeys.built': 'flow built',
+  'status.noMatch.flows': 'No flow matches the query.',
+  'status.noMatch.scenarios': 'No scenario matches the query.',
+  'status.noMatch.runs': 'No run matches the query.',
+  'status.noMatch.journeys': 'No journey matches the query.',
   'status.section.data': 'data slots',
   'status.scenario.flow': 'flow {flow}',
   'status.scenario.version': 'v{version}',
@@ -788,22 +799,12 @@ export const en = {
     'No environment is chosen: the call names none, and neither the process nor the project has one.',
   'error.env_missing.hint':
     'Name the environment (env) or set one for the project, then call again.',
-  'error.new_project_pending.message':
-    'A card to create a project already waits for a decision in this folder.',
-  'error.new_project_pending.hint':
-    'Answer that card (yes or no) before you create another project.',
   'error.state_schema_unsupported.message':
     'The state file uses schema {schema}, which this plugin version does not know.',
   'error.state_schema_unsupported.hint': 'Update the LoadCraft plugin.',
   'error.secret_not_storable.message': 'A secret value cannot be written to the state file.',
   'error.state_update_invalid.message':
     'The state change does not match the state schema: {fields}.',
-  'error.pending_full.message': 'More than {limit} cards wait for a decision; no new card fits.',
-  'error.pending_full.hint': 'Answer or cancel the open cards first, then call again.',
-  'error.rebind_cards_dropped.message':
-    '{count} cards from before the project was created were dropped: the project holds too many cards.',
-  'error.rebind_cards_dropped.hint':
-    'Re-propose what is missing, after answering or cancelling the open cards.',
   'error.state_conflict.message':
     'The state file kept changing during the write; nothing was saved.',
   'error.state_conflict.hint':
@@ -958,7 +959,7 @@ export const en = {
   'error.scenario_generation_failed.message':
     'Composition "{name}" was not created: no scenario for {failed} of {total} flows.\n{failures}\nReady: {ready}.',
   'error.scenario_generation_failed.hint':
-    'Call scenario_generate again with the same arguments: ready scenarios are reused and only the missing ones are generated.',
+    'Call scenario_generate again with the same arguments: ready scenarios are reused and only the missing ones are generated. When the reason says the build environment failed (the container runtime could not run the build), nothing in the flow or the documentation needs to change: tell the user to fix it first, then call again.',
   'error.scenario_generation_refused.message':
     'Composition "{name}" was not created: no scenario for {failed} of {total} flows.\n{failures}\nReady: {ready}.',
   'error.scenario_generation_refused.hint':
@@ -1051,6 +1052,10 @@ export const en = {
   'error.result_needs_data.message': 'The data of a result is only given in the data format.',
   'error.result_needs_data.hint':
     'This is for a client that draws results. To read a result, call its own tool (results_get_report, results_analyze_run, flows_get).',
+  'error.watch_mod_only.message':
+    'process_watch is for the LoadCraft mod and waits for nothing here.',
+  'error.watch_mod_only.hint':
+    'Models do not call it. To see what changed, call process_get_status; to follow a running operation, call process_wait.',
   'error.result_not_available.message': 'LoadCraft holds no {kind} for {id}.',
   'error.result_not_available.hint':
     'Call the tool of that result (results_analyze_run starts an analysis when the user wants one) instead of asking process_get_status for it.',
@@ -1316,6 +1321,10 @@ export const en = {
   'selfCheck.phase.pending': 'queued',
   'selfCheck.phase.running': 'checking',
   'selfCheck.phase.repairing': 'AI repair',
+  'selfCheck.phase.repairingRound': 'AI repair, round {round}',
+  'selfCheck.phase.recheck': 'checking after repair {round}',
+  'selfCheck.progress.steps': '{done}/{total} steps',
+  'selfCheck.progress.scenarios': '{done}/{total} scenarios',
   'selfCheck.pending': 'queued',
   'selfCheck.running': 'checking',
   'selfCheck.repairing': 'AI repair in progress',

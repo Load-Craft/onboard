@@ -44,6 +44,7 @@ import { waitFor } from '../../helpers/async.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { BACKEND_CANARY } from '../../helpers/canary.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 const tPl = createTranslator('pl');
 const tEn = createTranslator('en');
@@ -399,8 +400,8 @@ async function run(
 function recordedOperations(r: ToolRig): string[] {
   const file = join(r.workspace, 'loadcraft', '.cache', 'state.json');
   if (!existsSync(file)) return [];
-  const state = JSON.parse(readFileSync(file, 'utf8')) as { opPayloads?: Record<string, unknown> };
-  return Object.keys(state.opPayloads ?? {});
+  const state = JSON.parse(readFileSync(file, 'utf8')) as object;
+  return Object.keys(opPayloadsOf(state));
 }
 
 const withoutLinks = (text: string): string =>
@@ -1691,7 +1692,7 @@ describe('scenario_check_self: the view for the client beside the chat', () => {
     }));
     const view = buildSelfCheckView('perf', scenarios);
     const written = State.safeParse({
-      schema: 3,
+      schema: 4,
       selfCheckViews: { k: { savedAt: '2026-11-22T10:20:00.000Z', value: view } },
     });
     expect(written.error?.issues ?? []).toEqual([]);

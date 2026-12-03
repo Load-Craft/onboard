@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { projectDisconnectTelemetry } from '../../../src/tools/project/disconnectTelemetry.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import type { Fake } from '../../fake-backend/server.js';
@@ -38,7 +38,7 @@ const BOUND = JSON.stringify({
 function runningOperation(): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const state = {
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: {
         ...empty,

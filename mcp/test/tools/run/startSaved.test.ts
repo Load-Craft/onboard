@@ -48,6 +48,7 @@ import { dataOf } from '../../helpers/dataWorlds.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -336,10 +337,9 @@ describe('run_start_saved: the decision', () => {
     expect(structured.operation).toBe(`test_run:${SHOP_IDS.executionPerf}`);
     expect(result.text).toContain('Saved run "Nightly checkout"');
     const state = JSON.parse(readFileSync(stateFile(r), 'utf8')) as {
-      opPayloads?: Record<string, { value: { saved: Record<string, unknown> } }>;
       process: Record<string, { ids: { run_id?: string } }>;
     };
-    expect(state.opPayloads?.[`test_run:${SHOP_IDS.executionPerf}`]?.value.saved).toMatchObject({
+    expect(opPayloadsOf(state)[`test_run:${SHOP_IDS.executionPerf}`]?.value.saved).toMatchObject({
       requested: RAMP_2000,
       effective: RAMP_2000,
       clamped: false,

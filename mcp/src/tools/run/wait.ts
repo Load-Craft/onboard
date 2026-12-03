@@ -1,6 +1,7 @@
 // Following a started run to its end. The run has no channel of its own here: its state is read
 // through REST every 3 s (`recover`), and, while it runs, its numbers every 10 s from the result
-// of a run under way. The numbers are read beside the state, never in front of it: a metrics
+// of a run under way. Beside that, users and rate now come from the live socket of the run
+// (`api/liveFeed.ts`) while it is fresh; the 95th percentile and the error share stay from REST. The numbers are read beside the state, never in front of it: a metrics
 // store that is slow or down costs the numbers, not the state. A client abort ends the wait and
 // leaves the run and its entry in the workspace alone; stopping a test is the job of `process_cancel`.
 
@@ -27,6 +28,7 @@ import {
 import { createResolver } from '../../resolve/handles.js';
 import { content } from '../moduleCall.js';
 import { handleOf } from './common.js';
+import { endLiveFeed, liveNow, type LiveNow } from '../../api/liveFeed.js';
 import { asProfile, testRunSaved, type TestRunSaved } from './saved.js';
 
 /** The state of the run is read this often. */
@@ -97,7 +99,29 @@ interface NumbersSlot {
 const slots = new WeakMap<object, NumbersSlot>();
 
 function liveOf(numbers: RunNumbers): RunLiveNumbers {
-  return { rps: numbers.rps, p95Ms: numbers.p95Ms, errorRate: numbers.errorRate };
+  return {
+    rps: numbers.rps,
+    p95Ms: numbers.p95Ms,
+    errorRate: numbers.errorRate,
+    ...(numbers.peakUsers === null ? {} : { users: numbers.peakUsers }),
+  };
+}
+
+/**
+ * The numbers of REST with what the live socket says now laid over them: users and rate from the
+ * socket, the percentile and the error share from REST. With no socket reading, REST alone.
+ */
+export function foldLive(
+  rest: RunLiveNumbers | null,
+  now: LiveNow | undefined,
+): RunLiveNumbers | null {
+  if (now === undefined) return rest;
+  return {
+    rps: now.rps,
+    p95Ms: rest?.p95Ms ?? null,
+    errorRate: rest?.errorRate ?? null,
+    users: now.users,
+  };
 }
 
 /**
@@ -226,17 +250,36 @@ export const testRunOperation = defineOperationKind<RunState, RunDoneData, TestR
   // No channel: the state of a run is on the row, a 404 means LoadCraft forgot the run.
   async recover(ctx, id, saved) {
     const row = await readRun(ctx, saved.project.id, id);
-    const numbers = row.status === 'running' ? liveNumbers(ctx, saved.project.id, id) : null;
+    const running = row.status === 'running';
+    if (!running) endLiveFeed(ctx, saved.project.id, id);
+    const numbers = running
+      ? foldLive(
+          liveNumbers(ctx, saved.project.id, id),
+          liveNow(ctx, saved.project.id, id, plannedDurationSeconds(asProfile(saved.effective))),
+        )
+      : null;
     return stateFrom(ctx, saved, row, numbers);
   },
-  cancel: (ctx, id, saved) => cancelRun(ctx, saved.project.id, id),
+  async cancel(ctx, id, saved) {
+    try {
+      return await cancelRun(ctx, saved.project.id, id);
+    } finally {
+      endLiveFeed(ctx, saved.project.id, id);
+    }
+  },
   // One read of the row and, once the load has started, one of its numbers; no waiting.
   async snapshot(ctx, id, saved) {
     const row = await readRun(ctx, saved.project.id, id);
     const state = stateFrom(ctx, saved, row, null);
     const loaded =
       row.status === 'running' || row.status === 'completed' || row.status === 'cancelled';
-    const numbers = loaded ? await numbersWithin(ctx, saved.project.id, id) : null;
+    const rest = loaded ? await numbersWithin(ctx, saved.project.id, id) : null;
+    // Read at once, never awaited: the socket of a run under way is opened by this very reading.
+    if (row.status !== 'running') endLiveFeed(ctx, saved.project.id, id);
+    const numbers =
+      row.status === 'running'
+        ? foldLive(rest, liveNow(ctx, saved.project.id, id, state.plannedS))
+        : rest;
     const loadS = row.status === 'running' ? state.elapsedS : state.durationS;
     const reason =
       state.phase === 'failed' && state.errorMessage !== null
@@ -257,6 +300,7 @@ export const testRunOperation = defineOperationKind<RunState, RunDoneData, TestR
               rps: numbers.rps,
               p95Ms: numbers.p95Ms,
               errorPct: numbers.errorRate === null ? null : numbers.errorRate * 100,
+              ...(numbers.users === undefined ? {} : { users: numbers.users }),
             },
           }),
     };
@@ -312,6 +356,7 @@ export const testRunOperation = defineOperationKind<RunState, RunDoneData, TestR
       if (ctx.signal.aborted) throw error;
       ctx.log.info('final numbers of the run unavailable', { error });
     }
+    endLiveFeed(ctx, saved.project.id, id);
     const link = ctx.services.links.executionLive(saved.project.id, id);
     return {
       status: 'done',

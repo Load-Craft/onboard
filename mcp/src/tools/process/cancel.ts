@@ -48,7 +48,7 @@ const input = z.strictObject({
       'Project name or id, for a test execution that this workspace did not start; default: the ' +
         'project of this repository.',
     ),
-  from_panel: z.boolean().optional().describe('Set only by the LoadCraft panel.'),
+  from_panel: z.boolean().optional().describe('Set only by the LoadCraft mod.'),
 });
 
 /** Entries of the list of what can be stopped that an error shows. */

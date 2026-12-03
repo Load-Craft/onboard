@@ -8,6 +8,11 @@
 // that must still be running) to pass before the client connected or polled. Here time is counted
 // by a tick, and a tick counts at most `MAX_TICK_MS` of real time, so a stall slows the fake's time
 // down instead of making it jump; whatever is due at a tick wakes in the order of its time.
+//
+// `now()` is also fixed for the length of one synchronous run of code (until the microtask queue
+// drains): the real time that passes between two calls of one run is not the fake's business, and
+// at `speed` 600 a single real millisecond between `sleep(900)` and `sleep(300)` (a preempted
+// process is enough) would put the shorter sleep after the longer one.
 
 import { abortError, type Clock } from '../../src/ops/clock.js';
 
@@ -32,7 +37,16 @@ export function createFastClock(speed: number): FastClock {
   let seq = 0;
   let sleepers: Sleeper[] = [];
 
-  const now = (): number => virtual + Math.min(Date.now() - lastReal, MAX_TICK_MS) * speed;
+  let frozen: number | undefined;
+  const now = (): number => {
+    if (frozen === undefined) {
+      frozen = virtual + Math.min(Date.now() - lastReal, MAX_TICK_MS) * speed;
+      queueMicrotask(() => {
+        frozen = undefined;
+      });
+    }
+    return frozen;
+  };
 
   const tick = (): void => {
     const real = Date.now();

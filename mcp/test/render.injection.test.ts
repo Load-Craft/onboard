@@ -227,7 +227,12 @@ const STATUS_BASE: Omit<StatusData, 'section'> = {
   ],
   moreRuns: 2,
   operations: [
-    { handle: 'analysis:3f9a12c4', kind: 'analysis', startedAt: '2026-11-22T11:58:00Z' },
+    {
+      handle: 'analysis:3f9a12c4',
+      kind: 'analysis',
+      status: 'running',
+      startedAt: '2026-11-22T11:58:00Z',
+    },
   ],
   next: { step: 'results_get_report', hint: 'no_analysis', subject: 'e-3f9a12c4' },
 };
@@ -1762,9 +1767,10 @@ const CASES: readonly ViewCase[] = [
       environment: 'perf',
       done: 1,
       total: 3,
+      steps: { done: 4, total: 12 },
       active: [
-        { name: 'zakupy', phase: 'running' },
-        { name: 'konto', phase: 'repairing' },
+        { name: 'zakupy', phase: 'running', round: 1 },
+        { name: 'konto', phase: 'repairing', round: 2 },
       ],
     } satisfies SelfCheckProgress,
     render: renderSelfCheckProgress,

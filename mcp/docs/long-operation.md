@@ -30,7 +30,7 @@ It uses the mechanism the older tools use; this page names its parts and the blo
 - `channel.connectFirst(id)`: for a channel that sends nothing on connect and replays nothing. `startOrJoin` chooses the id first
   (`plan.newId`), connects, starts the work with that id (`plan.start(chosen)`), and the wait follows the same connection. Keep the
   session id of the backend derived from the id, not saved: a field called `session_id` is a secret to the plugin.
-- A new kind goes into `OPERATION_KINDS` and `OPERATION_MODULE` (`src/workspace/migrate.ts`) and `ALL_OPERATION_KINDS`; a test
+- A new kind goes into `OPERATION_KINDS` and `OPERATION_MODULE` (`src/workspace/rows.ts`) and `ALL_OPERATION_KINDS`; a test
   reads the source and fails while one is missing. The state schema already lists the kinds; this page changes none.
 
 ## The block for a module tool

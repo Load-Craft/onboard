@@ -4,11 +4,14 @@ import { describe, expect, it } from 'vitest';
 import {
   FINISHED_MS,
   MAX_BARS,
+  RECENT_MS,
   hasBars,
   parseBars,
   parseEnded,
+  recentOfSnapshot,
   sameBar,
   withBars,
+  withEnd,
 } from '../src/bars.js';
 import { INITIAL_BARS, type BarRow, type ModBars } from '../src/state/types.js';
 import { bandRow, type Tree } from '../src/view/band.js';
@@ -61,6 +64,10 @@ const row = (over: { [K in keyof BarRow]?: BarRow[K] | undefined } = {}): BarRow
   return bar as unknown as BarRow;
 };
 
+const never = (): never => {
+  throw new Error('no record');
+};
+
 const block = (cells: string): string => cells.replace(/[░]/gu, '.').replace(/[█]/gu, '#');
 
 describe('parseBars', () => {
@@ -70,7 +77,9 @@ describe('parseBars', () => {
 
   it('keeps a row with no percent as an indeterminate wait', () => {
     const [bar] =
-      parseBars({ progress: [wire({ percent: undefined, n: undefined, m: undefined })] }) ?? [];
+      parseBars({
+        progress: [wire({ percent: undefined, n: undefined, m: undefined })],
+      }) ?? [];
     expect(bar?.percent).toBeUndefined();
     expect(bar?.n).toBeUndefined();
   });
@@ -91,6 +100,40 @@ describe('parseBars', () => {
       ],
     });
     expect(rows).toEqual([row()]);
+  });
+
+  it('reads the status and the label of the row: a waiting operation says so', () => {
+    const [bar] =
+      parseBars({
+        progress: [wire({ status: 'waiting_user', label: 'Checkout' })],
+      }) ?? [];
+    expect(bar).toEqual(row({ status: 'waiting_user', label: 'Checkout' }));
+    const [running] = parseBars({ progress: [wire({ status: 'running' })] }) ?? [];
+    expect(running).toEqual(row({ status: 'running' }));
+  });
+
+  it('leaves out a status it does not know and a label that is no text', () => {
+    const [bar] = parseBars({ progress: [wire({ status: 'exploded', label: 7 })] }) ?? [];
+    expect(bar).toEqual(row());
+    expect('status' in (bar ?? {})).toBe(false);
+    expect('label' in (bar ?? {})).toBe(false);
+  });
+
+  it('masks a hostile label: one line, no credential, no control character, cut', () => {
+    const [bar] =
+      parseBars({
+        progress: [
+          wire({
+            status: 'waiting_user',
+            label: `Check\nout\u001b[31m password=hunter2secret ${'x'.repeat(300)}`,
+          }),
+        ],
+      }) ?? [];
+    const label = bar?.label ?? '';
+    expect(label).not.toContain('\n');
+    expect(label).not.toContain(String.fromCharCode(27));
+    expect(label).not.toContain('hunter2secret');
+    expect([...label].length).toBeLessThanOrEqual(60);
   });
 
   it('clamps the percent, drops a counter that does not add up, and cuts the texts to one line', () => {
@@ -141,7 +184,10 @@ describe('parseEnded', () => {
 
 describe('withBars', () => {
   it('takes the rows of a read', () => {
-    expect(withBars(INITIAL_BARS, [row()], T0)).toEqual({ rows: [row()], finished: [] });
+    expect(withBars(INITIAL_BARS, [row()], T0)).toEqual({
+      rows: [row()],
+      finished: [],
+    });
   });
 
   it('a bar that is no longer listed has finished, and stays on screen until it runs out', () => {
@@ -150,7 +196,47 @@ describe('withBars', () => {
     expect(ended.rows).toEqual([]);
     expect(ended.finished).toEqual([{ row: row(), until: T0 + 5000 + FINISHED_MS }]);
     expect(withBars(ended, undefined, T0 + 5000 + FINISHED_MS - 1)).toBe(ended);
-    expect(withBars(ended, undefined, T0 + 5000 + FINISHED_MS)).toEqual(INITIAL_BARS);
+    // The bar is gone; the record of its end stays for the result of the band (RECENT_MS).
+    const later = withBars(ended, undefined, T0 + 5000 + FINISHED_MS);
+    expect(later.rows).toEqual([]);
+    expect(later.finished).toEqual([]);
+    expect(later.recent).toHaveLength(1);
+    expect(withBars(later, undefined, T0 + 5000 + RECENT_MS)).toEqual(INITIAL_BARS);
+  });
+
+  it('keeps the end of the operation for RECENT_MS: its kind, its handle, how it ended', () => {
+    const shown = withBars(INITIAL_BARS, [row()], T0);
+    const ended = withBars(shown, [], T0 + 5000, {
+      'scenario_generation:g1': 'failed',
+    });
+    expect(ended.recent).toEqual([
+      {
+        at: T0 + 5000,
+        test: false,
+        end: 'failed',
+        handle: 'scenario_generation:g1',
+        kind: 'scenario_generation',
+        tool: 'scenario_generate',
+      },
+    ]);
+    // The same end read again is the same object.
+    expect(withBars(ended, [], T0 + 6000, { 'scenario_generation:g1': 'failed' })).toEqual(
+      withBars(ended, [], T0 + 6000),
+    );
+    expect(withBars(ended, undefined, T0 + 5000 + RECENT_MS - 1).recent).toHaveLength(1);
+    expect(withBars(ended, undefined, T0 + 5000 + RECENT_MS).recent).toBeUndefined();
+  });
+
+  it('knows a test by its kind or its tool', () => {
+    const shown = withBars(INITIAL_BARS, [row({ kind: 'test_run', tool: 'run_start' })], T0);
+    expect(withBars(shown, [], T0 + 1).recent?.[0]?.test).toBe(true);
+  });
+
+  it('an operation that comes back is not an end', () => {
+    const shown = withBars(INITIAL_BARS, [row()], T0);
+    const gone = withBars(shown, [], T0 + 1000);
+    expect(gone.recent).toHaveLength(1);
+    expect(withBars(gone, [row()], T0 + 2000).recent).toBeUndefined();
   });
 
   it('a bar whose operation failed finishes as a failure, one that ended well as done', () => {
@@ -216,7 +302,103 @@ describe('withBars', () => {
     expect(hasBars(INITIAL_BARS)).toBe(false);
     expect(hasBars({ rows: [row()], finished: [] })).toBe(true);
     expect(hasBars({ rows: [], finished: [{ row: row(), until: 1 }] })).toBe(true);
+    expect(hasBars({ rows: [], finished: [], recent: [{ at: 1, test: true }] })).toBe(true);
     expect(sameBar(row(), row({ call: 'x', handle: undefined }))).toBe(false);
+  });
+});
+
+describe('withEnd and recentOfSnapshot', () => {
+  const snapshot = (over: Partial<OperationSnapshot> = {}): OperationSnapshot => ({
+    operation: 'test_run:r1',
+    kind: 'test_run',
+    phase: 'completed',
+    elapsed_s: 310,
+    load_elapsed_s: 300,
+    planned_s: 300,
+    live: { rps: 186, p95_ms: 412, error_pct: 0.3, users: 120 },
+    run: 'e-7c41a2d9',
+    environment: { name: 'qa', protected: true },
+    ...over,
+  });
+
+  it('says how a test ended, on what numbers, in which run and environment', () => {
+    expect(recentOfSnapshot(snapshot(), T0)).toEqual({
+      at: T0,
+      test: true,
+      end: 'done',
+      handle: 'test_run:r1',
+      run: 'e-7c41a2d9',
+      p95Ms: 412,
+      errorPct: 0.3,
+      durationS: 300,
+      environment: { name: 'qa', protected: true },
+    });
+  });
+
+  it('maps the phases, takes only a known verdict, and takes nothing of a test that goes on', () => {
+    expect(recentOfSnapshot(snapshot({ phase: 'cancelled' }), T0)?.end).toBe('cancelled');
+    expect(recentOfSnapshot(snapshot({ phase: 'failed' }), T0)?.end).toBe('failed');
+    expect(recentOfSnapshot(snapshot({ phase: 'abandoned' }), T0)?.end).toBe('failed');
+    expect(recentOfSnapshot(snapshot(), T0, 'sla_passed')?.verdict).toBe('sla_passed');
+    expect(recentOfSnapshot(snapshot(), T0, 'something else')?.verdict).toBeUndefined();
+    expect(recentOfSnapshot(snapshot({ phase: 'running' }), T0)).toBeUndefined();
+    expect(recentOfSnapshot(snapshot({ kind: 'analysis' }), T0)).toBeUndefined();
+    const ended: OperationSnapshot = {
+      operation: 'test_run:r1',
+      kind: 'test_run',
+      phase: 'completed',
+      elapsed_s: 10,
+    };
+    const bare = recentOfSnapshot(ended, T0);
+    expect(bare).not.toHaveProperty('p95Ms');
+    expect(bare).not.toHaveProperty('run');
+  });
+
+  it('notes the end once, completes it with the verdict, and keeps the moment of the first', () => {
+    const first = withEnd(INITIAL_BARS, recentOfSnapshot(snapshot(), T0) ?? never(), T0);
+    expect(first.recent).toHaveLength(1);
+    expect(withEnd(first, recentOfSnapshot(snapshot(), T0) ?? never(), T0)).toBe(first);
+    const judged = withEnd(
+      first,
+      recentOfSnapshot(snapshot(), T0 + 3000, 'sla_failed') ?? never(),
+      T0 + 3000,
+    );
+    expect(judged.recent).toEqual([
+      expect.objectContaining({
+        at: T0,
+        verdict: 'sla_failed',
+        run: 'e-7c41a2d9',
+      }),
+    ]);
+  });
+
+  it('is the same end as the bar of the test that ran out', () => {
+    const bar = row({
+      handle: 'test_run:r1',
+      kind: 'test_run',
+      tool: 'run_start',
+    });
+    const gone = withBars(withBars(INITIAL_BARS, [bar], T0), [], T0 + 1000);
+    const noted = withEnd(
+      gone,
+      recentOfSnapshot(snapshot(), T0 + 2000, 'sla_passed') ?? never(),
+      T0 + 2000,
+    );
+    expect(noted.recent).toHaveLength(1);
+    expect(noted.recent?.[0]).toMatchObject({
+      at: T0 + 1000,
+      verdict: 'sla_passed',
+      test: true,
+    });
+  });
+
+  it('forgets an end after RECENT_MS', () => {
+    const first = withEnd(INITIAL_BARS, recentOfSnapshot(snapshot(), T0) ?? never(), T0);
+    const other =
+      recentOfSnapshot(snapshot({ operation: 'test_run:r2' }), T0 + RECENT_MS) ?? never();
+    expect(withEnd(first, other, T0 + RECENT_MS).recent?.map((end) => end.handle)).toEqual([
+      'test_run:r2',
+    ]);
   });
 });
 
@@ -315,6 +497,11 @@ describe('barLine', () => {
       'import nagrania',
     );
     expect(barLabel(row({ kind: undefined, tool: 'some_new_tool' }), 'en')).toBe('some new tool');
+    // The self-check of scenarios is named so by the tool and by the operation it follows, in both languages.
+    for (const own of [{ kind: undefined, tool: 'scenario_check_self' }, { kind: 'self_check' }]) {
+      expect(barLabel(row(own), 'en')).toBe('self-check');
+      expect(barLabel(row(own), 'pl')).toBe('samosprawdzenie');
+    }
   });
 
   it('shows a tool name saved before the rename as it is, and labels the new name', () => {
@@ -466,5 +653,37 @@ describe('plainOf and the band', () => {
     expect(bandRow(step, beneath, [bar]).children).toEqual([step, bar, beneath]);
     expect(bandRow(undefined, beneath, [bar]).children).toEqual([bar, beneath]);
     expect(bandRow(step, undefined).children).toEqual([step]);
+  });
+});
+
+describe('a bar followed through the answers of the watch', () => {
+  it('draws 30%, then 70%, then ends; a check with no percent stays a moving block, never 0%', () => {
+    const answer = (percent: number | undefined, at: number) =>
+      parseBars({
+        progress: [
+          wire({
+            tool: 'scenario_check_self',
+            call: 'scenario_check_self:1:1',
+            handle: 'self_check:c1',
+            kind: 'self_check',
+            percent,
+            n: undefined,
+            m: undefined,
+            updatedAt: new Date(at).toISOString(),
+          }),
+        ],
+      });
+    const draw = (bars: ModBars, now: number): string =>
+      textOf(barLine(bars.rows[0] ?? row(), ctx(80, now)));
+    let bars = withBars(INITIAL_BARS, answer(undefined, T0), T0);
+    expect(draw(bars, T0 + 2000)).toContain('self-check');
+    expect(draw(bars, T0 + 2000)).not.toContain('%');
+    bars = withBars(bars, answer(30, T0 + 3000), T0 + 3000);
+    expect(draw(bars, T0 + 4000)).toContain('30%');
+    bars = withBars(bars, answer(70, T0 + 6000), T0 + 6000);
+    expect(draw(bars, T0 + 7000)).toContain('70%');
+    bars = withBars(bars, [], T0 + 9000, { 'self_check:c1': 'done' });
+    expect(bars.rows).toEqual([]);
+    expect(bars.finished).toHaveLength(1);
   });
 });

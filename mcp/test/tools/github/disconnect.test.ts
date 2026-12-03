@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { githubDisconnect } from '../../../src/tools/github/disconnect.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import {
   GITHUB_STATUS,
@@ -40,7 +40,7 @@ const BOUND = JSON.stringify({
 function runningOperation(): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const state = {
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: {
         ...empty,

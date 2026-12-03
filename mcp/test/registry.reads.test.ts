@@ -243,25 +243,25 @@ describe('pruning', () => {
 });
 
 describe('the server turns the log on', () => {
-  it('a file in schema 1 becomes schema 3 on the first call, with the entry and the handles kept', async () => {
+  it('a file in schema 1 is kept aside on the first call and the state starts again in schema 4, with the entry of the call only', async () => {
     const b = await bench();
     const cache = join(b.workspace, 'loadcraft', '.cache');
     mkdirSync(cache, { recursive: true });
     const fixture = new URL('./fixtures/state/schema1-operation-in-flight.json', import.meta.url);
     cpSync(fixture, b.statePath);
-    const legacy = JSON.parse(readFileSync(b.statePath, 'utf8')) as { operations: object };
-    const handles = Object.keys(legacy.operations).filter((key) => key.startsWith('test_run:'));
-    expect(handles.length).toBeGreaterThan(0);
+    const legacy = readFileSync(b.statePath, 'utf8');
 
     const result = await b.session.call('project_save_env', {});
     expect(result.isError).toBe(false);
 
     const written = JSON.parse(b.text()) as { schema: number };
-    expect(written.schema).toBe(3);
+    expect(written.schema).toBe(4);
     expect(State.safeParse(written).success).toBe(true);
     const state = State.parse(written);
     expect(state.process[NEW_KEY]?.log.map((entry) => entry.tool)).toEqual(['project_save_env']);
-    expect(state.process[NEW_KEY]?.operations.map((row) => row.handle)).toEqual(handles);
+    // nothing of the old file was migrated: no row of its operations; the file itself is the backup
+    expect(state.process[NEW_KEY]?.operations).toEqual([]);
+    expect(readFileSync(`${b.statePath}.bak`, 'utf8')).toBe(legacy);
     expect(b.lines.join('\n')).not.toContain('log entry not saved');
   });
 });

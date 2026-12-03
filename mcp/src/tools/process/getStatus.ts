@@ -27,6 +27,9 @@ import {
   hasAnalysis,
   listEnvironmentFacts,
   listRecentRuns,
+  listRunP95,
+  readBaselineFacts,
+  type BaselineFacts,
   listScenarioStates,
   type RunState,
   type ScenarioState,
@@ -36,7 +39,7 @@ import {
 import { profileSchema } from '../run/saved.js';
 import { dryRunStart } from '../run/dryRun.js';
 import { listEnded, listLive, type EndedBar, type LiveRow } from '../../ops/liveProgress.js';
-import { listOperations, snapshotOperation, type OperationSnapshot } from '../../ops/operation.js';
+import { snapshotOperation, type OperationSnapshot } from '../../ops/operation.js';
 import { renderDataBlock } from '../../render/dataBlock.js';
 import { needsInputUpdate } from '../../flow/needsInput.js';
 import { oldDocsUpdate } from '../../flow/oldDocs.js';
@@ -48,18 +51,29 @@ import { renderRunDryRun, type DryRunData } from '../../render/views/run.js';
 import {
   renderGetStatus,
   renderOperationSnapshot,
+  type LastRunView,
   type NextStep,
+  type OperationView,
   type StatusData,
   type StatusSection,
+  type WarningSubject,
+  phaseOf,
+  reachedWork,
+  statusWarnings,
+  type PhaseFacts,
 } from '../../render/views/getStatus.js';
+import { workSummary } from '../../status/workSummary.js';
+import { DRIFT_PROBLEM } from '../scenario/checkDrift.js';
 import { createResolver, type Resolver } from '../../resolve/handles.js';
 import { VERSION } from '../../version.js';
 import { readProjectBinding } from '../../workspace/binding.js';
+import type { StateCache } from '../../workspace/cache.js';
 import { ALL_OPERATION_KINDS } from '../operationKinds.js';
 import { storedDiagnosis } from '../results/analyzeRun.js';
 import { capOutline, flowData, type GetFlowData } from '../flowsGet.js';
 import { openUncertain } from '../project/profile.js';
 import { reportOf } from '../results/getReport.js';
+import { matchesQuery } from '../listQuery.js';
 import { content } from '../moduleCall.js';
 
 import type { DiagnosisData } from '../../render/views/getDiagnosis.js';
@@ -72,7 +86,7 @@ const RESULT_KINDS = ['report', 'diagnosis', 'flow'] as const;
 /** Names of flows on an older docs version the data of the status carries; the rest is a count. */
 const OLD_DOCS_NAMES = 20;
 
-const DETAILS = ['summary', 'flows', 'scenarios', 'data', 'runs'] as const;
+const DETAILS = ['summary', 'flows', 'scenarios', 'data', 'runs', 'journeys'] as const;
 type Detail = (typeof DETAILS)[number];
 
 /** Runs the summary shows; a detail list shows up to `DETAIL_ITEMS`. */
@@ -87,6 +101,12 @@ export type ResultData = ReportData | DiagnosisData | GetFlowData;
  * minute ended (`ended`): the state file only.
  */
 export interface ProgressData {
+  /** Contract number of the block: `1`. */
+  readonly v: 1;
+  /** `revision` of the state file at this read. */
+  readonly revision: number;
+  /** `epoch` of the state file: a different one means another file, so its `revision` is not comparable. */
+  readonly epoch?: string;
   readonly progress: LiveRow[];
   readonly ended: EndedBar[];
   readonly asOf: string;
@@ -108,6 +128,12 @@ export interface SelfCheckEntry {
 const SELF_CHECK_RECENT_MS = 15 * 60_000;
 
 /** The newest self-check view written in the last `SELF_CHECK_RECENT_MS`; the state file only. */
+/** `{epoch}` when the state file names one, else nothing (a file that was never written has no epoch). */
+function epochOf(ctx: ToolContext): { epoch: string } | Record<string, never> {
+  const epoch = ctx.state.epoch();
+  return epoch === undefined ? {} : { epoch };
+}
+
 function latestSelfCheck(ctx: ToolContext): SelfCheckEntry | undefined {
   const now = ctx.clock.now();
   let newest: [string, { savedAt: number; value: unknown }] | undefined;
@@ -122,6 +148,20 @@ function latestSelfCheck(ctx: ToolContext): SelfCheckEntry | undefined {
       ? (entry.value as Record<string, unknown>)
       : {};
   return { ...value, key, savedAt: new Date(entry.savedAt).toISOString() };
+}
+
+/** The block of the bars (`progress`): the state file only, so it asks the backend nothing. */
+export function progressData(ctx: ToolContext): ProgressData {
+  const selfCheck = latestSelfCheck(ctx);
+  return {
+    v: 1,
+    revision: ctx.state.revision(),
+    ...epochOf(ctx),
+    progress: listLive(ctx.state, ctx.clock.now()),
+    ended: listEnded(ctx.state, ctx.clock.now()),
+    asOf: new Date(ctx.clock.now()).toISOString(),
+    ...(selfCheck === undefined ? {} : { selfCheck }),
+  };
 }
 
 /** Data of a result: it has none of the marks of a status, an operation snapshot or a preflight. */
@@ -240,6 +280,79 @@ function lastEnvCheck(
   return { ok: check.ok, at: check.at, ...(note === '' ? {} : { note }) };
 }
 
+/** How long the baseline read of a run is held: the status is read at every poll of a client. */
+const BASELINE_HELD_MS = 60_000;
+
+interface HeldBaseline {
+  readonly at: number;
+  readonly facts: BaselineFacts | undefined;
+}
+
+/** Per server, by project and run: the baseline of a run read lately (in memory; nothing is written). */
+const heldBaselines = new WeakMap<object, Map<string, HeldBaseline>>();
+
+/**
+ * The baseline of the run against which a client shows its result: read once and held for
+ * `BASELINE_HELD_MS`, since a poll every few seconds would repeat two reads that change only when the
+ * user pins another baseline. Undefined when the baseline cannot be read.
+ */
+async function baselineOf(
+  ctx: ToolContext,
+  projectId: string,
+  runId: string,
+): Promise<BaselineFacts | undefined> {
+  let held = heldBaselines.get(ctx.services);
+  if (held === undefined) {
+    held = new Map();
+    heldBaselines.set(ctx.services, held);
+  }
+  const key = `${projectId}:${runId}`;
+  const now = ctx.clock.now();
+  const kept = held.get(key);
+  if (kept !== undefined && now - kept.at < BASELINE_HELD_MS) return kept.facts;
+  const facts = await readBaselineFacts(ctx, projectId, runId);
+  held.set(key, { at: now, facts });
+  return facts;
+}
+
+function lastRunView(facts: BaselineFacts | undefined): LastRunView | undefined {
+  return facts === undefined
+    ? undefined
+    : {
+        baseline: facts.baseline,
+        ...(facts.p95DeltaPct === undefined ? {} : { p95_delta_pct: facts.p95DeltaPct }),
+        ...(facts.errorDeltaPp === undefined ? {} : { error_delta_pp: facts.errorDeltaPp }),
+      };
+}
+
+/** The operations that run (or wait for the user) as the rows of the state file say, oldest first. */
+function operationViews(state: Pick<StateCache, 'runningOperations'>): OperationView[] {
+  return state
+    .runningOperations()
+    .sort((a, b) => a.started_at.localeCompare(b.started_at) || (a.handle < b.handle ? -1 : 1))
+    .map((row) => ({
+      handle: row.handle,
+      kind: row.kind,
+      status: row.status === 'waiting_user' ? 'waiting_user' : 'running',
+      ...(row.label === undefined ? {} : { label: row.label }),
+      startedAt: new Date(Date.parse(row.started_at)).toISOString(),
+    }));
+}
+
+/** How many things a warning is about, and the one by its masked name when there is exactly one. */
+function subjectOf(
+  things: readonly { readonly id: string; readonly name: string }[],
+  shown: (name: string) => string,
+): WarningSubject {
+  const [only] = things;
+  return {
+    count: things.length,
+    ...(things.length === 1 && only !== undefined
+      ? { only: { id: only.id, name: shown(only.name) } }
+      : {}),
+  };
+}
+
 /** The first unmet step of the session, in the order the steps are taken. */
 async function nextStep(
   ctx: ToolContext,
@@ -284,35 +397,91 @@ async function nextStep(
   return { step: 'run_start', hint: 'all_done' };
 }
 
+/** Details that list rows a `query` can narrow; the other details ignore it. */
+const FILTERABLE: ReadonlySet<Detail> = new Set(['flows', 'scenarios', 'runs', 'journeys']);
+
+/** The rows of `items` the query keeps (all of them without one), by the texts `textsOf` gives. */
+function narrowed<T>(
+  items: readonly T[],
+  query: string | undefined,
+  textsOf: (item: T) => readonly string[],
+): T[] {
+  return query === undefined
+    ? [...items]
+    : items.filter((item) => matchesQuery(query, textsOf(item)));
+}
+
 function section(
   detail: Detail,
   facts: ProjectFacts,
   shown: (name: string) => string,
+  journeys: readonly PathJourney[],
+  query: string | undefined,
 ): StatusSection | undefined {
   const flowName = new Map(facts.flows.map((flow) => [flow.id, shown(flow.name)]));
+  // the filter reads the names as the view shows them (masked): a text found is a text the user sees
+  // the view never repeats the text of the query: it says only that the list was narrowed
+  const narrowedBy = query === undefined ? {} : { filtered: true as const };
   switch (detail) {
-    case 'flows':
+    case 'flows': {
+      const kept = narrowed(
+        facts.flows.map((flow) => ({ name: shown(flow.name), steps: flow.step_count })),
+        query,
+        (flow) => [flow.name],
+      );
       return {
         kind: 'flows',
-        items: facts.flows
-          .slice(0, DETAIL_ITEMS)
-          .map((flow) => ({ name: shown(flow.name), steps: flow.step_count })),
-        more: Math.max(0, facts.flows.length - DETAIL_ITEMS),
+        items: kept.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept.length - DETAIL_ITEMS),
+        ...narrowedBy,
       };
-    case 'scenarios':
-      return {
-        kind: 'scenarios',
-        items: facts.scenarios.slice(0, DETAIL_ITEMS).map((scenario) => ({
+    }
+    case 'scenarios': {
+      const kept = narrowed(
+        facts.scenarios.map((scenario) => ({
           name: shown(scenario.name),
           flow:
             scenario.sourceFlowId === null ? null : (flowName.get(scenario.sourceFlowId) ?? null),
           version: scenario.version,
           selfCheck: scenario.selfCheck,
         })),
-        more: Math.max(0, facts.scenarios.length - DETAIL_ITEMS),
-        compositions: facts.compositions.slice(0, DETAIL_ITEMS).map((item) => shown(item.name)),
-        moreCompositions: Math.max(0, facts.compositions.length - DETAIL_ITEMS),
+        query,
+        (scenario) => [scenario.name],
+      );
+      const compositions = narrowed(
+        facts.compositions.map((item) => shown(item.name)),
+        query,
+        (name) => [name],
+      );
+      return {
+        kind: 'scenarios',
+        items: kept.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept.length - DETAIL_ITEMS),
+        compositions: compositions.slice(0, DETAIL_ITEMS),
+        moreCompositions: Math.max(0, compositions.length - DETAIL_ITEMS),
+        ...narrowedBy,
       };
+    }
+    case 'journeys': {
+      const kept = narrowed(
+        journeys.map((journey) => ({
+          ...journey,
+          name: shown(journey.name),
+          ...(journey.steps === undefined
+            ? {}
+            : { steps: journey.steps.map((step) => shown(step)) }),
+        })),
+        query,
+        (journey) => [journey.name, journey.pattern, ...(journey.steps ?? [])],
+      );
+      return {
+        kind: 'journeys',
+        items: kept.slice(0, DETAIL_ITEMS),
+        more: Math.max(0, kept.length - DETAIL_ITEMS),
+        saved: journeys.length,
+        ...narrowedBy,
+      };
+    }
     case 'data': {
       const withSlots = facts.scenarios.filter((scenario) => scenario.slots.length > 0);
       return {
@@ -335,7 +504,18 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     detail: z
       .enum(DETAILS)
       .default('summary')
-      .describe('One section to list in full (up to 20 items); default: the compact summary.'),
+      .describe(
+        'One section to list in full; journeys: the saved journey suggestions; default: the compact summary.',
+      ),
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe(
+        'With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored).',
+      ),
     operation: z
       .string()
       .min(1)
@@ -394,19 +574,10 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         'For a client that draws results, with format "data": the data the view of that result is ' +
           'made from, as one JSON block. Read-only: it starts no analysis and changes nothing.',
       ),
-    from_panel: z.boolean().default(false).describe('Set only by the LoadCraft panel.'),
+    from_panel: z.boolean().default(false).describe('Set only by the LoadCraft mod.'),
   },
   async run(ctx, args) {
-    if (args.progress) {
-      const selfCheck = latestSelfCheck(ctx);
-      const data: ProgressData = {
-        progress: listLive(ctx.state, ctx.clock.now()),
-        ended: listEnded(ctx.state, ctx.clock.now()),
-        asOf: new Date(ctx.clock.now()).toISOString(),
-        ...(selfCheck === undefined ? {} : { selfCheck }),
-      };
-      return { status: 'done', data };
-    }
+    if (args.progress) return { status: 'done', data: progressData(ctx) };
     if (args.preflight !== undefined) {
       const data = await dryRunStart(ctx, inputsOf(ctx, args.preflight));
       return { status: 'done', data };
@@ -420,20 +591,20 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     }
     if (args.operation !== undefined) {
       await getCompat(ctx);
-      const data = await snapshotOperation(ctx, ALL_OPERATION_KINDS, args.operation);
+      const snapshot = await snapshotOperation(ctx, ALL_OPERATION_KINDS, args.operation);
+      const data: OperationSnapshot = { ...snapshot, v: 1 };
       return { status: 'done', data };
     }
     const compat = await getCompat(ctx);
     const identity = await getIdentity(ctx);
     const base = {
+      v: 1 as const,
+      revision: ctx.state.revision(),
+      ...epochOf(ctx),
       asOf: new Date(ctx.clock.now()).toISOString(),
       identity,
       compat: { ...compat, plugin: VERSION },
-      operations: listOperations(ctx.state).map((operation) => ({
-        handle: operation.handle,
-        kind: operation.kind,
-        startedAt: new Date(operation.startedAt).toISOString(),
-      })),
+      operations: operationViews(ctx.state),
     };
     if (readProjectBinding(ctx) === null) {
       const data: StatusData = {
@@ -442,6 +613,8 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         counts: { flows: 0, scenarios: 0, compositions: 0 },
         recentRuns: [],
         moreRuns: 0,
+        phase: 'unbound',
+        warnings: [],
         next: { step: 'project_create', hint: 'unbound' },
       };
       return { status: 'done', data };
@@ -479,37 +652,142 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         shown(composition.name),
       ]),
     ]);
+    const query = FILTERABLE.has(args.detail) ? args.query : undefined;
+    const journeys = savedJourneys(ctx, id, new Set(flows.map((flow) => flow.name)));
     const shownRuns = args.detail === 'runs' ? DETAIL_ITEMS : SUMMARY_RUNS;
-    const detailSection = section(args.detail, facts, shown);
+    const runsQuery = args.detail === 'runs' ? query : undefined;
+    const keptRuns = narrowed(runs, runsQuery, (run) => [
+      resolver.shortExecution(run.id),
+      targets.get(run.compositeId ?? run.scenarioId ?? '') ?? '',
+      run.status,
+      run.verdict ?? '',
+    ]);
+    const detailSection = section(args.detail, facts, shown, journeys, query);
     // the warning of the analysis lives in the process of the bound project
     const bound = readProjectBinding(ctx)?.project.id === id;
     const uncertain = bound ? openUncertain(ctx.state.process()) : [];
     const envChecked = lastEnvCheck(ctx.state.process(), shown);
+    const shownList = keptRuns.slice(0, shownRuns);
+    // the extras of the data block (the p95 of the runs, the newest run against its baseline) are
+    // reads of their own; a finished newest run is the only one whose baseline means anything
+    const [newest] = shownList;
+    const [p95s, newestBaseline] =
+      shownList.length === 0
+        ? [new Map<string, number>(), undefined]
+        : await settleAll([
+            listRunP95(ctx, id),
+            newest?.status === 'completed' ? baselineOf(ctx, id, newest.id) : undefined,
+          ]);
+    const lastRun = lastRunView(newestBaseline);
+    const latched = bound && ctx.state.process()?.work_since !== undefined;
+    const phaseFacts: PhaseFacts = {
+      bound: true,
+      workSince: latched,
+      setupComplete: setup.complete,
+      flows: flows.length,
+      scenarios: scenarios.length,
+      compositions: compositions.length,
+      runs: runs.length,
+    };
+    const phase = phaseOf(phaseFacts);
+    const waitingForData = scenarios.filter((scenario) =>
+      scenario.slots.some((slot) => slot.state === 'missing'),
+    );
+    const warnings = statusWarnings({
+      phase,
+      environments: environments.length,
+      envFailed: subjectOf(
+        environments.filter((state) => state.probe.state === 'failed'),
+        shown,
+      ),
+      envNever: subjectOf(
+        environments.filter((state) => state.probe.state === 'never'),
+        shown,
+      ),
+      oldDocs: subjectOf(old.flows, shown),
+      needsInput: subjectOf(needing, shown),
+      uncertainFields: uncertain.length,
+      needsData: subjectOf(waitingForData, shown),
+    });
+    // the summary of the work phase, from the lists above: nothing is read for it
+    const drifted = new Set(
+      (ctx.state.process()?.problems ?? [])
+        .filter((problem) => problem.code === DRIFT_PROBLEM && problem.ref !== undefined)
+        .map((problem) => problem.ref?.id),
+    );
+    const summary =
+      phase === 'work'
+        ? workSummary({
+            environments: environments.map((state) => ({
+              id: state.id,
+              name: shown(state.name),
+              probe: state.probe.state,
+            })),
+            flows: flows.map((flow) => ({
+              id: flow.id,
+              name: shown(flow.name),
+              stale: old.flows.some((item) => item.id === flow.id),
+              needsInput: (flow.needs_input_count ?? 0) > 0,
+            })),
+            scenarios: scenarios.map((scenario) => ({
+              id: scenario.id,
+              name: shown(scenario.name),
+              sourceFlowId: scenario.sourceFlowId,
+              slotMissing: scenario.slots.some((slot) => slot.state === 'missing'),
+              selfCheck: scenario.selfCheck,
+              selfCheckOld:
+                scenario.selfCheckVersion != null &&
+                scenario.version !== null &&
+                scenario.selfCheckVersion < scenario.version,
+              drifted: drifted.has(scenario.id),
+            })),
+            runs: runs.length,
+          })
+        : undefined;
     const data: StatusData = {
       ...base,
+      phase,
+      warnings,
+      ...(summary === undefined ? {} : { work: summary.work, attention: summary.attention }),
       project: { id, name: shown(project.name) },
       setup,
-      environments: environments.map((state) => ({ ...state, name: shown(state.name) })),
+      environments: environments.map((state) => ({
+        name: shown(state.name),
+        isDefault: state.isDefault,
+        protected: state.protected,
+        active: state.active,
+        caps: state.caps,
+        check: state.probe,
+        // a check that settled every environment and found them all answering says so of each
+        ...(envChecked?.ok === true ? { checked: { ok: true as const, at: envChecked.at } } : {}),
+      })),
       path: {
         docs: setupFacts.evidence.docs,
         recording: setupFacts.evidence.recording,
         frontend: environmentFacts.frontend,
-        journeys: savedJourneys(ctx, id, new Set(flows.map((flow) => flow.name))),
+        journeys,
       },
       counts: {
         flows: flows.length,
         scenarios: scenarios.length,
         compositions: compositions.length,
       },
-      recentRuns: runs.slice(0, shownRuns).map((run) => ({
-        handle: resolver.shortExecution(run.id),
-        id: run.id,
-        target: targets.get(run.compositeId ?? run.scenarioId ?? '') ?? '—',
-        status: run.status,
-        ...(run.verdict === undefined ? {} : { verdict: run.verdict }),
-        when: run.when,
-      })),
-      moreRuns: Math.max(0, runs.length - shownRuns),
+      recentRuns: shownList.map((run) => {
+        const p95 = p95s.get(run.id);
+        return {
+          handle: resolver.shortExecution(run.id),
+          id: run.id,
+          target: targets.get(run.compositeId ?? run.scenarioId ?? '') ?? '—',
+          status: run.status,
+          ...(run.verdict === undefined ? {} : { verdict: run.verdict }),
+          when: run.when,
+          ...(p95 === undefined ? {} : { p95_ms: p95 }),
+          ...(run.environment === undefined ? {} : { environment: shown(run.environment) }),
+        };
+      }),
+      ...(lastRun === undefined ? {} : { lastRun }),
+      moreRuns: Math.max(0, keptRuns.length - shownRuns),
+      ...(runsQuery === undefined ? {} : { runsFiltered: true as const }),
       ...(detailSection === undefined ? {} : { section: detailSection }),
       ...(old.flows.length === 0
         ? {}
@@ -533,10 +811,16 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       next: await nextStep(ctx, id, facts, resolver),
     };
     // a call with `from_panel` stays a pure read: it writes nothing to the state
-    const update =
-      args.format === 'data' || args.from_panel
-        ? undefined
-        : mergeUpdates(
+    const writes = args.format !== 'data' && !args.from_panel;
+    // the latch of the work phase: set by the first writing read that finds the facts at work
+    const latch =
+      !latched && reachedWork(phaseFacts)
+        ? { work_since: new Date(ctx.clock.now()).toISOString() }
+        : undefined;
+    const update = writes
+      ? mergeUpdates(
+          latch,
+          mergeUpdates(
             oldDocsUpdate(ctx.state.process(), old.flows, 'process_get_status', old.partial),
             needsInputUpdate(
               ctx.state.process(),
@@ -544,7 +828,9 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
               'process_get_status',
               old.partial ? 'some' : 'all',
             ),
-          );
+          ),
+        )
+      : undefined;
     return { status: 'done', data, ...(update === undefined ? {} : { update }) };
   },
   render(data: StatusData | OperationSnapshot | DryRunData | ResultData | ProgressData, t, args) {

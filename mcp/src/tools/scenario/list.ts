@@ -14,9 +14,20 @@ import {
   type ScenarioItem,
   type ScenarioListData,
 } from '../../render/scenario/list.js';
+import { OLD_DOCS_CODE } from '../../flow/oldDocs.js';
+import {
+  itemFields,
+  problemFlowIds,
+  problemRefs,
+  scenarioState,
+  withRunning,
+} from '../../status/itemStatus.js';
+import { matchesQuery } from '../listQuery.js';
 import { callBackend, content, type CallContext, type QueryOf } from '../moduleCall.js';
 import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
+import { FROM_PANEL_INPUT, liveNamesOf } from '../panelRead.js';
+import { DRIFT_PROBLEM } from './driftProblem.js';
 import { SCENARIO_LIST } from './meta.generated.js';
 
 /** GET /projects/{project_id}/gatling/scenarios (REST API v1) */
@@ -33,14 +44,54 @@ export function listScenarios(
 
 const NAME_LIMIT = 120;
 
+/** Most scenarios the list asks for; with a `query` the filter reads that many, whatever `limit` says. */
+const MOST_SCENARIOS = 200;
+
 type Summary =
   OpOutput<'list_scenarios_api_v1_projects__project_id__gatling_scenarios_get'>['scenarios'][number];
 
-function itemOf(ctx: CallContext, scenario: Summary): ScenarioItem {
+/** The operations that work on a scenario: its generation and its checks. */
+const SCENARIO_OPERATIONS = ['scenario_generation', 'self_check', 'drift_check'] as const;
+
+/** What the status of a row is read from beside the list: what the state file holds, and the live operations. */
+interface PanelFacts {
+  readonly drifted: ReadonlySet<string>;
+  readonly staleFlows: ReadonlySet<string>;
+  readonly live: ReadonlySet<string>;
+}
+
+function statusOf(
+  scenario: Summary,
+  name: string,
+  facts: PanelFacts,
+): ReturnType<typeof itemFields> {
   const check = scenario.self_check;
+  const missing = new Set(check?.missing_slots ?? []);
+  return itemFields(
+    withRunning(
+      scenarioState(
+        {
+          sourceFlowId: scenario.source_flow_id,
+          slotMissing: scenario.feeder_slots.some(
+            (slot) => slot.slot !== undefined && missing.has(slot.slot),
+          ),
+          selfCheck: check?.status ?? null,
+          selfCheckOld: check !== null && check.scenario_version < scenario.current_version,
+          drifted: facts.drifted.has(scenario.id),
+        },
+        facts.staleFlows,
+      ),
+      facts.live.has(name),
+    ),
+  );
+}
+
+function itemOf(ctx: CallContext, scenario: Summary, panel?: PanelFacts): ScenarioItem {
+  const check = scenario.self_check;
+  const name = content(ctx, scenario.name, NAME_LIMIT);
   return {
     id: scenario.id,
-    name: content(ctx, scenario.name, NAME_LIMIT),
+    name,
     source_flow_id: scenario.source_flow_id,
     source_flow_version: scenario.source_flow_version,
     version: scenario.current_version,
@@ -48,6 +99,7 @@ function itemOf(ctx: CallContext, scenario: Summary): ScenarioItem {
     generator_state: scenario.generator_state,
     slots: scenario.feeder_slots.length,
     updated_at: scenario.updated_at,
+    ...(panel === undefined ? {} : statusOf(scenario, name, panel)),
   };
 }
 
@@ -61,16 +113,46 @@ export const scenarioList = moduleTool(SCENARIO_LIST, {
       .max(200)
       .default(50)
       .describe('How many scenarios to return (1-200).'),
+    query: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe('Only the scenarios whose name contains this text (case and accents ignored).'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, undefined);
-    const answer = await listScenarios(ctx, { project_id: projectId }, { limit: args.limit });
-    const scenarios = answer.scenarios.map((scenario) => itemOf(ctx, scenario));
+    const { query } = args;
+    // the filter reads the names the view shows (masked), so a text found is a text the user can see
+    const answer = await listScenarios(
+      ctx,
+      { project_id: projectId },
+      { limit: query === undefined ? args.limit : MOST_SCENARIOS },
+    );
+    // the status of a row (the panel's reads only) comes from the list and from the state file: no request is added
+    const problems = ctx.state.process()?.problems;
+    const panel: PanelFacts | undefined = args.from_panel
+      ? {
+          drifted: problemRefs(problems, DRIFT_PROBLEM),
+          staleFlows: problemFlowIds(problems, OLD_DOCS_CODE),
+          live: liveNamesOf(ctx, SCENARIO_OPERATIONS),
+        }
+      : undefined;
+    const read = answer.scenarios.map((scenario) => itemOf(ctx, scenario, panel));
+    const found =
+      query === undefined ? read : read.filter((item) => matchesQuery(query, [item.name]));
+    const scenarios = query === undefined ? found : found.slice(0, args.limit);
     const data: ScenarioListData = {
       project_id: projectId,
-      count: answer.total,
+      count: query === undefined ? answer.total : found.length,
       shown: scenarios.length,
       scenarios,
+      ...(query === undefined ? {} : { filtered: true as const }),
+      ...(query !== undefined && answer.total > read.length
+        ? { searched: { read: read.length, total: answer.total } }
+        : {}),
     };
     return { status: 'done', data };
   },

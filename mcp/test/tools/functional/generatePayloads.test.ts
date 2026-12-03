@@ -19,7 +19,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { functionalGeneratePayloads } from '../../../src/tools/functional/generatePayloads.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
 import { processWait } from '../../../src/tools/process/wait.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { seedFlows } from '../../fake-backend/routes/functional.js';
 import {
   scriptPayloads,
@@ -97,7 +97,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
     env: { LOADCRAFT_LOCALE: options.locale ?? 'en' },
     files: {
       'loadcraft/project.json': BOUND,
-      'loadcraft/.cache/state.json': JSON.stringify({ schema: 3, process: { [PROJECT]: empty } }),
+      'loadcraft/.cache/state.json': JSON.stringify({ schema: 4, process: { [PROJECT]: empty } }),
     },
     ...(who === null ? {} : { elicit: answering(who) }),
   });

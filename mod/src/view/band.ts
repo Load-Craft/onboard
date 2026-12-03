@@ -177,19 +177,44 @@ function isTree(value: unknown): value is Tree {
  * from 2.1.323 each mod has a row of its own and the child draws nothing. The Box has no width,
  * height or overflow, so it stays valid in both.
  */
-export function bandRow(
-  tree: Tree | undefined,
-  beneath: unknown,
-  extra: readonly Tree[] = [],
-): Tree {
+export function bandRow(tree: unknown, beneath: unknown, extra: readonly unknown[] = []): Tree {
+  // The rows are plain data or the elements the engine made (the toggle): the Box holds either.
+  const rows: readonly unknown[] = [
+    ...(tree === undefined ? [] : [tree]),
+    ...extra,
+    ...(isTree(beneath) ? [beneath] : []),
+  ];
   return {
     type: 'Box',
     props: { flexDirection: 'column' },
+    children: rows as readonly (Tree | string)[],
+  };
+}
+
+/**
+ * The first row with the toggle of the second at its end: the row takes what the toggle leaves, so
+ * the Text keeps cutting at its own edge. `toggle` is the element the engine made.
+ */
+export function withToggle(tree: Tree, toggle: unknown): unknown {
+  return {
+    type: 'Box',
+    props: { flexDirection: 'row' },
     children: [
-      ...(tree === undefined ? [] : [tree]),
-      ...extra,
-      ...(isTree(beneath) ? [beneath] : []),
+      { ...tree, props: { ...tree.props, flexGrow: 1, flexShrink: 1 } },
+      { type: 'Box', props: { paddingLeft: 1 }, children: [toggle] },
     ],
+  };
+}
+
+/**
+ * The row of links beneath the second row: the buttons the engine made, in a row indented as the second row is,
+ * each as wide as its label. The buttons are the engine's; the row only sets them side by side.
+ */
+export function linksRow(buttons: readonly unknown[]): unknown {
+  return {
+    type: 'Box',
+    props: { flexDirection: 'row', paddingLeft: 2, gap: 2 },
+    children: buttons,
   };
 }
 

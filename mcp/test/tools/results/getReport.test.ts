@@ -34,6 +34,7 @@ import {
 } from '../../fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -64,12 +65,12 @@ interface RigOptions {
 
 function stateWith(savedRun: NonNullable<RigOptions['savedRun']>): string {
   return JSON.stringify({
-    schema: 1,
+    schema: 4,
     runLoads: {
       [QA]: {
-        savedAt: NOW,
+        savedAt: new Date(NOW).toISOString(),
         value: {
-          execution_id: QA,
+          run_id: QA,
           requested_vu: savedRun.requested,
           effective_vu: savedRun.effective,
         },
@@ -480,7 +481,7 @@ describe('results_get_report: the load of a test that is over', () => {
   it('still says the plugin clamped the load, in a new server process', async () => {
     const left = await runUntilEnd('qa', 2000, QA);
     // The run is over: its operation is gone from the workspace, what is left is the kept load.
-    expect(Object.keys((JSON.parse(left) as { opPayloads: object }).opPayloads)).toEqual([]);
+    expect(Object.keys(opPayloadsOf(left))).toEqual([]);
 
     const r = await rig({ state: left });
     seedQa(r);
@@ -503,11 +504,11 @@ describe('results_get_report: the load of a test that is over', () => {
 
   it('says it for the run it was kept for only, by its id or by its short handle', async () => {
     const entry = (id: string, requested: number, effective: number) => ({
-      savedAt: NOW,
-      value: { execution_id: id, requested_vu: requested, effective_vu: effective },
+      savedAt: new Date(NOW).toISOString(),
+      value: { run_id: id, requested_vu: requested, effective_vu: effective },
     });
     const state = JSON.stringify({
-      schema: 1,
+      schema: 4,
       runLoads: { other: entry('other', 500, 200), [QA]: entry(QA, 2000, 100) },
     });
     const r = await rig({ state });
@@ -524,12 +525,12 @@ describe('results_get_report: the load of a test that is over', () => {
 
   it('keeps the loads of the last 50 runs only, the oldest dropped', async () => {
     const old = (index: number) => ({
-      savedAt: NOW - 1_000_000 + index,
-      value: { execution_id: `old-${index}`, requested_vu: 2000, effective_vu: 100 },
+      savedAt: new Date(NOW - 1_000_000 + index).toISOString(),
+      value: { run_id: `old-${index}`, requested_vu: 2000, effective_vu: 100 },
     });
     const crowded = JSON.stringify({
-      schema: 1,
-      runLoads: Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`old-${i}`, old(i)])),
+      schema: 4,
+      runLoads: Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`old-${i}`, old(i)])),
     });
     const left = JSON.parse(await runUntilEnd('qa', 2000, QA, crowded)) as {
       runLoads: Record<string, { value: unknown }>;
@@ -538,8 +539,7 @@ describe('results_get_report: the load of a test that is over', () => {
     expect(kept).toHaveLength(50);
     expect(kept).toContain(QA);
     expect(kept).not.toContain('old-0');
-    expect(kept).not.toContain('old-10');
-    expect(kept).toContain('old-11');
+    expect(kept).toContain('old-1');
     expect(left.runLoads[QA]?.value).toEqual({
       run_id: QA,
       requested_vu: 2000,
