@@ -145,6 +145,8 @@ export interface ShopSelfCheckFailure {
   message: string;
   http_status: number | null;
   goal_url: string | null;
+  /** The base URL the run was sent to, when no request of it reached the target. */
+  target_base_url: string | null;
 }
 
 /** One repair round of a check: what failed, what the AI changed or why it refused. */
@@ -500,6 +502,8 @@ export interface ShopExecution {
   ko_count: number;
   created_at: string;
   source: 'self_check' | 'manual' | 'saved_run' | 'scheduled' | null;
+  /** A finished self-check run's outcome in its scenario's terms; null for any other run. */
+  self_check_status: 'passed' | 'failed' | 'target_unreachable' | null;
   saved_run_id: string | null;
   saved_run_name: string | null;
   warnings: string[];
@@ -2044,6 +2048,7 @@ function selfCheckExecution(
     ko_count: 0,
     created_at: window.start,
     source: 'self_check',
+    self_check_status: 'passed',
     saved_run_id: null,
     saved_run_name: null,
     warnings: [],
@@ -2344,6 +2349,7 @@ function seedExecuted(store: Store, endpoints: readonly ShopEndpoint[]): void {
     ko_count: FAILED_REQUESTS,
     created_at: RUN.start,
     source: null,
+    self_check_status: null,
     saved_run_id: null,
     saved_run_name: null,
     warnings: [],

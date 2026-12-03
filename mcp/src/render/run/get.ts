@@ -19,7 +19,8 @@ export type FailureStage =
   | 'cancelled';
 
 export interface RunSla {
-  readonly status: 'passed' | 'failed' | 'refused';
+  /** `refused`: LoadCraft could not judge; `not_judged`: the run measured nothing (it reached no target). */
+  readonly status: 'passed' | 'failed' | 'refused' | 'not_judged';
   readonly reason: string | null;
   readonly assertions: number;
   readonly failed: number;
@@ -121,8 +122,8 @@ export function renderGet(data: RunDetail, t: Translator): string {
     const disagrees = data.sla.gatlingDisagrees ? t('run_get.sla.disagrees') : '';
     rows.push([
       t('run_get.label.sla'),
-      data.sla.status === 'refused'
-        ? `${t('run_get.sla.refused')}${reason}`
+      data.sla.status === 'refused' || data.sla.status === 'not_judged'
+        ? `${t(`run_get.sla.${data.sla.status}`)}${reason}`
         : t(`run_get.sla.${data.sla.status}`, {
             failed: num(data.sla.failed, t.locale),
             total: num(data.sla.assertions, t.locale),

@@ -136,6 +136,12 @@ export const trafficPl: { readonly [K in keyof typeof trafficEn]: Entry } = {
   'traffic_import_snapshot.already':
     'Już zapisany jako zrzut {id} (ta sama zawartość), nic nowego.',
   'traffic_import_snapshot.undo': 'Cofnięcie: traffic_delete z kind=snapshot i tym zrzutem.',
+  'traffic_import_snapshot.questions':
+    'LoadCraft czyta {file} jako {read_as} i najpierw potrzebuje odpowiedzi (nic nie zapisano):',
+  'traffic_import_snapshot.question.options': ' Do wyboru: {options}.',
+  'traffic_import_snapshot.question.proposed': ' Propozycja: {proposed}.',
+  'traffic_import_snapshot.answer':
+    'Zapytaj użytkownika, potem wywołaj ponownie z mapping: {"<pole>": odpowiedź} dla każdego pytania (missing: gap albo zero; timezone: strefa IANA, np. Europe/Warsaw; start: chwila ISO; bucket_seconds: pełne sekundy; time_key: jedna z opcji).',
   'traffic_import_snapshot.gaps_problem':
     'Zrzut ruchu ma luk: {gaps}. Przebieg, który go odtwarza, będzie w tych miejscach dziurawy.',
   'traffic_import_snapshot.where.near': 'parser zatrzymał się w okolicy bajtu {offset}',

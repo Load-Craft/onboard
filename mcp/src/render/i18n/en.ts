@@ -695,24 +695,12 @@ export const en = {
     'source=enum needs config.values: the list of values to pick from',
   'error.invalid_arguments.rule.regenerate_column_range_order':
     'config.min must not be above config.max',
-  'error.invalid_arguments.rule.traffic_import_meta_needed':
-    'a .csv file needs meta: bucket_seconds, timezone, unit, window and source (entry_route is optional)',
-  'error.invalid_arguments.rule.traffic_import_meta_json':
-    'meta is for .csv files only: a .json packet carries its own settings',
-  'error.invalid_arguments.rule.traffic_import_meta_key':
-    'meta.{key} is not a setting of a CSV packet; it takes: bucket_seconds, timezone, unit, window, source, entry_route',
-  'error.invalid_arguments.rule.traffic_import_meta_missing': 'meta.{key} is missing',
-  'error.invalid_arguments.rule.traffic_import_meta_bucket':
-    'meta.bucket_seconds must be a number above 0 and at most 3600',
-  'error.invalid_arguments.rule.traffic_import_meta_timezone':
-    'meta.timezone must be a text of 1 to 64 characters',
-  'error.invalid_arguments.rule.traffic_import_meta_unit': 'meta.unit must be sessions or requests',
-  'error.invalid_arguments.rule.traffic_import_meta_window':
-    'meta.window must be {start, end}: two ISO instants, start before end',
-  'error.invalid_arguments.rule.traffic_import_meta_source':
-    'meta.source must be {kind, query?}: kind a text of 1 to 64 characters, query an optional text',
-  'error.invalid_arguments.rule.traffic_import_meta_entry_route':
-    'meta.entry_route must be a text of 1 to 200 characters, or null',
+  'error.invalid_arguments.rule.traffic_import_mapping_key':
+    'mapping.{key} is not a field of the file mapping; it takes: time_column, time_key, time_format, time_marks, count_column, count_kind, decimal_mark, missing, route_column, quality_column, unit, timezone, query, entry_route, start, bucket_seconds',
+  'error.invalid_arguments.rule.traffic_import_mapping_text':
+    'mapping.{key} must be a text of at most 200 characters, or null',
+  'error.invalid_arguments.rule.traffic_import_mapping_seconds':
+    'mapping.{key} must be a whole number of seconds above 0, or null',
   'error.invalid_arguments.rule.schedule_nothing': 'pass cron, paused, or both',
   'error.invalid_arguments.rule.schedule_clear_alone':
     'a cron of "" clears the schedule: do not pass paused with it',

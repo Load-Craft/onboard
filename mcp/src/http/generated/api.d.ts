@@ -1713,7 +1713,7 @@ export interface paths {
         put?: never;
         /**
          * Check which recorded endpoints exist on the environment
-         * @description Synchronous, up to 120 s. Sends GETs to the effective base_url for the project's evidence endpoint_candidates, with the effective default_headers (parent's inherited; hop-by-hop, Host, Content-Length dropped); no proxy, no auth_config, redirects not followed, requests only to base_url's origin. First a random canary path whose response fingerprint marks SPA fallbacks as missing. 3 s per request; concurrency 5, or 2 if protected. Report stored in last_conformance.
+         * @description Synchronous, up to 120 s. Sends GETs to the effective base_url for the project's evidence endpoint_candidates, with the effective default_headers declared on base_url's origin: a header inherited from a parent environment on another origin is not sent (hop-by-hop, Host, Content-Length dropped too); no proxy, no auth_config, redirects not followed, requests only to base_url's origin. First a random canary path whose response fingerprint marks SPA fallbacks as missing. 3 s per request; concurrency 5, or 2 if protected (a child of a protected environment is protected). Report stored in last_conformance.
          */
         post: operations["conformance_api_v1_projects__project_id__environments__environment_id__conformance_post"];
         delete?: never;
@@ -3821,7 +3821,7 @@ export interface paths {
         put?: never;
         /**
          * Probe a slot's dataset against the target
-         * @description Sends live requests to the run target (named or default environment). Slot role 'auth' or credential/identity columns → kind 'auth': the scenario's login request filled from row 1, ok on 2xx. Entity-ref columns → kind 'entity_ref': GET with up to 3 distinct sampled ids, ok if all 2xx. Target failures are 200 with ok=false. Verdict saved as feeder audit_metadata.last_probe.
+         * @description Sends live requests to the run target (named or default environment); the environment's default headers go only to the origin of the environment that declared them, never to another origin a request names. Slot role 'auth' or credential/identity columns → kind 'auth': the scenario's login request filled from row 1, ok on 2xx. Entity-ref columns → kind 'entity_ref': GET with up to 3 distinct sampled ids, ok if all 2xx. Target failures are 200 with ok=false. Verdict saved as feeder audit_metadata.last_probe.
          */
         post: operations["probe_feeder_against_target_api_v1_projects__project_id__gatling_feeders__feeder_id__probe_post"];
         delete?: never;
@@ -3841,7 +3841,7 @@ export interface paths {
         put?: never;
         /**
          * Create target accounts and append them to a feeder
-         * @description Synchronous: sends count sequential POSTs (5 s timeout each) to the run target (named or default environment) with minted unique identities and random passwords, then appends rows that got 2xx (plaintext passwords are stored in the feeder content). Register request source, first match: register_operation (spec operation, METHOD:/path or operationId; scenario_id/flow_id ignored), scenario_id artifact, flow_id blocks; if none found, 400 with candidates. Partial success is 200.
+         * @description Synchronous: sends count sequential POSTs (5 s timeout each) to the run target (named or default environment) with minted unique identities and random passwords, then appends rows that got 2xx (plaintext passwords are stored in the feeder content). Register request source: register_operation (spec operation, METHOD:/path or operationId; scenario_id/flow_id ignored); else flow_id blocks; else scenario_id artifact, then the project flows; if none found, 400 with candidates. The register path is posted on the target's origin only; the environment's default headers go only to the origin of the environment that declared them. Refusals in order: without register_operation, no register request (400) before the target's 409s; with it, the target's 409s before its 422s. Partial success is 200; message says how many registered and why the rest did not.
          */
         post: operations["provision_feeder_accounts_api_v1_projects__project_id__gatling_feeders__feeder_id__provision_post"];
         delete?: never;
@@ -5086,6 +5086,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/observability-connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List observability connections
+         * @description Newest first, revoked included. No secret or credential reference is listed; has_credential says whether a connection has one.
+         */
+        get: operations["list_connections_api_v1_projects__project_id__observability_connections_get"];
+        put?: never;
+        /**
+         * Create an observability connection
+         * @description Links the project to an observability source of the tester's own. secret (optional) is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.
+         */
+        post: operations["create_connection_api_v1_projects__project_id__observability_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get an observability connection
+         * @description No secret or credential reference; has_credential says whether it has one.
+         */
+        get: operations["get_connection_api_v1_projects__project_id__observability_connections__connection_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an observability connection
+         * @description For good, with its secret: stays listed as REVOKED and is never used again; what the project stored through it is kept. Owner role.
+         */
+        post: operations["revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rotate an observability connection's secret
+         * @description New secret stored under a new reference; the old reference is revoked once the connection is written onto the new one. Owner role.
+         */
+        post: operations["rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Test an observability connection
+         * @description Sends the source adapter's probe and records last_test: ACTIVE when it read data, DEGRADED otherwise (status, reason of seven, retryable, action). Owner role.
+         */
+        post: operations["test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/openapi": {
         parameters: {
             query?: never;
@@ -5179,7 +5283,7 @@ export interface paths {
         };
         /**
          * Get the push recipe for senders
-         * @description Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.
+         * @description A curl command and three scripts: loadcraft_prometheus_shape.py (one Prometheus series, daily), loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.
          */
         get: operations["get_ingest_recipe_api_v1_projects__project_id__production_traffic_recipe_get"];
         put?: never;
@@ -5199,7 +5303,7 @@ export interface paths {
         };
         /**
          * Get sample traffic packets
-         * @description Synthetic examples of the packet format; nothing is read from the project. csv: rows only (the upload form supplies the rest); packet: the same rows as a TrafficPacketV1 JSON, no session profile; packet_schema: the standalone JSON Schema of TrafficPacketV1.
+         * @description Synthetic examples of the packet format; nothing is read from the project. csv: header bucket_start,count,quality, read by a file upload without a question (bucket and window from its rows); packet: the same rows as a TrafficPacketV1 JSON, no session profile; packet_schema: the standalone JSON Schema of TrafficPacketV1.
          */
         get: operations["get_traffic_samples_api_v1_projects__project_id__production_traffic_samples_get"];
         put?: never;
@@ -5225,7 +5329,7 @@ export interface paths {
         put?: never;
         /**
          * Store a traffic packet as a snapshot
-         * @description File channel. Session-profile packets: window must be closed, start within the last 28 days and not overlap a stored section of the project (any channel). Retention after insert: file channel keeps its 14 newest shape snapshots; snapshots used by runs or saved runs, or stored before a pending run, are spared.
+         * @description File channel; same bodies as the preview, and a file upload whose mapping still asks a question is refused (mapping_incomplete). Session-profile packets: window must be closed, start within the last 28 days and not overlap a stored section of the project (any channel). Retention after insert: file channel keeps its 14 newest shape snapshots; snapshots used by runs or saved runs, or stored before a pending run, are spared.
          */
         post: operations["save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post"];
         delete?: never;
@@ -5244,8 +5348,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Validate a traffic packet without storing it
-         * @description Skips save-only checks: packet_id conflict and session-profile window (closed, 28-day horizon, overlap).
+         * Read a traffic upload without storing it
+         * @description json: one packet. file: one or more traffic files (table, Grafana export, Prometheus query_range answer, access log, JSON packet; gzip and UTF-16 included) read with the mapping's answers. Answer file: what was read (format, proposed mapping, open questions), null for json; snapshot: null while a question is open. already_saved: the file-channel snapshot a save would answer. Session-profile window checks (closed, 28-day horizon, overlap) are save-only.
          */
         post: operations["preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post"];
         delete?: never;
@@ -5496,6 +5600,26 @@ export interface paths {
          * @description Re-runs persistence of the flow the run built for one journey, read from the run's durable checkpoint. Each call creates a new flow, even for a journey already saved; appended to the run's saved flows. Run creator only.
          */
         post: operations["retry_scenario_flow_api_v1_projects__project_id__scenario_from_description_runs__run_id__flows__path_index__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/kept-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the dataset a scenario run kept its account as
+         * @description The project dataset linked to the run when it kept its sign-in account: id and name only, never an account value. kept_account null when the run kept none or the project has no load test settings. Run creator only.
+         */
+        get: operations["get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6543,6 +6667,22 @@ export interface components {
              */
             priority: number;
         };
+        /**
+         * AccessLogFormat
+         * @description The access log lines LoadCraft counts: the Common Log Format and its
+         *     ``combined`` extension (nginx's default, Apache's ``combined``), an AWS
+         *     Application Load Balancer's, and JSON objects one per line.
+         * @enum {string}
+         */
+        AccessLogFormat: "combined" | "common" | "alb" | "json_lines";
+        /**
+         * AccessLogFormat
+         * @description The access log lines LoadCraft counts: the Common Log Format and its
+         *     ``combined`` extension (nginx's default, Apache's ``combined``), an AWS
+         *     Application Load Balancer's, and JSON objects one per line.
+         * @enum {string}
+         */
+        "AccessLogFormat-Input": "combined" | "common" | "alb" | "json_lines";
         /** Action */
         Action: {
             /** @description Block IDs. */
@@ -6671,6 +6811,8 @@ export interface components {
             sla_verdict?: {
                 [key: string]: unknown;
             } | null;
+            /** Source */
+            source?: string | null;
             /**
              * Timestamp
              * Format: date-time
@@ -8115,6 +8257,11 @@ export interface components {
          *     feasibility status, and the bound dataset name and rows when bound.
          */
         AutoPlanSlot: {
+            /**
+             * Blocking
+             * @default false
+             */
+            blocking: boolean;
             /** Bundle Evidenced */
             bundle_evidenced?: boolean | null;
             /** Dataset Name */
@@ -9637,6 +9784,37 @@ export interface components {
             status: string;
         };
         /**
+         * ConnectionCreate
+         * @description A new connection and, when the source needs one, its secret.
+         */
+        ConnectionCreate: {
+            /** Allowed Purposes */
+            allowed_purposes: components["schemas"]["ConnectionPurpose"][];
+            /** Base Url */
+            base_url?: string | null;
+            /** Provider */
+            provider?: {
+                [key: string]: unknown;
+            };
+            /** Scopes */
+            scopes?: string[];
+            /**
+             * Secret
+             * Format: password
+             */
+            secret?: string | null;
+            /** Source Kind */
+            source_kind: string;
+        };
+        /**
+         * ConnectionList
+         * @description The project's connections, revoked ones included, newest first.
+         */
+        ConnectionList: {
+            /** Connections */
+            connections?: components["schemas"]["ObservabilityConnectionView"][];
+        };
+        /**
          * ConnectionProbeResult
          * @description Outcome of probing a single environment URL (base_url/frontend_url).
          */
@@ -9663,6 +9841,64 @@ export interface components {
              */
             target: string;
         };
+        /**
+         * ConnectionPurpose
+         * @description What a connection may be read for.
+         * @enum {string}
+         */
+        ConnectionPurpose: "TRAFFIC_MODELING" | "RUN_DIAGNOSIS";
+        /**
+         * ConnectionRotate
+         * @description The secret that replaces the connection's current one.
+         */
+        ConnectionRotate: {
+            /**
+             * Secret
+             * Format: password
+             */
+            secret: string;
+        };
+        /**
+         * ConnectionStatus
+         * @enum {string}
+         */
+        ConnectionStatus: "ACTIVE" | "DEGRADED" | "REVOKED";
+        /**
+         * ConnectionTestOutcome
+         * @description One test of a connection, as a screen shows it.
+         *
+         *     ``status`` is the probe's ``ConnectorStatus``; ``reason`` its class of
+         *     failure (``None`` when it answered with data, or when none of the seven
+         *     fits); ``retryable`` whether testing again may help; ``action`` the one
+         *     sentence saying what to do; ``message`` the result's own sentence.
+         *     None of them names an address, a header or a credential.
+         */
+        ConnectionTestOutcome: {
+            /** Action */
+            action?: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Message */
+            message: string;
+            reason?: components["schemas"]["FailureReason"] | null;
+            /** Retryable */
+            retryable: boolean;
+            status: components["schemas"]["ConnectorStatus"];
+        };
+        /**
+         * ConnectorStatus
+         * @description What one observability query came back with.
+         *
+         *     ``PARTIAL`` (a chunked pull of which some chunks failed) and
+         *     ``CANCELLED`` (a query stopped by its caller's deadline) are part of the
+         *     vocabulary but have no producer yet: the chunked pull and the deadline
+         *     are later cards. ``asyncio.CancelledError`` is never caught to make one.
+         * @enum {string}
+         */
+        ConnectorStatus: "SUCCEEDED" | "NO_DATA" | "PARTIAL" | "UNAUTHORIZED" | "FORBIDDEN" | "RATE_LIMITED" | "QUERY_INVALID" | "UNAVAILABLE" | "CANCELLED";
         /** ConsoleMessageCount */
         ConsoleMessageCount: {
             count: number;
@@ -9759,6 +9995,20 @@ export interface components {
              */
             variable?: string | null;
         };
+        /**
+         * CountKind
+         * @description What a number of a table is: a count per bucket, or a rate per second
+         *     (multiplied by the bucket before it is rounded).
+         * @enum {string}
+         */
+        CountKind: "count" | "per_second";
+        /**
+         * CountKind
+         * @description What a number of a table is: a count per bucket, or a rate per second
+         *     (multiplied by the bucket before it is rounded).
+         * @enum {string}
+         */
+        "CountKind-Input": "count" | "per_second";
         /**
          * CreateActionBody
          * @description Request body for creating an action. Inherits all Action fields.
@@ -10552,41 +10802,6 @@ export interface components {
             identities: string[];
             message: string;
         };
-        /**
-         * CsvPacketMeta
-         * @description What a CSV upload cannot carry in its rows, typed into the preview form.
-         */
-        CsvPacketMeta: {
-            /** Bucket Seconds */
-            bucket_seconds: number;
-            /**
-             * Entry Route
-             * @default null
-             */
-            entry_route: string | null;
-            source: components["schemas"]["PacketSource"];
-            /** Timezone */
-            timezone: string;
-            unit: components["schemas"]["PacketUnit"];
-            window: components["schemas"]["PacketWindow"];
-        };
-        /**
-         * CsvPacketUpload
-         * @description A preview or save body carrying a CSV; it has no session_profile.
-         */
-        CsvPacketUpload: {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            format: "csv";
-            meta: components["schemas"]["CsvPacketMeta"];
-            /**
-             * Text
-             * @description Comma-separated, header row first. Columns: bucket_start, count, route, quality; bucket_start, count required.
-             */
-            text: string;
-        };
         /** DataHubMessageRequest */
         DataHubMessageRequest: {
             /** Bindings */
@@ -10597,6 +10812,8 @@ export interface components {
             };
             /** Composition Id */
             composition_id?: string | null;
+            /** Environment Id */
+            environment_id?: string | null;
             /** Message */
             message: string;
             /** Scenario Id */
@@ -10662,6 +10879,18 @@ export interface components {
             /** Total Rows */
             total_rows: number;
         };
+        /**
+         * DecimalMark
+         * @description The one mark a number of a table may carry between its digits.
+         * @enum {string}
+         */
+        DecimalMark: "." | ",";
+        /**
+         * DecimalMark
+         * @description The one mark a number of a table may carry between its digits.
+         * @enum {string}
+         */
+        "DecimalMark-Input": "." | ",";
         /**
          * DependencyStatus
          * @description One dependency, and why it is where it is.
@@ -12329,6 +12558,19 @@ export interface components {
             sample_messages?: string[];
         };
         /**
+         * FailureReason
+         * @description Which of the seven classes a failed connection test is.
+         *
+         *     The closed set a tester's screen tells apart, each with what to do
+         *     (:data:`FAILURE_REASONS`). The mapping (:func:`connector_result`) names
+         *     it on every result it fits, a query's too: ``NO_DATA`` is an answer to a
+         *     query and a failed test of a connection, and the reader decides which it
+         *     is. An outcome none of the seven fits (a 5xx, a refused connection, a
+         *     rejected query) names none.
+         * @enum {string}
+         */
+        FailureReason: "invalid_credential" | "missing_scope" | "wrong_site" | "tls_failed" | "timeout" | "rate_limited" | "no_data";
+        /**
          * Feeder
          * @description A serialized feeder row. Credentials in jdbc_config and redis_config are masked.
          */
@@ -12727,6 +12969,334 @@ export interface components {
             value: unknown;
         };
         /**
+         * FileFacts
+         * @description One file as the server read it: its name (as the browser gave it),
+         *     the encoding of its text and whether it was gzip.
+         */
+        FileFacts: {
+            /** @default utf-8 */
+            encoding: components["schemas"]["TextEncoding"];
+            /**
+             * Gzip
+             * @default false
+             */
+            gzip: boolean;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
+         * FileFormat
+         * @description What kind of traffic file a packet was read from: a table (a Grafana
+         *     export is one, told by its header), the JSON answer of a Prometheus
+         *     ``query_range``, or an access log.
+         * @enum {string}
+         */
+        FileFormat: "table" | "grafana_export" | "prometheus_answer" | "access_log";
+        /**
+         * FileFormat
+         * @description What kind of traffic file a packet was read from: a table (a Grafana
+         *     export is one, told by its header), the JSON answer of a Prometheus
+         *     ``query_range``, or an access log.
+         * @enum {string}
+         */
+        "FileFormat-Input": "table" | "grafana_export" | "prometheus_answer" | "access_log";
+        /**
+         * FileImportMapping
+         * @description How a traffic file's columns become a packet: the answers of the
+         *     file card, each left out (``None``) where the server's proposal stands.
+         *     A preview answers the whole mapping, proposal and answers together; a
+         *     save is refused while a question it asks is open.
+         *
+         *     Time: its ``time_column`` (a table) or ``time_key`` (JSON lines), its
+         *     ``time_format`` and which end of the bucket it ``time_marks``. Count: its
+         *     ``count_column``, ``count_kind``, ``decimal_mark`` and what a bucket
+         *     without a number is (``missing``). Then the optional ``route_column`` and
+         *     ``quality_column``, the ``unit``, the ``timezone``, the ``query`` the
+         *     numbers were read with and the ``entry_route``; an empty
+         *     ``route_column`` or ``quality_column`` answers that the table has none,
+         *     whatever the server proposed. A column of numbers
+         *     without times is placed by ``start`` (the first bucket's) and
+         *     ``bucket_seconds``, which also names the bucket of a file too short to
+         *     tell it.
+         */
+        FileImportMapping: {
+            /** Bucket Seconds */
+            bucket_seconds?: number | null;
+            /** Count Column */
+            count_column?: string | null;
+            count_kind?: components["schemas"]["CountKind"] | null;
+            decimal_mark?: components["schemas"]["DecimalMark"] | null;
+            /** Entry Route */
+            entry_route?: string | null;
+            missing?: components["schemas"]["MissingCounts"] | null;
+            /** Quality Column */
+            quality_column?: string | null;
+            /** Query */
+            query?: string | null;
+            /** Route Column */
+            route_column?: string | null;
+            /** Start */
+            start?: string | null;
+            /** Time Column */
+            time_column?: string | null;
+            time_format?: components["schemas"]["TimeFormat"] | null;
+            /** Time Key */
+            time_key?: string | null;
+            time_marks?: components["schemas"]["TimeMark"] | null;
+            /** Timezone */
+            timezone?: string | null;
+            unit?: components["schemas"]["PacketUnit"] | null;
+        };
+        /**
+         * FileImportMapping
+         * @description How a traffic file's columns become a packet: the answers of the
+         *     file card, each left out (``None``) where the server's proposal stands.
+         *     A preview answers the whole mapping, proposal and answers together; a
+         *     save is refused while a question it asks is open.
+         *
+         *     Time: its ``time_column`` (a table) or ``time_key`` (JSON lines), its
+         *     ``time_format`` and which end of the bucket it ``time_marks``. Count: its
+         *     ``count_column``, ``count_kind``, ``decimal_mark`` and what a bucket
+         *     without a number is (``missing``). Then the optional ``route_column`` and
+         *     ``quality_column``, the ``unit``, the ``timezone``, the ``query`` the
+         *     numbers were read with and the ``entry_route``; an empty
+         *     ``route_column`` or ``quality_column`` answers that the table has none,
+         *     whatever the server proposed. A column of numbers
+         *     without times is placed by ``start`` (the first bucket's) and
+         *     ``bucket_seconds``, which also names the bucket of a file too short to
+         *     tell it.
+         */
+        "FileImportMapping-Input": {
+            /**
+             * Bucket Seconds
+             * @default null
+             */
+            bucket_seconds: number | null;
+            /**
+             * Count Column
+             * @default null
+             */
+            count_column: string | null;
+            /** @default null */
+            count_kind: components["schemas"]["CountKind-Input"] | null;
+            /** @default null */
+            decimal_mark: components["schemas"]["DecimalMark-Input"] | null;
+            /**
+             * Entry Route
+             * @default null
+             */
+            entry_route: string | null;
+            /** @default null */
+            missing: components["schemas"]["MissingCounts-Input"] | null;
+            /**
+             * Quality Column
+             * @default null
+             */
+            quality_column: string | null;
+            /**
+             * Query
+             * @default null
+             */
+            query: string | null;
+            /**
+             * Route Column
+             * @default null
+             */
+            route_column: string | null;
+            /**
+             * Start
+             * @default null
+             */
+            start: string | null;
+            /**
+             * Time Column
+             * @default null
+             */
+            time_column: string | null;
+            /** @default null */
+            time_format: components["schemas"]["TimeFormat-Input"] | null;
+            /**
+             * Time Key
+             * @default null
+             */
+            time_key: string | null;
+            /** @default null */
+            time_marks: components["schemas"]["TimeMark-Input"] | null;
+            /**
+             * Timezone
+             * @default null
+             */
+            timezone: string | null;
+            /** @default null */
+            unit: components["schemas"]["PacketUnit-Input"] | null;
+        };
+        /**
+         * FilePacketUpload
+         * @description A preview or save body carrying one or more traffic files, read with the answers of ``mapping``.
+         */
+        FilePacketUpload: {
+            /**
+             * Browser Timezone
+             * @description IANA name of the browser's time zone: the packet's zone when the mapping names none (else UTC).
+             * @default null
+             */
+            browser_timezone: string | null;
+            /**
+             * Files
+             * @description A table (CSV, TSV, a Grafana export, a pasted column), a Prometheus query_range answer, an access log or a JSON packet; gzip and UTF-16 with a BOM included.
+             */
+            files: components["schemas"]["TrafficFile"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            format: "file";
+            /** @description The answers of the file card; a field left out keeps the server's proposal. */
+            mapping?: components["schemas"]["FileImportMapping"];
+        };
+        /**
+         * FileQuestion
+         * @description A question about the file the mapping has not answered: the mapping
+         *     field that answers it, the question in the server's words, and the
+         *     answers to choose from when they are the file's own (the keys of a JSON
+         *     line).
+         */
+        FileQuestion: {
+            /** Field */
+            field: string;
+            /** Options */
+            options?: string[];
+            /** Text */
+            text: string;
+        };
+        /**
+         * FileReading
+         * @description What the server read of an upload's traffic files, answered beside the
+         *     packet's preview: the format, each file, a table's columns (and those no
+         *     answer reads), a JSON line's keys, the mapping as the server reads it
+         *     (its proposal and the answers), the questions still open, and what the
+         *     file gave: its data rows (a log: the lines counted), the bucket and the
+         *     window, the buckets without a number, those the answer filled and the
+         *     lines skipped. The bucket and window are ``None`` while the file cannot
+         *     tell them yet.
+         */
+        FileReading: {
+            /** Bucket Seconds */
+            bucket_seconds?: number | null;
+            /** Columns */
+            columns?: string[];
+            /**
+             * Data Rows
+             * @default 0
+             */
+            data_rows: number;
+            /** Files */
+            files?: components["schemas"]["FileFacts"][];
+            /**
+             * Filled Buckets
+             * @default 0
+             */
+            filled_buckets: number;
+            format: components["schemas"]["FileFormat"];
+            /** Header */
+            header?: boolean | null;
+            log_format?: components["schemas"]["AccessLogFormat"] | null;
+            mapping?: components["schemas"]["FileImportMapping"];
+            /**
+             * Missing Buckets
+             * @default 0
+             */
+            missing_buckets: number;
+            /** Questions */
+            questions?: components["schemas"]["FileQuestion"][];
+            separator?: components["schemas"]["TableSeparator"] | null;
+            /** Skipped Lines */
+            skipped_lines?: components["schemas"]["SkippedLines"][];
+            /** Time Keys */
+            time_keys?: string[];
+            /** Unused Columns */
+            unused_columns?: string[];
+            window?: components["schemas"]["PacketWindow"] | null;
+        };
+        /**
+         * FileSource
+         * @description What LoadCraft read a packet from when it read a traffic file,
+         *     written by the server only: the file's format, how its text is
+         *     written, the mapping it was read with, how many buckets without a row
+         *     the mapping filled in, and the access log lines not counted. Never the
+         *     name of a file, a line or a cell.
+         */
+        FileSource: {
+            /** Encodings */
+            encodings?: components["schemas"]["TextEncoding"][];
+            /**
+             * Files
+             * @default 1
+             */
+            files: number;
+            /**
+             * Filled Buckets
+             * @default 0
+             */
+            filled_buckets: number;
+            format: components["schemas"]["FileFormat"];
+            /**
+             * Gzip Files
+             * @default 0
+             */
+            gzip_files: number;
+            /** Header */
+            header?: boolean | null;
+            log_format?: components["schemas"]["AccessLogFormat"] | null;
+            mapping?: components["schemas"]["FileImportMapping"];
+            separator?: components["schemas"]["TableSeparator"] | null;
+            /** Skipped Lines */
+            skipped_lines?: components["schemas"]["SkippedLines"][];
+        };
+        /**
+         * FileSource
+         * @description What LoadCraft read a packet from when it read a traffic file,
+         *     written by the server only: the file's format, how its text is
+         *     written, the mapping it was read with, how many buckets without a row
+         *     the mapping filled in, and the access log lines not counted. Never the
+         *     name of a file, a line or a cell.
+         */
+        "FileSource-Input": {
+            /** Encodings */
+            encodings?: components["schemas"]["TextEncoding-Input"][];
+            /**
+             * Files
+             * @default 1
+             */
+            files: number;
+            /**
+             * Filled Buckets
+             * @default 0
+             */
+            filled_buckets: number;
+            format: components["schemas"]["FileFormat-Input"];
+            /**
+             * Gzip Files
+             * @default 0
+             */
+            gzip_files: number;
+            /**
+             * Header
+             * @default null
+             */
+            header: boolean | null;
+            /** @default null */
+            log_format: components["schemas"]["AccessLogFormat-Input"] | null;
+            mapping?: components["schemas"]["FileImportMapping-Input"];
+            /** @default null */
+            separator: components["schemas"]["TableSeparator-Input"] | null;
+            /** Skipped Lines */
+            skipped_lines?: components["schemas"]["SkippedLines-Input"][];
+        };
+        /**
          * FinishReviewResponse
          * @description The review session closed: its timeline, stills, action log and the
          *     run's browser recordings are deleted; its flows stay.
@@ -12760,17 +13330,29 @@ export interface components {
             dataset_id?: string | null;
             /** Dataset Name */
             dataset_name?: string | null;
+            /** Environment Id */
+            environment_id?: string | null;
+            /** Flow Id */
+            flow_id?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "bind" | "rebind" | "expand_rows" | "switch_strategy" | "create_dataset" | "use_redis_pool" | "provision_accounts" | "regenerate_dataset";
+            kind: "bind" | "rebind" | "expand_rows" | "switch_strategy" | "create_dataset" | "use_redis_pool" | "provision_accounts" | "regenerate_dataset" | "upload_rows";
+            /** Reason */
+            reason?: string | null;
+            /** Request Name */
+            request_name?: string | null;
             /** Rows */
             rows?: number | null;
+            /** Scenario Id */
+            scenario_id?: string | null;
             /** Slot */
             slot?: string | null;
             /** Strategy */
             strategy?: string | null;
+            /** Target Url */
+            target_url?: string | null;
         };
         /**
          * FlakyValidatorReport
@@ -13841,6 +14423,11 @@ export interface components {
             description: string;
             /** Environment Id */
             environment_id?: string | null;
+            /**
+             * Keep Account As Dataset
+             * @default false
+             */
+            keep_account_as_dataset: boolean;
             /** Max Steps */
             max_steps?: number | null;
             /** Target Url */
@@ -14220,6 +14807,11 @@ export interface components {
             excluded_entry_indices?: number[] | null;
             /** Flow Name */
             flow_name: string;
+            /**
+             * Keep Account As Dataset
+             * @default false
+             */
+            keep_account_as_dataset: boolean;
             /** Rejected Correlations */
             rejected_correlations?: components["schemas"]["CorrelationRef"][] | null;
         };
@@ -14235,6 +14827,7 @@ export interface components {
             flow_name: string;
             /** Flows */
             flows?: components["schemas"]["HARGeneratedFlowSummary"][] | null;
+            kept_account?: components["schemas"]["KeptAccountDataset"] | null;
             /** Warning */
             warning?: string | null;
         };
@@ -14457,11 +15050,13 @@ export interface components {
         /**
          * IngestRecipe
          * @description How a sender pushes packets: the command, the scripts, the address
-         *     they go to, and the windows the log recipe cuts out.
+         *     they go to, and the windows the scripts that read logs cut out
+         *     (``--exclude``).
          *
          *     ``warning`` says when that address is not configured: ``curl`` is then
-         *     empty, the log script has no address (it writes with ``--out``), and
-         *     only the Prometheus shape script carries a placeholder in its place.
+         *     empty, loadcraft_session_profile.py and loadcraft_access_log.py have no
+         *     address (each writes its file with ``--out``), and only
+         *     loadcraft_prometheus_shape.py carries a placeholder in its place.
          *     ``excluded_windows`` are the measured
          *     load windows of the project's own runs, in the packet's own shape;
          *     ``runs_without_window`` are runs that have none (``run_window_unknown``),
@@ -14479,9 +15074,12 @@ export interface components {
             /**
              * @default {
              *       "max_bucket_seconds": 3600,
+             *       "max_file_bytes": 15728640,
              *       "max_packet_bytes": 20971520,
              *       "max_routes": 500,
              *       "max_rows": 250000,
+             *       "max_uncompressed_bytes": 536870912,
+             *       "max_upload_files": 32,
              *       "max_window_days": 31,
              *       "min_bucket_seconds": 1,
              *       "packets_per_token_per_hour": 60,
@@ -14522,9 +15120,12 @@ export interface components {
             /**
              * @default {
              *       "max_bucket_seconds": 3600,
+             *       "max_file_bytes": 15728640,
              *       "max_packet_bytes": 20971520,
              *       "max_routes": 500,
              *       "max_rows": 250000,
+             *       "max_uncompressed_bytes": 536870912,
+             *       "max_upload_files": 32,
              *       "max_window_days": 31,
              *       "min_bucket_seconds": 1,
              *       "packets_per_token_per_hour": 60,
@@ -14542,8 +15143,11 @@ export interface components {
          * @description A push token as the list shows it: never its secret, only the prefix
          *     that tells it apart.
          *
-         *     ``last_outcome`` and ``last_refusal_codes`` are those of its newest push
-         *     (its newest attempt row); ``None`` and empty for a token never used.
+         *     ``last_outcome`` and ``last_refusals`` are those of its newest push (its
+         *     newest attempt row); ``None`` and empty for a token never used. The
+         *     attempt keeps only the codes of a refusal, so each is answered with its
+         *     sentence (``PACKET_REFUSAL_SENTENCES``, walkthrough SC-FU S1): the words
+         *     the list shows, the code beside them.
          */
         IngestTokenSummary: {
             /**
@@ -14558,8 +15162,8 @@ export interface components {
             /** Label */
             label: string;
             last_outcome?: components["schemas"]["IngestOutcome"] | null;
-            /** Last Refusal Codes */
-            last_refusal_codes?: string[];
+            /** Last Refusals */
+            last_refusals?: components["schemas"]["PacketRefusalReason"][];
             /** Last Used At */
             last_used_at?: string | null;
             /** Prefix */
@@ -14682,8 +15286,8 @@ export interface components {
             /** Label */
             label: string;
             last_outcome?: components["schemas"]["IngestOutcome"] | null;
-            /** Last Refusal Codes */
-            last_refusal_codes?: string[];
+            /** Last Refusals */
+            last_refusals?: components["schemas"]["PacketRefusalReason"][];
             /** Last Used At */
             last_used_at?: string | null;
             /** Prefix */
@@ -14748,6 +15352,16 @@ export interface components {
              */
             format: "json";
             packet: components["schemas"]["TrafficPacketV1"];
+        };
+        /**
+         * KeptAccountDataset
+         * @description The dataset a sign-in account was kept as: its id and its name.
+         */
+        KeptAccountDataset: {
+            /** Dataset Id */
+            dataset_id: string;
+            /** Name */
+            name: string;
         };
         /** LivenessResponse */
         LivenessResponse: {
@@ -15001,6 +15615,20 @@ export interface components {
             warnings?: string[];
         };
         /**
+         * MissingCounts
+         * @description What a bucket without a number is: a ``gap`` (no data) or a ``zero``
+         *     (nothing happened).
+         * @enum {string}
+         */
+        MissingCounts: "gap" | "zero";
+        /**
+         * MissingCounts
+         * @description What a bucket without a number is: a ``gap`` (no data) or a ``zero``
+         *     (nothing happened).
+         * @enum {string}
+         */
+        "MissingCounts-Input": "gap" | "zero";
+        /**
          * ModelConfigurationErrorResponse
          * @description Body of the global ModelConfigurationError handler (503).
          */
@@ -15040,7 +15668,7 @@ export interface components {
         NeedsInputItem: {
             /**
              * Definite
-             * @description true: the steps fail as built (answered 401, or a value they need has no source; a data_column item with provided=all is false). false: a suspicion or an open question.
+             * @description true: the documentation proves a failure (the steps are answered 401 as built). false: a suspicion or an open question.
              * @default false
              */
             definite: boolean;
@@ -15052,9 +15680,9 @@ export interface components {
             field: string;
             /**
              * Kind
-             * @description What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies; data_column: value steps read from a data column no step produces (see provided). null: kind this version does not know (see kind_raw).
+             * @description What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).
              */
-            kind?: ("poll_status" | "websocket_frames" | "auth" | "step_outside_approved_endpoints" | "asyncapi_channel_parameter" | "obstacle" | "credential_scheme" | "static_credential" | "data_column") | null;
+            kind?: ("poll_status" | "websocket_frames" | "auth" | "step_outside_approved_endpoints" | "asyncapi_channel_parameter" | "obstacle" | "credential_scheme" | "static_credential") | null;
             /**
              * Kind Raw
              * @description The stored kind when it is not one of the above; else null.
@@ -15062,29 +15690,14 @@ export interface components {
             kind_raw?: string | null;
             /**
              * Location
-             * @description Where the value goes: path, query or body (data_column); header, query or cookie (static_credential).
+             * @description Where the key goes: header, query or cookie (static_credential).
              */
             location?: string | null;
-            /**
-             * Operations
-             * @description "METHOD path" of each of `steps`, same order (data_column); empty when not stored.
-             */
-            operations?: string[];
-            /**
-             * Parameter
-             * @description Name of the parameter or body field taking the value (data_column).
-             */
-            parameter?: string | null;
             /**
              * Producer
              * @description Operation that issued that token, "METHOD path" (credential_scheme).
              */
             producer?: string | null;
-            /**
-             * Provided
-             * @description data_column only: which active scenarios of the flow have a dataset with the column pinned. none: no scenario has (also when the flow has none); some: one or more have, one or more do not (their runs lack the column); all: every one has. null for other kinds.
-             */
-            provided?: ("none" | "some" | "all") | null;
             /**
              * Question
              * @description What the user is asked; at most 500 characters.
@@ -15092,23 +15705,13 @@ export interface components {
              */
             question: string;
             /**
-             * Scenarios Providing
-             * @description data_column only: active scenarios of the flow with the column pinned.
-             */
-            scenarios_providing?: number | null;
-            /**
-             * Scenarios Total
-             * @description data_column only: active scenarios of the flow.
-             */
-            scenarios_total?: number | null;
-            /**
              * Scheme
              * @description Security scheme concerned (credential kinds only).
              */
             scheme?: string | null;
             /**
              * Slot
-             * @description Data column the value is read from (static_credential, data_column).
+             * @description Data column the key is read from (static_credential).
              */
             slot?: string | null;
             /**
@@ -15197,6 +15800,52 @@ export interface components {
             on_regression: boolean;
             /** Slack Webhook Url */
             slack_webhook_url?: string | null;
+        };
+        /**
+         * ObservabilityConnectionView
+         * @description A connection as an answer shows it: never its secret, nor the
+         *     reference it is stored under; ``has_credential`` says whether it has
+         *     one.
+         */
+        ObservabilityConnectionView: {
+            /** Allowed Purposes */
+            allowed_purposes: components["schemas"]["ConnectionPurpose"][];
+            /** Base Url */
+            base_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Has Credential */
+            has_credential: boolean;
+            /** Id */
+            id: string;
+            last_test: components["schemas"]["ConnectionTestOutcome"] | null;
+            /** Owner User Id */
+            owner_user_id: string;
+            /** Project Id */
+            project_id: string;
+            /** Provider */
+            provider: {
+                [key: string]: unknown;
+            };
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Rotated At */
+            rotated_at: string | null;
+            /** Scopes */
+            scopes: string[];
+            /** Source Kind */
+            source_kind: string;
+            status: components["schemas"]["ConnectionStatus"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
         };
         /**
          * OmittedJourneySlice
@@ -15444,6 +16093,14 @@ export interface components {
          *     merged. A run window crossing an unusable interval is refused later, when
          *     the window is chosen. ``session_profile`` is the section's own report,
          *     ``None`` for a packet without one (every snapshot stored before it).
+         *
+         *     ``total_count`` sums the rows ``in_total`` names: the sender's own
+         *     route-less series when the packet has one, otherwise its routes; never
+         *     both. ``entry_route_count`` sums the rows of the packet's entry route
+         *     (zero when it has none), ``None`` for a packet naming no entry route.
+         *     A report is stored with its snapshot and read back as stored, so one
+         *     saved before a field existed reads back with its default (no entry-route
+         *     total) and keeps the total it was saved with.
          */
         PacketQualityReport: {
             /**
@@ -15451,6 +16108,8 @@ export interface components {
              * @default 0
              */
             buckets: number;
+            /** Entry Route Count */
+            entry_route_count?: number | null;
             /** Gaps */
             gaps?: components["schemas"]["PacketWindow"][];
             /**
@@ -15478,6 +16137,17 @@ export interface components {
             total_count: number;
             /** Unusable */
             unusable?: components["schemas"]["PacketWindow"][];
+        };
+        /**
+         * PacketRefusalReason
+         * @description A refusal as only its code was kept (a push token's last push): the
+         *     code and its sentence, never a row or a message.
+         */
+        PacketRefusalReason: {
+            /** Code */
+            code: string;
+            /** Sentence */
+            sentence: string;
         };
         /**
          * PacketRow
@@ -15552,8 +16222,13 @@ export interface components {
         /**
          * PacketSource
          * @description Where the counts came from, shown and audited as text, never executed.
+         *
+         *     ``file`` is what LoadCraft read a traffic file with; only the server
+         *     writes it, so a packet sent with one is refused
+         *     ``source_file_server_only``.
          */
         PacketSource: {
+            file?: components["schemas"]["FileSource"] | null;
             /** Kind */
             kind: string;
             /** Query */
@@ -15562,8 +16237,14 @@ export interface components {
         /**
          * PacketSource
          * @description Where the counts came from, shown and audited as text, never executed.
+         *
+         *     ``file`` is what LoadCraft read a traffic file with; only the server
+         *     writes it, so a packet sent with one is refused
+         *     ``source_file_server_only``.
          */
         "PacketSource-Input": {
+            /** @default null */
+            file: components["schemas"]["FileSource-Input"] | null;
             /** Kind */
             kind: string;
             /**
@@ -16049,6 +16730,11 @@ export interface components {
              * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
              */
             series_source: string;
+            /**
+             * Series Unreachable Detail
+             * @description With series_source metrics_backend_unreachable: the sentence a 503 of the same outage carries (the metrics store, its address, the status, whether to retry); null otherwise
+             */
+            series_unreachable_detail?: string | null;
             /** @description The snapshot the plan was fitted on, as the project's snapshot list names it (with the label of the token that sent it); None only when the project no longer has it (snapshot_not_found) */
             snapshot?: components["schemas"]["SnapshotSummary"] | null;
             verdict: components["schemas"]["OverlayVerdict"];
@@ -16255,12 +16941,27 @@ export interface components {
         ProductionTrafficLimits: {
             /** Max Bucket Seconds */
             max_bucket_seconds: number;
+            /**
+             * Max File Bytes
+             * @default 15728640
+             */
+            max_file_bytes: number;
             /** Max Packet Bytes */
             max_packet_bytes: number;
             /** Max Routes */
             max_routes: number;
             /** Max Rows */
             max_rows: number;
+            /**
+             * Max Uncompressed Bytes
+             * @default 536870912
+             */
+            max_uncompressed_bytes: number;
+            /**
+             * Max Upload Files
+             * @default 32
+             */
+            max_upload_files: number;
             /** Max Window Days */
             max_window_days: number;
             /** Min Bucket Seconds */
@@ -16906,16 +17607,19 @@ export interface components {
         };
         /**
          * ProvisionAccountsBody
-         * @description Provision N fresh accounts by replaying the project's register flow.
+         * @description Provision N fresh accounts by replaying a register request.
          *
-         *     ``environment_id`` names the project environment to create the accounts
-         *     on — the one the run will target; None creates them on the project's
-         *     default environment. ``register_operation`` (BE-17) names the operation
-         *     of the project's OpenAPI spec that creates an account — ``METHOD:/path``
-         *     or an ``operationId``; the register request is then built from its
-         *     schema, and ``scenario_id`` / ``flow_id`` are not needed (nor read).
-         *     ``confirm_protected`` must be true when the target environment is
-         *     protected; without it the route answers 409
+         *     ``register_operation`` (BE-17) names the operation of the project's
+         *     OpenAPI spec that creates an account — ``METHOD:/path`` or an
+         *     ``operationId``; the register request is then built from its schema, and
+         *     ``scenario_id`` / ``flow_id`` are not read. Without it, ``flow_id`` names
+         *     the flow whose register request is replayed; ``scenario_id`` a scenario
+         *     whose own artifact is searched first. With neither, the project's flows
+         *     are searched — the request the project's provisioning availability
+         *     finds. ``environment_id`` names the project environment to create the
+         *     accounts on — the one the run will target; None creates them on the
+         *     project's default environment. ``confirm_protected`` must be true when
+         *     the target environment is protected; without it the route answers 409
          *     ``protected_environment_requires_confirmation`` before sending anything.
          */
         ProvisionAccountsBody: {
@@ -17038,9 +17742,10 @@ export interface components {
         /**
          * RecipeScript
          * @description One script of the recipe: the file name to save it as, what it does,
-         *     its text, and the command a page shows for it (empty when it shows
-         *     none: the log script's writes the packet with ``--out``, so it runs
-         *     without a token and without an address).
+         *     its text, and the command a page shows for it, empty when it shows none.
+         *     loadcraft_session_profile.py and loadcraft_access_log.py come with one:
+         *     each writes its file with --out, so it runs without a token and without
+         *     an address.
          */
         RecipeScript: {
             /**
@@ -17652,7 +18357,7 @@ export interface components {
             content: string;
             /**
              * Expected Content Hash
-             * @description SHA-256 hash of the content the client last read. When provided, the server rejects the update with 409 Conflict if the stored hash differs (optimistic concurrency).
+             * @description The content_hash of the content the client last read. When provided, the server rejects the update with 409 Conflict if the stored hash differs (optimistic concurrency).
              */
             expected_content_hash?: string | null;
             /** File Name */
@@ -17886,6 +18591,8 @@ export interface components {
         RetryFlowResponse: {
             /** Flow Id */
             flow_id: string;
+            /** Name */
+            name?: string | null;
             /** Note */
             note?: string | null;
         };
@@ -18010,6 +18717,14 @@ export interface components {
             title: string;
         };
         /**
+         * RunKeptAccountResponse
+         * @description NL-FU-D (D8): the dataset the run kept its sign-in account as
+         *     (walkthrough A6) — ``None`` when it kept none.
+         */
+        RunKeptAccountResponse: {
+            kept_account?: components["schemas"]["KeptAccountDataset"] | null;
+        };
+        /**
          * RunManifestView
          * @description Snapshot written before load started; null unless run_manifest_state is captured.
          */
@@ -18096,6 +18811,11 @@ export interface components {
              * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
              */
             series_source: string;
+            /**
+             * Series Unreachable Detail
+             * @description With series_source metrics_backend_unreachable: the sentence a 503 of the same outage carries (the metrics store, its address, the status, whether to retry); null otherwise
+             */
+            series_unreachable_detail?: string | null;
             verdict: components["schemas"]["ThinkTimeVerdict"];
         };
         /**
@@ -18197,6 +18917,8 @@ export interface components {
             note?: string | null;
             /** Path Index */
             path_index?: number | null;
+            /** Request Count */
+            request_count?: number | null;
             /** Version */
             version?: number | null;
         };
@@ -18408,6 +19130,8 @@ export interface components {
                 message: string;
                 /** @description Failing request's name in the run. */
                 request_name: string | null;
+                /** @description Base URL the run was sent to, when no request reached the target (target_unreachable). */
+                target_base_url: string | null;
             } | null;
             /** Format: date-time */
             finished_at: string | null;
@@ -18677,6 +19401,8 @@ export interface components {
             flow_change_reason?: string | null;
             /** Flow Id */
             flow_id?: string | null;
+            /** Flow Request Count */
+            flow_request_count?: number | null;
             /** Flow Version */
             flow_version?: number | null;
             /**
@@ -19136,6 +19862,40 @@ export interface components {
             worst_edge_ms?: number | null;
         };
         /**
+         * SkipReason
+         * @description Why an access log line was not counted: it is not a line of the log's
+         *     format, it names no request, or its time cannot be read.
+         * @enum {string}
+         */
+        SkipReason: "not_in_format" | "no_request" | "no_time";
+        /**
+         * SkipReason
+         * @description Why an access log line was not counted: it is not a line of the log's
+         *     format, it names no request, or its time cannot be read.
+         * @enum {string}
+         */
+        "SkipReason-Input": "not_in_format" | "no_request" | "no_time";
+        /**
+         * SkippedLines
+         * @description How many lines of an access log were not counted, and why: never a
+         *     line itself.
+         */
+        SkippedLines: {
+            /** Lines */
+            lines: number;
+            reason: components["schemas"]["SkipReason"];
+        };
+        /**
+         * SkippedLines
+         * @description How many lines of an access log were not counted, and why: never a
+         *     line itself.
+         */
+        "SkippedLines-Input": {
+            /** Lines */
+            lines: number;
+            reason: components["schemas"]["SkipReason-Input"];
+        };
+        /**
          * SlaVerdict
          * @description LoadCraft SLA verdict from simulation.log; null if the load container did not finish.
          */
@@ -19143,10 +19903,10 @@ export interface components {
             assertions: Record<string, unknown>[];
             gatling_disagrees: boolean;
             gatling_exit_code: number | null;
-            /** @description Refusal reason. */
+            /** @description Refusal reason; for not_judged, why nothing was judged (target_unreachable). */
             reason: string | null;
             /** @enum {string} */
-            status: "passed" | "failed" | "refused";
+            status: "passed" | "failed" | "refused" | "not_judged";
         } | null;
         /**
          * SlotBindingState
@@ -19366,9 +20126,12 @@ export interface components {
             /**
              * @default {
              *       "max_bucket_seconds": 3600,
+             *       "max_file_bytes": 15728640,
              *       "max_packet_bytes": 20971520,
              *       "max_routes": 500,
              *       "max_rows": 250000,
+             *       "max_uncompressed_bytes": 536870912,
+             *       "max_upload_files": 32,
              *       "max_window_days": 31,
              *       "min_bucket_seconds": 1,
              *       "packets_per_token_per_hour": 60,
@@ -19388,8 +20151,13 @@ export interface components {
          *     ``content_sha256`` is the digest of the packet's canonical form, the one a
          *     saved snapshot of it carries. ``series`` holds the recorded points per
          *     route; a present bucket without a point for a route counted zero for it.
+         *     ``already_saved`` is the snapshot the file uploads already hold of this
+         *     packet, the one a save would answer (200) instead of storing another
+         *     (``held_snapshot``, walkthrough PR-FU P5); ``None`` when a save would
+         *     store it.
          */
         SnapshotPreview: {
+            already_saved?: components["schemas"]["SnapshotSummary"] | null;
             /** Bucket Seconds */
             bucket_seconds: number;
             /** Content Sha256 */
@@ -19962,6 +20730,18 @@ export interface components {
             /** Transition */
             transition: number;
         };
+        /**
+         * TableSeparator
+         * @description What separates the columns of a table.
+         * @enum {string}
+         */
+        TableSeparator: "," | ";" | "\t" | "|";
+        /**
+         * TableSeparator
+         * @description What separates the columns of a table.
+         * @enum {string}
+         */
+        "TableSeparator-Input": "," | ";" | "\t" | "|";
         /** TeamMemberResponse */
         TeamMemberResponse: {
             /** Added By */
@@ -20069,7 +20849,7 @@ export interface components {
             checked_at: string;
             /**
              * Protected
-             * @description Whether the environment is protected
+             * @description Whether the environment is protected (its own flag or inherited from its parent)
              * @default false
              */
             protected: boolean;
@@ -20863,6 +21643,20 @@ export interface components {
             project_id: string;
         };
         /**
+         * TextEncoding
+         * @description How a file's text is written: UTF-8 with or without its byte order
+         *     mark, or UTF-16 told by its own (a spreadsheet's "for Excel" export).
+         * @enum {string}
+         */
+        TextEncoding: "utf-8" | "utf-8-bom" | "utf-16le" | "utf-16be";
+        /**
+         * TextEncoding
+         * @description How a file's text is written: UTF-8 with or without its byte order
+         *     mark, or UTF-16 told by its own (a spreadsheet's "for Excel" export).
+         * @enum {string}
+         */
+        "TextEncoding-Input": "utf-8" | "utf-8-bom" | "utf-16le" | "utf-16be";
+        /**
          * ThinkLaw
          * @description The distribution one site draws from, in whole milliseconds.
          *
@@ -21045,7 +21839,7 @@ export interface components {
              * Code
              * @enum {string}
              */
-            code: "think_time_within_tolerance" | "think_time_outside_tolerance" | "too_few_transitions" | "think_time_partial_coverage" | "injector_saturated" | "injector_load_unmeasured" | "injection_start_unknown" | "injection_start_inconsistent" | "session_starts_not_emitted" | "think_time_verdict_unavailable_for_composition" | "think_time_not_recorded" | "think_time_loop_heads_unrecorded" | "think_time_no_sites" | "run_not_finished" | "metrics_backend_unreachable" | "series_absent" | "think_time_not_emitted";
+            code: "think_time_within_tolerance" | "think_time_outside_tolerance" | "too_few_transitions" | "think_time_partial_coverage" | "think_time_not_from_production" | "injector_saturated" | "injector_load_unmeasured" | "injection_start_unknown" | "injection_start_inconsistent" | "session_starts_not_emitted" | "think_time_verdict_unavailable_for_composition" | "think_time_not_recorded" | "think_time_loop_heads_unrecorded" | "think_time_no_sites" | "run_not_finished" | "metrics_backend_unreachable" | "series_absent" | "think_time_not_emitted";
             coverage?: components["schemas"]["ThinkTimeCoverage"] | null;
             /**
              * Delta Ms
@@ -21117,6 +21911,36 @@ export interface components {
             rps?: number | null;
         };
         /**
+         * TimeFormat
+         * @description How a table writes its times: ISO 8601 with an offset, a wall time
+         *     without a zone (read in the mapping's zone), unix seconds or unix
+         *     milliseconds.
+         * @enum {string}
+         */
+        TimeFormat: "iso_offset" | "local" | "unix_s" | "unix_ms";
+        /**
+         * TimeFormat
+         * @description How a table writes its times: ISO 8601 with an offset, a wall time
+         *     without a zone (read in the mapping's zone), unix seconds or unix
+         *     milliseconds.
+         * @enum {string}
+         */
+        "TimeFormat-Input": "iso_offset" | "local" | "unix_s" | "unix_ms";
+        /**
+         * TimeMark
+         * @description Which end of its bucket a time names: a spreadsheet and a log name its
+         *     start, a Grafana export and a Prometheus answer its end.
+         * @enum {string}
+         */
+        TimeMark: "bucket_start" | "bucket_end";
+        /**
+         * TimeMark
+         * @description Which end of its bucket a time names: a spreadsheet and a log name its
+         *     start, a Grafana export and a Prometheus answer its end.
+         * @enum {string}
+         */
+        "TimeMark-Input": "bucket_start" | "bucket_end";
+        /**
          * TimelinePlan
          * @description The human plan one attempt of a path drives: the approved path's steps
          *     as the human approved them (random picks resolved), never the plan the
@@ -21165,7 +21989,9 @@ export interface components {
          *     step belongs to no attempt (``None``) and carries ``sign_in`` instead:
          *     the run's sign-in it is part of, counted from 1 (a fresh sign-in after
          *     the session died is the next one). ``step_number`` counts the agent's
-         *     steps of the attempt from 1 (a sign-in step has none). Texts never carry
+         *     steps of the attempt from 1 (a sign-in step has none, nor has a plan
+         *     step the agent saw done on the page, ``reason_kind='observed'``: it is
+         *     no action of the attempt). Texts never carry
          *     a ``{{`` token or a selector; ``failure`` is set only with ``outcome
          *     == 'failed'``, ``still_missing`` only without ``still_id``.
          */
@@ -21205,7 +22031,7 @@ export interface components {
             /** Reason */
             reason?: string | null;
             /** Reason Kind */
-            reason_kind?: ("plan_step" | "clearing_the_way" | "signing_in" | "operator") | null;
+            reason_kind?: ("plan_step" | "clearing_the_way" | "signing_in" | "operator" | "observed") | null;
             /** Sign In */
             sign_in?: number | null;
             /**
@@ -21253,6 +22079,20 @@ export interface components {
             status_code: "OK" | "ERROR";
             /** @description Lowercase hex, leading zeros stripped. */
             trace_id: string;
+        };
+        /**
+         * TrafficFile
+         * @description One file of a ``file`` upload: its name, said back in a refusal and
+         *     never stored, and its bytes in base64.
+         */
+        TrafficFile: {
+            /** Data */
+            data: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
         };
         /**
          * TrafficPacketRefusal
@@ -22093,6 +22933,19 @@ export interface components {
             spec_url?: string | null;
         };
         /**
+         * UploadPreview
+         * @description What the server read of an upload and what saving it would store,
+         *     without storing anything: ``file`` is what it read of a traffic file
+         *     (its format, the mapping it proposes with the answers given, the
+         *     questions still open), ``None`` for a JSON packet; ``snapshot`` is the
+         *     preview of the snapshot, ``None`` while a question of ``file`` is open
+         *     (a save is then refused mapping_incomplete).
+         */
+        UploadPreview: {
+            file?: components["schemas"]["FileReading"] | null;
+            snapshot?: components["schemas"]["SnapshotPreview"] | null;
+        };
+        /**
          * UseRedisPoolAction
          * @description Advisory: recommend a Redis "Live exclusive pool" for a slot that needs
          *     cross-injector exclusivity. Carries a note only — the actual Redis feeder
@@ -22524,6 +23377,8 @@ export interface components {
             chips?: string[];
             /** Content */
             content: string;
+            /** Kind */
+            kind?: string | null;
             /** Role */
             role: string;
         };
@@ -25348,7 +26203,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Packet refused (global TrafficPacketRefused handler); at most 50 refusals listed, rest counted. Codes include invalid_json, packet_id_conflict (packet_id reused with other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. */
+            /** @description Packet refused (global TrafficPacketRefused handler); at most 50 refusals listed, rest counted. Codes include invalid_json, source_file_server_only (source.file is written by the server only), packet_id_conflict (packet_id reused with other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -28296,7 +29151,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Protected environment without confirm=true. */
+            /** @description Protected environment (its own flag or inherited from its parent) without confirm=true. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -32373,6 +33228,11 @@ export interface operations {
                             saved_run_id: string | null;
                             saved_run_name: string | null;
                             scenario_id: string | null;
+                            /**
+                             * @description A finished self-check run's outcome in its scenario's terms (the check's verdict on the run it ended on, else the run's own reading); null for any other run and a self-check still running.
+                             * @enum {string|null}
+                             */
+                            self_check_status: "passed" | "passed_after_repair" | "failed" | "target_unreachable" | "interrupted" | "goal_step_missing" | null;
                             /** @description LoadCraft SLA verdict from simulation.log; null if the load container did not finish. */
                             sla_verdict: components["schemas"]["SlaVerdict"] | null;
                             /**
@@ -32747,6 +33607,11 @@ export interface operations {
                         /** @enum {string} */
                         run_manifest_state: "captured" | "pending" | "unavailable";
                         scenario_id: string | null;
+                        /**
+                         * @description A finished self-check run's outcome in its scenario's terms (the check's verdict on the run it ended on, else the run's own reading); null for any other run and a self-check still running.
+                         * @enum {string|null}
+                         */
+                        self_check_status: "passed" | "passed_after_repair" | "failed" | "target_unreachable" | "interrupted" | "goal_step_missing" | null;
                         /** @description LoadCraft SLA verdict from simulation.log; null if the load container did not finish. */
                         sla_verdict: components["schemas"]["SlaVerdict"] | null;
                         /** Format: date-time */
@@ -34058,8 +34923,17 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Any Loki failure, incl. unreachable ('Failed to query logs'); or 'Failed to query retention'. */
+            /** @description Loki query failed: detail names Loki, the status and whether to retry ('Failed to query logs' for an unclassified fault). */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Loki unavailable, rate limited or unreachable: detail names the source, its address and the status; Retry-After when Loki sent one. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34468,6 +35342,7 @@ export interface operations {
                 start_ts?: number | null;
                 end_ts?: number | null;
                 request_name?: string | null;
+                http_status?: number | null;
             };
             header?: {
                 Authorization?: string | null;
@@ -35879,7 +36754,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment without confirm_protected: code protected_environment_requires_confirmation, plus environment_name. */
+            /** @description detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment (its own flag or inherited from its parent) without confirm_protected: code protected_environment_requires_confirmation, plus environment_name. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -35959,14 +36834,14 @@ export interface operations {
                     };
                 };
             };
-            /** @description Target URL blocked by SSRF policy (detail string); or no register request found: detail {code: 'register_operation_required', message, candidates: [{register_operation, operation_id, summary}]} listing the spec's register-like POSTs. */
+            /** @description Feeder reads a live source (JDBC/Redis), no rows to append to; target or composed register URL refused by the SSRF policy (detail sentence); register path naming another origin than the target, absolute or protocol-relative (detail sentence naming the path); or no register request found: detail {code: 'register_operation_required', message, candidates: [{register_operation, operation_id, summary}]} listing the spec's register-like POSTs. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Also: probes disabled for the project. detail: 'Enable target probes in Project settings to provision accounts against the target.' */
+            /** @description Also: target probes disabled for the project (detail sentence). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35980,14 +36855,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment without confirm_protected: protected_environment_requires_confirmation, plus environment_name. */
+            /** @description detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment (its own flag or inherited from its parent) without confirm_protected: protected_environment_requires_confirmation, plus environment_name. */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Body validation (count 1–1000; no source given). Or detail {code, message, fields} for register_operation: register_operation_not_in_spec (also when no spec), register_operation_method_not_allowed (not POST), register_operation_unfillable, register_operation_dataset_mismatch. Or detail string: register body not encodable as its content type. */
+            /** @description Body validation (count 1–1000). Or detail {code, message, fields} for register_operation: register_operation_not_in_spec (also when no spec), register_operation_method_not_allowed (not POST), register_operation_unfillable, register_operation_dataset_mismatch. Or detail string: register body not encodable as its content type. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -36004,7 +36879,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description No account created; detail is the full ProvisionReport (created 0). */
+            /** @description No account created; detail is the full ProvisionReport (created 0) with its message. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -40967,6 +41842,405 @@ export interface operations {
             };
         };
     };
+    list_connections_api_v1_projects__project_id__observability_connections_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionList"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project. detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_connection_api_v1_projects__project_id__observability_connections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionCreate"];
+            };
+        };
+        responses: {
+            /** @description Created; has_credential true when a secret was given. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityConnectionView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project. detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: http(s), a host the SSRF guard accepts, no credential in it; source_kind: lowercase name; allowed_purposes: at least one. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_connection_api_v1_projects__project_id__observability_connections__connection_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityConnectionView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message}). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityConnectionView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message}). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectionRotate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityConnectionView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message}). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                connection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection with its newest test, passed or not. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservabilityConnectionView"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message}). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description source_kind_not_testable: no adapter reads the kind, nothing sent (detail: {error, message}); or path validation. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"] | components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+        };
+    };
     get_project_openapi_spec_api_v1_projects__project_id__openapi_get: {
         parameters: {
             query?: never;
@@ -41246,7 +42520,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Always two scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl and scripts use https://YOUR-LOADCRAFT-ADDRESS, warning set. */
+            /** @description Always three scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, the session log and access log scripts carry no address (each writes its file with --out), only the Prometheus shape script uses https://YOUR-LOADCRAFT-ADDRESS, warning set. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -41436,11 +42710,11 @@ export interface operations {
         /** @description At most 20 MB. */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JsonPacketUpload"] | components["schemas"]["CsvPacketUpload"];
+                "application/json": components["schemas"]["JsonPacketUpload"] | components["schemas"]["FilePacketUpload"];
             };
         };
         responses: {
-            /** @description packet_id already stored by the file channel with same content; existing snapshot returned, nothing stored. */
+            /** @description The file channel already holds this packet (same packet_id and content; a traffic file: same bytes and answers; a JSON packet without packet_id: same content); existing snapshot returned, nothing stored. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -41494,7 +42768,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Packet refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, session_profile_json_only, packet_id_conflict (same packet_id, other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. No FastAPI validation body. */
+            /** @description Upload refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, too_many_files, file_undecodable, file_too_large_uncompressed, unknown_timezone, formatted_number, source_file_server_only, no_usable_counts, mapping_incomplete, packet_id_conflict (same packet_id, other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. No FastAPI validation body. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -41528,7 +42802,7 @@ export interface operations {
         /** @description At most 20 MB. */
         requestBody: {
             content: {
-                "application/json": components["schemas"]["JsonPacketUpload"] | components["schemas"]["CsvPacketUpload"];
+                "application/json": components["schemas"]["JsonPacketUpload"] | components["schemas"]["FilePacketUpload"];
             };
         };
         responses: {
@@ -41538,7 +42812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SnapshotPreview"];
+                    "application/json": components["schemas"]["UploadPreview"];
                 };
             };
             /** @description Missing or invalid credentials. */
@@ -41577,7 +42851,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Packet refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, session_profile_json_only. No FastAPI validation body. */
+            /** @description Upload refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, too_many_files, file_undecodable, file_too_large_uncompressed, unknown_timezone, formatted_number, source_file_server_only, no_usable_counts, packet_id_conflict (same packet_id, other content). No FastAPI validation body. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -42475,6 +43749,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"] | components["schemas"]["HttpError"];
+                };
+            };
+        };
+    };
+    get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunKeptAccountResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No membership, token pinned to another project, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Unknown project; or run missing, not the caller's, or in another project (same detail). detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Unreachable (path parameters only). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

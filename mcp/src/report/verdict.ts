@@ -10,6 +10,8 @@
  * Vocabulary mapping (frontend kind -> state):
  *   ok                      -> sla_passed (the exact SLA verdict says passed) or
  *                              sla_not_judged (no exact verdict, or a refused one)
+ *   not_judged              -> sla_not_judged, with the reason `sla_not_judged:<why>` (the run
+ *                              reached no target, so it measured nothing)
  *   sla_fail,
  *   sla_and_invariants_fail -> sla_failed (violated invariants are named in `reasons`)
  *   invariants_violated     -> invariants_violated
@@ -34,7 +36,7 @@ export type ExecutionStatus =
 
 /** The exact SLA verdict, cut to what the rule reads (frontend `SlaVerdict`). */
 export interface SlaVerdictFact {
-  status: 'passed' | 'failed' | 'refused';
+  status: 'passed' | 'failed' | 'refused' | 'not_judged';
   reason?: string | null;
 }
 
@@ -161,7 +163,8 @@ function finishedVerdict(
 /**
  * resultsVerdict.ts:131-164 `deriveVerdict`: status decides first.
  *  - pending / building / running -> in_progress (:141-144)
- *  - completed -> a finished run (:145-150)
+ *  - completed -> sla_not_judged when the exact verdict is not_judged (the run reached no target),
+ *    otherwise a finished run (:145-150)
  *  - cancelled -> cancelled (:151-152)
  *  - failed -> an SLA failure only when the SLA facts say so (a legacy exit-2 row, or an exact
  *    failed verdict); otherwise run_failed. A refused exact verdict is a run failure whose SLA
@@ -176,6 +179,14 @@ export function runVerdict(execution: VerdictInput): Verdict {
     case 'cancelled':
       return { state: 'cancelled', reasons: [] };
     case 'completed':
+      // resultsVerdict.ts `deriveVerdict`: a run whose SLA was not judged (it reached no target)
+      // measured nothing, so its errors, its invariants and its thresholds judge nothing either
+      if (execution.sla_verdict?.status === 'not_judged') {
+        return {
+          state: 'sla_not_judged',
+          reasons: [`sla_not_judged:${execution.sla_verdict.reason ?? 'unknown'}`],
+        };
+      }
       return finishedVerdict(execution, slaFailure(execution));
     case 'failed': {
       const sla = slaFailure(execution);

@@ -275,6 +275,7 @@ describe('flows_describe_journeys: the plan of run 3', () => {
       app_context: 'Shop API',
       target_url: 'https://perf.example.com',
       environment_id: SHOP_WORLD_IDS.environments.perf,
+      keep_account_as_dataset: false,
       auth_credentials: { username: EMAIL, password: FILE_CANARY },
     });
     // The view data names the file and the key, never the address or the password.

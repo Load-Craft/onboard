@@ -234,6 +234,7 @@ export const projectPl: { readonly [K in keyof typeof projectEn]: Entry } = {
   'project_get_activity.sla.passed': 'dotrzymane',
   'project_get_activity.sla.failed': 'NIE dotrzymane',
   'project_get_activity.sla.refused': 'nie oceniono',
+  'project_get_activity.sla.not_judged': 'nie oceniono (cel nieosiągalny)',
   // project_list
   'project_list.header': {
     one: '{count} projekt:',

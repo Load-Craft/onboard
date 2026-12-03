@@ -298,10 +298,10 @@ export const TRAFFIC_IMPORT_SNAPSHOT = {
       doc: 'A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it.',
     },
     {
-      name: 'meta',
+      name: 'mapping',
       type: 'object',
       from_state: null,
-      doc: 'CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.',
+      doc: "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal.",
     },
     {
       name: 'save',

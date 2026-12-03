@@ -26,7 +26,7 @@ export interface RunRow {
   readonly savedRun: string | null;
   readonly requests: number | null;
   readonly ko: number | null;
-  readonly sla: 'passed' | 'failed' | 'refused' | null;
+  readonly sla: 'passed' | 'failed' | 'refused' | 'not_judged' | null;
   readonly errorMessage: string | null;
   /** Present when `include` asked for results: null for a run without a stored result. */
   readonly headline?: RunHeadline | null;

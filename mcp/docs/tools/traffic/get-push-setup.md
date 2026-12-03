@@ -26,7 +26,7 @@ API error there leaves the recipe and marks `tokens_state: "unavailable"`.
 `excluded_windows` (`count`, `items[]` at most 10: `start`, `end`, `reason`), `runs_without_window` (`count`, `items[]` at most
 10: `run` — the handle `e-xxxxxxxx` —, `start`, `target`), `runs_without_window_note`, `tokens` (how many push tokens the project
 has, revoked included; 0 when the list is unavailable), `active_tokens`, `token_list[]` (at most 20: `id`, `label`, `prefix`,
-`created_at`, `last_used_at`, `revoked_at` (null while in use), `last_outcome`, `last_refusal_codes` at most 5), `tokens_state` (`read` |
+`created_at`, `last_used_at`, `revoked_at` (null while in use), `last_outcome`, `last_refusal_codes` at most 5: the codes of the backend's `last_refusals`), `tokens_state` (`read` |
 `unavailable`), `limits` (`packets_per_token_per_hour`, `max_window_days`, `max_rows`, `max_routes`, `max_packet_bytes`).
 
 `tokens` is a number because the log template's slot `{tokens}` is filled from the data (a field of the data wins over the log

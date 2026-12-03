@@ -132,8 +132,8 @@
             "maxLength": 260,
             "description": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
           },
-          "meta": {
-            "description": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.",
+          "mapping": {
+            "description": "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal.",
             "type": "object",
             "propertyNames": {
               "type": "string"

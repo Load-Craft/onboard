@@ -33,9 +33,10 @@ const RULES: Readonly<Record<UploadKind, Rule>> = {
   har: { extension: '.har', limit: 100 * MB, limitLabel: '100 MB', text: false },
   overview: { extension: '.md', limit: 64 * KB, limitLabel: '64 KB', text: true },
   accounts: { extension: '.csv', limit: 2 * MB, limitLabel: '2 MB', text: true },
-  // a production traffic file (a packet or its CSV rows): the backend's own limit for an upload
-  traffic_json: { extension: '.json', limit: 20 * MB, limitLabel: '20 MB', text: true },
-  traffic_csv: { extension: '.csv', limit: 20 * MB, limitLabel: '20 MB', text: true },
+  // a production traffic file (a packet or a table): the backend's own limit for one file of an
+  // upload, which carries it in base64 (a third more) in a body of at most 20 MB
+  traffic_json: { extension: '.json', limit: 15 * MB, limitLabel: '15 MB', text: true },
+  traffic_csv: { extension: '.csv', limit: 15 * MB, limitLabel: '15 MB', text: true },
 };
 
 declare const allowedBrand: unique symbol;

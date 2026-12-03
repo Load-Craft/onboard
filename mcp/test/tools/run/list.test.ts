@@ -204,6 +204,7 @@ describe('run_list', () => {
             saved_run_name: null,
             sla_verdict: null,
             source: null,
+            self_check_status: null,
           },
         ],
         total: 1,

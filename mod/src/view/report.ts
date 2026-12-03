@@ -155,6 +155,8 @@ function reasonText(code: string, t: Translator): string {
       return t('report.reason.value_ledger_failed', { variable: detail });
     case 'sla_refused':
       return t('report.reason.sla_refused', { reason: detail });
+    case 'sla_not_judged':
+      return t('report.reason.sla_not_judged', { reason: detail });
     default:
       return inline(code, NAME_LIMIT);
   }

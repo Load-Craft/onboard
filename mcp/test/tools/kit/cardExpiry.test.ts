@@ -24,14 +24,8 @@ const CSV = [
   '2026-06-01T00:01:00Z,12,GET /',
   '',
 ].join('\n');
-const META = {
-  bucket_seconds: 60,
-  timezone: 'UTC',
-  unit: 'requests',
-  window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T00:02:00Z' },
-  source: { kind: 'access-log' },
-  entry_route: null,
-};
+// the answers of the file mapping: the unit LoadCraft would propose anyway
+const MAPPING = { unit: 'requests' };
 
 function rig(): Promise<ToolRig> {
   return toolRig({
@@ -53,7 +47,7 @@ function rig(): Promise<ToolRig> {
   });
 }
 
-const importOf = (file: string) => ({ file, meta: META });
+const importOf = (file: string) => ({ file, mapping: MAPPING });
 const stateFile = (r: ToolRig): string => join(r.workspace, 'loadcraft/.cache/state.json');
 const cardsKept = (r: ToolRig): number => {
   if (!existsSync(stateFile(r))) return 0;

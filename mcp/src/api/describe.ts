@@ -113,6 +113,8 @@ export async function startDescribeRun(
         environment_id: request.environmentId,
         ...(request.maxSteps === undefined ? {} : { max_steps: request.maxSteps }),
         ...(request.appContext === undefined ? {} : { app_context: request.appContext }),
+        // The plugin keeps no account as a dataset of the project: the account stays the caller's.
+        keep_account_as_dataset: false,
         // The only place the password leaves its `Secret`: the body LoadCraft keeps for the run.
         auth_credentials:
           account === undefined

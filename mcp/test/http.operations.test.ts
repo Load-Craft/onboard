@@ -59,8 +59,8 @@ for (const [path, item] of Object.entries(contract.paths)) {
 }
 
 describe('OPERATIONS: the table is the snapshot', () => {
-  it('has all 389 operations of the snapshot, with the snapshot method and path', () => {
-    expect(Object.keys(OPERATIONS)).toHaveLength(389);
+  it('has all 396 operations of the snapshot, with the snapshot method and path', () => {
+    expect(Object.keys(OPERATIONS)).toHaveLength(396);
     const differs = [...snapshot.entries()]
       .filter(([id, s]) => {
         const row = (OPERATIONS as Record<string, { method: string; path: string } | undefined>)[

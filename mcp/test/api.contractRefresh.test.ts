@@ -98,6 +98,7 @@ describe('reads of routes changed in the refreshed contract', () => {
               run_manifest_state: 'unavailable' as const,
               saved_run_id: null,
               saved_run_name: null,
+              self_check_status: null,
               sla_verdict: null,
               source: 'manual' as const,
               supervised: false,

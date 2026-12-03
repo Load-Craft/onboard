@@ -17,11 +17,18 @@
 // plugin knows of the file (its format, size and sha256: a changed file is a new card, and a file that
 // changed after the repeat is refused at the yes); the person's yes uploads it once.
 // The file is read through the workspace reader (`traffic_json`, `traffic_csv`: inside the project
-// directory, 20 MB, no symlink): .json is sent as `{format: 'json', packet}`, .csv as `{format: 'csv',
-// text, meta}`. `meta` is for a CSV only (the keys of the backend's CSV settings, none other).
+// directory, 15 MB, no symlink) and sent as its own bytes in base64, in the backend's one `file`
+// envelope: `{format: 'file', files: [{name, data}], mapping, browser_timezone: null}`. LoadCraft tells
+// what the file is (a JSON packet, a table, a Grafana export, a Prometheus answer), how its text is
+// written and how its columns become a packet. `mapping` holds the answers the caller gave (the keys of
+// the backend's file mapping, none other); a field left out keeps LoadCraft's proposal. What LoadCraft
+// cannot tell from the file itself (the zone of times without one, gap or zero, the start and the
+// bucket of bare numbers) it asks: the questions come back as the result, and nothing is stored or
+// asked of the person until a call answers them.
 // Operations: save=false -> POST .../production-traffic/snapshots/preview; save=true -> POST
 // .../production-traffic/snapshots (201: stored; 200: the same content was stored already, nothing new).
-// Log: result "snapshot {name}: quality {quality}" (the file name and "N buckets, G gaps").
+// Log: result "snapshot {name}: quality {quality}" (the file name and "N buckets, G gaps", or the
+// number of open questions).
 // Undo (a new snapshot only): `traffic_delete` with kind=snapshot. State (a new snapshot only): the
 // choice of the snapshot for runs, the step's check, and a warning when the report has gaps.
 // A failure of the upload is the error the model gets; the file's cells, the series and the query of
@@ -40,6 +47,8 @@ import {
   cardViewImportSnapshot,
   renderImportSnapshot,
   type FileFormat,
+  type ImportQuestion,
+  type ImportQuestionsData,
   type ImportSnapshotData,
   type ImportSnapshotFacts,
   type QualityCounts,
@@ -49,6 +58,7 @@ import { relativeToWorkspace } from '../../workspace/paths.js';
 import { openAllowed, readBytesAllowed, type UploadKind } from '../../workspace/uploads.js';
 import {
   callBackend,
+  kind,
   LIMITS,
   projectIdOf,
   refuseRule,
@@ -58,12 +68,11 @@ import {
 } from '../kit/transitional.js';
 import { moduleTool } from '../moduleTool.js';
 import { TRAFFIC_IMPORT_SNAPSHOT } from './meta.generated.js';
-import { listSnapshots } from './listSnapshots.js';
 
 type PreviewId =
   'preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post';
 type SaveId = 'save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post';
-type Upload = BodyOf<SaveId>;
+type Upload = Extract<BodyOf<SaveId>, { format: 'file' }>;
 
 /** POST /projects/{project_id}/production-traffic/snapshots/preview (REST API v1) */
 export function previewSnapshot(
@@ -82,7 +91,7 @@ export function previewSnapshot(
 export function saveSnapshot(
   ctx: CallContext,
   path: { readonly project_id: string },
-  body: Upload,
+  body: BodyOf<SaveId>,
 ): Promise<OpOutput<SaveId>> {
   return callBackend(
     ctx,
@@ -93,82 +102,58 @@ export function saveSnapshot(
 
 const TEXT_LIMIT = 120;
 const SETTINGS_LIMIT = 300;
+const OPTIONS_SHOWN = 20;
+const ANSWER_LIMIT = 200;
 const GAPS_CODE = 'traffic_snapshot_gaps';
-const MAX_BUCKET_SECONDS = 3600;
-const META_KEYS = [
-  'bucket_seconds',
-  'timezone',
-  'unit',
-  'window',
-  'source',
-  'entry_route',
-] as const;
-const REQUIRED_META = ['bucket_seconds', 'timezone', 'unit', 'window', 'source'] as const;
 
-type Meta = Extract<Upload, { format: 'csv' }>['meta'];
+type Mapping = NonNullable<Upload['mapping']>;
 type Record_ = Readonly<Record<string, unknown>>;
+
+/**
+ * The fields of the backend's file mapping and the kind of answer each takes: a text (a column, a
+ * zone, a word of the backend's vocabulary such as `gap`) or a whole number of seconds. The backend
+ * judges each value; the plugin only keeps out what is no field of it.
+ */
+const MAPPING_FIELDS: Readonly<Record<keyof Mapping, 'text' | 'seconds'>> = {
+  time_column: 'text',
+  time_key: 'text',
+  time_format: 'text',
+  time_marks: 'text',
+  count_column: 'text',
+  count_kind: 'text',
+  decimal_mark: 'text',
+  missing: 'text',
+  route_column: 'text',
+  quality_column: 'text',
+  unit: 'text',
+  timezone: 'text',
+  query: 'text',
+  entry_route: 'text',
+  start: 'text',
+  bucket_seconds: 'seconds',
+};
 
 const isRecord = (value: unknown): value is Record_ =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const isText = (value: unknown, max: number): value is string =>
-  typeof value === 'string' && value.length >= 1 && value.length <= max;
-const isInstant = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  /^\d{4}-\d{2}-\d{2}T/u.test(value) &&
-  !Number.isNaN(Date.parse(value));
+const isMappingField = (key: string): key is keyof Mapping => Object.hasOwn(MAPPING_FIELDS, key);
 
-/** The settings of a CSV packet: exactly the backend's keys, each of the right kind. */
-function checkMeta(ctx: ToolContext, given: Record_): Meta {
-  for (const key of Object.keys(given)) {
-    if (!(META_KEYS as readonly string[]).includes(key)) {
-      refuseRule('traffic_import_meta_key', { key: thirdParty(ctx, key, LIMITS.word) });
+/** The answers given: fields of the backend's mapping only, each a text or a whole number of seconds. */
+function checkMapping(ctx: ToolContext, given: Record_): Mapping {
+  const answers: Record<string, string | number | null> = {};
+  for (const [key, value] of Object.entries(given)) {
+    if (!isMappingField(key)) {
+      refuseRule('traffic_import_mapping_key', { key: thirdParty(ctx, key, LIMITS.word) });
     }
+    if (MAPPING_FIELDS[key] === 'seconds') {
+      const whole = typeof value === 'number' && Number.isInteger(value) && value > 0;
+      if (!whole && value !== null) refuseRule('traffic_import_mapping_seconds', { key });
+    } else if (value !== null && (typeof value !== 'string' || value.length > ANSWER_LIMIT)) {
+      refuseRule('traffic_import_mapping_text', { key });
+    }
+    answers[key] = value;
   }
-  for (const key of REQUIRED_META) {
-    if (given[key] === undefined) refuseRule('traffic_import_meta_missing', { key });
-  }
-  const { bucket_seconds: bucket, timezone, unit, window, source, entry_route: route } = given;
-  if (
-    typeof bucket !== 'number' ||
-    !Number.isFinite(bucket) ||
-    bucket <= 0 ||
-    bucket > MAX_BUCKET_SECONDS
-  ) {
-    refuseRule('traffic_import_meta_bucket');
-  }
-  if (!isText(timezone, 64)) refuseRule('traffic_import_meta_timezone');
-  if (unit !== 'sessions' && unit !== 'requests') refuseRule('traffic_import_meta_unit');
-  if (
-    !isRecord(window) ||
-    Object.keys(window).some((key) => key !== 'start' && key !== 'end') ||
-    !isInstant(window['start']) ||
-    !isInstant(window['end']) ||
-    Date.parse(window['start']) >= Date.parse(window['end'])
-  ) {
-    refuseRule('traffic_import_meta_window');
-  }
-  if (
-    !isRecord(source) ||
-    Object.keys(source).some((key) => key !== 'kind' && key !== 'query') ||
-    !isText(source['kind'], 64) ||
-    (source['query'] !== undefined && typeof source['query'] !== 'string')
-  ) {
-    refuseRule('traffic_import_meta_source');
-  }
-  if (route !== undefined && route !== null && !isText(route, 200)) {
-    refuseRule('traffic_import_meta_entry_route');
-  }
-  return {
-    bucket_seconds: bucket,
-    timezone,
-    unit,
-    window: { start: window['start'], end: window['end'] },
-    source: {
-      kind: source['kind'],
-      ...(typeof source['query'] === 'string' ? { query: source['query'] } : {}),
-    },
-    entry_route: route ?? null,
-  };
+  // the fields are the mapping's own; the backend judges each value (a zone, a word, an instant)
+  return answers;
 }
 
 interface Prepared {
@@ -184,7 +169,14 @@ function offsetOf(error: unknown, text: string): number | undefined {
     : Buffer.byteLength(text.slice(0, Number(found[1])), 'utf8');
 }
 
-function parsePacket(ctx: ToolContext, shown: string, text: string): Record_ {
+function parsePacket(ctx: ToolContext, shown: string, bytes: Uint8Array): Record_ {
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw new ToolError('file_encoding_invalid', { params: { file: thirdParty(ctx, shown, 260) } });
+  }
+  if (text.startsWith('﻿')) text = text.slice(1);
   let packet: unknown;
   try {
     packet = JSON.parse(text);
@@ -226,12 +218,14 @@ function packetOf(ctx: ToolContext, packet: Record_): string | null {
 }
 
 /**
- * Everything a call checks locally, then the file: the extension decides the format, `meta` is for a
- * CSV only, the file is read through the workspace reader and sent as it is read (a JSON packet parsed).
+ * Everything a call checks locally, then the file: the extension decides the format, the answers are
+ * the mapping's fields, the file is read through the workspace reader and sent as its own bytes. A
+ * JSON file is parsed here only to refuse one that is no JSON object and to show a packet's window
+ * on the card; LoadCraft reads the bytes it gets.
  */
 async function prepare(
   ctx: ToolContext,
-  args: { readonly file: string; readonly meta?: Record_ | undefined },
+  args: { readonly file: string; readonly mapping?: Record_ | undefined },
 ): Promise<Prepared> {
   const extension = extname(args.file).toLowerCase();
   const format: FileFormat | undefined =
@@ -245,43 +239,34 @@ async function prepare(
       },
     });
   }
-  if (format === 'json' && args.meta !== undefined) refuseRule('traffic_import_meta_json');
-  if (format === 'csv' && args.meta === undefined) refuseRule('traffic_import_meta_needed');
-  const meta = args.meta === undefined ? undefined : checkMeta(ctx, args.meta);
+  const mapping = args.mapping === undefined ? {} : checkMapping(ctx, args.mapping);
 
   const root = ctx.config.workspaceRoot;
-  const kind: UploadKind = format === 'json' ? 'traffic_json' : 'traffic_csv';
-  const file = await openAllowed(root, args.file, kind);
+  const kindOfFile: UploadKind = format === 'json' ? 'traffic_json' : 'traffic_csv';
+  const file = await openAllowed(root, args.file, kindOfFile);
   const shown = relativeToWorkspace(root, file.path);
   const bytes = await readBytesAllowed(file);
-  let text: string;
-  try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    throw new ToolError('file_encoding_invalid', { params: { file: thirdParty(ctx, shown, 260) } });
-  }
-  if (text.startsWith('﻿')) text = text.slice(1);
-  const base = {
-    file: thirdParty(ctx, shown, 260),
-    format,
-    size: bytes.length,
-    sha256: createHash('sha256').update(bytes).digest('hex'),
-  };
-  if (format === 'csv' && meta !== undefined) {
-    return {
-      facts: {
-        ...base,
-        packet: null,
-        settings: thirdParty(ctx, JSON.stringify(meta), SETTINGS_LIMIT),
-      },
-      body: { format: 'csv', text, meta },
-    };
-  }
-  const packet = parsePacket(ctx, shown, text);
+  const packet = format === 'json' ? packetOf(ctx, parsePacket(ctx, shown, bytes)) : null;
   return {
-    facts: { ...base, packet: packetOf(ctx, packet), settings: null },
-    // the packet is the file as the backend defines it; the backend judges its content
-    body: { format: 'json', packet: packet as Extract<Upload, { format: 'json' }>['packet'] },
+    facts: {
+      file: thirdParty(ctx, shown, 260),
+      format,
+      size: bytes.length,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      packet,
+      settings:
+        Object.keys(mapping).length === 0
+          ? null
+          : thirdParty(ctx, JSON.stringify(mapping), SETTINGS_LIMIT),
+    },
+    body: {
+      format: 'file',
+      // the bytes as they are on disk: LoadCraft tells their encoding (a BOM, UTF-16) and their kind
+      files: [{ name: file.name, data: Buffer.from(bytes).toString('base64') }],
+      mapping,
+      // no browser here: times without a zone are asked, and a packet without one is in UTC
+      browser_timezone: null,
+    },
   };
 }
 
@@ -310,6 +295,9 @@ const baseName = (file: string): string => file.slice(file.lastIndexOf('/') + 1)
 
 const qualityText = (counts: QualityCounts): string =>
   `${String(counts.buckets)} buckets, ${String(counts.gaps)} gaps`;
+
+const questionsText = (questions: readonly ImportQuestion[]): string =>
+  `${String(questions.length)} ${questions.length === 1 ? 'question' : 'questions'} open`;
 
 /** The fields of the previewed or stored packet a result shows, its texts masked. */
 type SummarySource = {
@@ -351,8 +339,10 @@ function summaryOf(
 }
 
 type PreviewAnswer = OpOutput<PreviewId>;
+type SnapshotPreview = NonNullable<PreviewAnswer['snapshot']>;
+type FileReading = NonNullable<PreviewAnswer['file']>;
 
-function previewQuality(report: PreviewAnswer['report']): QualityCounts {
+function previewQuality(report: SnapshotPreview['report']): QualityCounts {
   return {
     buckets: report.buckets,
     gaps: report.gaps?.length ?? 0,
@@ -361,6 +351,58 @@ function previewQuality(report: PreviewAnswer['report']): QualityCounts {
     rows: report.rows,
     total_count: report.total_count,
     unusable: report.unusable?.length ?? 0,
+  };
+}
+
+/**
+ * The questions LoadCraft asks about the file before it reads it: the mapping field each answer
+ * goes to, the question in LoadCraft's words, the answers to choose from when they are the file's
+ * own (the keys of a JSON line) and what LoadCraft proposes, all masked. Never a column or a cell.
+ */
+function questionsOf(ctx: ToolContext, reading: FileReading): ImportQuestion[] {
+  const proposal: Readonly<Record<string, unknown>> = reading.mapping ?? {};
+  return (reading.questions ?? []).map((question) => {
+    const proposed = proposal[question.field];
+    return {
+      field: kind(ctx, question.field),
+      text: thirdParty(ctx, question.text, LIMITS.sentence),
+      options: (question.options ?? [])
+        .slice(0, OPTIONS_SHOWN)
+        .map((option) => thirdParty(ctx, option, LIMITS.label)),
+      proposed:
+        typeof proposed === 'number'
+          ? proposed
+          : typeof proposed === 'string' && proposed !== ''
+            ? thirdParty(ctx, proposed, TEXT_LIMIT)
+            : null,
+    };
+  });
+}
+
+/** What a preview answered: the snapshot a save would store, or the questions still open about the file. */
+type Read =
+  | { readonly snapshot: SnapshotPreview }
+  | { readonly snapshot: null; readonly questions: ImportQuestionsData };
+
+function readOf(ctx: ToolContext, answer: PreviewAnswer, file: string, format: FileFormat): Read {
+  if (answer.snapshot !== null && answer.snapshot !== undefined) {
+    return { snapshot: answer.snapshot };
+  }
+  const reading = answer.file;
+  if (reading === null || reading === undefined || (reading.questions ?? []).length === 0) {
+    throw new ToolError('bad_gateway', {
+      message: 'LoadCraft answered the preview with neither a snapshot nor a question.',
+    });
+  }
+  return {
+    snapshot: null,
+    questions: {
+      mode: 'questions',
+      file,
+      format,
+      read_as: kind(ctx, reading.format),
+      questions: questionsOf(ctx, reading),
+    },
   };
 }
 
@@ -380,11 +422,11 @@ export const trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
       .describe(
         'A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it.',
       ),
-    meta: z
+    mapping: z
       .record(z.string(), z.unknown())
       .optional()
       .describe(
-        'CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}.',
+        "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal.",
       ),
     save: z
       .boolean()
@@ -394,34 +436,35 @@ export const trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
   lowered: (args) => !args.save,
   async card(ctx, args) {
     const prepared = await prepare(ctx, args);
-    // What the backend would store: its own digest of the packet's canonical form (not the bytes), from the
-    // preview route, which only reads. A refusal of the preview is the refusal of save=false: no card.
+    // What the backend would store and whether it holds it already, from the preview route, which only
+    // reads. A refusal of the preview is the refusal of save=false: no card. Open questions are no card
+    // either: there is nothing a yes could store until they are answered.
     const path = { project_id: projectIdOf(ctx, undefined) };
-    const answer = await previewSnapshot(ctx, path, prepared.body);
     const { file, format } = prepared.facts;
-    const stored = (await listSnapshots(ctx, path)).snapshots ?? [];
-    const same = stored.find((item) => item.content_sha256 === answer.content_sha256);
-    if (same !== undefined) {
-      const quality = previewQuality(answer.report);
+    const name = thirdParty(ctx, baseName(file), LIMITS.name);
+    const read = readOf(ctx, await previewSnapshot(ctx, path, prepared.body), file, format);
+    if (read.snapshot === null) {
+      return {
+        unchanged: read.questions,
+        update: { log: { values: { name, quality: questionsText(read.questions.questions) } } },
+      };
+    }
+    const preview = read.snapshot;
+    const same = preview.already_saved;
+    if (same !== null && same !== undefined) {
+      const quality = previewQuality(preview.report);
       const data: ImportSnapshotData = {
         mode: 'saved',
         snapshot_id: same.id,
         created: false,
-        ...summaryOf(ctx, file, format, answer, answer.report.routes?.length ?? 0, quality),
+        ...summaryOf(ctx, file, format, preview, preview.report.routes?.length ?? 0, quality),
       };
       return {
         unchanged: data,
-        update: {
-          log: {
-            values: {
-              name: thirdParty(ctx, baseName(file), LIMITS.name),
-              quality: qualityText(quality),
-            },
-          },
-        },
+        update: { log: { values: { name, quality: qualityText(quality) } } },
       };
     }
-    return { facts: { ...prepared.facts, content_sha256: answer.content_sha256 } };
+    return { facts: { ...prepared.facts, content_sha256: preview.content_sha256 } };
   },
   readsByPost: CARD_READS,
   cardView: cardViewImportSnapshot,
@@ -442,12 +485,22 @@ export const trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
     const { file, format } = prepared.facts;
     const name = thirdParty(ctx, baseName(file), LIMITS.name);
     if (lowered) {
-      const answer = await previewSnapshot(ctx, path, prepared.body);
-      const { report } = answer;
+      const read = readOf(ctx, await previewSnapshot(ctx, path, prepared.body), file, format);
+      if (read.snapshot === null) {
+        return {
+          status: 'done',
+          data: read.questions,
+          inert: true,
+          update: {
+            log: { values: { name, quality: questionsText(read.questions.questions) } },
+          },
+        };
+      }
+      const { report } = read.snapshot;
       const quality = previewQuality(report);
       const data: ImportSnapshotData = {
         mode: 'preview',
-        ...summaryOf(ctx, file, format, answer, report.routes?.length ?? 0, quality),
+        ...summaryOf(ctx, file, format, read.snapshot, report.routes?.length ?? 0, quality),
       };
       return {
         status: 'done',

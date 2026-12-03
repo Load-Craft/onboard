@@ -105,9 +105,10 @@ function tokenOf(ctx: CallContext, token: NonNullable<Tokens['tokens']>[number])
     last_used_at: token.last_used_at ?? null,
     revoked_at: token.revoked_at ?? null,
     last_outcome: token.last_outcome ?? null,
-    last_refusal_codes: (token.last_refusal_codes ?? [])
+    // the codes of its newest push's refusals; their sentences are the backend's words for the same codes
+    last_refusal_codes: (token.last_refusals ?? [])
       .slice(0, CODES_SHOWN)
-      .map((code) => content(ctx, code, 60)),
+      .map((refusal) => content(ctx, refusal.code, 60)),
   };
 }
 

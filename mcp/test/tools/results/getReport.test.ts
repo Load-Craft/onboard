@@ -694,6 +694,28 @@ describe('results_get_report: the verdict names', () => {
     expect(body(text).some((line) => line.startsWith('progi'))).toBe(false);
   });
 
+  it('SLA NOT JUDGED when no request reached the target: before its errors, with the next move', async () => {
+    const r = await rig();
+    const run = executions(r).require(PERF);
+    if (run.sla_verdict === null) throw new Error('verdict expected');
+    patchRun(r, PERF, {
+      sla_verdict: {
+        ...run.sla_verdict,
+        status: 'not_judged',
+        reason: 'target_unreachable',
+        assertions: [],
+      },
+      result_has_errors: true,
+      run_exit_code: 0,
+    });
+    const { text } = await r.call('results_get_report', { run_id: PERF });
+    expect(unwrapped(text)).toContain(
+      'werdykt        SLA NOT JUDGED · run niczego nie zmierzył, więc żadnego progu nie oceniono: target_unreachable',
+    );
+    expect(unwrapped(text)).toContain('→ żadne żądanie tego runu nie dotarło do celu');
+    expect(body(text).some((line) => line.startsWith('progi'))).toBe(false);
+  });
+
   it('SLA NOT JUDGED with its reason when the run has no verdict at all', async () => {
     const lines = await verdictOf({
       sla_verdict: null,

@@ -758,25 +758,12 @@ export const pl: Dictionary = {
     'source=enum wymaga config.values: listy wartości do wyboru',
   'error.invalid_arguments.rule.regenerate_column_range_order':
     'config.min nie może być większe niż config.max',
-  'error.invalid_arguments.rule.traffic_import_meta_needed':
-    'plik .csv wymaga meta: bucket_seconds, timezone, unit, window i source (entry_route jest opcjonalne)',
-  'error.invalid_arguments.rule.traffic_import_meta_json':
-    'meta dotyczy tylko plików .csv: pakiet .json niesie własne ustawienia',
-  'error.invalid_arguments.rule.traffic_import_meta_key':
-    'meta.{key} nie jest ustawieniem pakietu CSV; przyjmuje: bucket_seconds, timezone, unit, window, source, entry_route',
-  'error.invalid_arguments.rule.traffic_import_meta_missing': 'brakuje meta.{key}',
-  'error.invalid_arguments.rule.traffic_import_meta_bucket':
-    'meta.bucket_seconds musi być liczbą większą od 0 i najwyżej 3600',
-  'error.invalid_arguments.rule.traffic_import_meta_timezone':
-    'meta.timezone musi być tekstem o długości od 1 do 64 znaków',
-  'error.invalid_arguments.rule.traffic_import_meta_unit':
-    'meta.unit musi mieć wartość sessions albo requests',
-  'error.invalid_arguments.rule.traffic_import_meta_window':
-    'meta.window musi mieć postać {start, end}: dwa momenty ISO, start przed końcem',
-  'error.invalid_arguments.rule.traffic_import_meta_source':
-    'meta.source musi mieć postać {kind, query?}: kind to tekst od 1 do 64 znaków, query to opcjonalny tekst',
-  'error.invalid_arguments.rule.traffic_import_meta_entry_route':
-    'meta.entry_route musi być tekstem od 1 do 200 znaków albo null',
+  'error.invalid_arguments.rule.traffic_import_mapping_key':
+    'mapping.{key} nie jest polem mapowania pliku; przyjmuje: time_column, time_key, time_format, time_marks, count_column, count_kind, decimal_mark, missing, route_column, quality_column, unit, timezone, query, entry_route, start, bucket_seconds',
+  'error.invalid_arguments.rule.traffic_import_mapping_text':
+    'mapping.{key} musi być tekstem do 200 znaków albo null',
+  'error.invalid_arguments.rule.traffic_import_mapping_seconds':
+    'mapping.{key} musi być pełną liczbą sekund większą od 0 albo null',
   'error.invalid_arguments.rule.schedule_nothing': 'podaj cron, paused albo oba',
   'error.invalid_arguments.rule.schedule_clear_alone':
     'cron równy "" czyści harmonogram: nie podawaj z nim paused',

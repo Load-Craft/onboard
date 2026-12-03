@@ -58,6 +58,8 @@ export const resultsEn = {
   'report.label.failure': 'run error',
   'report.next.run_failed':
     '→ the run itself failed, not the thresholds: read the run error above, fix what it names, then run_start once more; if it fails again, tell the user.',
+  'report.next.target_unreachable':
+    '→ no request of this run reached the target: check the address of the environment and that the application is up, then run_start once more; the numbers are neither a pass nor a fail.',
   'report.next.not_judged':
     '→ LoadCraft could not judge the thresholds: that is a problem on the LoadCraft side, not a result of the application. Tell the user; do not read the numbers as a pass or a fail and do not try to repair it.',
   'report.verdict.sla_passed': 'SLA PASSED',
@@ -75,6 +77,7 @@ export const resultsEn = {
   'report.reason.invariant_violated': 'invariant violated: {name}',
   'report.reason.value_ledger_failed': 'variable {variable} does not match the value ledger',
   'report.reason.sla_refused': 'LoadCraft refused to judge the thresholds: {reason}',
+  'report.reason.sla_not_judged': 'the run measured nothing, so no threshold was judged: {reason}',
   'report.threshold.stat.mean': 'mean',
   'report.threshold.stat.min': 'min',
   'report.threshold.stat.max': 'max',
@@ -195,6 +198,8 @@ export const resultsPl = {
   'report.label.failure': 'błąd runu',
   'report.next.run_failed':
     '→ padł sam run, nie progi: przeczytaj błąd runu powyżej, popraw to, co wskazuje, potem run_start jeszcze raz; jeśli znowu padnie, powiedz użytkownikowi.',
+  'report.next.target_unreachable':
+    '→ żadne żądanie tego runu nie dotarło do celu: sprawdź adres środowiska i czy aplikacja działa, potem run_start jeszcze raz; liczby nie są ani zaliczeniem, ani porażką.',
   'report.next.not_judged':
     '→ LoadCraft nie mógł ocenić progów: to problem po stronie LoadCraft, nie wynik aplikacji. Powiedz użytkownikowi; nie czytaj liczb jako zaliczenia ani porażki i nie próbuj tego naprawiać.',
   'report.verdict.sla_passed': 'SLA PASSED',
@@ -212,6 +217,8 @@ export const resultsPl = {
   'report.reason.invariant_violated': 'naruszona niezmienność: {name}',
   'report.reason.value_ledger_failed': 'zmienna {variable} nie zgadza się z księgą wartości',
   'report.reason.sla_refused': 'LoadCraft odmówił oceny progów: {reason}',
+  'report.reason.sla_not_judged':
+    'run niczego nie zmierzył, więc żadnego progu nie oceniono: {reason}',
   'report.threshold.stat.mean': 'średnia',
   'report.threshold.stat.min': 'min',
   'report.threshold.stat.max': 'max',

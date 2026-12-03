@@ -830,6 +830,7 @@ const BACKEND_KEYS = {
     'ko_count',
     'created_at',
     'source',
+    'self_check_status',
     'saved_run_id',
     'saved_run_name',
     'warnings',

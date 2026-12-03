@@ -259,6 +259,9 @@ function statusOf(
   return unboundStatus(slot);
 }
 
+/** Whether the run gate refuses a slot of this status (the verdict's `blocking`, mirrored by the auto plan). */
+const blocks = (status: SlotStatus): boolean => !['bound', 'auto', 'short_rows'].includes(status);
+
 function feederOf(store: Store, id: string | undefined): ShopFeeder | undefined {
   return id === undefined
     ? undefined
@@ -283,7 +286,7 @@ function verdict(
     required_columns: slot.columns,
     identity_kind: slot.identity_kind,
     fixes: [],
-    blocking: !['bound', 'auto', 'short_rows'].includes(status),
+    blocking: blocks(status),
     ...store.collection<FakePreflightSlot>(FAKE_PREFLIGHT).get(slot.slot)?.verdict,
   };
 }
@@ -404,6 +407,7 @@ function autoPlan(
       label: slot.label,
       status,
       identity_kind: slot.identity_kind,
+      blocking: blocks(status),
     })),
     actions:
       steered?.actions ??

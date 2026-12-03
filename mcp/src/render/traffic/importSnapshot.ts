@@ -1,8 +1,9 @@
 // The view of `traffic_import_snapshot` and of the lines of its consent card. What the card knows is
-// local: the file's format, size and sha256, and for a JSON packet its window and unit, for a CSV the
-// settings the caller gave. What the views show of the result are the backend's counts, the window and
-// the kind of the source: the series, the query of the source and any value of the file are never
-// copied. Texts a sender or the file wrote (the timezone, the entry route, the kind) arrive masked.
+// local: the file's format, size and sha256, for a JSON packet its window and unit, and the answers of
+// the mapping the caller gave. What the views show of the result are the backend's counts, the window
+// and the kind of the source, or the questions LoadCraft asks about the file before it reads it: the
+// series, the query of the source, the columns and any value of the file are never copied. Texts a
+// sender, the file or LoadCraft wrote (the timezone, the entry route, the kind, a question) arrive masked.
 
 import type { Translator } from '../../context.js';
 import type { CardView } from '../consentCard.js';
@@ -20,7 +21,7 @@ export interface ImportSnapshotFacts {
   readonly content_sha256: string;
   /** A JSON packet: `start → end, unit` as the file says, masked; else null. */
   readonly packet: string | null;
-  /** A CSV: the settings given, as one masked line; else null. */
+  /** The answers of the mapping given, as one masked line; null when none was given. */
   readonly settings: string | null;
 }
 
@@ -62,7 +63,29 @@ export interface ImportSavedData extends Summary {
   readonly created: boolean;
 }
 
-export type ImportSnapshotData = ImportPreviewData | ImportSavedData;
+/** A question LoadCraft asks about the file before it can read it, answered by one field of `mapping`. */
+export interface ImportQuestion {
+  /** The field of the mapping that answers it (`timezone`, `missing`, `start`, `bucket_seconds`, `time_key`). */
+  readonly field: string;
+  /** The question in LoadCraft's words, masked. */
+  readonly text: string;
+  /** The answers to choose from when they are the file's own (the keys of a JSON line), masked. */
+  readonly options: readonly string[];
+  /** What LoadCraft proposes for the field, masked; null when it proposes nothing. */
+  readonly proposed: string | number | null;
+}
+
+/** The file is not read yet: LoadCraft asks what it cannot tell from it. Nothing is stored. */
+export interface ImportQuestionsData {
+  readonly mode: 'questions';
+  readonly file: string;
+  readonly format: FileFormat;
+  /** What LoadCraft read the file as: `table`, `grafana_export`, `prometheus_answer`, `access_log`. */
+  readonly read_as: string;
+  readonly questions: readonly ImportQuestion[];
+}
+
+export type ImportSnapshotData = ImportPreviewData | ImportSavedData | ImportQuestionsData;
 
 const SHA_SHOWN = 16;
 
@@ -100,7 +123,29 @@ function stamp(iso: string): string {
   return `${text.slice(0, 10)} ${text.slice(11, 16)}`;
 }
 
+function renderQuestions(data: ImportQuestionsData, t: Translator): string {
+  return [
+    t('traffic_import_snapshot.questions', { file: data.file, read_as: data.read_as }),
+    ...data.questions.map(
+      (question) =>
+        `- ${question.field}: ${question.text}` +
+        (question.options.length === 0
+          ? ''
+          : t('traffic_import_snapshot.question.options', {
+              options: question.options.join(', '),
+            })) +
+        (question.proposed === null
+          ? ''
+          : t('traffic_import_snapshot.question.proposed', {
+              proposed: String(question.proposed),
+            })),
+    ),
+    t('traffic_import_snapshot.answer'),
+  ].join('\n');
+}
+
 export function renderImportSnapshot(data: ImportSnapshotData, t: Translator): string {
+  if (data.mode === 'questions') return renderQuestions(data, t);
   const detail = t('traffic_import_snapshot.detail', {
     start: stamp(data.window_start),
     end: stamp(data.window_end),

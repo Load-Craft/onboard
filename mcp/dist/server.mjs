@@ -33460,6 +33460,7 @@ var resultsEn = {
   "report.label.errors": "errors",
   "report.label.failure": "run error",
   "report.next.run_failed": "\u2192 the run itself failed, not the thresholds: read the run error above, fix what it names, then run_start once more; if it fails again, tell the user.",
+  "report.next.target_unreachable": "\u2192 no request of this run reached the target: check the address of the environment and that the application is up, then run_start once more; the numbers are neither a pass nor a fail.",
   "report.next.not_judged": "\u2192 LoadCraft could not judge the thresholds: that is a problem on the LoadCraft side, not a result of the application. Tell the user; do not read the numbers as a pass or a fail and do not try to repair it.",
   "report.verdict.sla_passed": "SLA PASSED",
   "report.verdict.sla_failed": "SLA FAILED",
@@ -33474,6 +33475,7 @@ var resultsEn = {
   "report.reason.invariant_violated": "invariant violated: {name}",
   "report.reason.value_ledger_failed": "variable {variable} does not match the value ledger",
   "report.reason.sla_refused": "LoadCraft refused to judge the thresholds: {reason}",
+  "report.reason.sla_not_judged": "the run measured nothing, so no threshold was judged: {reason}",
   "report.threshold.stat.mean": "mean",
   "report.threshold.stat.min": "min",
   "report.threshold.stat.max": "max",
@@ -33587,6 +33589,7 @@ var resultsPl = {
   "report.label.errors": "b\u0142\u0119dy",
   "report.label.failure": "b\u0142\u0105d runu",
   "report.next.run_failed": "\u2192 pad\u0142 sam run, nie progi: przeczytaj b\u0142\u0105d runu powy\u017Cej, popraw to, co wskazuje, potem run_start jeszcze raz; je\u015Bli znowu padnie, powiedz u\u017Cytkownikowi.",
+  "report.next.target_unreachable": "\u2192 \u017Cadne \u017C\u0105danie tego runu nie dotar\u0142o do celu: sprawd\u017A adres \u015Brodowiska i czy aplikacja dzia\u0142a, potem run_start jeszcze raz; liczby nie s\u0105 ani zaliczeniem, ani pora\u017Ck\u0105.",
   "report.next.not_judged": "\u2192 LoadCraft nie m\xF3g\u0142 oceni\u0107 prog\xF3w: to problem po stronie LoadCraft, nie wynik aplikacji. Powiedz u\u017Cytkownikowi; nie czytaj liczb jako zaliczenia ani pora\u017Cki i nie pr\xF3buj tego naprawia\u0107.",
   "report.verdict.sla_passed": "SLA PASSED",
   "report.verdict.sla_failed": "SLA FAILED",
@@ -33601,6 +33604,7 @@ var resultsPl = {
   "report.reason.invariant_violated": "naruszona niezmienno\u015B\u0107: {name}",
   "report.reason.value_ledger_failed": "zmienna {variable} nie zgadza si\u0119 z ksi\u0119g\u0105 warto\u015Bci",
   "report.reason.sla_refused": "LoadCraft odm\xF3wi\u0142 oceny prog\xF3w: {reason}",
+  "report.reason.sla_not_judged": "run niczego nie zmierzy\u0142, wi\u0119c \u017Cadnego progu nie oceniono: {reason}",
   "report.threshold.stat.mean": "\u015Brednia",
   "report.threshold.stat.min": "min",
   "report.threshold.stat.max": "max",
@@ -34426,16 +34430,9 @@ var en = {
   "error.invalid_arguments.rule.regenerate_column_prompt": "config.prompt must be a text of 1 to 2000 characters",
   "error.invalid_arguments.rule.regenerate_column_enum_needs_values": "source=enum needs config.values: the list of values to pick from",
   "error.invalid_arguments.rule.regenerate_column_range_order": "config.min must not be above config.max",
-  "error.invalid_arguments.rule.traffic_import_meta_needed": "a .csv file needs meta: bucket_seconds, timezone, unit, window and source (entry_route is optional)",
-  "error.invalid_arguments.rule.traffic_import_meta_json": "meta is for .csv files only: a .json packet carries its own settings",
-  "error.invalid_arguments.rule.traffic_import_meta_key": "meta.{key} is not a setting of a CSV packet; it takes: bucket_seconds, timezone, unit, window, source, entry_route",
-  "error.invalid_arguments.rule.traffic_import_meta_missing": "meta.{key} is missing",
-  "error.invalid_arguments.rule.traffic_import_meta_bucket": "meta.bucket_seconds must be a number above 0 and at most 3600",
-  "error.invalid_arguments.rule.traffic_import_meta_timezone": "meta.timezone must be a text of 1 to 64 characters",
-  "error.invalid_arguments.rule.traffic_import_meta_unit": "meta.unit must be sessions or requests",
-  "error.invalid_arguments.rule.traffic_import_meta_window": "meta.window must be {start, end}: two ISO instants, start before end",
-  "error.invalid_arguments.rule.traffic_import_meta_source": "meta.source must be {kind, query?}: kind a text of 1 to 64 characters, query an optional text",
-  "error.invalid_arguments.rule.traffic_import_meta_entry_route": "meta.entry_route must be a text of 1 to 200 characters, or null",
+  "error.invalid_arguments.rule.traffic_import_mapping_key": "mapping.{key} is not a field of the file mapping; it takes: time_column, time_key, time_format, time_marks, count_column, count_kind, decimal_mark, missing, route_column, quality_column, unit, timezone, query, entry_route, start, bucket_seconds",
+  "error.invalid_arguments.rule.traffic_import_mapping_text": "mapping.{key} must be a text of at most 200 characters, or null",
+  "error.invalid_arguments.rule.traffic_import_mapping_seconds": "mapping.{key} must be a whole number of seconds above 0, or null",
   "error.invalid_arguments.rule.schedule_nothing": "pass cron, paused, or both",
   "error.invalid_arguments.rule.schedule_clear_alone": 'a cron of "" clears the schedule: do not pass paused with it',
   "error.invalid_arguments.rule.schedule_cron": 'cron must have 5 fields (minute hour day-of-month month day-of-week), e.g. "0 3 * * *"; an empty cron clears the schedule',
@@ -35841,16 +35838,9 @@ var pl = {
   "error.invalid_arguments.rule.regenerate_column_prompt": "config.prompt musi by\u0107 tekstem o d\u0142ugo\u015Bci od 1 do 2000 znak\xF3w",
   "error.invalid_arguments.rule.regenerate_column_enum_needs_values": "source=enum wymaga config.values: listy warto\u015Bci do wyboru",
   "error.invalid_arguments.rule.regenerate_column_range_order": "config.min nie mo\u017Ce by\u0107 wi\u0119ksze ni\u017C config.max",
-  "error.invalid_arguments.rule.traffic_import_meta_needed": "plik .csv wymaga meta: bucket_seconds, timezone, unit, window i source (entry_route jest opcjonalne)",
-  "error.invalid_arguments.rule.traffic_import_meta_json": "meta dotyczy tylko plik\xF3w .csv: pakiet .json niesie w\u0142asne ustawienia",
-  "error.invalid_arguments.rule.traffic_import_meta_key": "meta.{key} nie jest ustawieniem pakietu CSV; przyjmuje: bucket_seconds, timezone, unit, window, source, entry_route",
-  "error.invalid_arguments.rule.traffic_import_meta_missing": "brakuje meta.{key}",
-  "error.invalid_arguments.rule.traffic_import_meta_bucket": "meta.bucket_seconds musi by\u0107 liczb\u0105 wi\u0119ksz\u0105 od 0 i najwy\u017Cej 3600",
-  "error.invalid_arguments.rule.traffic_import_meta_timezone": "meta.timezone musi by\u0107 tekstem o d\u0142ugo\u015Bci od 1 do 64 znak\xF3w",
-  "error.invalid_arguments.rule.traffic_import_meta_unit": "meta.unit musi mie\u0107 warto\u015B\u0107 sessions albo requests",
-  "error.invalid_arguments.rule.traffic_import_meta_window": "meta.window musi mie\u0107 posta\u0107 {start, end}: dwa momenty ISO, start przed ko\u0144cem",
-  "error.invalid_arguments.rule.traffic_import_meta_source": "meta.source musi mie\u0107 posta\u0107 {kind, query?}: kind to tekst od 1 do 64 znak\xF3w, query to opcjonalny tekst",
-  "error.invalid_arguments.rule.traffic_import_meta_entry_route": "meta.entry_route musi by\u0107 tekstem od 1 do 200 znak\xF3w albo null",
+  "error.invalid_arguments.rule.traffic_import_mapping_key": "mapping.{key} nie jest polem mapowania pliku; przyjmuje: time_column, time_key, time_format, time_marks, count_column, count_kind, decimal_mark, missing, route_column, quality_column, unit, timezone, query, entry_route, start, bucket_seconds",
+  "error.invalid_arguments.rule.traffic_import_mapping_text": "mapping.{key} musi by\u0107 tekstem do 200 znak\xF3w albo null",
+  "error.invalid_arguments.rule.traffic_import_mapping_seconds": "mapping.{key} musi by\u0107 pe\u0142n\u0105 liczb\u0105 sekund wi\u0119ksz\u0105 od 0 albo null",
   "error.invalid_arguments.rule.schedule_nothing": "podaj cron, paused albo oba",
   "error.invalid_arguments.rule.schedule_clear_alone": 'cron r\xF3wny "" czy\u015Bci harmonogram: nie podawaj z nim paused',
   "error.invalid_arguments.rule.schedule_cron": 'cron musi mie\u0107 5 p\xF3l (minuta godzina dzie\u0144-miesi\u0105ca miesi\u0105c dzie\u0144-tygodnia), np. "0 3 * * *"; pusty cron czy\u015Bci harmonogram',
@@ -37048,6 +37038,7 @@ var projectEn = {
   "project_get_activity.sla.passed": "met",
   "project_get_activity.sla.failed": "NOT met",
   "project_get_activity.sla.refused": "not judged",
+  "project_get_activity.sla.not_judged": "not judged (target unreachable)",
   // project_list
   "project_list.header": { one: "{count} project:", other: "{count} projects:" },
   "project_list.none": "No project matches.",
@@ -37346,6 +37337,7 @@ var projectPl = {
   "project_get_activity.sla.passed": "dotrzymane",
   "project_get_activity.sla.failed": "NIE dotrzymane",
   "project_get_activity.sla.refused": "nie oceniono",
+  "project_get_activity.sla.not_judged": "nie oceniono (cel nieosi\u0105galny)",
   // project_list
   "project_list.header": {
     one: "{count} projekt:",
@@ -39486,6 +39478,7 @@ var runEn = {
   "run_get.sla.passed": "met ({total} assertions)",
   "run_get.sla.failed": "NOT met: {failed} of {total} assertions failed",
   "run_get.sla.refused": "not judged",
+  "run_get.sla.not_judged": "not judged, the run measured nothing",
   "run_get.sla.disagrees": "; the load generator judged differently",
   "run_get.invariants": "{passed} passed, {failed} failed, {noData} without data",
   "run_get.invariants.evaluating": "still being evaluated",
@@ -39520,6 +39513,7 @@ var runEn = {
   "run_list.sla.passed": "met",
   "run_list.sla.failed": "NOT met",
   "run_list.sla.refused": "not judged",
+  "run_list.sla.not_judged": "not judged (target unreachable)",
   "run_list.error": "  {run} failed: {error}",
   "run_list.more": "  \u2026 {rest} more \u2014 say what to look for",
   "run_list.limit": "  the limit of {limit} runs was reached: raise limit to see older ones",
@@ -39767,6 +39761,7 @@ var runPl = {
   "run_get.sla.passed": "dotrzymane ({total} asercji)",
   "run_get.sla.failed": "NIE dotrzymane: {failed} z {total} asercji nie przesz\u0142o",
   "run_get.sla.refused": "nie oceniono",
+  "run_get.sla.not_judged": "nie oceniono, run niczego nie zmierzy\u0142",
   "run_get.sla.disagrees": "; generator obci\u0105\u017Cenia oceni\u0142 inaczej",
   "run_get.invariants": "{passed} przesz\u0142o, {failed} nie przesz\u0142o, {noData} bez danych",
   "run_get.invariants.evaluating": "wci\u0105\u017C oceniane",
@@ -39813,6 +39808,7 @@ var runPl = {
   "run_list.sla.passed": "dotrzymane",
   "run_list.sla.failed": "NIE dotrzymane",
   "run_list.sla.refused": "nie oceniono",
+  "run_list.sla.not_judged": "nie oceniono (cel nieosi\u0105galny)",
   "run_list.error": "  {run} nieudany: {error}",
   "run_list.more": "  \u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "run_list.limit": "  osi\u0105gni\u0119to limit {limit} przebieg\xF3w: zwi\u0119ksz limit, by zobaczy\u0107 starsze",
@@ -40307,6 +40303,10 @@ var trafficEn = {
   "traffic_import_snapshot.saved": "Saved as snapshot {id}.",
   "traffic_import_snapshot.already": "Already stored as snapshot {id} (same content), nothing new.",
   "traffic_import_snapshot.undo": "To undo: traffic_delete with kind=snapshot and this snapshot.",
+  "traffic_import_snapshot.questions": "LoadCraft reads {file} as {read_as} and needs answers first (nothing saved):",
+  "traffic_import_snapshot.question.options": " Options: {options}.",
+  "traffic_import_snapshot.question.proposed": " Proposed: {proposed}.",
+  "traffic_import_snapshot.answer": 'Ask the user, then call again with mapping: {"<field>": answer} for each question (missing: gap or zero; timezone: an IANA zone such as Europe/Warsaw; start: an ISO instant; bucket_seconds: whole seconds; time_key: one of the options).',
   "traffic_import_snapshot.gaps_problem": "The traffic snapshot has {gaps} gaps: the load of a run that replays it will have holes there.",
   "traffic_import_snapshot.where.near": "the parser stopped near byte {offset}",
   "traffic_import_snapshot.where.syntax": "the text is not valid JSON",
@@ -40454,6 +40454,10 @@ var trafficPl = {
   "traffic_import_snapshot.saved": "Zapisano jako zrzut {id}.",
   "traffic_import_snapshot.already": "Ju\u017C zapisany jako zrzut {id} (ta sama zawarto\u015B\u0107), nic nowego.",
   "traffic_import_snapshot.undo": "Cofni\u0119cie: traffic_delete z kind=snapshot i tym zrzutem.",
+  "traffic_import_snapshot.questions": "LoadCraft czyta {file} jako {read_as} i najpierw potrzebuje odpowiedzi (nic nie zapisano):",
+  "traffic_import_snapshot.question.options": " Do wyboru: {options}.",
+  "traffic_import_snapshot.question.proposed": " Propozycja: {proposed}.",
+  "traffic_import_snapshot.answer": 'Zapytaj u\u017Cytkownika, potem wywo\u0142aj ponownie z mapping: {"<pole>": odpowied\u017A} dla ka\u017Cdego pytania (missing: gap albo zero; timezone: strefa IANA, np. Europe/Warsaw; start: chwila ISO; bucket_seconds: pe\u0142ne sekundy; time_key: jedna z opcji).',
   "traffic_import_snapshot.gaps_problem": "Zrzut ruchu ma luk: {gaps}. Przebieg, kt\xF3ry go odtwarza, b\u0119dzie w tych miejscach dziurawy.",
   "traffic_import_snapshot.where.near": "parser zatrzyma\u0142 si\u0119 w okolicy bajtu {offset}",
   "traffic_import_snapshot.where.syntax": "tekst nie jest poprawnym JSON-em",
@@ -43913,6 +43917,7 @@ var OPERATIONS = {
   create_batch_run_api_v1_test_templates_batch_runs_post: { method: "POST", path: "/api/v1/test-templates/batch-runs", response: "json" },
   create_composition_api_v1_projects__project_id__gatling_compositions_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/compositions", response: "json" },
   create_configuration_api_v1_projects__project_id__gatling_configurations_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/configurations", response: "json" },
+  create_connection_api_v1_projects__project_id__observability_connections_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections", response: "json" },
   create_environment_api_v1_environments_post: { method: "POST", path: "/api/v1/environments", response: "json" },
   create_environment_api_v1_projects__project_id__environments_post: { method: "POST", path: "/api/v1/projects/{project_id}/environments", response: "json" },
   create_environment_api_v1_projects__project_id__gatling_environments_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/environments", response: "json" },
@@ -44004,6 +44009,7 @@ var OPERATIONS = {
   get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/compositions/{composition_id}", response: "json" },
   get_composition_slot_options_api_v1_projects__project_id__gatling_compositions__composition_id__slots_options_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/slots/options", response: "json" },
   get_configuration_api_v1_projects__project_id__gatling_configurations__config_id__get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/configurations/{config_id}", response: "json" },
+  get_connection_api_v1_projects__project_id__observability_connections__connection_id__get: { method: "GET", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}", response: "json" },
   get_copilot_history_api_v1_projects__project_id__flows__flow_id__copilot_history_get: { method: "GET", path: "/api/v1/projects/{project_id}/flows/{flow_id}/copilot/history", response: "json" },
   get_copilot_suggestions_api_v1_projects__project_id__flows__flow_id__copilot_suggestions_get: { method: "GET", path: "/api/v1/projects/{project_id}/flows/{flow_id}/copilot/suggestions", response: "json" },
   get_current_principal_api_v1_auth_me_get: { method: "GET", path: "/api/v1/auth/me", response: "json" },
@@ -44069,6 +44075,7 @@ var OPERATIONS = {
   get_project_structure_api_v1_projects__project_id__gatling_compositions__composition_id__project_structure_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/project-structure", response: "json" },
   get_recent_activity_api_v1_activity_get: { method: "GET", path: "/api/v1/activity", response: "json" },
   get_resource_usage_api_v1_projects__project_id__gatling_ops_resources_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/ops/resources", response: "json" },
+  get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get: { method: "GET", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/kept-account", response: "json" },
   get_run_still_api_v1_projects__project_id__scenario_from_description_runs__run_id__stills__still_id__get: { method: "GET", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/stills/{still_id}", response: "blob" },
   get_run_timeline_api_v1_projects__project_id__scenario_from_description_runs__run_id__timeline_get: { method: "GET", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/timeline", response: "json" },
   get_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}", response: "json" },
@@ -44115,6 +44122,7 @@ var OPERATIONS = {
   list_batch_runs_api_v1_test_templates_batch_runs_get: { method: "GET", path: "/api/v1/test-templates/batch-runs", response: "json" },
   list_compositions_api_v1_projects__project_id__gatling_compositions_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/compositions", response: "json" },
   list_configurations_api_v1_projects__project_id__gatling_configurations_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/configurations", response: "json" },
+  list_connections_api_v1_projects__project_id__observability_connections_get: { method: "GET", path: "/api/v1/projects/{project_id}/observability-connections", response: "json" },
   list_environments_api_v1_environments_get: { method: "GET", path: "/api/v1/environments", response: "json" },
   list_environments_api_v1_projects__project_id__gatling_environments_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/environments", response: "json" },
   list_executions_api_v1_executions_get: { method: "GET", path: "/api/v1/executions", response: "json" },
@@ -44191,7 +44199,9 @@ var OPERATIONS = {
   review_plan_api_v1_projects__project_id__scenario_builder__draft_id__messages_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/scenario-builder/{draft_id}/messages/review", response: "json" },
   review_scenario_detail_api_v1_projects__project_id__gatling_scenarios__scenario_id__copilot_messages_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/copilot/messages/review", response: "json" },
   revoke_api_token_api_v1_auth_api_tokens__token_id__delete: { method: "DELETE", path: "/api/v1/auth/api-tokens/{token_id}", response: "empty" },
+  revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/revoke", response: "json" },
   revoke_ingest_token_api_v1_projects__project_id__production_traffic_tokens__token_id__delete: { method: "DELETE", path: "/api/v1/projects/{project_id}/production-traffic/tokens/{token_id}", response: "empty" },
+  rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate", response: "json" },
   save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots", response: "json" },
   search_dashboard_api_v1_search_get: { method: "GET", path: "/api/v1/search", response: "json" },
   seed_builtin_types_api_v1_assertion_types_seed_post: { method: "POST", path: "/api/v1/assertion-types/seed", response: "json" },
@@ -44218,6 +44228,7 @@ var OPERATIONS = {
   suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post: { method: "POST", path: "/api/v1/projects/{project_id}/test-types/suggest-async", response: "json" },
   take_run_snapshot_api_v1_projects__project_id__scenario_from_description_runs__run_id__paths__path_index__attempts__attempt__snapshot_get: { method: "GET", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/paths/{path_index}/attempts/{attempt}/snapshot", response: "blob" },
   test_connection_api_v1_projects__project_id__environments__environment_id__test_connection_post: { method: "POST", path: "/api/v1/projects/{project_id}/environments/{environment_id}/test-connection", response: "json" },
+  test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/test", response: "json" },
   trigger_health_check_api_scenarios__scenario_id__health_check_post: { method: "POST", path: "/api/scenarios/{scenario_id}/health-check", response: "json" },
   trigger_scheduled_run_api_v1_projects__project_id__gatling_scheduled_runs__scheduled_run_id__run_now_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/scheduled-runs/{scheduled_run_id}/run-now", response: "json" },
   update_action_api_v1_projects__project_id__actions__action_id__put: { method: "PUT", path: "/api/v1/projects/{project_id}/actions/{action_id}", response: "json" },
@@ -44266,6 +44277,7 @@ var SECRET_PATHS = {
   create_api_token_api_v1_auth_api_tokens_post: { request: [], response: ["token"] },
   create_batch_run_api_v1_test_templates_batch_runs_post: { request: ["body.runtime_params.*.*secret"], response: ["runtime_params.*.*secret"] },
   create_composition_api_v1_projects__project_id__gatling_compositions_post: { request: ["body.global_headers.*secret", "body.protocol_config.proxy_password"], response: ["global_headers.*secret", "protocol_config.proxy_password"] },
+  create_connection_api_v1_projects__project_id__observability_connections_post: { request: ["body.secret"], response: [] },
   create_environment_api_v1_environments_post: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
   create_environment_api_v1_projects__project_id__environments_post: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
   create_feeder_api_v1_projects__project_id__gatling_feeders_post: { request: ["body.jdbc_config.password", "body.redis_config.password"], response: ["content", "jdbc_config.password", "redis_config.password"] },
@@ -44317,6 +44329,7 @@ var SECRET_PATHS = {
   restore_previous_feeder_content_api_v1_projects__project_id__gatling_feeders__feeder_id__restore_previous_post: { request: [], response: ["content", "jdbc_config.password", "redis_config.password"] },
   restore_version_api_v1_test_flows__flow_id__versions__version__restore_post: { request: [], response: ["variables.*secret"] },
   retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post: { request: ["body.runtime_params.*secret"], response: [] },
+  rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { request: ["body.secret"], response: [] },
   setup_gatling_project_api_v1_projects__project_id__gatling_setup_post: { request: ["body.default_headers.*secret", "body.protocol_config.proxy_password"], response: [] },
   update_composition_api_v1_projects__project_id__gatling_compositions__composition_id__put: { request: ["body.global_headers.*secret", "body.protocol_config.proxy_password"], response: ["global_headers.*secret", "protocol_config.proxy_password"] },
   update_environment_api_v1_environments__env_id__put: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
@@ -46033,6 +46046,12 @@ function runVerdict(execution) {
     case "cancelled":
       return { state: "cancelled", reasons: [] };
     case "completed":
+      if (execution.sla_verdict?.status === "not_judged") {
+        return {
+          state: "sla_not_judged",
+          reasons: [`sla_not_judged:${execution.sla_verdict.reason ?? "unknown"}`]
+        };
+      }
       return finishedVerdict(execution, slaFailure(execution));
     case "failed": {
       const sla = slaFailure(execution);
@@ -46425,7 +46444,10 @@ var EXECUTION_STATUSES = [
   "cancelled"
 ];
 var isExecutionStatus = (value2) => EXECUTION_STATUSES.includes(value2);
-var slaVerdictSchema = object({ status: _enum(["passed", "failed", "refused"]), reason: nullable4(string2()) }).nullish().catch(null).transform((verdict) => verdict ?? null);
+var slaVerdictSchema = object({
+  status: _enum(["passed", "failed", "refused", "not_judged"]),
+  reason: nullable4(string2())
+}).nullish().catch(null).transform((verdict) => verdict ?? null);
 var executionList2 = reads()(
   object({
     executions: array(
@@ -49082,6 +49104,8 @@ async function startDescribeRun(api, projectId, request) {
         environment_id: request.environmentId,
         ...request.maxSteps === void 0 ? {} : { max_steps: request.maxSteps },
         ...request.appContext === void 0 ? {} : { app_context: request.appContext },
+        // The plugin keeps no account as a dataset of the project: the account stays the caller's.
+        keep_account_as_dataset: false,
         // The only place the password leaves its `Secret`: the body LoadCraft keeps for the run.
         auth_credentials: account === void 0 ? null : { username: account.username, password: account.password.reveal() }
       }
@@ -53902,9 +53926,10 @@ var RULES = {
   har: { extension: ".har", limit: 100 * MB, limitLabel: "100 MB", text: false },
   overview: { extension: ".md", limit: 64 * KB2, limitLabel: "64 KB", text: true },
   accounts: { extension: ".csv", limit: 2 * MB, limitLabel: "2 MB", text: true },
-  // a production traffic file (a packet or its CSV rows): the backend's own limit for an upload
-  traffic_json: { extension: ".json", limit: 20 * MB, limitLabel: "20 MB", text: true },
-  traffic_csv: { extension: ".csv", limit: 20 * MB, limitLabel: "20 MB", text: true }
+  // a production traffic file (a packet or a table): the backend's own limit for one file of an
+  // upload, which carries it in base64 (a third more) in a body of at most 20 MB
+  traffic_json: { extension: ".json", limit: 15 * MB, limitLabel: "15 MB", text: true },
+  traffic_csv: { extension: ".csv", limit: 15 * MB, limitLabel: "15 MB", text: true }
 };
 var issued = /* @__PURE__ */ new WeakMap();
 async function openAllowed(root, input26, kind2) {
@@ -56676,7 +56701,8 @@ async function generateHarFlow(api, projectId, sessionId, flowName) {
       "generate_flow_api_v1_projects__project_id__har__har_session_id__generate_post",
       {
         path: { project_id: projectId, har_session_id: sessionId },
-        body: { flow_name: flowName }
+        // the plugin keeps no login of the recording as a dataset of the project
+        body: { flow_name: flowName, keep_account_as_dataset: false }
       },
       { signal: api.signal, timeoutMs: HAR_CALL_TIMEOUT_MS, secrets: api.secrets }
     );
@@ -80447,7 +80473,7 @@ var RESULT_PATH = `${EXECUTION_PATH}/result`;
 var ENDPOINTS_PATH = `${EXECUTION_PATH}/endpoints`;
 var STATUSES = ["pending", "building", "running", "completed", "failed", "cancelled"];
 var slaVerdictSchema2 = object({
-  status: _enum(["passed", "failed", "refused"]),
+  status: _enum(["passed", "failed", "refused", "not_judged"]),
   reason: nullable9(string2()),
   assertions: array(
     object({
@@ -81018,12 +81044,17 @@ function reasonText(code, t) {
       return t("report.reason.value_ledger_failed", { variable: detail2 });
     case "sla_refused":
       return t("report.reason.sla_refused", { reason: detail2 });
+    case "sla_not_judged":
+      return t("report.reason.sla_not_judged", { reason: detail2 });
     default:
       return inline(code, NAME_LIMIT21);
   }
 }
 function verdictNext(data, t) {
   if (data.verdict.state === "run_failed") return t("report.next.run_failed");
+  if (data.verdict.reasons.some((code) => code.startsWith("sla_not_judged:"))) {
+    return t("report.next.target_unreachable");
+  }
   const unjudged = data.verdict.reasons.some(
     (code) => code.startsWith("sla_refused") || code === "invariants_not_evaluated"
   );
@@ -83946,7 +83977,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
 var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
 function slaOf(verdict) {
   const status = verdict?.["status"];
-  return status === "passed" || status === "failed" || status === "refused" ? status : null;
+  return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" ? status : null;
 }
 function eventOf(ctx, event) {
   const status = event.metadata?.["status"];
@@ -95698,7 +95729,7 @@ function renderGet(data, t) {
     const disagrees = data.sla.gatlingDisagrees ? t("run_get.sla.disagrees") : "";
     rows.push([
       t("run_get.label.sla"),
-      data.sla.status === "refused" ? `${t("run_get.sla.refused")}${reason}` : t(`run_get.sla.${data.sla.status}`, {
+      data.sla.status === "refused" || data.sla.status === "not_judged" ? `${t(`run_get.sla.${data.sla.status}`)}${reason}` : t(`run_get.sla.${data.sla.status}`, {
         failed: num(data.sla.failed, t.locale),
         total: num(data.sla.assertions, t.locale)
       }) + disagrees
@@ -99062,10 +99093,10 @@ var TRAFFIC_IMPORT_SNAPSHOT = {
       doc: "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
     },
     {
-      name: "meta",
+      name: "mapping",
       type: "object",
       from_state: null,
-      doc: "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}."
+      doc: "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal."
     },
     {
       name: "save",
@@ -99415,7 +99446,8 @@ function tokenOf(ctx, token) {
     last_used_at: token.last_used_at ?? null,
     revoked_at: token.revoked_at ?? null,
     last_outcome: token.last_outcome ?? null,
-    last_refusal_codes: (token.last_refusal_codes ?? []).slice(0, CODES_SHOWN).map((code) => content(ctx, code, 60))
+    // the codes of its newest push's refusals; their sentences are the backend's words for the same codes
+    last_refusal_codes: (token.last_refusals ?? []).slice(0, CODES_SHOWN).map((refusal2) => content(ctx, refusal2.code, 60))
   };
 }
 function dataOf4(ctx, projectId, recipe, tokens) {
@@ -100015,7 +100047,21 @@ function stamp(iso) {
   const text13 = new Date(at).toISOString();
   return `${text13.slice(0, 10)} ${text13.slice(11, 16)}`;
 }
+function renderQuestions(data, t) {
+  return [
+    t("traffic_import_snapshot.questions", { file: data.file, read_as: data.read_as }),
+    ...data.questions.map(
+      (question) => `- ${question.field}: ${question.text}` + (question.options.length === 0 ? "" : t("traffic_import_snapshot.question.options", {
+        options: question.options.join(", ")
+      })) + (question.proposed === null ? "" : t("traffic_import_snapshot.question.proposed", {
+        proposed: String(question.proposed)
+      }))
+    ),
+    t("traffic_import_snapshot.answer")
+  ].join("\n");
+}
 function renderImportSnapshot(data, t) {
+  if (data.mode === "questions") return renderQuestions(data, t);
   const detail2 = t("traffic_import_snapshot.detail", {
     start: stamp(data.window_start),
     end: stamp(data.window_end),
@@ -100040,6 +100086,353 @@ function renderImportSnapshot(data, t) {
     ...data.created ? [t("traffic_import_snapshot.undo")] : []
   ].join("\n");
 }
+
+// src/tools/traffic/importSnapshot.ts
+function previewSnapshot(ctx, path, body2) {
+  return callBackend(
+    ctx,
+    "preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post",
+    { path, body: body2 }
+  );
+}
+function saveSnapshot(ctx, path, body2) {
+  return callBackend(
+    ctx,
+    "save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post",
+    { path, body: body2 }
+  );
+}
+var TEXT_LIMIT24 = 120;
+var SETTINGS_LIMIT = 300;
+var OPTIONS_SHOWN2 = 20;
+var ANSWER_LIMIT = 200;
+var GAPS_CODE = "traffic_snapshot_gaps";
+var MAPPING_FIELDS = {
+  time_column: "text",
+  time_key: "text",
+  time_format: "text",
+  time_marks: "text",
+  count_column: "text",
+  count_kind: "text",
+  decimal_mark: "text",
+  missing: "text",
+  route_column: "text",
+  quality_column: "text",
+  unit: "text",
+  timezone: "text",
+  query: "text",
+  entry_route: "text",
+  start: "text",
+  bucket_seconds: "seconds"
+};
+var isRecord14 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isMappingField = (key2) => Object.hasOwn(MAPPING_FIELDS, key2);
+function checkMapping(ctx, given) {
+  const answers2 = {};
+  for (const [key2, value2] of Object.entries(given)) {
+    if (!isMappingField(key2)) {
+      refuseRule("traffic_import_mapping_key", { key: thirdParty(ctx, key2, LIMITS2.word) });
+    }
+    if (MAPPING_FIELDS[key2] === "seconds") {
+      const whole = typeof value2 === "number" && Number.isInteger(value2) && value2 > 0;
+      if (!whole && value2 !== null) refuseRule("traffic_import_mapping_seconds", { key: key2 });
+    } else if (value2 !== null && (typeof value2 !== "string" || value2.length > ANSWER_LIMIT)) {
+      refuseRule("traffic_import_mapping_text", { key: key2 });
+    }
+    answers2[key2] = value2;
+  }
+  return answers2;
+}
+function offsetOf(error2, text13) {
+  const found = error2 instanceof Error ? /position (\d+)/u.exec(error2.message) : null;
+  return found?.[1] === void 0 ? void 0 : Buffer.byteLength(text13.slice(0, Number(found[1])), "utf8");
+}
+function parsePacket(ctx, shown5, bytes3) {
+  let text13;
+  try {
+    text13 = new TextDecoder("utf-8", { fatal: true }).decode(bytes3);
+  } catch {
+    throw new ToolError("file_encoding_invalid", { params: { file: thirdParty(ctx, shown5, 260) } });
+  }
+  if (text13.startsWith("\uFEFF")) text13 = text13.slice(1);
+  let packet;
+  try {
+    packet = JSON.parse(text13);
+  } catch (error2) {
+    const offset = offsetOf(error2, text13);
+    throw new ToolError("traffic_invalid_file", {
+      params: {
+        file: thirdParty(ctx, shown5, 260),
+        where: offset === void 0 ? ctx.t("traffic_import_snapshot.where.syntax") : ctx.t("traffic_import_snapshot.where.near", { offset: String(offset) })
+      }
+    });
+  }
+  if (!isRecord14(packet)) {
+    throw new ToolError("traffic_invalid_file", {
+      params: {
+        file: thirdParty(ctx, shown5, 260),
+        where: ctx.t("traffic_import_snapshot.where.shape")
+      }
+    });
+  }
+  return packet;
+}
+function packetOf(ctx, packet) {
+  const { window, unit } = packet;
+  if (!isRecord14(window) || typeof window["start"] !== "string" || typeof window["end"] !== "string") {
+    return null;
+  }
+  const text13 = `${window["start"]} \u2192 ${window["end"]}${typeof unit === "string" ? `, ${unit}` : ""}`;
+  return thirdParty(ctx, text13, TEXT_LIMIT24);
+}
+async function prepare3(ctx, args) {
+  const extension2 = extname2(args.file).toLowerCase();
+  const format = extension2 === ".json" ? "json" : extension2 === ".csv" ? "csv" : void 0;
+  if (format === void 0) {
+    throw new ToolError("unsupported_file_type", {
+      params: {
+        file: thirdParty(ctx, args.file, 260),
+        kind: "a traffic file",
+        extension: ".json or .csv"
+      }
+    });
+  }
+  const mapping = args.mapping === void 0 ? {} : checkMapping(ctx, args.mapping);
+  const root = ctx.config.workspaceRoot;
+  const kindOfFile = format === "json" ? "traffic_json" : "traffic_csv";
+  const file = await openAllowed(root, args.file, kindOfFile);
+  const shown5 = relativeToWorkspace(root, file.path);
+  const bytes3 = await readBytesAllowed(file);
+  const packet = format === "json" ? packetOf(ctx, parsePacket(ctx, shown5, bytes3)) : null;
+  return {
+    facts: {
+      file: thirdParty(ctx, shown5, 260),
+      format,
+      size: bytes3.length,
+      sha256: createHash19("sha256").update(bytes3).digest("hex"),
+      packet,
+      settings: Object.keys(mapping).length === 0 ? null : thirdParty(ctx, JSON.stringify(mapping), SETTINGS_LIMIT)
+    },
+    body: {
+      format: "file",
+      // the bytes as they are on disk: LoadCraft tells their encoding (a BOM, UTF-16) and their kind
+      files: [{ name: file.name, data: Buffer.from(bytes3).toString("base64") }],
+      mapping,
+      // no browser here: times without a zone are asked, and a packet without one is in UTC
+      browser_timezone: null
+    }
+  };
+}
+function withStatus(ctx) {
+  let seen = 0;
+  const http = new Proxy(ctx.services.http, {
+    get(target, property, receiver) {
+      const value2 = Reflect.get(target, property, receiver);
+      if (property !== "request") return value2;
+      return async (...args) => {
+        const answer = await Reflect.apply(value2, target, args);
+        seen = answer.response.status;
+        return answer;
+      };
+    }
+  });
+  return { ctx: { ...ctx, services: { ...ctx.services, http } }, status: () => seen };
+}
+var baseName = (file) => file.slice(file.lastIndexOf("/") + 1);
+var qualityText2 = (counts) => `${String(counts.buckets)} buckets, ${String(counts.gaps)} gaps`;
+var questionsText = (questions) => `${String(questions.length)} ${questions.length === 1 ? "question" : "questions"} open`;
+function summaryOf(ctx, file, format, source, routes, quality) {
+  return {
+    file,
+    format,
+    window_start: thirdParty(ctx, source.window_start, 40),
+    window_end: thirdParty(ctx, source.window_end, 40),
+    bucket_seconds: source.bucket_seconds,
+    unit: source.unit,
+    timezone: thirdParty(ctx, source.timezone, 64),
+    entry_route: source.entry_route === null || source.entry_route === void 0 ? null : thirdParty(ctx, source.entry_route, 200),
+    source_kind: thirdParty(ctx, source.source.kind, TEXT_LIMIT24),
+    routes,
+    content_sha256: source.content_sha256,
+    quality
+  };
+}
+function previewQuality(report) {
+  return {
+    buckets: report.buckets,
+    gaps: report.gaps?.length ?? 0,
+    partials: report.partials,
+    resets: report.resets,
+    rows: report.rows,
+    total_count: report.total_count,
+    unusable: report.unusable?.length ?? 0
+  };
+}
+function questionsOf2(ctx, reading) {
+  const proposal2 = reading.mapping ?? {};
+  return (reading.questions ?? []).map((question) => {
+    const proposed = proposal2[question.field];
+    return {
+      field: kind(ctx, question.field),
+      text: thirdParty(ctx, question.text, LIMITS2.sentence),
+      options: (question.options ?? []).slice(0, OPTIONS_SHOWN2).map((option) => thirdParty(ctx, option, LIMITS2.label)),
+      proposed: typeof proposed === "number" ? proposed : typeof proposed === "string" && proposed !== "" ? thirdParty(ctx, proposed, TEXT_LIMIT24) : null
+    };
+  });
+}
+function readOf(ctx, answer, file, format) {
+  if (answer.snapshot !== null && answer.snapshot !== void 0) {
+    return { snapshot: answer.snapshot };
+  }
+  const reading = answer.file;
+  if (reading === null || reading === void 0 || (reading.questions ?? []).length === 0) {
+    throw new ToolError("bad_gateway", {
+      message: "LoadCraft answered the preview with neither a snapshot nor a question."
+    });
+  }
+  return {
+    snapshot: null,
+    questions: {
+      mode: "questions",
+      file,
+      format,
+      read_as: kind(ctx, reading.format),
+      questions: questionsOf2(ctx, reading)
+    }
+  };
+}
+var CARD_READS2 = [
+  OPERATIONS.preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post.path
+];
+var trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
+  title: "Import a production traffic file (JSON or CSV)",
+  input: {
+    file: string2().min(1).max(260).describe(
+      "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
+    ),
+    mapping: record(string2(), unknown()).optional().describe(
+      "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal."
+    ),
+    save: boolean2().default(true).describe("false: only validate the file and show the result, save nothing.")
+  },
+  lowered: (args) => !args.save,
+  async card(ctx, args) {
+    const prepared = await prepare3(ctx, args);
+    const path = { project_id: projectIdOf(ctx, void 0) };
+    const { file, format } = prepared.facts;
+    const name2 = thirdParty(ctx, baseName(file), LIMITS2.name);
+    const read3 = readOf(ctx, await previewSnapshot(ctx, path, prepared.body), file, format);
+    if (read3.snapshot === null) {
+      return {
+        unchanged: read3.questions,
+        update: { log: { values: { name: name2, quality: questionsText(read3.questions.questions) } } }
+      };
+    }
+    const preview = read3.snapshot;
+    const same8 = preview.already_saved;
+    if (same8 !== null && same8 !== void 0) {
+      const quality = previewQuality(preview.report);
+      const data = {
+        mode: "saved",
+        snapshot_id: same8.id,
+        created: false,
+        ...summaryOf(ctx, file, format, preview, preview.report.routes?.length ?? 0, quality)
+      };
+      return {
+        unchanged: data,
+        update: { log: { values: { name: name2, quality: qualityText2(quality) } } }
+      };
+    }
+    return { facts: { ...prepared.facts, content_sha256: preview.content_sha256 } };
+  },
+  readsByPost: CARD_READS2,
+  cardView: cardViewImportSnapshot,
+  async run(ctx, args, facts) {
+    const lowered = facts === null;
+    if (lowered && args.save) {
+      throw new TypeError("traffic_import_snapshot: only save=false goes on without a card");
+    }
+    const prepared = await prepare3(ctx, args);
+    if (facts !== null && (prepared.facts.sha256 !== facts.sha256 || prepared.facts.size !== facts.size)) {
+      throw fileChanged(facts.file);
+    }
+    const path = { project_id: projectIdOf(ctx, void 0) };
+    const { file, format } = prepared.facts;
+    const name2 = thirdParty(ctx, baseName(file), LIMITS2.name);
+    if (lowered) {
+      const read3 = readOf(ctx, await previewSnapshot(ctx, path, prepared.body), file, format);
+      if (read3.snapshot === null) {
+        return {
+          status: "done",
+          data: read3.questions,
+          inert: true,
+          update: {
+            log: { values: { name: name2, quality: questionsText(read3.questions.questions) } }
+          }
+        };
+      }
+      const { report } = read3.snapshot;
+      const quality2 = previewQuality(report);
+      const data2 = {
+        mode: "preview",
+        ...summaryOf(ctx, file, format, read3.snapshot, report.routes?.length ?? 0, quality2)
+      };
+      return {
+        status: "done",
+        data: data2,
+        inert: true,
+        update: { log: { values: { name: name2, quality: qualityText2(quality2) } } }
+      };
+    }
+    const tracked = withStatus(ctx);
+    const saved8 = await saveSnapshot(tracked.ctx, path, prepared.body);
+    const created3 = tracked.status() !== 200;
+    const quality = {
+      buckets: saved8.quality.buckets,
+      gaps: saved8.quality.gaps,
+      partials: saved8.quality.partials,
+      resets: saved8.quality.resets,
+      rows: saved8.quality.rows,
+      total_count: saved8.quality.total_count,
+      unusable: saved8.quality.unusable
+    };
+    const data = {
+      mode: "saved",
+      snapshot_id: saved8.id,
+      created: created3,
+      ...summaryOf(ctx, file, format, saved8, saved8.routes_count, quality)
+    };
+    const values = { name: name2, quality: qualityText2(quality) };
+    if (!created3) {
+      return { status: "done", data, inert: true, update: { log: { values } } };
+    }
+    return {
+      status: "done",
+      data,
+      update: {
+        choices: { run: { traffic_snapshot_id: saved8.id } },
+        checks: { traffic: { snapshot: { ok: true } } },
+        problems: {
+          close: [{ code: GAPS_CODE }],
+          open: quality.gaps === 0 ? [] : [
+            {
+              module: "traffic",
+              tool: "traffic_import_snapshot",
+              code: GAPS_CODE,
+              severity: "warning",
+              message: ctx.t("traffic_import_snapshot.gaps_problem", {
+                gaps: String(quality.gaps)
+              }),
+              ref: { kind: "snapshot", id: saved8.id }
+            }
+          ]
+        },
+        log: { values, undo_args: { kind: "snapshot", item_id: saved8.id } }
+      }
+    };
+  },
+  render: renderImportSnapshot
+});
 
 // src/tools/traffic/listSnapshots.ts
 function listSnapshots(ctx, path) {
@@ -100160,325 +100553,6 @@ var trafficListSnapshots = moduleTool(TRAFFIC_LIST_SNAPSHOTS, {
     return { status: "done", data };
   },
   render: renderListSnapshots
-});
-
-// src/tools/traffic/importSnapshot.ts
-function previewSnapshot(ctx, path, body2) {
-  return callBackend(
-    ctx,
-    "preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post",
-    { path, body: body2 }
-  );
-}
-function saveSnapshot(ctx, path, body2) {
-  return callBackend(
-    ctx,
-    "save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post",
-    { path, body: body2 }
-  );
-}
-var TEXT_LIMIT24 = 120;
-var SETTINGS_LIMIT = 300;
-var GAPS_CODE = "traffic_snapshot_gaps";
-var MAX_BUCKET_SECONDS = 3600;
-var META_KEYS = [
-  "bucket_seconds",
-  "timezone",
-  "unit",
-  "window",
-  "source",
-  "entry_route"
-];
-var REQUIRED_META = ["bucket_seconds", "timezone", "unit", "window", "source"];
-var isRecord14 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-var isText2 = (value2, max) => typeof value2 === "string" && value2.length >= 1 && value2.length <= max;
-var isInstant = (value2) => typeof value2 === "string" && /^\d{4}-\d{2}-\d{2}T/u.test(value2) && !Number.isNaN(Date.parse(value2));
-function checkMeta(ctx, given) {
-  for (const key2 of Object.keys(given)) {
-    if (!META_KEYS.includes(key2)) {
-      refuseRule("traffic_import_meta_key", { key: thirdParty(ctx, key2, LIMITS2.word) });
-    }
-  }
-  for (const key2 of REQUIRED_META) {
-    if (given[key2] === void 0) refuseRule("traffic_import_meta_missing", { key: key2 });
-  }
-  const { bucket_seconds: bucket, timezone, unit, window, source, entry_route: route } = given;
-  if (typeof bucket !== "number" || !Number.isFinite(bucket) || bucket <= 0 || bucket > MAX_BUCKET_SECONDS) {
-    refuseRule("traffic_import_meta_bucket");
-  }
-  if (!isText2(timezone, 64)) refuseRule("traffic_import_meta_timezone");
-  if (unit !== "sessions" && unit !== "requests") refuseRule("traffic_import_meta_unit");
-  if (!isRecord14(window) || Object.keys(window).some((key2) => key2 !== "start" && key2 !== "end") || !isInstant(window["start"]) || !isInstant(window["end"]) || Date.parse(window["start"]) >= Date.parse(window["end"])) {
-    refuseRule("traffic_import_meta_window");
-  }
-  if (!isRecord14(source) || Object.keys(source).some((key2) => key2 !== "kind" && key2 !== "query") || !isText2(source["kind"], 64) || source["query"] !== void 0 && typeof source["query"] !== "string") {
-    refuseRule("traffic_import_meta_source");
-  }
-  if (route !== void 0 && route !== null && !isText2(route, 200)) {
-    refuseRule("traffic_import_meta_entry_route");
-  }
-  return {
-    bucket_seconds: bucket,
-    timezone,
-    unit,
-    window: { start: window["start"], end: window["end"] },
-    source: {
-      kind: source["kind"],
-      ...typeof source["query"] === "string" ? { query: source["query"] } : {}
-    },
-    entry_route: route ?? null
-  };
-}
-function offsetOf(error2, text13) {
-  const found = error2 instanceof Error ? /position (\d+)/u.exec(error2.message) : null;
-  return found?.[1] === void 0 ? void 0 : Buffer.byteLength(text13.slice(0, Number(found[1])), "utf8");
-}
-function parsePacket(ctx, shown5, text13) {
-  let packet;
-  try {
-    packet = JSON.parse(text13);
-  } catch (error2) {
-    const offset = offsetOf(error2, text13);
-    throw new ToolError("traffic_invalid_file", {
-      params: {
-        file: thirdParty(ctx, shown5, 260),
-        where: offset === void 0 ? ctx.t("traffic_import_snapshot.where.syntax") : ctx.t("traffic_import_snapshot.where.near", { offset: String(offset) })
-      }
-    });
-  }
-  if (!isRecord14(packet)) {
-    throw new ToolError("traffic_invalid_file", {
-      params: {
-        file: thirdParty(ctx, shown5, 260),
-        where: ctx.t("traffic_import_snapshot.where.shape")
-      }
-    });
-  }
-  return packet;
-}
-function packetOf(ctx, packet) {
-  const { window, unit } = packet;
-  if (!isRecord14(window) || typeof window["start"] !== "string" || typeof window["end"] !== "string") {
-    return null;
-  }
-  const text13 = `${window["start"]} \u2192 ${window["end"]}${typeof unit === "string" ? `, ${unit}` : ""}`;
-  return thirdParty(ctx, text13, TEXT_LIMIT24);
-}
-async function prepare3(ctx, args) {
-  const extension2 = extname2(args.file).toLowerCase();
-  const format = extension2 === ".json" ? "json" : extension2 === ".csv" ? "csv" : void 0;
-  if (format === void 0) {
-    throw new ToolError("unsupported_file_type", {
-      params: {
-        file: thirdParty(ctx, args.file, 260),
-        kind: "a traffic file",
-        extension: ".json or .csv"
-      }
-    });
-  }
-  if (format === "json" && args.meta !== void 0) refuseRule("traffic_import_meta_json");
-  if (format === "csv" && args.meta === void 0) refuseRule("traffic_import_meta_needed");
-  const meta2 = args.meta === void 0 ? void 0 : checkMeta(ctx, args.meta);
-  const root = ctx.config.workspaceRoot;
-  const kind2 = format === "json" ? "traffic_json" : "traffic_csv";
-  const file = await openAllowed(root, args.file, kind2);
-  const shown5 = relativeToWorkspace(root, file.path);
-  const bytes3 = await readBytesAllowed(file);
-  let text13;
-  try {
-    text13 = new TextDecoder("utf-8", { fatal: true }).decode(bytes3);
-  } catch {
-    throw new ToolError("file_encoding_invalid", { params: { file: thirdParty(ctx, shown5, 260) } });
-  }
-  if (text13.startsWith("\uFEFF")) text13 = text13.slice(1);
-  const base3 = {
-    file: thirdParty(ctx, shown5, 260),
-    format,
-    size: bytes3.length,
-    sha256: createHash19("sha256").update(bytes3).digest("hex")
-  };
-  if (format === "csv" && meta2 !== void 0) {
-    return {
-      facts: {
-        ...base3,
-        packet: null,
-        settings: thirdParty(ctx, JSON.stringify(meta2), SETTINGS_LIMIT)
-      },
-      body: { format: "csv", text: text13, meta: meta2 }
-    };
-  }
-  const packet = parsePacket(ctx, shown5, text13);
-  return {
-    facts: { ...base3, packet: packetOf(ctx, packet), settings: null },
-    // the packet is the file as the backend defines it; the backend judges its content
-    body: { format: "json", packet }
-  };
-}
-function withStatus(ctx) {
-  let seen = 0;
-  const http = new Proxy(ctx.services.http, {
-    get(target, property, receiver) {
-      const value2 = Reflect.get(target, property, receiver);
-      if (property !== "request") return value2;
-      return async (...args) => {
-        const answer = await Reflect.apply(value2, target, args);
-        seen = answer.response.status;
-        return answer;
-      };
-    }
-  });
-  return { ctx: { ...ctx, services: { ...ctx.services, http } }, status: () => seen };
-}
-var baseName = (file) => file.slice(file.lastIndexOf("/") + 1);
-var qualityText2 = (counts) => `${String(counts.buckets)} buckets, ${String(counts.gaps)} gaps`;
-function summaryOf(ctx, file, format, source, routes, quality) {
-  return {
-    file,
-    format,
-    window_start: thirdParty(ctx, source.window_start, 40),
-    window_end: thirdParty(ctx, source.window_end, 40),
-    bucket_seconds: source.bucket_seconds,
-    unit: source.unit,
-    timezone: thirdParty(ctx, source.timezone, 64),
-    entry_route: source.entry_route === null || source.entry_route === void 0 ? null : thirdParty(ctx, source.entry_route, 200),
-    source_kind: thirdParty(ctx, source.source.kind, TEXT_LIMIT24),
-    routes,
-    content_sha256: source.content_sha256,
-    quality
-  };
-}
-function previewQuality(report) {
-  return {
-    buckets: report.buckets,
-    gaps: report.gaps?.length ?? 0,
-    partials: report.partials,
-    resets: report.resets,
-    rows: report.rows,
-    total_count: report.total_count,
-    unusable: report.unusable?.length ?? 0
-  };
-}
-var CARD_READS2 = [
-  OPERATIONS.preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post.path
-];
-var trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
-  title: "Import a production traffic file (JSON or CSV)",
-  input: {
-    file: string2().min(1).max(260).describe(
-      "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
-    ),
-    meta: record(string2(), unknown()).optional().describe(
-      "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}."
-    ),
-    save: boolean2().default(true).describe("false: only validate the file and show the result, save nothing.")
-  },
-  lowered: (args) => !args.save,
-  async card(ctx, args) {
-    const prepared = await prepare3(ctx, args);
-    const path = { project_id: projectIdOf(ctx, void 0) };
-    const answer = await previewSnapshot(ctx, path, prepared.body);
-    const { file, format } = prepared.facts;
-    const stored = (await listSnapshots(ctx, path)).snapshots ?? [];
-    const same8 = stored.find((item) => item.content_sha256 === answer.content_sha256);
-    if (same8 !== void 0) {
-      const quality = previewQuality(answer.report);
-      const data = {
-        mode: "saved",
-        snapshot_id: same8.id,
-        created: false,
-        ...summaryOf(ctx, file, format, answer, answer.report.routes?.length ?? 0, quality)
-      };
-      return {
-        unchanged: data,
-        update: {
-          log: {
-            values: {
-              name: thirdParty(ctx, baseName(file), LIMITS2.name),
-              quality: qualityText2(quality)
-            }
-          }
-        }
-      };
-    }
-    return { facts: { ...prepared.facts, content_sha256: answer.content_sha256 } };
-  },
-  readsByPost: CARD_READS2,
-  cardView: cardViewImportSnapshot,
-  async run(ctx, args, facts) {
-    const lowered = facts === null;
-    if (lowered && args.save) {
-      throw new TypeError("traffic_import_snapshot: only save=false goes on without a card");
-    }
-    const prepared = await prepare3(ctx, args);
-    if (facts !== null && (prepared.facts.sha256 !== facts.sha256 || prepared.facts.size !== facts.size)) {
-      throw fileChanged(facts.file);
-    }
-    const path = { project_id: projectIdOf(ctx, void 0) };
-    const { file, format } = prepared.facts;
-    const name2 = thirdParty(ctx, baseName(file), LIMITS2.name);
-    if (lowered) {
-      const answer = await previewSnapshot(ctx, path, prepared.body);
-      const { report } = answer;
-      const quality2 = previewQuality(report);
-      const data2 = {
-        mode: "preview",
-        ...summaryOf(ctx, file, format, answer, report.routes?.length ?? 0, quality2)
-      };
-      return {
-        status: "done",
-        data: data2,
-        inert: true,
-        update: { log: { values: { name: name2, quality: qualityText2(quality2) } } }
-      };
-    }
-    const tracked = withStatus(ctx);
-    const saved8 = await saveSnapshot(tracked.ctx, path, prepared.body);
-    const created3 = tracked.status() !== 200;
-    const quality = {
-      buckets: saved8.quality.buckets,
-      gaps: saved8.quality.gaps,
-      partials: saved8.quality.partials,
-      resets: saved8.quality.resets,
-      rows: saved8.quality.rows,
-      total_count: saved8.quality.total_count,
-      unusable: saved8.quality.unusable
-    };
-    const data = {
-      mode: "saved",
-      snapshot_id: saved8.id,
-      created: created3,
-      ...summaryOf(ctx, file, format, saved8, saved8.routes_count, quality)
-    };
-    const values = { name: name2, quality: qualityText2(quality) };
-    if (!created3) {
-      return { status: "done", data, inert: true, update: { log: { values } } };
-    }
-    return {
-      status: "done",
-      data,
-      update: {
-        choices: { run: { traffic_snapshot_id: saved8.id } },
-        checks: { traffic: { snapshot: { ok: true } } },
-        problems: {
-          close: [{ code: GAPS_CODE }],
-          open: quality.gaps === 0 ? [] : [
-            {
-              module: "traffic",
-              tool: "traffic_import_snapshot",
-              code: GAPS_CODE,
-              severity: "warning",
-              message: ctx.t("traffic_import_snapshot.gaps_problem", {
-                gaps: String(quality.gaps)
-              }),
-              ref: { kind: "snapshot", id: saved8.id }
-            }
-          ]
-        },
-        log: { values, undo_args: { kind: "snapshot", item_id: saved8.id } }
-      }
-    };
-  },
-  render: renderImportSnapshot
 });
 
 // src/tools/traffic/index.ts

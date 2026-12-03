@@ -1786,7 +1786,7 @@
       "params": [
         "file",
         "format",
-        "meta",
+        "mapping",
         "save"
       ],
       "fields": []

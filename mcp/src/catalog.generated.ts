@@ -11513,10 +11513,10 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "doc": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
       },
       {
-        "name": "meta",
+        "name": "mapping",
         "type": "object",
         "from_state": null,
-        "doc": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}."
+        "doc": "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal."
       },
       {
         "name": "save",
@@ -18841,6 +18841,7 @@ export const CATALOG_OPERATION_IDS = [
   "create_batch_run_api_v1_test_templates_batch_runs_post",
   "create_composition_api_v1_projects__project_id__gatling_compositions_post",
   "create_configuration_api_v1_projects__project_id__gatling_configurations_post",
+  "create_connection_api_v1_projects__project_id__observability_connections_post",
   "create_environment_api_v1_environments_post",
   "create_environment_api_v1_projects__project_id__environments_post",
   "create_environment_api_v1_projects__project_id__gatling_environments_post",
@@ -18932,6 +18933,7 @@ export const CATALOG_OPERATION_IDS = [
   "get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get",
   "get_composition_slot_options_api_v1_projects__project_id__gatling_compositions__composition_id__slots_options_get",
   "get_configuration_api_v1_projects__project_id__gatling_configurations__config_id__get",
+  "get_connection_api_v1_projects__project_id__observability_connections__connection_id__get",
   "get_copilot_history_api_v1_projects__project_id__flows__flow_id__copilot_history_get",
   "get_copilot_suggestions_api_v1_projects__project_id__flows__flow_id__copilot_suggestions_get",
   "get_current_principal_api_v1_auth_me_get",
@@ -18997,6 +18999,7 @@ export const CATALOG_OPERATION_IDS = [
   "get_project_structure_api_v1_projects__project_id__gatling_compositions__composition_id__project_structure_get",
   "get_recent_activity_api_v1_activity_get",
   "get_resource_usage_api_v1_projects__project_id__gatling_ops_resources_get",
+  "get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get",
   "get_run_still_api_v1_projects__project_id__scenario_from_description_runs__run_id__stills__still_id__get",
   "get_run_timeline_api_v1_projects__project_id__scenario_from_description_runs__run_id__timeline_get",
   "get_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__get",
@@ -19043,6 +19046,7 @@ export const CATALOG_OPERATION_IDS = [
   "list_batch_runs_api_v1_test_templates_batch_runs_get",
   "list_compositions_api_v1_projects__project_id__gatling_compositions_get",
   "list_configurations_api_v1_projects__project_id__gatling_configurations_get",
+  "list_connections_api_v1_projects__project_id__observability_connections_get",
   "list_environments_api_v1_environments_get",
   "list_environments_api_v1_projects__project_id__gatling_environments_get",
   "list_executions_api_v1_executions_get",
@@ -19119,7 +19123,9 @@ export const CATALOG_OPERATION_IDS = [
   "review_plan_api_v1_projects__project_id__scenario_builder__draft_id__messages_review_post",
   "review_scenario_detail_api_v1_projects__project_id__gatling_scenarios__scenario_id__copilot_messages_review_post",
   "revoke_api_token_api_v1_auth_api_tokens__token_id__delete",
+  "revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post",
   "revoke_ingest_token_api_v1_projects__project_id__production_traffic_tokens__token_id__delete",
+  "rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post",
   "save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post",
   "search_dashboard_api_v1_search_get",
   "seed_builtin_types_api_v1_assertion_types_seed_post",
@@ -19146,6 +19152,7 @@ export const CATALOG_OPERATION_IDS = [
   "suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post",
   "take_run_snapshot_api_v1_projects__project_id__scenario_from_description_runs__run_id__paths__path_index__attempts__attempt__snapshot_get",
   "test_connection_api_v1_projects__project_id__environments__environment_id__test_connection_post",
+  "test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post",
   "trigger_health_check_api_scenarios__scenario_id__health_check_post",
   "trigger_scheduled_run_api_v1_projects__project_id__gatling_scheduled_runs__scheduled_run_id__run_now_post",
   "update_action_api_v1_projects__project_id__actions__action_id__put",

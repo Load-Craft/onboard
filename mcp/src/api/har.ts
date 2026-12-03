@@ -316,7 +316,8 @@ export async function generateHarFlow(
       'generate_flow_api_v1_projects__project_id__har__har_session_id__generate_post',
       {
         path: { project_id: projectId, har_session_id: sessionId },
-        body: { flow_name: flowName },
+        // the plugin keeps no login of the recording as a dataset of the project
+        body: { flow_name: flowName, keep_account_as_dataset: false },
       },
       { signal: api.signal, timeoutMs: HAR_CALL_TIMEOUT_MS, secrets: api.secrets },
     );

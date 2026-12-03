@@ -2,11 +2,11 @@
   "version": 3,
   "generated": "2026-11-25",
   "numbers": {
-    "operations_total": 390,
+    "operations_total": 397,
     "operations_in_tools": 328,
-    "operations_excluded": 62,
+    "operations_excluded": 69,
     "operations_undecided": 0,
-    "coverage_percent": 84.1,
+    "coverage_percent": 82.6,
     "channels_total": 17,
     "channels_in_tools": 15,
     "channels_excluded": 2,
@@ -15600,10 +15600,10 @@
               "doc": "A .json traffic packet or a .csv file: a relative path in the project directory; the plugin reads it."
             },
             {
-              "name": "meta",
+              "name": "mapping",
               "type": "object",
               "from_state": null,
-              "doc": "CSV only: {bucket_seconds, timezone, unit (sessions|requests), window {start, end}, source {kind, query}, entry_route}."
+              "doc": "Answers to LoadCraft's questions about the file, by field: timezone (IANA), missing (gap|zero), start (ISO instant), bucket_seconds, time_key; also time_column, count_column, route_column, unit (sessions|requests), entry_route, query. A field left out keeps LoadCraft's proposal."
             },
             {
               "name": "save",
@@ -22091,6 +22091,54 @@
         "path": "/api/v1/projects/{project_id}/describe-examples",
         "tag": "Projects",
         "reason": "Przy braku cache backend woła LLM, a odczyt nigdy nie kosztuje; przykłady opisu pisze model sam."
+      },      {
+        "operationId": "list_connections_api_v1_projects__project_id__observability_connections_get",
+        "method": "GET",
+        "path": "/api/v1/projects/{project_id}/observability-connections",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "create_connection_api_v1_projects__project_id__observability_connections_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/observability-connections",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "get_connection_api_v1_projects__project_id__observability_connections__connection_id__get",
+        "method": "GET",
+        "path": "/api/v1/projects/{project_id}/observability-connections/{connection_id}",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/observability-connections/{connection_id}/revoke",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/observability-connections/{connection_id}/test",
+        "tag": "Observability Connections",
+        "reason": "Połączenie projektu z monitoringiem testera (sekret po referencji, zapisy tylko właściciela) zakłada i testuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a telemetrię projektu podłącza project_connect_telemetry."
+      },
+      {
+        "operationId": "get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get",
+        "method": "GET",
+        "path": "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/kept-account",
+        "tag": "Scenario from Description",
+        "reason": "Zbiór, w którym przebieg opisu zachował konto logowania; plugin nie prosi o jego zachowanie (keep_account_as_dataset: false), więc nie ma czego czytać."
       }
     ],
     "channels": [

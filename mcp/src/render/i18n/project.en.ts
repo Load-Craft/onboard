@@ -189,6 +189,7 @@ export const projectEn = {
   'project_get_activity.sla.passed': 'met',
   'project_get_activity.sla.failed': 'NOT met',
   'project_get_activity.sla.refused': 'not judged',
+  'project_get_activity.sla.not_judged': 'not judged (target unreachable)',
   // project_list
   'project_list.header': { one: '{count} project:', other: '{count} projects:' },
   'project_list.none': 'No project matches.',

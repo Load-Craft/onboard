@@ -1,8 +1,10 @@
 // `traffic_import_snapshot` (module traffic) on a consent card that a level 1 lowers: with save=false
 // the file is only validated (one request to the preview route, nothing stored, no card, nobody asked);
 // with save=true (the default) the first call makes a card from what the plugin knows of the file
-// (its format, size and sha256) and only the person's yes uploads it. The fake backend is compared,
-// not only the answer; the undo (`traffic_delete`) is the entry's own.
+// (its format, size and sha256) and only the person's yes uploads it. The file goes as its own bytes
+// in the backend's `file` envelope; what LoadCraft cannot tell from it, it asks, and the questions are
+// the answer of the call (no card while one is open). The fake backend is compared, not only the
+// answer; the undo (`traffic_delete`) is the entry's own.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -39,14 +41,17 @@ const CSV = [
   '2026-06-01T00:00:00Z,3,POST /cart',
   '',
 ].join('\n');
-const META = {
-  bucket_seconds: 60,
-  timezone: 'UTC',
-  unit: 'requests',
-  window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T00:02:00Z' },
-  source: { kind: 'access-log' },
-  entry_route: null,
-};
+// a table LoadCraft reads without asking: times with their offset, a bucket the times tell
+const MAPPING = { unit: 'requests', entry_route: 'GET /' };
+// wall times without a zone, and a minute without a row: LoadCraft asks the zone and gap or zero
+const LOCAL_CSV = [
+  'time,count',
+  '2026-06-01 00:00:00,10',
+  '2026-06-01 00:01:00,12',
+  '2026-06-01 00:03:00,4',
+  '',
+].join('\n');
+const ANSWERS = { timezone: 'Europe/Warsaw', missing: 'gap' };
 const PACKET = {
   schema_version: 1,
   window: { start: '2026-06-01T00:00:00Z', end: '2026-06-02T00:00:00Z' },
@@ -62,6 +67,18 @@ const PACKET = {
   ],
 };
 const DETAIL = '2026-06-01 00:00 → 2026-06-01 00:02, 60 s buckets, requests, 2 routes.';
+
+/** The body the plugin sends for a file: its bytes in base64, the answers given, no browser zone. */
+const envelope = (
+  name: string,
+  bytes: string | Buffer,
+  mapping: Readonly<Record<string, unknown>> = {},
+) => ({
+  format: 'file',
+  files: [{ name, data: Buffer.from(bytes).toString('base64') }],
+  mapping,
+  browser_timezone: null,
+});
 
 interface Options {
   readonly who?: Person | null;
@@ -89,6 +106,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
       }),
       'traffic/june.csv': CSV,
       'traffic/day.json': JSON.stringify(PACKET),
+      'traffic/local.csv': LOCAL_CSV,
       ...options.files,
     },
     ...(who === null ? {} : { elicit: answering(who) }),
@@ -140,7 +158,7 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
   it('validates a CSV through the preview route without a card, and stores and writes nothing', async () => {
     const who = person();
     const r = await rig({ who });
-    const result = await r.call(TOOL, { file: 'traffic/june.csv', meta: META, save: false });
+    const result = await r.call(TOOL, { file: 'traffic/june.csv', save: false });
     expect(result.isError, result.text).toBe(false);
     expect(result.text).toBe(
       [
@@ -152,7 +170,7 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
     expect(kept(r)).toEqual([]);
     expect(saves(r)).toEqual([]);
     expect(previews(r)).toHaveLength(1);
-    expect(previews(r)[0]?.body).toEqual({ format: 'csv', text: CSV, meta: META });
+    expect(previews(r)[0]?.body).toEqual(envelope('june.csv', CSV));
     expect(stored(r)).toEqual([]);
     const entry = loggedCalls(r).at(-1) as ReturnType<typeof loggedCalls>[number] & {
       consent?: unknown;
@@ -172,11 +190,11 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
     expect(process?.operations ?? []).toEqual([]);
   });
 
-  it('sends a JSON packet as it is parsed, and runs for a client that cannot ask', async () => {
+  it('sends a JSON packet file as its bytes, and runs for a client that cannot ask', async () => {
     const r = await rig({ who: null });
     const result = await r.call(TOOL, { file: 'traffic/day.json', save: false });
     expect(result.isError, result.text).toBe(false);
-    expect(previews(r)[0]?.body).toEqual({ format: 'json', packet: PACKET });
+    expect(previews(r)[0]?.body).toEqual(envelope('day.json', JSON.stringify(PACKET)));
     expect(result.text.split('\n')[0]).toContain(
       'Traffic file traffic/day.json is valid (nothing saved): 2026-06-01 00:00 → 2026-06-02 00:00, 3600 s buckets, requests, 2 routes.',
     );
@@ -186,7 +204,6 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
     const r = await rig();
     const result = await r.call(TOOL, {
       file: 'traffic/june.csv',
-      meta: META,
       save: false,
       format: 'data',
     });
@@ -201,7 +218,7 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
       unit: 'requests',
       timezone: 'UTC',
       entry_route: null,
-      source_kind: 'access-log',
+      source_kind: 'table',
       routes: 2,
       quality: { buckets: 2, gaps: 0, partials: 0, resets: 0, rows: 3, unusable: 0 },
     });
@@ -211,9 +228,116 @@ describe('traffic_import_snapshot: save=false, the lowered call', () => {
 
   it('a report with gaps shows their count, and a preview opens no problem', async () => {
     const r = await rig({ plan: { gaps: 3 } });
-    const result = await r.call(TOOL, { file: 'traffic/june.csv', meta: META, save: false });
+    const result = await r.call(TOOL, { file: 'traffic/june.csv', save: false });
     expect(result.text).toContain('Quality: 2 buckets, 3 gaps, 0 resets.');
     expect(processOf(r)?.problems ?? []).toEqual([]);
+  });
+
+  it("sends the file's own bytes: a UTF-16 table with its byte order mark is never decoded by the plugin", async () => {
+    const bytes = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(CSV, 'utf16le')]);
+    const r = await rig();
+    writeFileSync(join(r.workspace, 'traffic/excel.csv'), bytes);
+    const result = await r.call(TOOL, { file: 'traffic/excel.csv', save: false });
+    expect(result.isError, result.text).toBe(false);
+    expect(previews(r)[0]?.body).toEqual(envelope('excel.csv', bytes));
+    expect(result.text.split('\n')[0]).toBe(
+      `Traffic file traffic/excel.csv is valid (nothing saved): ${DETAIL}`,
+    );
+  });
+
+  it("LoadCraft's questions about the file are the answer: what it asks, what it proposes, nothing stored", async () => {
+    const who = person();
+    const r = await rig({ who });
+    const result = await r.call(TOOL, { file: 'traffic/local.csv', save: false });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text.split('\n')).toEqual([
+      'LoadCraft reads traffic/local.csv as table and needs answers first (nothing saved):',
+      "- timezone: These times carry no zone: a spreadsheet tool, and Grafana's Formatted data, writes them in local time. Which zone are they in? Proposed: UTC.",
+      '- missing: 1 buckets have no row. Gap or zero?',
+      expect.stringMatching(/^Ask the user, then call again with mapping: \{"<field>": answer\}/u),
+    ]);
+    const data = dataOf<Record<string, unknown>>(
+      await r.call(TOOL, { file: 'traffic/local.csv', save: false, format: 'data' }),
+    );
+    expect(data).toEqual({
+      mode: 'questions',
+      file: 'traffic/local.csv',
+      format: 'csv',
+      read_as: 'table',
+      questions: [
+        expect.objectContaining({ field: 'timezone', options: [], proposed: 'UTC' }),
+        expect.objectContaining({ field: 'missing', options: [], proposed: null }),
+      ],
+    });
+    // the columns and the cells of the file are not part of the answer
+    expect(JSON.stringify(data)).not.toMatch(/count|2026-06-01 00:0/u);
+    expect(who.asked).toEqual([]);
+    expect(saves(r)).toEqual([]);
+    expect(stored(r)).toEqual([]);
+    expect(loggedCalls(r).at(-1)).toMatchObject({
+      tool: TOOL,
+      status: 'ok',
+      result: 'snapshot local.csv: quality 2 questions open',
+    });
+  });
+
+  it('the answers go in mapping, as given, and the file is read with them', async () => {
+    const r = await rig();
+    const result = await r.call(TOOL, {
+      file: 'traffic/local.csv',
+      mapping: ANSWERS,
+      save: false,
+      format: 'data',
+    });
+    expect(result.isError, result.text).toBe(false);
+    expect(previews(r)[0]?.body).toEqual(envelope('local.csv', LOCAL_CSV, ANSWERS));
+    expect(dataOf<Record<string, unknown>>(result)).toMatchObject({
+      mode: 'preview',
+      timezone: 'Europe/Warsaw',
+      bucket_seconds: 60,
+      quality: { gaps: 1 },
+    });
+  });
+
+  it('a question, its options and a proposal are masked like any text LoadCraft read from the file', async () => {
+    const r = await rig();
+    r.fake.faults.next(
+      'POST',
+      '/api/v1/projects/{project_id}/production-traffic/snapshots/preview',
+      {
+        status: 200,
+        body: {
+          snapshot: null,
+          file: {
+            format: 'access_log',
+            data_rows: 3,
+            missing_buckets: 0,
+            filled_buckets: 0,
+            mapping: { timezone: `password=${BACKEND_CANARY}` },
+            questions: [
+              {
+                field: 'time_key',
+                text: `None of the keys names a time. Authorization: Bearer ${SHAPE_CANARY}`,
+                options: ['ts', `token=${BACKEND_CANARY}`],
+              },
+              { field: 'timezone', text: 'Which zone are they in?' },
+            ],
+          },
+        },
+      },
+    );
+    const result = await r.call(TOOL, { file: 'traffic/june.csv', save: false, format: 'data' });
+    expect(result.isError, result.text).toBe(false);
+    for (const text of [result.text, JSON.stringify(dataOf(result))]) {
+      expect(text).not.toContain(BACKEND_CANARY.slice(0, CANARY_PREFIX_LENGTH));
+      expect(text).not.toContain(SHAPE_CANARY.slice(0, CANARY_PREFIX_LENGTH));
+    }
+    const data = dataOf<{ read_as: string; questions: { field: string; options: string[] }[] }>(
+      result,
+    );
+    expect(data?.read_as).toBe('access_log');
+    expect(data?.questions.map((question) => question.field)).toEqual(['time_key', 'timezone']);
+    expect(data?.questions[0]?.options[0]).toBe('ts');
   });
 });
 
@@ -221,7 +345,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
   it('the first call makes the card from the local facts and sends nothing', async () => {
     const who = person();
     const r = await rig({ who });
-    const result = await r.call(TOOL, { file: 'traffic/june.csv', meta: META });
+    const result = await r.call(TOOL, { file: 'traffic/june.csv', mapping: MAPPING });
     expect(result.isError, result.text).toBe(false);
     const size = Buffer.byteLength(CSV);
     expect(result.text.split('\n').slice(0, 5)).toEqual([
@@ -231,7 +355,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
       expect.stringMatching(
         new RegExp(`^ {2}File content: ${String(size)} bytes, sha256 [0-9a-f]{16}…$`, 'u'),
       ),
-      '  Settings: {"bucket_seconds":60,"timezone":"UTC","unit":"requests","window":{"start":"2026-06-01T00:00:00Z","end":"2026-06-01T00:02:00Z"},"source":{"kind":"access-log"},"entry_route":null}',
+      '  Settings: {"unit":"requests","entry_route":"GET /"}',
     ]);
     expect(result.text).toContain('Cost: uploads the file');
     expect(result.text).toContain('Can be undone: traffic_delete with kind=snapshot removes it');
@@ -259,7 +383,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
   it("the person's yes uploads once: 201 stores it, the state remembers it, the entry carries the undo", async () => {
     const who = person();
     const r = await rig({ who });
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     const done = await r.call(TOOL, args);
     expect(done.isError, done.text).toBe(false);
@@ -279,7 +403,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     expect(saves(r)).toHaveLength(1);
     // every pass of the card reads the backend's digest through the preview route; only the yes saves, once
     expect(previews(r).length).toBeGreaterThanOrEqual(2);
-    expect(saves(r)[0]?.body).toEqual({ format: 'csv', text: CSV, meta: META });
+    expect(saves(r)[0]?.body).toEqual(envelope('june.csv', CSV));
     const process = processOf(r);
     expect(process?.choices.run.traffic_snapshot_id).toBe(id);
     expect(process?.steps.traffic.checks.snapshot?.ok).toBe(true);
@@ -297,7 +421,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
 
   it('format=data of a saved call: the snapshot, created, the summary and the counts', async () => {
     const r = await rig();
-    const args = { file: 'traffic/june.csv', meta: META, format: 'data' };
+    const args = { file: 'traffic/june.csv', format: 'data' };
     await r.call(TOOL, args);
     const done = await r.call(TOOL, args);
     const id = stored(r)[0]?.id;
@@ -310,7 +434,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
       window_start: '2026-06-01T00:00:00Z',
       bucket_seconds: 60,
       unit: 'requests',
-      source_kind: 'access-log',
+      source_kind: 'table',
       routes: 2,
       quality: { buckets: 2, gaps: 0, partials: 0, resets: 0, rows: 3, unusable: 0 },
     });
@@ -319,7 +443,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
   it('the same file again is already stored: no card, nobody asked, no save request, nothing new', async () => {
     const who = person();
     const r = await rig({ who });
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     const before = processOf(r)?.choices.run.traffic_snapshot_id;
@@ -340,7 +464,19 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     expect(loggedCalls(r).at(-1)?.undo).toBeUndefined();
   });
 
-  it('other bytes with the same canonical content are already stored too (the backend digests the packet, not the file)', async () => {
+  it('a JSON packet in other bytes with the same canonical content is already stored too (the backend digests the packet, not the file)', async () => {
+    const reordered = { ...PACKET, rows: [...PACKET.rows].reverse() };
+    const r = await rig({ files: { 'traffic/day-reordered.json': JSON.stringify(reordered) } });
+    const first = { file: 'traffic/day.json' };
+    await r.call(TOOL, first);
+    await r.call(TOOL, first);
+    const second = await r.call(TOOL, { file: 'traffic/day-reordered.json' });
+    expect(second.text.split('\n')[0]).toContain('Already stored as snapshot');
+    expect(stored(r)).toHaveLength(1);
+    expect(saves(r)).toHaveLength(1);
+  });
+
+  it('a table in other bytes is another packet (LoadCraft names it by its bytes and the answers): a card', async () => {
     const r = await rig({
       files: {
         'traffic/june-reordered.csv': [
@@ -352,18 +488,42 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
         ].join('\n'),
       },
     });
-    const first = { file: 'traffic/june.csv', meta: META };
+    const first = { file: 'traffic/june.csv' };
     await r.call(TOOL, first);
     await r.call(TOOL, first);
-    const second = await r.call(TOOL, { file: 'traffic/june-reordered.csv', meta: META });
-    expect(second.text.split('\n')[0]).toContain('Already stored as snapshot');
-    expect(stored(r)).toHaveLength(1);
+    const second = await r.call(TOOL, { file: 'traffic/june-reordered.csv' });
+    expect(second.text).toContain('Consent needed');
     expect(saves(r)).toHaveLength(1);
+  });
+
+  it('a file with open questions is no card: the questions come back, nobody is asked, nothing is saved', async () => {
+    const who = person();
+    const r = await rig({ who });
+    const open = await r.call(TOOL, { file: 'traffic/local.csv' });
+    expect(open.isError, open.text).toBe(false);
+    expect(open.text).not.toContain('Consent needed');
+    expect(open.text.split('\n')[0]).toBe(
+      'LoadCraft reads traffic/local.csv as table and needs answers first (nothing saved):',
+    );
+    expect(who.asked).toEqual([]);
+    expect(kept(r)).toEqual([]);
+    expect(saves(r)).toEqual([]);
+    // answered, it is a card like any other file, and the yes saves it with the answers
+    const args = { file: 'traffic/local.csv', mapping: ANSWERS };
+    const card = await r.call(TOOL, args);
+    expect(card.text).toContain('Consent needed');
+    expect(card.text).toContain('  Settings: {"timezone":"Europe/Warsaw","missing":"gap"}');
+    const done = await r.call(TOOL, args);
+    expect(done.isError, done.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    expect(saves(r)).toHaveLength(1);
+    expect(saves(r)[0]?.body).toEqual(envelope('local.csv', LOCAL_CSV, ANSWERS));
+    expect(stored(r)).toHaveLength(1);
   });
 
   it('a file of another content is a card, as before, with the backend digest in its facts', async () => {
     const r = await rig();
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     writeFileSync(
@@ -384,22 +544,28 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     expect(CARD_READS).not.toContain(CARD_READS[0]?.replace(/\/preview$/u, ''));
   });
 
-  it("a stored copy the list does not show yet still ends as the backend's 200: already stored, nothing new", async () => {
+  it("a stored copy the preview does not name yet still ends as the backend's 200: already stored, nothing new", async () => {
     const r = await rig();
     const args = { file: 'traffic/day.json' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     expect(stored(r)).toHaveLength(1);
-    const route = `/api/v1/projects/${PROJECT}/production-traffic/snapshots`;
+    const route = `/api/v1/projects/${PROJECT}/production-traffic/snapshots/preview`;
     const real = (await (
-      await fetch(`${r.fake.url}${route}`, { headers: { authorization: `Bearer ${r.fake.token}` } })
-    ).json()) as Record<string, unknown>;
-    // the list read in the card comes back without the copy (it was stored a moment ago elsewhere)
-    for (let pass = 0; pass < 4; pass += 1) {
-      r.fake.faults.next('GET', '/api/v1/projects/{project_id}/production-traffic/snapshots', {
-        status: 200,
-        body: { ...real, snapshots: [] },
-      });
+      await fetch(`${r.fake.url}${route}`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${r.fake.token}`, 'content-type': 'application/json' },
+        body: JSON.stringify(envelope('day.json', JSON.stringify(PACKET))),
+      })
+    ).json()) as { file: null; snapshot: Record<string, unknown> };
+    // the preview read in the card names no copy (it was stored a moment ago elsewhere): the card of
+    // the next call reads it once, the repeat that asks the person twice
+    for (let pass = 0; pass < 3; pass += 1) {
+      r.fake.faults.next(
+        'POST',
+        '/api/v1/projects/{project_id}/production-traffic/snapshots/preview',
+        { status: 200, body: { ...real, snapshot: { ...real.snapshot, already_saved: null } } },
+      );
     }
     await r.call(TOOL, args);
     const again = await r.call(TOOL, args);
@@ -410,7 +576,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
 
   it('the data of a 200 says created=false', async () => {
     const r = await rig();
-    const args = { file: 'traffic/june.csv', meta: META, format: 'data' };
+    const args = { file: 'traffic/june.csv', format: 'data' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     await r.call(TOOL, args);
@@ -420,7 +586,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
 
   it('the undo of the entry, run for real, removes the snapshot', async () => {
     const r = await rig();
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     const undo = loggedCalls(r).at(-1)?.undo;
@@ -434,7 +600,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
 
   it('a report with gaps opens a warning of the traffic module; a later clean save closes it', async () => {
     const r = await rig({ plan: { gaps: 2 } });
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     await r.call(TOOL, args);
     const open = processOf(r)?.problems.filter((one) => one.code === 'traffic_snapshot_gaps');
@@ -453,7 +619,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     'the person answering %s uploads nothing: consent_missing, and the card is gone',
     async (answer) => {
       const r = await rig({ who: person(answer) });
-      const args = { file: 'traffic/june.csv', meta: META };
+      const args = { file: 'traffic/june.csv' };
       await r.call(TOOL, args);
       expect(code(await r.call(TOOL, args))).toBe('consent_missing');
       expect(saves(r)).toEqual([]);
@@ -473,10 +639,10 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
   it('another argument is a new card: nobody is asked, nothing is sent', async () => {
     const who = person();
     const r = await rig({ who });
-    await r.call(TOOL, { file: 'traffic/june.csv', meta: META });
+    await r.call(TOOL, { file: 'traffic/june.csv', mapping: MAPPING });
     const other = await r.call(TOOL, {
       file: 'traffic/june.csv',
-      meta: { ...META, timezone: 'Europe/Warsaw' },
+      mapping: { ...MAPPING, unit: 'sessions' },
     });
     expect(other.text).toContain('this is a new one');
     expect(who.asked).toEqual([]);
@@ -486,7 +652,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
   it('a file changed after the card is a new card; the next repeat uploads the file as it is now', async () => {
     const who = person();
     const r = await rig({ who });
-    const args = { file: 'traffic/june.csv', meta: META };
+    const args = { file: 'traffic/june.csv' };
     await r.call(TOOL, args);
     writeFileSync(
       join(r.workspace, 'traffic/june.csv'),
@@ -499,7 +665,8 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     const done = await r.call(TOOL, args);
     expect(done.isError, done.text).toBe(false);
     expect(saves(r)).toHaveLength(1);
-    expect((saves(r)[0]?.body as { text: string }).text).toContain('4,POST /cart');
+    const sent = (saves(r)[0]?.body as { files: { data: string }[] }).files[0]?.data ?? '';
+    expect(Buffer.from(sent, 'base64').toString('utf8')).toContain('4,POST /cart');
   });
 
   it('the model has no argument that confirms or lowers a call', async () => {
@@ -514,7 +681,7 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
 
   it('answers in Polish with every line of the card and of the preview', async () => {
     const r = await rig({ locale: 'pl' });
-    const card = await r.call(TOOL, { file: 'traffic/june.csv', meta: META });
+    const card = await r.call(TOOL, { file: 'traffic/june.csv' });
     const size = String(Buffer.byteLength(CSV));
     expect(card.text.split('\n').slice(0, 4)).toEqual([
       'Potrzebna zgoda (poziom 2) · Import zrzutu ruchu z traffic/june.csv',
@@ -524,46 +691,46 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
         new RegExp(`^ {2}Zawartość pliku: ${size} B, sha256 [0-9a-f]{16}…$`, 'u'),
       ),
     ]);
-    const preview = await r.call(TOOL, { file: 'traffic/june.csv', meta: META, save: false });
+    const preview = await r.call(TOOL, { file: 'traffic/june.csv', save: false });
     expect(preview.text.split('\n')).toEqual([
       'Plik ruchu traffic/june.csv jest poprawny (nic nie zapisano): 2026-06-01 00:00 → 2026-06-01 00:02, kubełki po 60 s, requests, tras: 2.',
       'Jakość: kubełków 2, luk 0, resetów 0.',
     ]);
+    const questions = await r.call(TOOL, { file: 'traffic/local.csv', save: false });
+    expect(questions.text.split('\n')[0]).toBe(
+      'LoadCraft czyta traffic/local.csv jako table i najpierw potrzebuje odpowiedzi (nic nie zapisano):',
+    );
+    expect(questions.text).toContain(' Propozycja: UTC.');
+    expect(questions.text.split('\n').at(-1)).toMatch(/^Zapytaj użytkownika, potem wywołaj/u);
   });
 });
 
 describe('traffic_import_snapshot: the file, before any request', () => {
-  it('a CSV without meta, a JSON with meta, a bad key and a bad value are invalid_arguments, for both modes', async () => {
+  it('a field outside the file mapping and an answer of the wrong kind are invalid_arguments, for both modes', async () => {
     const r = await rig();
     const cases: readonly [Record<string, unknown>, string][] = [
-      [{ file: 'traffic/june.csv' }, 'a .csv file needs meta'],
-      [{ file: 'traffic/day.json', meta: META }, 'meta is for .csv files only'],
-      [{ file: 'traffic/june.csv', meta: { ...META, color: 'x' } }, 'meta.color is not a setting'],
-      [{ file: 'traffic/june.csv', meta: { ...META, bucket_seconds: 0 } }, 'meta.bucket_seconds'],
       [
-        { file: 'traffic/june.csv', meta: { ...META, bucket_seconds: '60' } },
-        'meta.bucket_seconds',
+        { file: 'traffic/june.csv', mapping: { ...MAPPING, color: 'x' } },
+        'mapping.color is not a field of the file mapping',
       ],
-      [{ file: 'traffic/june.csv', meta: { ...META, unit: 'pages' } }, 'meta.unit'],
-      [{ file: 'traffic/june.csv', meta: { ...META, timezone: '' } }, 'meta.timezone'],
+      // the settings of the old CSV upload are no fields of the mapping
       [
-        { file: 'traffic/june.csv', meta: { ...META, window: { start: 'x', end: 'y' } } },
-        'meta.window',
+        { file: 'traffic/june.csv', mapping: { window: { start: 'x', end: 'y' } } },
+        'mapping.window is not a field',
       ],
       [
-        {
-          file: 'traffic/june.csv',
-          meta: { ...META, window: { start: META.window.end, end: META.window.start } },
-        },
-        'meta.window',
+        { file: 'traffic/day.json', mapping: { source: { kind: 'x' } } },
+        'mapping.source is not a field',
       ],
-      [{ file: 'traffic/june.csv', meta: { ...META, source: {} } }, 'meta.source'],
+      [{ file: 'traffic/june.csv', mapping: { bucket_seconds: 0 } }, 'mapping.bucket_seconds'],
+      [{ file: 'traffic/june.csv', mapping: { bucket_seconds: 1.5 } }, 'mapping.bucket_seconds'],
+      [{ file: 'traffic/june.csv', mapping: { bucket_seconds: '60' } }, 'mapping.bucket_seconds'],
+      [{ file: 'traffic/june.csv', mapping: { timezone: 5 } }, 'mapping.timezone'],
+      [{ file: 'traffic/june.csv', mapping: { missing: ['gap'] } }, 'mapping.missing'],
       [
-        { file: 'traffic/june.csv', meta: { ...META, source: { kind: 'x', extra: 1 } } },
-        'meta.source',
+        { file: 'traffic/june.csv', mapping: { entry_route: 'x'.repeat(201) } },
+        'mapping.entry_route',
       ],
-      [{ file: 'traffic/june.csv', meta: { ...META, entry_route: 5 } }, 'meta.entry_route'],
-      [{ file: 'traffic/june.csv', meta: { bucket_seconds: 60 } }, 'meta.timezone is missing'],
     ];
     for (const [args, said] of cases) {
       for (const save of [true, false]) {
@@ -576,23 +743,20 @@ describe('traffic_import_snapshot: the file, before any request', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('entry_route may be left out or null, and a string is sent as it is', async () => {
+  it('mapping may be left out, an answer may be null, and every answer is sent as it is', async () => {
     const r = await rig();
-    const without = Object.fromEntries(
-      Object.entries(META).filter(([key]) => key !== 'entry_route'),
-    );
-    const left = await r.call(TOOL, { file: 'traffic/june.csv', meta: without, save: false });
+    const left = await r.call(TOOL, { file: 'traffic/june.csv', save: false });
     expect(left.isError, left.text).toBe(false);
     const named = await r.call(TOOL, {
       file: 'traffic/june.csv',
-      meta: { ...META, entry_route: 'GET /' },
+      mapping: { entry_route: 'GET /', route_column: '', start: null },
       save: false,
     });
     expect(named.isError, named.text).toBe(false);
     const sent = (index: number): unknown =>
-      (previews(r)[index]?.body as { meta: { entry_route: unknown } }).meta.entry_route;
-    expect(sent(0)).toBe(null);
-    expect(sent(1)).toBe('GET /');
+      (previews(r)[index]?.body as { mapping: unknown }).mapping;
+    expect(sent(0)).toEqual({});
+    expect(sent(1)).toEqual({ entry_route: 'GET /', route_column: '', start: null });
   });
 
   it('a path outside the project, an absolute path, a missing file and another type are refused locally', async () => {
@@ -604,7 +768,7 @@ describe('traffic_import_snapshot: the file, before any request', () => {
       'traffic/none.csv',
       'traffic/notes.txt',
     ]) {
-      const result = await r.call(TOOL, { file, meta: META, save: false });
+      const result = await r.call(TOOL, { file, save: false });
       expect(result.isError, file).toBe(true);
       expect(code(result), file).not.toBe('not_implemented');
     }
@@ -614,12 +778,12 @@ describe('traffic_import_snapshot: the file, before any request', () => {
     expect(uploads(r)).toEqual([]);
   });
 
-  it('a file over 20 MB is refused locally, before it is read into a request', async () => {
-    const big = `bucket_start,count\n${'x'.repeat(21 * 1024 * 1024)}`;
+  it('a file over 15 MB (the 20 MB body of the backend, in base64) is refused locally, before it is read into a request', async () => {
+    const big = `bucket_start,count\n${'x'.repeat(16 * 1024 * 1024)}`;
     const r = await rig({ files: { 'traffic/big.csv': big } });
-    const result = await r.call(TOOL, { file: 'traffic/big.csv', meta: META, save: false });
+    const result = await r.call(TOOL, { file: 'traffic/big.csv', save: false });
     expect(code(result)).toBe('file_too_large');
-    expect(result.text).toContain('20 MB');
+    expect(result.text).toContain('15 MB');
     expect(uploads(r)).toEqual([]);
   });
 
@@ -648,8 +812,10 @@ describe('traffic_import_snapshot: the file, before any request', () => {
       { file: '' },
       { file: 'x'.repeat(261) },
       { file: 'traffic/day.json', save: 'yes' },
-      { file: 'traffic/day.json', meta: 'x' },
-      { file: 'traffic/day.json', meta: [1] },
+      { file: 'traffic/day.json', mapping: 'x' },
+      { file: 'traffic/day.json', mapping: [1] },
+      // the CSV settings of the old upload are no argument any more
+      { file: 'traffic/june.csv', meta: { bucket_seconds: 60 } },
       { file: 'traffic/day.json', project_id: PROJECT },
       { file: 'traffic/day.json', run_id: 'x' },
     ]) {
@@ -704,7 +870,7 @@ describe('traffic_import_snapshot: the backend, and secrets', () => {
     const r = await rig({
       plan: { failure: { status: 500, detail: `upload failed, key ${CANARY}` } },
     });
-    const result = await r.call(TOOL, { file: 'traffic/june.csv', meta: META, save: false });
+    const result = await r.call(TOOL, { file: 'traffic/june.csv', save: false });
     expect(result.isError).toBe(true);
     expect(result.text).toMatch(/^\[server_error\]/u);
     expect(result.text).not.toContain(CANARY);
@@ -716,7 +882,7 @@ describe('traffic_import_snapshot: the backend, and secrets', () => {
   it('a refusal of the packet (422) is the refusal of the preview: no card, nothing asked, nothing stored', async () => {
     const who = person();
     const r = await rig({ who, files: { 'traffic/odd.csv': 'a,b\n1,2\n' } });
-    const args = { file: 'traffic/odd.csv', meta: META };
+    const args = { file: 'traffic/odd.csv' };
     const refused = await r.call(TOOL, args);
     expect(refused.isError).toBe(true);
     expect(refused.text).not.toContain('Consent needed');

@@ -21,7 +21,7 @@ export interface ActivityEvent {
   readonly status: string | null;
   readonly exitCode: number | null;
   /** The verdict on the thresholds of a load run, when it has one. */
-  readonly sla: 'passed' | 'failed' | 'refused' | null;
+  readonly sla: 'passed' | 'failed' | 'refused' | 'not_judged' | null;
   readonly hasErrors: boolean | null;
 }
 

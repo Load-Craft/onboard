@@ -3,7 +3,9 @@
 // at c856d6a (ids as `:id`, the random basket tag as `mcp-:tag`) in five ways: from proposals, from
 // endpoints, from a recording as one flow, split, and split after the recording was imported. Each
 // new tool, given the same arguments, must send the same requests in the same order with the same
-// bodies, reads included, and the same messages over the HAR channel.
+// bodies, reads included, and the same messages over the HAR channel. One change since the
+// recording, by hand: the HAR build's body names `keep_account_as_dataset: false`, a field the contract
+// added later (the plugin keeps no account of a recording; the backend's default is the same).
 
 import { readFileSync } from 'node:fs';
 

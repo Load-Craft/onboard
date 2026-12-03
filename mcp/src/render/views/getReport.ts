@@ -241,6 +241,8 @@ function reasonText(code: string, t: Translator): string {
       return t('report.reason.value_ledger_failed', { variable: detail });
     case 'sla_refused':
       return t('report.reason.sla_refused', { reason: detail });
+    case 'sla_not_judged':
+      return t('report.reason.sla_not_judged', { reason: detail });
     default:
       return inline(code, NAME_LIMIT);
   }
@@ -249,6 +251,9 @@ function reasonText(code: string, t: Translator): string {
 /** The next move for a verdict that is not a result of the application; absent for the others. */
 function verdictNext(data: ReportData, t: Translator): string | undefined {
   if (data.verdict.state === 'run_failed') return t('report.next.run_failed');
+  if (data.verdict.reasons.some((code) => code.startsWith('sla_not_judged:'))) {
+    return t('report.next.target_unreachable');
+  }
   const unjudged = data.verdict.reasons.some(
     (code) => code.startsWith('sla_refused') || code === 'invariants_not_evaluated',
   );

@@ -44,7 +44,7 @@ function recipeSecrets(fake: Fake): void {
       created_by: 'user-1',
       last_used_at: null,
       last_outcome: null,
-      last_refusal_codes: [],
+      last_refusals: [],
       revoked_at: null,
     },
   ]);
@@ -76,13 +76,8 @@ function snapshotSecrets(fake: Fake): void {
 }
 
 const SNAPSHOT = sampleSnapshot().id;
-const CSV_META = {
-  bucket_seconds: 3600,
-  timezone: 'UTC',
-  unit: 'requests',
-  window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T01:00:00Z' },
-  source: { kind: 'access-log' },
-};
+// the file holds one time: the bucket is the one answer LoadCraft asks for
+const CSV_MAPPING = { bucket_seconds: 3600 };
 
 export const CANARY_CASES: readonly Case[] = [
   {
@@ -159,7 +154,7 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'project',
     local: true,
     personSaysYes: true,
-    args: () => ({ file: 'traffic/june.csv', meta: CSV_META }),
+    args: () => ({ file: 'traffic/june.csv', mapping: CSV_MAPPING }),
   },
   {
     tool: 'traffic_import_snapshot',
@@ -167,10 +162,13 @@ export const CANARY_CASES: readonly Case[] = [
     stage: 'project',
     personSaysYes: true,
     before: async (drive) => {
-      await drive.once('traffic_import_snapshot', { file: 'traffic/june.csv', meta: CSV_META });
+      await drive.once('traffic_import_snapshot', {
+        file: 'traffic/june.csv',
+        mapping: CSV_MAPPING,
+      });
       return {};
     },
-    args: () => ({ file: 'traffic/june.csv', meta: CSV_META }),
+    args: () => ({ file: 'traffic/june.csv', mapping: CSV_MAPPING }),
   },
   {
     tool: 'traffic_delete',

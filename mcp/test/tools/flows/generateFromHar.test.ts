@@ -496,7 +496,7 @@ describe('flows_generate_from_har, one flow (REST)', () => {
     expect(result.text.split('\n').at(-1)).toBe(
       `↗ https://app.loadcraft.io/projects/${SHOP_IDS.project}/flows/${SHOP_IDS.flowZakupy}`,
     );
-    expect(rg.generated).toEqual([{ flow_name: 'zakupy' }]);
+    expect(rg.generated).toEqual([{ flow_name: 'zakupy', keep_account_as_dataset: false }]);
     expect(channelOf(rg.r).opened).toBe(0);
     expect(operationHandles(rg.r)).toEqual([]);
     rg.r.assertClean();

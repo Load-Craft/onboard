@@ -75,7 +75,13 @@ export function failureDocument(
   goalUrl: string | null = null,
   httpStatus: number | null = null,
 ): SelfCheckFailureDocument {
-  return { request_name: requestName, message, http_status: httpStatus, goal_url: goalUrl };
+  return {
+    request_name: requestName,
+    message,
+    http_status: httpStatus,
+    goal_url: goalUrl,
+    target_base_url: null,
+  };
 }
 
 /** A step of a run: `[name, result, http status, reason]`; a failed step has a status and a reason. */

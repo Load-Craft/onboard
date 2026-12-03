@@ -45,14 +45,8 @@ describe('process_answer and process_set_decision are retired', () => {
 
 describe('no approval covers another call', () => {
   const CSV = ['bucket_start,count,route', '2026-06-01T00:00:00Z,10,GET /', ''].join('\n');
-  const META = {
-    bucket_seconds: 60,
-    timezone: 'UTC',
-    unit: 'requests',
-    window: { start: '2026-06-01T00:00:00Z', end: '2026-06-01T00:01:00Z' },
-    source: { kind: 'access-log' },
-    entry_route: null,
-  };
+  // one time only: the bucket is the answer LoadCraft asks for
+  const MAPPING = { bucket_seconds: 60 };
 
   it('a yes to one card never lets a second call with other arguments run', async () => {
     const who = person();
@@ -74,8 +68,8 @@ describe('no approval covers another call', () => {
       },
       elicit: answering(who),
     });
-    const a = { file: 'traffic/a.csv', meta: META };
-    const b = { file: 'traffic/b.csv', meta: META };
+    const a = { file: 'traffic/a.csv', mapping: MAPPING };
+    const b = { file: 'traffic/b.csv', mapping: MAPPING };
     await r.call('traffic_import_snapshot', a);
     const done = await r.call('traffic_import_snapshot', a);
     expect(done.isError, done.text).toBe(false);

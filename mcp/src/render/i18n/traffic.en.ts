@@ -114,6 +114,12 @@ export const trafficEn = {
   'traffic_import_snapshot.saved': 'Saved as snapshot {id}.',
   'traffic_import_snapshot.already': 'Already stored as snapshot {id} (same content), nothing new.',
   'traffic_import_snapshot.undo': 'To undo: traffic_delete with kind=snapshot and this snapshot.',
+  'traffic_import_snapshot.questions':
+    'LoadCraft reads {file} as {read_as} and needs answers first (nothing saved):',
+  'traffic_import_snapshot.question.options': ' Options: {options}.',
+  'traffic_import_snapshot.question.proposed': ' Proposed: {proposed}.',
+  'traffic_import_snapshot.answer':
+    'Ask the user, then call again with mapping: {"<field>": answer} for each question (missing: gap or zero; timezone: an IANA zone such as Europe/Warsaw; start: an ISO instant; bucket_seconds: whole seconds; time_key: one of the options).',
   'traffic_import_snapshot.gaps_problem':
     'The traffic snapshot has {gaps} gaps: the load of a run that replays it will have holes there.',
   'traffic_import_snapshot.where.near': 'the parser stopped near byte {offset}',

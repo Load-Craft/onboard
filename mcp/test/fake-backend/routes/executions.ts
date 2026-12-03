@@ -314,6 +314,8 @@ export function scriptRuns(fake: Fake, clock: ScriptClock, script: RunScript): v
         logs: null,
         run_manifest_state: 'pending' as const,
         run_manifest: null,
+        // a run the plugin started is no self-check
+        self_check_status: null,
       },
     };
   });
@@ -408,6 +410,8 @@ export function foreignRunRow(run: ForeignRun) {
     status: run.status,
     supervised: run.supervised ?? true,
     source: run.source ?? null,
+    // a run that has finished nothing has no self-check outcome yet
+    self_check_status: null,
     created_at: run.created_at ?? new Date(0).toISOString(),
     // The rest of the row is what a run that has produced nothing yet carries.
     scenario_id: null,

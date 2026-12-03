@@ -2,7 +2,7 @@
   "_source": {
     "note": "Second copy of a rule owned by the LoadCraft frontend. Derived from the branches and tests of the verdict of its results page; when that rule changes, this table and src/report/verdict.ts must be re-checked.",
     "repo": "loadcraft",
-    "mapping": "ok -> sla_passed (sla_verdict.status passed) or sla_not_judged (no verdict or refused); sla_fail and sla_and_invariants_fail -> sla_failed (invariants named in reasons); run_fail -> run_failed; sla_not_judged and the invariants_not_evaluated warning are the only additions to the frontend vocabulary"
+    "mapping": "ok -> sla_passed (sla_verdict.status passed) or sla_not_judged (no verdict or refused); not_judged -> sla_not_judged with the reason sla_not_judged:<why>; sla_fail and sla_and_invariants_fail -> sla_failed (invariants named in reasons); run_fail -> run_failed; sla_not_judged and the invariants_not_evaluated warning are the only additions to the frontend vocabulary"
   },
   "cases": [
     {
@@ -76,6 +76,28 @@
       "name": "completed without any verdict is not judged",
       "execution": { "status": "completed", "run_exit_code": 0 },
       "expect": { "state": "sla_not_judged", "reasons": [] }
+    },
+    {
+      "name": "completed run that reached no target is not judged, before its errors and invariants",
+      "execution": {
+        "status": "completed",
+        "run_exit_code": 0,
+        "sla_verdict": { "status": "not_judged", "reason": "target_unreachable" },
+        "result_has_errors": true,
+        "invariant_summary": {
+          "state": "evaluated",
+          "results": [{ "name": "stock", "status": "evaluated", "passed": false }]
+        }
+      },
+      "expect": { "state": "sla_not_judged", "reasons": ["sla_not_judged:target_unreachable"] }
+    },
+    {
+      "name": "failed run with a not judged verdict is a run failure",
+      "execution": {
+        "status": "failed",
+        "sla_verdict": { "status": "not_judged", "reason": "target_unreachable" }
+      },
+      "expect": { "state": "run_failed", "reasons": [] }
     },
     {
       "name": "completed with a refused verdict is not judged, naming the refusal",

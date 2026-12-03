@@ -45,7 +45,7 @@ const NIGHTLY: TokenSummary = {
   created_by: 'user-1',
   last_used_at: '2026-11-26T03:00:00Z',
   last_outcome: 'accepted',
-  last_refusal_codes: [],
+  last_refusals: [],
   revoked_at: null,
 };
 const OLD: TokenSummary = {
@@ -56,7 +56,7 @@ const OLD: TokenSummary = {
   created_by: 'user-1',
   last_used_at: null,
   last_outcome: null,
-  last_refusal_codes: [],
+  last_refusals: [],
   revoked_at: '2026-11-10T08:00:00Z',
 };
 
@@ -178,6 +178,26 @@ describe('traffic_get_push_setup', () => {
       last_outcome: null,
       last_refusal_codes: [],
     });
+  });
+
+  it('a token whose newest push was refused shows the refusal codes, in the view and the data', async () => {
+    const refused: TokenSummary = {
+      ...NIGHTLY,
+      last_outcome: 'refused',
+      last_refusals: [
+        { code: 'window_too_long', sentence: 'The window is longer than 31 days.' },
+        { code: 'too_many_routes', sentence: 'The packet names more than 500 routes.' },
+      ],
+    };
+    const r = await rig({ seed: (fake) => seedTrafficTokens(fake.store, PROJECT, [refused]) });
+    const result = await r.call('traffic_get_push_setup', {});
+    expect(result.text).toContain(
+      '  nightly-sender (lcp_ab12…), created 2026-11-21, last used 2026-11-26 03:00 UTC: refused (window_too_long, too_many_routes)',
+    );
+    const data = JSON.parse((await r.call('traffic_get_push_setup', { format: 'data' })).text) as {
+      token_list: { last_refusal_codes: string[] }[];
+    };
+    expect(data.token_list[0]?.last_refusal_codes).toEqual(['window_too_long', 'too_many_routes']);
   });
 
   it('says it in Polish', async () => {

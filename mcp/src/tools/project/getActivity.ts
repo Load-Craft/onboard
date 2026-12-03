@@ -71,7 +71,12 @@ const name = (ctx: CallContext, value: string | null | undefined): string | null
 
 function slaOf(verdict: Event['sla_verdict']): ActivityEvent['sla'] {
   const status = verdict?.['status'];
-  return status === 'passed' || status === 'failed' || status === 'refused' ? status : null;
+  return status === 'passed' ||
+    status === 'failed' ||
+    status === 'refused' ||
+    status === 'not_judged'
+    ? status
+    : null;
 }
 
 function eventOf(ctx: CallContext, event: Event): ActivityEvent {

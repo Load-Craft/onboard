@@ -236,7 +236,10 @@ const isExecutionStatus = (value: string): value is ExecutionStatus =>
   (EXECUTION_STATUSES as readonly string[]).includes(value);
 
 const slaVerdictSchema = z
-  .object({ status: z.enum(['passed', 'failed', 'refused']), reason: nullable(z.string()) })
+  .object({
+    status: z.enum(['passed', 'failed', 'refused', 'not_judged']),
+    reason: nullable(z.string()),
+  })
   .nullish()
   .catch(null)
   .transform((verdict) => verdict ?? null);

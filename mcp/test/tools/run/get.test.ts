@@ -95,6 +95,7 @@ const failedRun = (error: string): Record<string, unknown> => ({
   logs: null,
   run_manifest_state: 'unavailable',
   run_manifest: null,
+  self_check_status: null,
 });
 
 describe('run_get', () => {
@@ -169,6 +170,31 @@ describe('run_get', () => {
     const done = await r.call(TOOL, { run_id: RUN_HANDLE });
     expect(done.text.split('\n').at(-1)).toBe(
       `→ the results: results_get_report with run_id "${RUN_HANDLE}"`,
+    );
+  });
+
+  it('a run that reached no target: its thresholds were not judged, and the view says why', async () => {
+    const r = await rig();
+    r.fake.faults.next('GET', EXECUTION, {
+      status: 200,
+      body: {
+        ...failedRun(''),
+        status: 'completed',
+        error_message: null,
+        run_exit_code: 0,
+        sla_verdict: {
+          status: 'not_judged',
+          reason: 'target_unreachable',
+          gatling_exit_code: 0,
+          gatling_disagrees: false,
+          assertions: [],
+        },
+      },
+    });
+    const result = await r.call(TOOL, { run_id: RUN_HANDLE });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain(
+      'thresholds   not judged, the run measured nothing: target_unreachable',
     );
   });
 

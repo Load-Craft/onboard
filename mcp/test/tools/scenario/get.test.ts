@@ -400,6 +400,7 @@ describe('scenario_get', () => {
         http_status: null,
         message: 'found 400 instead of 201',
         request_name: null,
+        target_base_url: null,
       },
       notes: [],
       missing_slots: [],

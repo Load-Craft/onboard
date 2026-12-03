@@ -78,6 +78,28 @@
         "title": "AcceptSuggestionRequest",
         "type": "object"
       },
+      "AccessLogFormat": {
+        "description": "The access log lines LoadCraft counts: the Common Log Format and its\n``combined`` extension (nginx's default, Apache's ``combined``), an AWS\nApplication Load Balancer's, and JSON objects one per line.",
+        "enum": [
+          "combined",
+          "common",
+          "alb",
+          "json_lines"
+        ],
+        "title": "AccessLogFormat",
+        "type": "string"
+      },
+      "AccessLogFormat-Input": {
+        "description": "The access log lines LoadCraft counts: the Common Log Format and its\n``combined`` extension (nginx's default, Apache's ``combined``), an AWS\nApplication Load Balancer's, and JSON objects one per line.",
+        "enum": [
+          "combined",
+          "common",
+          "alb",
+          "json_lines"
+        ],
+        "title": "AccessLogFormat",
+        "type": "string"
+      },
       "Action": {
         "properties": {
           "blocks": {
@@ -438,6 +460,17 @@
               }
             ],
             "title": "Sla Verdict"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
           },
           "timestamp": {
             "format": "date-time",
@@ -3503,6 +3536,11 @@
       "AutoPlanSlot": {
         "description": "One focused slot, flattened for the auto card's rows: the human label, its\nfeasibility status, and the bound dataset name and rows when bound.",
         "properties": {
+          "blocking": {
+            "default": false,
+            "title": "Blocking",
+            "type": "boolean"
+          },
           "bundle_evidenced": {
             "anyOf": [
               {
@@ -6881,6 +6919,88 @@
         "title": "ConnectTokenResponse",
         "type": "object"
       },
+      "ConnectionCreate": {
+        "description": "A new connection and, when the source needs one, its secret.",
+        "properties": {
+          "allowed_purposes": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionPurpose"
+            },
+            "minItems": 1,
+            "title": "Allowed Purposes",
+            "type": "array"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "provider": {
+            "additionalProperties": true,
+            "title": "Provider",
+            "type": "object"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 8192,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Secret",
+            "writeOnly": true,
+            "x-secret": true
+          },
+          "source_kind": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9_.-]*$",
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_kind",
+          "allowed_purposes"
+        ],
+        "title": "ConnectionCreate",
+        "type": "object"
+      },
+      "ConnectionList": {
+        "description": "The project's connections, revoked ones included, newest first.",
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ObservabilityConnectionView"
+            },
+            "title": "Connections",
+            "type": "array"
+          }
+        },
+        "title": "ConnectionList",
+        "type": "object"
+      },
       "ConnectionProbeResult": {
         "description": "Outcome of probing a single environment URL (base_url/frontend_url).",
         "properties": {
@@ -6940,6 +7060,110 @@
         ],
         "title": "ConnectionProbeResult",
         "type": "object"
+      },
+      "ConnectionPurpose": {
+        "description": "What a connection may be read for.",
+        "enum": [
+          "TRAFFIC_MODELING",
+          "RUN_DIAGNOSIS"
+        ],
+        "title": "ConnectionPurpose",
+        "type": "string"
+      },
+      "ConnectionRotate": {
+        "additionalProperties": false,
+        "description": "The secret that replaces the connection's current one.",
+        "properties": {
+          "secret": {
+            "format": "password",
+            "maxLength": 8192,
+            "minLength": 1,
+            "title": "Secret",
+            "type": "string",
+            "writeOnly": true,
+            "x-secret": true
+          }
+        },
+        "required": [
+          "secret"
+        ],
+        "title": "ConnectionRotate",
+        "type": "object"
+      },
+      "ConnectionStatus": {
+        "enum": [
+          "ACTIVE",
+          "DEGRADED",
+          "REVOKED"
+        ],
+        "title": "ConnectionStatus",
+        "type": "string"
+      },
+      "ConnectionTestOutcome": {
+        "description": "One test of a connection, as a screen shows it.\n\n``status`` is the probe's ``ConnectorStatus``; ``reason`` its class of\nfailure (``None`` when it answered with data, or when none of the seven\nfits); ``retryable`` whether testing again may help; ``action`` the one\nsentence saying what to do; ``message`` the result's own sentence.\nNone of them names an address, a header or a credential.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retryable": {
+            "title": "Retryable",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConnectorStatus"
+          }
+        },
+        "required": [
+          "status",
+          "retryable",
+          "message",
+          "at"
+        ],
+        "title": "ConnectionTestOutcome",
+        "type": "object"
+      },
+      "ConnectorStatus": {
+        "description": "What one observability query came back with.\n\n``PARTIAL`` (a chunked pull of which some chunks failed) and\n``CANCELLED`` (a query stopped by its caller's deadline) are part of the\nvocabulary but have no producer yet: the chunked pull and the deadline\nare later cards. ``asyncio.CancelledError`` is never caught to make one.",
+        "enum": [
+          "SUCCEEDED",
+          "NO_DATA",
+          "PARTIAL",
+          "UNAUTHORIZED",
+          "FORBIDDEN",
+          "RATE_LIMITED",
+          "QUERY_INVALID",
+          "UNAVAILABLE",
+          "CANCELLED"
+        ],
+        "title": "ConnectorStatus",
+        "type": "string"
       },
       "ConsoleMessageCount": {
         "properties": {
@@ -7116,6 +7340,24 @@
         ],
         "title": "CorrelationWarningResponse",
         "type": "object"
+      },
+      "CountKind": {
+        "description": "What a number of a table is: a count per bucket, or a rate per second\n(multiplied by the bucket before it is rounded).",
+        "enum": [
+          "count",
+          "per_second"
+        ],
+        "title": "CountKind",
+        "type": "string"
+      },
+      "CountKind-Input": {
+        "description": "What a number of a table is: a count per bucket, or a rate per second\n(multiplied by the bucket before it is rounded).",
+        "enum": [
+          "count",
+          "per_second"
+        ],
+        "title": "CountKind",
+        "type": "string"
       },
       "CreateActionBody": {
         "description": "Request body for creating an action. Inherits all Action fields.",
@@ -8809,76 +9051,6 @@
         "title": "CredentialEmissionCollisionResponse",
         "type": "object"
       },
-      "CsvPacketMeta": {
-        "additionalProperties": false,
-        "description": "What a CSV upload cannot carry in its rows, typed into the preview form.",
-        "properties": {
-          "bucket_seconds": {
-            "title": "Bucket Seconds",
-            "type": "integer"
-          },
-          "entry_route": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "default": null,
-            "title": "Entry Route"
-          },
-          "source": {
-            "$ref": "#/components/schemas/PacketSource"
-          },
-          "timezone": {
-            "title": "Timezone",
-            "type": "string"
-          },
-          "unit": {
-            "$ref": "#/components/schemas/PacketUnit"
-          },
-          "window": {
-            "$ref": "#/components/schemas/PacketWindow"
-          }
-        },
-        "required": [
-          "unit",
-          "bucket_seconds",
-          "timezone",
-          "window",
-          "source"
-        ],
-        "title": "CsvPacketMeta",
-        "type": "object"
-      },
-      "CsvPacketUpload": {
-        "additionalProperties": false,
-        "description": "A preview or save body carrying a CSV; it has no session_profile.",
-        "properties": {
-          "format": {
-            "const": "csv",
-            "title": "Format",
-            "type": "string"
-          },
-          "meta": {
-            "$ref": "#/components/schemas/CsvPacketMeta"
-          },
-          "text": {
-            "description": "Comma-separated, header row first. Columns: bucket_start, count, route, quality; bucket_start, count required.",
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "format",
-          "text",
-          "meta"
-        ],
-        "title": "CsvPacketUpload",
-        "type": "object"
-      },
       "DataHubMessageRequest": {
         "properties": {
           "bindings": {
@@ -8901,6 +9073,17 @@
               }
             ],
             "title": "Composition Id"
+          },
+          "environment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Id"
           },
           "message": {
             "title": "Message",
@@ -9119,6 +9302,24 @@
         ],
         "title": "DatasetPartition",
         "type": "object"
+      },
+      "DecimalMark": {
+        "description": "The one mark a number of a table may carry between its digits.",
+        "enum": [
+          ".",
+          ","
+        ],
+        "title": "DecimalMark",
+        "type": "string"
+      },
+      "DecimalMark-Input": {
+        "description": "The one mark a number of a table may carry between its digits.",
+        "enum": [
+          ".",
+          ","
+        ],
+        "title": "DecimalMark",
+        "type": "string"
       },
       "DependencyStatus": {
         "description": "One dependency, and why it is where it is.",
@@ -12103,6 +12304,20 @@
         "title": "FailurePattern",
         "type": "object"
       },
+      "FailureReason": {
+        "description": "Which of the seven classes a failed connection test is.\n\nThe closed set a tester's screen tells apart, each with what to do\n(:data:`FAILURE_REASONS`). The mapping (:func:`connector_result`) names\nit on every result it fits, a query's too: ``NO_DATA`` is an answer to a\nquery and a failed test of a connection, and the reader decides which it\nis. An outcome none of the seven fits (a 5xx, a refused connection, a\nrejected query) names none.",
+        "enum": [
+          "invalid_credential",
+          "missing_scope",
+          "wrong_site",
+          "tls_failed",
+          "timeout",
+          "rate_limited",
+          "no_data"
+        ],
+        "title": "FailureReason",
+        "type": "string"
+      },
       "Feeder": {
         "description": "A serialized feeder row. Credentials in jdbc_config and redis_config are masked.",
         "properties": {
@@ -13228,6 +13443,775 @@
         "title": "FieldSuggestion",
         "type": "object"
       },
+      "FileFacts": {
+        "description": "One file as the server read it: its name (as the browser gave it),\nthe encoding of its text and whether it was gzip.",
+        "properties": {
+          "encoding": {
+            "$ref": "#/components/schemas/TextEncoding",
+            "default": "utf-8"
+          },
+          "gzip": {
+            "default": false,
+            "title": "Gzip",
+            "type": "boolean"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "title": "FileFacts",
+        "type": "object"
+      },
+      "FileFormat": {
+        "description": "What kind of traffic file a packet was read from: a table (a Grafana\nexport is one, told by its header), the JSON answer of a Prometheus\n``query_range``, or an access log.",
+        "enum": [
+          "table",
+          "grafana_export",
+          "prometheus_answer",
+          "access_log"
+        ],
+        "title": "FileFormat",
+        "type": "string"
+      },
+      "FileFormat-Input": {
+        "description": "What kind of traffic file a packet was read from: a table (a Grafana\nexport is one, told by its header), the JSON answer of a Prometheus\n``query_range``, or an access log.",
+        "enum": [
+          "table",
+          "grafana_export",
+          "prometheus_answer",
+          "access_log"
+        ],
+        "title": "FileFormat",
+        "type": "string"
+      },
+      "FileImportMapping": {
+        "additionalProperties": false,
+        "description": "How a traffic file's columns become a packet: the answers of the\nfile card, each left out (``None``) where the server's proposal stands.\nA preview answers the whole mapping, proposal and answers together; a\nsave is refused while a question it asks is open.\n\nTime: its ``time_column`` (a table) or ``time_key`` (JSON lines), its\n``time_format`` and which end of the bucket it ``time_marks``. Count: its\n``count_column``, ``count_kind``, ``decimal_mark`` and what a bucket\nwithout a number is (``missing``). Then the optional ``route_column`` and\n``quality_column``, the ``unit``, the ``timezone``, the ``query`` the\nnumbers were read with and the ``entry_route``; an empty\n``route_column`` or ``quality_column`` answers that the table has none,\nwhatever the server proposed. A column of numbers\nwithout times is placed by ``start`` (the first bucket's) and\n``bucket_seconds``, which also names the bucket of a file too short to\ntell it.",
+        "properties": {
+          "bucket_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket Seconds"
+          },
+          "count_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Count Column"
+          },
+          "count_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decimal_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissingCounts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Column"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "route_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route Column"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
+          },
+          "time_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Column"
+          },
+          "time_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "time_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Key"
+          },
+          "time_marks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PacketUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "FileImportMapping",
+        "type": "object"
+      },
+      "FileImportMapping-Input": {
+        "additionalProperties": false,
+        "description": "How a traffic file's columns become a packet: the answers of the\nfile card, each left out (``None``) where the server's proposal stands.\nA preview answers the whole mapping, proposal and answers together; a\nsave is refused while a question it asks is open.\n\nTime: its ``time_column`` (a table) or ``time_key`` (JSON lines), its\n``time_format`` and which end of the bucket it ``time_marks``. Count: its\n``count_column``, ``count_kind``, ``decimal_mark`` and what a bucket\nwithout a number is (``missing``). Then the optional ``route_column`` and\n``quality_column``, the ``unit``, the ``timezone``, the ``query`` the\nnumbers were read with and the ``entry_route``; an empty\n``route_column`` or ``quality_column`` answers that the table has none,\nwhatever the server proposed. A column of numbers\nwithout times is placed by ``start`` (the first bucket's) and\n``bucket_seconds``, which also names the bucket of a file too short to\ntell it.",
+        "properties": {
+          "bucket_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Bucket Seconds"
+          },
+          "count_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Count Column"
+          },
+          "count_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CountKind-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "decimal_mark": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecimalMark-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Entry Route"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissingCounts-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "quality_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quality Column"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Query"
+          },
+          "route_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Route Column"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Start"
+          },
+          "time_column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Time Column"
+          },
+          "time_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeFormat-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "time_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Time Key"
+          },
+          "time_marks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeMark-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Timezone"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PacketUnit-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "title": "FileImportMapping",
+        "type": "object"
+      },
+      "FilePacketUpload": {
+        "additionalProperties": false,
+        "description": "A preview or save body carrying one or more traffic files, read with the answers of ``mapping``.",
+        "properties": {
+          "browser_timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "IANA name of the browser's time zone: the packet's zone when the mapping names none (else UTC).",
+            "title": "Browser Timezone"
+          },
+          "files": {
+            "description": "A table (CSV, TSV, a Grafana export, a pasted column), a Prometheus query_range answer, an access log or a JSON packet; gzip and UTF-16 with a BOM included.",
+            "items": {
+              "$ref": "#/components/schemas/TrafficFile"
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "title": "Files",
+            "type": "array"
+          },
+          "format": {
+            "const": "file",
+            "title": "Format",
+            "type": "string"
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/FileImportMapping",
+            "description": "The answers of the file card; a field left out keeps the server's proposal."
+          }
+        },
+        "required": [
+          "format",
+          "files"
+        ],
+        "title": "FilePacketUpload",
+        "type": "object"
+      },
+      "FileQuestion": {
+        "description": "A question about the file the mapping has not answered: the mapping\nfield that answers it, the question in the server's words, and the\nanswers to choose from when they are the file's own (the keys of a JSON\nline).",
+        "properties": {
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "text"
+        ],
+        "title": "FileQuestion",
+        "type": "object"
+      },
+      "FileReading": {
+        "description": "What the server read of an upload's traffic files, answered beside the\npacket's preview: the format, each file, a table's columns (and those no\nanswer reads), a JSON line's keys, the mapping as the server reads it\n(its proposal and the answers), the questions still open, and what the\nfile gave: its data rows (a log: the lines counted), the bucket and the\nwindow, the buckets without a number, those the answer filled and the\nlines skipped. The bucket and window are ``None`` while the file cannot\ntell them yet.",
+        "properties": {
+          "bucket_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket Seconds"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "data_rows": {
+            "default": 0,
+            "title": "Data Rows",
+            "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileFacts"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "filled_buckets": {
+            "default": 0,
+            "title": "Filled Buckets",
+            "type": "integer"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "log_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessLogFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/FileImportMapping"
+          },
+          "missing_buckets": {
+            "default": 0,
+            "title": "Missing Buckets",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/FileQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "separator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableSeparator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped_lines": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedLines"
+            },
+            "title": "Skipped Lines",
+            "type": "array"
+          },
+          "time_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Time Keys",
+            "type": "array"
+          },
+          "unused_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unused Columns",
+            "type": "array"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PacketWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "FileReading",
+        "type": "object"
+      },
+      "FileSource": {
+        "additionalProperties": false,
+        "description": "What LoadCraft read a packet from when it read a traffic file,\nwritten by the server only: the file's format, how its text is\nwritten, the mapping it was read with, how many buckets without a row\nthe mapping filled in, and the access log lines not counted. Never the\nname of a file, a line or a cell.",
+        "properties": {
+          "encodings": {
+            "items": {
+              "$ref": "#/components/schemas/TextEncoding"
+            },
+            "title": "Encodings",
+            "type": "array"
+          },
+          "files": {
+            "default": 1,
+            "title": "Files",
+            "type": "integer"
+          },
+          "filled_buckets": {
+            "default": 0,
+            "title": "Filled Buckets",
+            "type": "integer"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat"
+          },
+          "gzip_files": {
+            "default": 0,
+            "title": "Gzip Files",
+            "type": "integer"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header"
+          },
+          "log_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessLogFormat"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/FileImportMapping"
+          },
+          "separator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableSeparator"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skipped_lines": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedLines"
+            },
+            "title": "Skipped Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "FileSource",
+        "type": "object"
+      },
+      "FileSource-Input": {
+        "additionalProperties": false,
+        "description": "What LoadCraft read a packet from when it read a traffic file,\nwritten by the server only: the file's format, how its text is\nwritten, the mapping it was read with, how many buckets without a row\nthe mapping filled in, and the access log lines not counted. Never the\nname of a file, a line or a cell.",
+        "properties": {
+          "encodings": {
+            "items": {
+              "$ref": "#/components/schemas/TextEncoding-Input"
+            },
+            "title": "Encodings",
+            "type": "array"
+          },
+          "files": {
+            "default": 1,
+            "title": "Files",
+            "type": "integer"
+          },
+          "filled_buckets": {
+            "default": 0,
+            "title": "Filled Buckets",
+            "type": "integer"
+          },
+          "format": {
+            "$ref": "#/components/schemas/FileFormat-Input"
+          },
+          "gzip_files": {
+            "default": 0,
+            "title": "Gzip Files",
+            "type": "integer"
+          },
+          "header": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Header"
+          },
+          "log_format": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccessLogFormat-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/FileImportMapping-Input"
+          },
+          "separator": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TableSeparator-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "skipped_lines": {
+            "items": {
+              "$ref": "#/components/schemas/SkippedLines-Input"
+            },
+            "title": "Skipped Lines",
+            "type": "array"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "FileSource",
+        "type": "object"
+      },
       "FinishReviewResponse": {
         "description": "The review session closed: its timeline, stills, action log and the\nrun's browser recordings are deleted; its flows stay.",
         "properties": {
@@ -13274,6 +14258,28 @@
             ],
             "title": "Dataset Name"
           },
+          "environment_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Environment Id"
+          },
+          "flow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Id"
+          },
           "kind": {
             "enum": [
               "bind",
@@ -13283,10 +14289,33 @@
               "create_dataset",
               "use_redis_pool",
               "provision_accounts",
-              "regenerate_dataset"
+              "regenerate_dataset",
+              "upload_rows"
             ],
             "title": "Kind",
             "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "request_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Name"
           },
           "rows": {
             "anyOf": [
@@ -13298,6 +14327,17 @@
               }
             ],
             "title": "Rows"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
           },
           "slot": {
             "anyOf": [
@@ -13320,6 +14360,17 @@
               }
             ],
             "title": "Strategy"
+          },
+          "target_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Url"
           }
         },
         "required": [
@@ -15979,6 +17030,11 @@
             ],
             "title": "Environment Id"
           },
+          "keep_account_as_dataset": {
+            "default": false,
+            "title": "Keep Account As Dataset",
+            "type": "boolean"
+          },
           "max_steps": {
             "anyOf": [
               {
@@ -16856,6 +17912,11 @@
             "title": "Flow Name",
             "type": "string"
           },
+          "keep_account_as_dataset": {
+            "default": false,
+            "title": "Keep Account As Dataset",
+            "type": "boolean"
+          },
           "rejected_correlations": {
             "anyOf": [
               {
@@ -16908,6 +17969,16 @@
               }
             ],
             "title": "Flows"
+          },
+          "kept_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeptAccountDataset"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "warning": {
             "anyOf": [
@@ -17443,7 +18514,7 @@
         "type": "string"
       },
       "IngestRecipe": {
-        "description": "How a sender pushes packets: the command, the scripts, the address\nthey go to, and the windows the log recipe cuts out.\n\n``warning`` says when that address is not configured: ``curl`` is then\nempty, the log script has no address (it writes with ``--out``), and\nonly the Prometheus shape script carries a placeholder in its place.\n``excluded_windows`` are the measured\nload windows of the project's own runs, in the packet's own shape;\n``runs_without_window`` are runs that have none (``run_window_unknown``),\nnamed with their target and explained in ``runs_without_window_note``.\n``limits`` are the limits its packets are held to.",
+        "description": "How a sender pushes packets: the command, the scripts, the address\nthey go to, and the windows the scripts that read logs cut out\n(``--exclude``).\n\n``warning`` says when that address is not configured: ``curl`` is then\nempty, loadcraft_session_profile.py and loadcraft_access_log.py have no\naddress (each writes its file with ``--out``), and only\nloadcraft_prometheus_shape.py carries a placeholder in its place.\n``excluded_windows`` are the measured\nload windows of the project's own runs, in the packet's own shape;\n``runs_without_window`` are runs that have none (``run_window_unknown``),\nnamed with their target and explained in ``runs_without_window_note``.\n``limits`` are the limits its packets are held to.",
         "properties": {
           "curl": {
             "default": "",
@@ -17461,9 +18532,12 @@
             "$ref": "#/components/schemas/ProductionTrafficLimits",
             "default": {
               "max_bucket_seconds": 3600,
+              "max_file_bytes": 15728640,
               "max_packet_bytes": 20971520,
               "max_routes": 500,
               "max_rows": 250000,
+              "max_uncompressed_bytes": 536870912,
+              "max_upload_files": 32,
               "max_window_days": 31,
               "min_bucket_seconds": 1,
               "packets_per_token_per_hour": 60,
@@ -17543,9 +18617,12 @@
             "$ref": "#/components/schemas/ProductionTrafficLimits",
             "default": {
               "max_bucket_seconds": 3600,
+              "max_file_bytes": 15728640,
               "max_packet_bytes": 20971520,
               "max_routes": 500,
               "max_rows": 250000,
+              "max_uncompressed_bytes": 536870912,
+              "max_upload_files": 32,
               "max_window_days": 31,
               "min_bucket_seconds": 1,
               "packets_per_token_per_hour": 60,
@@ -17566,7 +18643,7 @@
         "type": "object"
       },
       "IngestTokenSummary": {
-        "description": "A push token as the list shows it: never its secret, only the prefix\nthat tells it apart.\n\n``last_outcome`` and ``last_refusal_codes`` are those of its newest push\n(its newest attempt row); ``None`` and empty for a token never used.",
+        "description": "A push token as the list shows it: never its secret, only the prefix\nthat tells it apart.\n\n``last_outcome`` and ``last_refusals`` are those of its newest push (its\nnewest attempt row); ``None`` and empty for a token never used. The\nattempt keeps only the codes of a refusal, so each is answered with its\nsentence (``PACKET_REFUSAL_SENTENCES``, walkthrough SC-FU S1): the words\nthe list shows, the code beside them.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -17595,11 +18672,11 @@
               }
             ]
           },
-          "last_refusal_codes": {
+          "last_refusals": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/PacketRefusalReason"
             },
-            "title": "Last Refusal Codes",
+            "title": "Last Refusals",
             "type": "array"
           },
           "last_used_at": {
@@ -17899,11 +18976,11 @@
               }
             ]
           },
-          "last_refusal_codes": {
+          "last_refusals": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/PacketRefusalReason"
             },
-            "title": "Last Refusal Codes",
+            "title": "Last Refusals",
             "type": "array"
           },
           "last_used_at": {
@@ -18064,6 +19141,25 @@
           "packet"
         ],
         "title": "JsonPacketUpload",
+        "type": "object"
+      },
+      "KeptAccountDataset": {
+        "description": "The dataset a sign-in account was kept as: its id and its name.",
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "name"
+        ],
+        "title": "KeptAccountDataset",
         "type": "object"
       },
       "LivenessResponse": {
@@ -18568,6 +19664,24 @@
         "title": "MetaResponse",
         "type": "object"
       },
+      "MissingCounts": {
+        "description": "What a bucket without a number is: a ``gap`` (no data) or a ``zero``\n(nothing happened).",
+        "enum": [
+          "gap",
+          "zero"
+        ],
+        "title": "MissingCounts",
+        "type": "string"
+      },
+      "MissingCounts-Input": {
+        "description": "What a bucket without a number is: a ``gap`` (no data) or a ``zero``\n(nothing happened).",
+        "enum": [
+          "gap",
+          "zero"
+        ],
+        "title": "MissingCounts",
+        "type": "string"
+      },
       "ModelConfigurationErrorResponse": {
         "description": "Body of the global ModelConfigurationError handler (503).",
         "properties": {
@@ -18621,7 +19735,7 @@
         "properties": {
           "definite": {
             "default": false,
-            "description": "true: the steps fail as built (answered 401, or a value they need has no source; a data_column item with provided=all is false). false: a suspicion or an open question.",
+            "description": "true: the documentation proves a failure (the steps are answered 401 as built). false: a suspicion or an open question.",
             "title": "Definite",
             "type": "boolean"
           },
@@ -18642,8 +19756,7 @@
                   "asyncapi_channel_parameter",
                   "obstacle",
                   "credential_scheme",
-                  "static_credential",
-                  "data_column"
+                  "static_credential"
                 ],
                 "type": "string"
               },
@@ -18651,7 +19764,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies; data_column: value steps read from a data column no step produces (see provided). null: kind this version does not know (see kind_raw).",
+            "description": "What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).",
             "title": "Kind"
           },
           "kind_raw": {
@@ -18675,28 +19788,8 @@
                 "type": "null"
               }
             ],
-            "description": "Where the value goes: path, query or body (data_column); header, query or cookie (static_credential).",
+            "description": "Where the key goes: header, query or cookie (static_credential).",
             "title": "Location"
-          },
-          "operations": {
-            "description": "\"METHOD path\" of each of `steps`, same order (data_column); empty when not stored.",
-            "items": {
-              "type": "string"
-            },
-            "title": "Operations",
-            "type": "array"
-          },
-          "parameter": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Name of the parameter or body field taking the value (data_column).",
-            "title": "Parameter"
           },
           "producer": {
             "anyOf": [
@@ -18710,52 +19803,11 @@
             "description": "Operation that issued that token, \"METHOD path\" (credential_scheme).",
             "title": "Producer"
           },
-          "provided": {
-            "anyOf": [
-              {
-                "enum": [
-                  "none",
-                  "some",
-                  "all"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "data_column only: which active scenarios of the flow have a dataset with the column pinned. none: no scenario has (also when the flow has none); some: one or more have, one or more do not (their runs lack the column); all: every one has. null for other kinds.",
-            "title": "Provided"
-          },
           "question": {
             "default": "",
             "description": "What the user is asked; at most 500 characters.",
             "title": "Question",
             "type": "string"
-          },
-          "scenarios_providing": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "data_column only: active scenarios of the flow with the column pinned.",
-            "title": "Scenarios Providing"
-          },
-          "scenarios_total": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "data_column only: active scenarios of the flow.",
-            "title": "Scenarios Total"
           },
           "scheme": {
             "anyOf": [
@@ -18778,7 +19830,7 @@
                 "type": "null"
               }
             ],
-            "description": "Data column the value is read from (static_credential, data_column).",
+            "description": "Data column the key is read from (static_credential).",
             "title": "Slot"
           },
           "steps": {
@@ -18954,6 +20006,132 @@
           }
         },
         "title": "NotificationConfigBody",
+        "type": "object"
+      },
+      "ObservabilityConnectionView": {
+        "description": "A connection as an answer shows it: never its secret, nor the\nreference it is stored under; ``has_credential`` says whether it has\none.",
+        "properties": {
+          "allowed_purposes": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionPurpose"
+            },
+            "title": "Allowed Purposes",
+            "type": "array"
+          },
+          "base_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_credential": {
+            "title": "Has Credential",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_test": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConnectionTestOutcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "owner_user_id": {
+            "title": "Owner User Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provider": {
+            "additionalProperties": true,
+            "title": "Provider",
+            "type": "object"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "rotated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rotated At"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ConnectionStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "source_kind",
+          "base_url",
+          "provider",
+          "scopes",
+          "allowed_purposes",
+          "owner_user_id",
+          "status",
+          "has_credential",
+          "last_test",
+          "version",
+          "created_at",
+          "updated_at",
+          "rotated_at",
+          "revoked_at"
+        ],
+        "title": "ObservabilityConnectionView",
         "type": "object"
       },
       "OmittedJourneySlice": {
@@ -19473,12 +20651,23 @@
         "type": "object"
       },
       "PacketQualityReport": {
-        "description": "What a valid packet holds, and where its data is missing or doubtful.\n\n``gaps`` are runs of at most two consecutive buckets in which a row is a\n``gap``; ``unusable`` are longer runs and the sender's excluded windows,\nmerged. A run window crossing an unusable interval is refused later, when\nthe window is chosen. ``session_profile`` is the section's own report,\n``None`` for a packet without one (every snapshot stored before it).",
+        "description": "What a valid packet holds, and where its data is missing or doubtful.\n\n``gaps`` are runs of at most two consecutive buckets in which a row is a\n``gap``; ``unusable`` are longer runs and the sender's excluded windows,\nmerged. A run window crossing an unusable interval is refused later, when\nthe window is chosen. ``session_profile`` is the section's own report,\n``None`` for a packet without one (every snapshot stored before it).\n\n``total_count`` sums the rows ``in_total`` names: the sender's own\nroute-less series when the packet has one, otherwise its routes; never\nboth. ``entry_route_count`` sums the rows of the packet's entry route\n(zero when it has none), ``None`` for a packet naming no entry route.\nA report is stored with its snapshot and read back as stored, so one\nsaved before a field existed reads back with its default (no entry-route\ntotal) and keeps the total it was saved with.",
         "properties": {
           "buckets": {
             "default": 0,
             "title": "Buckets",
             "type": "integer"
+          },
+          "entry_route_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route Count"
           },
           "gaps": {
             "items": {
@@ -19533,6 +20722,25 @@
           }
         },
         "title": "PacketQualityReport",
+        "type": "object"
+      },
+      "PacketRefusalReason": {
+        "description": "A refusal as only its code was kept (a push token's last push): the\ncode and its sentence, never a row or a message.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "sentence": {
+            "title": "Sentence",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "sentence"
+        ],
+        "title": "PacketRefusalReason",
         "type": "object"
       },
       "PacketRow": {
@@ -19656,8 +20864,18 @@
       },
       "PacketSource": {
         "additionalProperties": false,
-        "description": "Where the counts came from, shown and audited as text, never executed.",
+        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``.",
         "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -19682,8 +20900,19 @@
       },
       "PacketSource-Input": {
         "additionalProperties": false,
-        "description": "Where the counts came from, shown and audited as text, never executed.",
+        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``.",
         "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileSource-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -20614,6 +21843,18 @@
             "title": "Series Source",
             "type": "string"
           },
+          "series_unreachable_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With series_source metrics_backend_unreachable: the sentence a 503 of the same outage carries (the metrics store, its address, the status, whether to retry); null otherwise",
+            "title": "Series Unreachable Detail"
+          },
           "snapshot": {
             "anyOf": [
               {
@@ -21070,6 +22311,11 @@
             "title": "Max Bucket Seconds",
             "type": "integer"
           },
+          "max_file_bytes": {
+            "default": 15728640,
+            "title": "Max File Bytes",
+            "type": "integer"
+          },
           "max_packet_bytes": {
             "title": "Max Packet Bytes",
             "type": "integer"
@@ -21080,6 +22326,16 @@
           },
           "max_rows": {
             "title": "Max Rows",
+            "type": "integer"
+          },
+          "max_uncompressed_bytes": {
+            "default": 536870912,
+            "title": "Max Uncompressed Bytes",
+            "type": "integer"
+          },
+          "max_upload_files": {
+            "default": 32,
+            "title": "Max Upload Files",
             "type": "integer"
           },
           "max_window_days": {
@@ -22404,7 +23660,7 @@
         "type": "object"
       },
       "ProvisionAccountsBody": {
-        "description": "Provision N fresh accounts by replaying the project's register flow.\n\n``environment_id`` names the project environment to create the accounts\non — the one the run will target; None creates them on the project's\ndefault environment. ``register_operation`` (BE-17) names the operation\nof the project's OpenAPI spec that creates an account — ``METHOD:/path``\nor an ``operationId``; the register request is then built from its\nschema, and ``scenario_id`` / ``flow_id`` are not needed (nor read).\n``confirm_protected`` must be true when the target environment is\nprotected; without it the route answers 409\n``protected_environment_requires_confirmation`` before sending anything.",
+        "description": "Provision N fresh accounts by replaying a register request.\n\n``register_operation`` (BE-17) names the operation of the project's\nOpenAPI spec that creates an account — ``METHOD:/path`` or an\n``operationId``; the register request is then built from its schema, and\n``scenario_id`` / ``flow_id`` are not read. Without it, ``flow_id`` names\nthe flow whose register request is replayed; ``scenario_id`` a scenario\nwhose own artifact is searched first. With neither, the project's flows\nare searched — the request the project's provisioning availability\nfinds. ``environment_id`` names the project environment to create the\naccounts on — the one the run will target; None creates them on the\nproject's default environment. ``confirm_protected`` must be true when\nthe target environment is protected; without it the route answers 409\n``protected_environment_requires_confirmation`` before sending anything.",
         "properties": {
           "confirm_protected": {
             "default": false,
@@ -22659,7 +23915,7 @@
         "type": "object"
       },
       "RecipeScript": {
-        "description": "One script of the recipe: the file name to save it as, what it does,\nits text, and the command a page shows for it (empty when it shows\nnone: the log script's writes the packet with ``--out``, so it runs\nwithout a token and without an address).",
+        "description": "One script of the recipe: the file name to save it as, what it does,\nits text, and the command a page shows for it, empty when it shows none.\nloadcraft_session_profile.py and loadcraft_access_log.py come with one:\neach writes its file with --out, so it runs without a token and without\nan address.",
         "properties": {
           "command": {
             "default": "",
@@ -23699,7 +24955,7 @@
                 "type": "null"
               }
             ],
-            "description": "SHA-256 hash of the content the client last read. When provided, the server rejects the update with 409 Conflict if the stored hash differs (optimistic concurrency).",
+            "description": "The content_hash of the content the client last read. When provided, the server rejects the update with 409 Conflict if the stored hash differs (optimistic concurrency).",
             "title": "Expected Content Hash"
           },
           "file_name": {
@@ -24154,6 +25410,17 @@
             "title": "Flow Id",
             "type": "string"
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
           "note": {
             "anyOf": [
               {
@@ -24486,6 +25753,23 @@
         "title": "RunDetailsResponse",
         "type": "object"
       },
+      "RunKeptAccountResponse": {
+        "description": "NL-FU-D (D8): the dataset the run kept its sign-in account as\n(walkthrough A6) — ``None`` when it kept none.",
+        "properties": {
+          "kept_account": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeptAccountDataset"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "RunKeptAccountResponse",
+        "type": "object"
+      },
       "RunManifestView": {
         "description": "Snapshot written before load started; null unless run_manifest_state is captured.",
         "properties": {
@@ -24714,6 +25998,18 @@
             "title": "Series Source",
             "type": "string"
           },
+          "series_unreachable_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With series_source metrics_backend_unreachable: the sentence a 503 of the same outage carries (the metrics store, its address, the status, whether to retry); null otherwise",
+            "title": "Series Unreachable Detail"
+          },
           "verdict": {
             "$ref": "#/components/schemas/ThinkTimeVerdict"
           }
@@ -24894,6 +26190,17 @@
               }
             ],
             "title": "Path Index"
+          },
+          "request_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Count"
           },
           "version": {
             "anyOf": [
@@ -25609,13 +26916,21 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "target_base_url": {
+                    "description": "Base URL the run was sent to, when no request reached the target (target_unreachable).",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [
                   "request_name",
                   "message",
                   "http_status",
-                  "goal_url"
+                  "goal_url",
+                  "target_base_url"
                 ],
                 "type": "object"
               },
@@ -26339,6 +27654,17 @@
               }
             ],
             "title": "Flow Id"
+          },
+          "flow_request_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flow Request Count"
           },
           "flow_version": {
             "anyOf": [
@@ -27240,6 +28566,64 @@
         "title": "SiteThinkVerdict",
         "type": "object"
       },
+      "SkipReason": {
+        "description": "Why an access log line was not counted: it is not a line of the log's\nformat, it names no request, or its time cannot be read.",
+        "enum": [
+          "not_in_format",
+          "no_request",
+          "no_time"
+        ],
+        "title": "SkipReason",
+        "type": "string"
+      },
+      "SkipReason-Input": {
+        "description": "Why an access log line was not counted: it is not a line of the log's\nformat, it names no request, or its time cannot be read.",
+        "enum": [
+          "not_in_format",
+          "no_request",
+          "no_time"
+        ],
+        "title": "SkipReason",
+        "type": "string"
+      },
+      "SkippedLines": {
+        "additionalProperties": false,
+        "description": "How many lines of an access log were not counted, and why: never a\nline itself.",
+        "properties": {
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason"
+          }
+        },
+        "required": [
+          "reason",
+          "lines"
+        ],
+        "title": "SkippedLines",
+        "type": "object"
+      },
+      "SkippedLines-Input": {
+        "additionalProperties": false,
+        "description": "How many lines of an access log were not counted, and why: never a\nline itself.",
+        "properties": {
+          "lines": {
+            "title": "Lines",
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/SkipReason-Input"
+          }
+        },
+        "required": [
+          "reason",
+          "lines"
+        ],
+        "title": "SkippedLines",
+        "type": "object"
+      },
       "SlaVerdict": {
         "description": "LoadCraft SLA verdict from simulation.log; null if the load container did not finish.",
         "properties": {
@@ -27259,7 +28643,7 @@
             ]
           },
           "reason": {
-            "description": "Refusal reason.",
+            "description": "Refusal reason; for not_judged, why nothing was judged (target_unreachable).",
             "type": [
               "string",
               "null"
@@ -27269,7 +28653,8 @@
             "enum": [
               "passed",
               "failed",
-              "refused"
+              "refused",
+              "not_judged"
             ],
             "type": "string"
           }
@@ -27878,9 +29263,12 @@
             "$ref": "#/components/schemas/ProductionTrafficLimits",
             "default": {
               "max_bucket_seconds": 3600,
+              "max_file_bytes": 15728640,
               "max_packet_bytes": 20971520,
               "max_routes": 500,
               "max_rows": 250000,
+              "max_uncompressed_bytes": 536870912,
+              "max_upload_files": 32,
               "max_window_days": 31,
               "min_bucket_seconds": 1,
               "packets_per_token_per_hour": 60,
@@ -27901,8 +29289,18 @@
         "type": "object"
       },
       "SnapshotPreview": {
-        "description": "What saving an upload would store, without storing anything.\n\n``content_sha256`` is the digest of the packet's canonical form, the one a\nsaved snapshot of it carries. ``series`` holds the recorded points per\nroute; a present bucket without a point for a route counted zero for it.",
+        "description": "What saving an upload would store, without storing anything.\n\n``content_sha256`` is the digest of the packet's canonical form, the one a\nsaved snapshot of it carries. ``series`` holds the recorded points per\nroute; a present bucket without a point for a route counted zero for it.\n``already_saved`` is the snapshot the file uploads already hold of this\npacket, the one a save would answer (200) instead of storing another\n(``held_snapshot``, walkthrough PR-FU P5); ``None`` when a save would\nstore it.",
         "properties": {
+          "already_saved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "bucket_seconds": {
             "title": "Bucket Seconds",
             "type": "integer"
@@ -29094,6 +30492,28 @@
         "title": "SuppressedCells",
         "type": "object"
       },
+      "TableSeparator": {
+        "description": "What separates the columns of a table.",
+        "enum": [
+          ",",
+          ";",
+          "\t",
+          "|"
+        ],
+        "title": "TableSeparator",
+        "type": "string"
+      },
+      "TableSeparator-Input": {
+        "description": "What separates the columns of a table.",
+        "enum": [
+          ",",
+          ";",
+          "\t",
+          "|"
+        ],
+        "title": "TableSeparator",
+        "type": "string"
+      },
       "TeamMemberResponse": {
         "properties": {
           "added_by": {
@@ -29337,7 +30757,7 @@
           },
           "protected": {
             "default": false,
-            "description": "Whether the environment is protected",
+            "description": "Whether the environment is protected (its own flag or inherited from its parent)",
             "title": "Protected",
             "type": "boolean"
           },
@@ -30762,6 +32182,28 @@
         "title": "TestTypeResponse",
         "type": "object"
       },
+      "TextEncoding": {
+        "description": "How a file's text is written: UTF-8 with or without its byte order\nmark, or UTF-16 told by its own (a spreadsheet's \"for Excel\" export).",
+        "enum": [
+          "utf-8",
+          "utf-8-bom",
+          "utf-16le",
+          "utf-16be"
+        ],
+        "title": "TextEncoding",
+        "type": "string"
+      },
+      "TextEncoding-Input": {
+        "description": "How a file's text is written: UTF-8 with or without its byte order\nmark, or UTF-16 told by its own (a spreadsheet's \"for Excel\" export).",
+        "enum": [
+          "utf-8",
+          "utf-8-bom",
+          "utf-16le",
+          "utf-16be"
+        ],
+        "title": "TextEncoding",
+        "type": "string"
+      },
       "ThinkLaw": {
         "additionalProperties": false,
         "description": "The distribution one site draws from, in whole milliseconds.\n\n``bins`` are ``(bin index, count)`` pairs over ``THINK_TIME_EDGES_V1``,\nincreasing and without zeros (a production cell's own counts).",
@@ -31068,6 +32510,7 @@
               "think_time_outside_tolerance",
               "too_few_transitions",
               "think_time_partial_coverage",
+              "think_time_not_from_production",
               "injector_saturated",
               "injector_load_unmeasured",
               "injection_start_unknown",
@@ -31237,6 +32680,46 @@
         "title": "ThrottleStep",
         "type": "object"
       },
+      "TimeFormat": {
+        "description": "How a table writes its times: ISO 8601 with an offset, a wall time\nwithout a zone (read in the mapping's zone), unix seconds or unix\nmilliseconds.",
+        "enum": [
+          "iso_offset",
+          "local",
+          "unix_s",
+          "unix_ms"
+        ],
+        "title": "TimeFormat",
+        "type": "string"
+      },
+      "TimeFormat-Input": {
+        "description": "How a table writes its times: ISO 8601 with an offset, a wall time\nwithout a zone (read in the mapping's zone), unix seconds or unix\nmilliseconds.",
+        "enum": [
+          "iso_offset",
+          "local",
+          "unix_s",
+          "unix_ms"
+        ],
+        "title": "TimeFormat",
+        "type": "string"
+      },
+      "TimeMark": {
+        "description": "Which end of its bucket a time names: a spreadsheet and a log name its\nstart, a Grafana export and a Prometheus answer its end.",
+        "enum": [
+          "bucket_start",
+          "bucket_end"
+        ],
+        "title": "TimeMark",
+        "type": "string"
+      },
+      "TimeMark-Input": {
+        "description": "Which end of its bucket a time names: a spreadsheet and a log name its\nstart, a Grafana export and a Prometheus answer its end.",
+        "enum": [
+          "bucket_start",
+          "bucket_end"
+        ],
+        "title": "TimeMark",
+        "type": "string"
+      },
       "TimelinePlan": {
         "description": "The human plan one attempt of a path drives: the approved path's steps\nas the human approved them (random picks resolved), never the plan the\nagent is prompted with.",
         "properties": {
@@ -31360,7 +32843,7 @@
         "type": "object"
       },
       "TimelineStep": {
-        "description": "One step of a run's timeline: an action of the agent, or one entry of\nthe sign-in form's driver.\n\n``attempt`` is the path's attempt in the coordinator's loop; a sign-in\nstep belongs to no attempt (``None``) and carries ``sign_in`` instead:\nthe run's sign-in it is part of, counted from 1 (a fresh sign-in after\nthe session died is the next one). ``step_number`` counts the agent's\nsteps of the attempt from 1 (a sign-in step has none). Texts never carry\na ``{{`` token or a selector; ``failure`` is set only with ``outcome\n== 'failed'``, ``still_missing`` only without ``still_id``.",
+        "description": "One step of a run's timeline: an action of the agent, or one entry of\nthe sign-in form's driver.\n\n``attempt`` is the path's attempt in the coordinator's loop; a sign-in\nstep belongs to no attempt (``None``) and carries ``sign_in`` instead:\nthe run's sign-in it is part of, counted from 1 (a fresh sign-in after\nthe session died is the next one). ``step_number`` counts the agent's\nsteps of the attempt from 1 (a sign-in step has none, nor has a plan\nstep the agent saw done on the page, ``reason_kind='observed'``: it is\nno action of the attempt). Texts never carry\na ``{{`` token or a selector; ``failure`` is set only with ``outcome\n== 'failed'``, ``still_missing`` only without ``still_id``.",
         "properties": {
           "attempt": {
             "anyOf": [
@@ -31488,7 +32971,8 @@
                   "plan_step",
                   "clearing_the_way",
                   "signing_in",
-                  "operator"
+                  "operator",
+                  "observed"
                 ],
                 "type": "string"
               },
@@ -31666,6 +33150,26 @@
           "events"
         ],
         "title": "TraceSummary",
+        "type": "object"
+      },
+      "TrafficFile": {
+        "additionalProperties": false,
+        "description": "One file of a ``file`` upload: its name, said back in a refusal and\nnever stored, and its bytes in base64.",
+        "properties": {
+          "data": {
+            "title": "Data",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "TrafficFile",
         "type": "object"
       },
       "TrafficPacketRefusal": {
@@ -34156,6 +35660,33 @@
         "title": "UploadOpenAPIRequest",
         "type": "object"
       },
+      "UploadPreview": {
+        "description": "What the server read of an upload and what saving it would store,\nwithout storing anything: ``file`` is what it read of a traffic file\n(its format, the mapping it proposes with the answers given, the\nquestions still open), ``None`` for a JSON packet; ``snapshot`` is the\npreview of the snapshot, ``None`` while a question of ``file`` is open\n(a save is then refused mapping_incomplete).",
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapshotPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "UploadPreview",
+        "type": "object"
+      },
       "UseRedisPoolAction": {
         "description": "Advisory: recommend a Redis \"Live exclusive pool\" for a slot that needs\ncross-injector exclusivity. Carries a note only — the actual Redis feeder\nis created later via a ``create_dataset`` with a redis config.",
         "properties": {
@@ -35102,6 +36633,17 @@
           "content": {
             "title": "Content",
             "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
           },
           "role": {
             "title": "Role",
@@ -39807,7 +41349,7 @@
                 }
               }
             },
-            "description": "Packet refused (global TrafficPacketRefused handler); at most 50 refusals listed, rest counted. Codes include invalid_json, packet_id_conflict (packet_id reused with other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap."
+            "description": "Packet refused (global TrafficPacketRefused handler); at most 50 refusals listed, rest counted. Codes include invalid_json, source_file_server_only (source.file is written by the server only), packet_id_conflict (packet_id reused with other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap."
           },
           "429": {
             "content": {
@@ -44560,7 +46102,7 @@
     },
     "/api/v1/projects/{project_id}/environments/{environment_id}/conformance": {
       "post": {
-        "description": "Synchronous, up to 120 s. Sends GETs to the effective base_url for the project's evidence endpoint_candidates, with the effective default_headers (parent's inherited; hop-by-hop, Host, Content-Length dropped); no proxy, no auth_config, redirects not followed, requests only to base_url's origin. First a random canary path whose response fingerprint marks SPA fallbacks as missing. 3 s per request; concurrency 5, or 2 if protected. Report stored in last_conformance.",
+        "description": "Synchronous, up to 120 s. Sends GETs to the effective base_url for the project's evidence endpoint_candidates, with the effective default_headers declared on base_url's origin: a header inherited from a parent environment on another origin is not sent (hop-by-hop, Host, Content-Length dropped too); no proxy, no auth_config, redirects not followed, requests only to base_url's origin. First a random canary path whose response fingerprint marks SPA fallbacks as missing. 3 s per request; concurrency 5, or 2 if protected (a child of a protected environment is protected). Report stored in last_conformance.",
         "operationId": "conformance_api_v1_projects__project_id__environments__environment_id__conformance_post",
         "parameters": [
           {
@@ -44631,7 +46173,7 @@
                 }
               }
             },
-            "description": "Protected environment without confirm=true."
+            "description": "Protected environment (its own flag or inherited from its parent) without confirm=true."
           },
           "422": {
             "content": {
@@ -51861,6 +53403,22 @@
                               "null"
                             ]
                           },
+                          "self_check_status": {
+                            "description": "A finished self-check run's outcome in its scenario's terms (the check's verdict on the run it ended on, else the run's own reading); null for any other run and a self-check still running.",
+                            "enum": [
+                              "passed",
+                              "passed_after_repair",
+                              "failed",
+                              "target_unreachable",
+                              "interrupted",
+                              "goal_step_missing",
+                              null
+                            ],
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "sla_verdict": {
                             "anyOf": [
                               {
@@ -51949,7 +53507,8 @@
                           "status",
                           "supervised",
                           "total_requests",
-                          "warnings"
+                          "warnings",
+                          "self_check_status"
                         ],
                         "title": "GatlingExecutionSummary",
                         "type": "object"
@@ -52819,6 +54378,22 @@
                         "null"
                       ]
                     },
+                    "self_check_status": {
+                      "description": "A finished self-check run's outcome in its scenario's terms (the check's verdict on the run it ended on, else the run's own reading); null for any other run and a self-check still running.",
+                      "enum": [
+                        "passed",
+                        "passed_after_repair",
+                        "failed",
+                        "target_unreachable",
+                        "interrupted",
+                        "goal_step_missing",
+                        null
+                      ],
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
                     "sla_verdict": {
                       "anyOf": [
                         {
@@ -52885,7 +54460,8 @@
                     "started_at",
                     "status",
                     "total_requests",
-                    "warnings"
+                    "warnings",
+                    "self_check_status"
                   ],
                   "title": "GatlingExecution",
                   "type": "object"
@@ -55627,7 +57203,17 @@
                 }
               }
             },
-            "description": "Any Loki failure, incl. unreachable ('Failed to query logs'); or 'Failed to query retention'."
+            "description": "Loki query failed: detail names Loki, the status and whether to retry ('Failed to query logs' for an unclassified fault)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Loki unavailable, rate limited or unreachable: detail names the source, its address and the status; Retry-After when Loki sent one."
           }
         },
         "security": [
@@ -56602,6 +58188,22 @@
                 }
               ],
               "title": "Request Name"
+            }
+          },
+          {
+            "in": "query",
+            "name": "http_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Http Status"
             }
           },
           {
@@ -59309,7 +60911,7 @@
     },
     "/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/probe": {
       "post": {
-        "description": "Sends live requests to the run target (named or default environment). Slot role 'auth' or credential/identity columns → kind 'auth': the scenario's login request filled from row 1, ok on 2xx. Entity-ref columns → kind 'entity_ref': GET with up to 3 distinct sampled ids, ok if all 2xx. Target failures are 200 with ok=false. Verdict saved as feeder audit_metadata.last_probe.",
+        "description": "Sends live requests to the run target (named or default environment); the environment's default headers go only to the origin of the environment that declared them, never to another origin a request names. Slot role 'auth' or credential/identity columns → kind 'auth': the scenario's login request filled from row 1, ok on 2xx. Entity-ref columns → kind 'entity_ref': GET with up to 3 distinct sampled ids, ok if all 2xx. Target failures are 200 with ok=false. Verdict saved as feeder audit_metadata.last_probe.",
         "operationId": "probe_feeder_against_target_api_v1_projects__project_id__gatling_feeders__feeder_id__probe_post",
         "parameters": [
           {
@@ -59427,7 +61029,7 @@
                 }
               }
             },
-            "description": "detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment without confirm_protected: code protected_environment_requires_confirmation, plus environment_name."
+            "description": "detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment (its own flag or inherited from its parent) without confirm_protected: code protected_environment_requires_confirmation, plus environment_name."
           },
           "422": {
             "content": {
@@ -59456,7 +61058,7 @@
     },
     "/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/provision": {
       "post": {
-        "description": "Synchronous: sends count sequential POSTs (5 s timeout each) to the run target (named or default environment) with minted unique identities and random passwords, then appends rows that got 2xx (plaintext passwords are stored in the feeder content). Register request source, first match: register_operation (spec operation, METHOD:/path or operationId; scenario_id/flow_id ignored), scenario_id artifact, flow_id blocks; if none found, 400 with candidates. Partial success is 200.",
+        "description": "Synchronous: sends count sequential POSTs (5 s timeout each) to the run target (named or default environment) with minted unique identities and random passwords, then appends rows that got 2xx (plaintext passwords are stored in the feeder content). Register request source: register_operation (spec operation, METHOD:/path or operationId; scenario_id/flow_id ignored); else flow_id blocks; else scenario_id artifact, then the project flows; if none found, 400 with candidates. The register path is posted on the target's origin only; the environment's default headers go only to the origin of the environment that declared them. Refusals in order: without register_operation, no register request (400) before the target's 409s; with it, the target's 409s before its 422s. Partial success is 200; message says how many registered and why the rest did not.",
         "operationId": "provision_feeder_accounts_api_v1_projects__project_id__gatling_feeders__feeder_id__provision_post",
         "parameters": [
           {
@@ -59597,16 +61199,16 @@
             "description": "At least one account created."
           },
           "400": {
-            "description": "Target URL blocked by SSRF policy (detail string); or no register request found: detail {code: 'register_operation_required', message, candidates: [{register_operation, operation_id, summary}]} listing the spec's register-like POSTs."
+            "description": "Feeder reads a live source (JDBC/Redis), no rows to append to; target or composed register URL refused by the SSRF policy (detail sentence); register path naming another origin than the target, absolute or protocol-relative (detail sentence naming the path); or no register request found: detail {code: 'register_operation_required', message, candidates: [{register_operation, operation_id, summary}]} listing the spec's register-like POSTs."
           },
           "403": {
-            "description": "Also: probes disabled for the project. detail: 'Enable target probes in Project settings to provision accounts against the target.'"
+            "description": "Also: target probes disabled for the project (detail sentence)."
           },
           "404": {
             "description": "detail string: 'Project not found: <id>', 'Feeder not found', 'Scenario not found', 'Flow not found' (absent or other project)."
           },
           "409": {
-            "description": "detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment without confirm_protected: protected_environment_requires_confirmation, plus environment_name."
+            "description": "detail {code, message, ...}. Target unresolved: code environment_not_found | environment_foreign_to_project | no_default_environment | multiple_default_environments | environment_base_url_blank, plus project_id. Protected environment (its own flag or inherited from its parent) without confirm_protected: protected_environment_requires_confirmation, plus environment_name."
           },
           "422": {
             "content": {
@@ -59661,7 +61263,7 @@
                 }
               }
             },
-            "description": "Body validation (count 1–1000; no source given). Or detail {code, message, fields} for register_operation: register_operation_not_in_spec (also when no spec), register_operation_method_not_allowed (not POST), register_operation_unfillable, register_operation_dataset_mismatch. Or detail string: register body not encodable as its content type."
+            "description": "Body validation (count 1–1000). Or detail {code, message, fields} for register_operation: register_operation_not_in_spec (also when no spec), register_operation_method_not_allowed (not POST), register_operation_unfillable, register_operation_dataset_mismatch. Or detail string: register body not encodable as its content type."
           },
           "502": {
             "content": {
@@ -59760,7 +61362,7 @@
                 }
               }
             },
-            "description": "No account created; detail is the full ProvisionReport (created 0)."
+            "description": "No account created; detail is the full ProvisionReport (created 0) with its message."
           }
         },
         "security": [
@@ -68983,6 +70585,762 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/observability-connections": {
+      "get": {
+        "description": "Newest first, revoked included. No secret or credential reference is listed; has_credential says whether a connection has one.",
+        "operationId": "list_connections_api_v1_projects__project_id__observability_connections_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No such project. detail: string."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "List observability connections",
+        "tags": [
+          "Observability Connections"
+        ]
+      },
+      "post": {
+        "description": "Links the project to an observability source of the tester's own. secret (optional) is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.",
+        "operationId": "create_connection_api_v1_projects__project_id__observability_connections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityConnectionView"
+                }
+              }
+            },
+            "description": "Created; has_credential true when a secret was given."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No such project. detail: string."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: http(s), a host the SSRF guard accepts, no credential in it; source_kind: lowercase name; allowed_purposes: at least one."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Create an observability connection",
+        "tags": [
+          "Observability Connections"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}": {
+      "get": {
+        "description": "No secret or credential reference; has_credential says whether it has one.",
+        "operationId": "get_connection_api_v1_projects__project_id__observability_connections__connection_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityConnectionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessageHttpError",
+                      "properties": {
+                        "detail": {
+                          "properties": {
+                            "error": {
+                              "enum": [
+                                "connection_not_found"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message})."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Get an observability connection",
+        "tags": [
+          "Observability Connections"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/revoke": {
+      "post": {
+        "description": "For good, with its secret: stays listed as REVOKED and is never used again; what the project stored through it is kept. Owner role.",
+        "operationId": "revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityConnectionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessageHttpError",
+                      "properties": {
+                        "detail": {
+                          "properties": {
+                            "error": {
+                              "enum": [
+                                "connection_not_found"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message})."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Revoke an observability connection",
+        "tags": [
+          "Observability Connections"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate": {
+      "post": {
+        "description": "New secret stored under a new reference; the old reference is revoked once the connection is written onto the new one. Owner role.",
+        "operationId": "rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionRotate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityConnectionView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessageHttpError",
+                      "properties": {
+                        "detail": {
+                          "properties": {
+                            "error": {
+                              "enum": [
+                                "connection_not_found"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message})."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Rotate an observability connection's secret",
+        "tags": [
+          "Observability Connections"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/observability-connections/{connection_id}/test": {
+      "post": {
+        "description": "Sends the source adapter's probe and records last_test: ACTIVE when it read data, DEGRADED otherwise (status, reason of seven, retryable, action). Owner role.",
+        "operationId": "test_connection_api_v1_projects__project_id__observability_connections__connection_id__test_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connection_id",
+            "required": true,
+            "schema": {
+              "title": "Connection Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservabilityConnectionView"
+                }
+              }
+            },
+            "description": "The connection with its newest test, passed or not."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HttpError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessageHttpError",
+                      "properties": {
+                        "detail": {
+                          "properties": {
+                            "error": {
+                              "enum": [
+                                "connection_not_found"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "No such project (detail: string), or no such connection in it (detail: {error: connection_not_found, message})."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_revoked: the connection is revoked; connection_changed: another request rotated or tested it meanwhile, nothing written. detail: {error, message}."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorMessageHttpError",
+                      "properties": {
+                        "detail": {
+                          "properties": {
+                            "error": {
+                              "enum": [
+                                "source_kind_not_testable"
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "source_kind_not_testable: no adapter reads the kind, nothing sent (detail: {error, message}); or path validation."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Test an observability connection",
+        "tags": [
+          "Observability Connections"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/openapi": {
       "get": {
         "description": "Get the current/active OpenAPI specification for a project.",
@@ -69362,7 +71720,7 @@
     },
     "/api/v1/projects/{project_id}/production-traffic/recipe": {
       "get": {
-        "description": "Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.",
+        "description": "A curl command and three scripts: loadcraft_prometheus_shape.py (one Prometheus series, daily), loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.",
         "operationId": "get_ingest_recipe_api_v1_projects__project_id__production_traffic_recipe_get",
         "parameters": [
           {
@@ -69400,7 +71758,7 @@
                 }
               }
             },
-            "description": "Always two scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl and scripts use https://YOUR-LOADCRAFT-ADDRESS, warning set."
+            "description": "Always three scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, the session log and access log scripts carry no address (each writes its file with --out), only the Prometheus shape script uses https://YOUR-LOADCRAFT-ADDRESS, warning set."
           },
           "401": {
             "content": {
@@ -69469,7 +71827,7 @@
     },
     "/api/v1/projects/{project_id}/production-traffic/samples": {
       "get": {
-        "description": "Synthetic examples of the packet format; nothing is read from the project. csv: rows only (the upload form supplies the rest); packet: the same rows as a TrafficPacketV1 JSON, no session profile; packet_schema: the standalone JSON Schema of TrafficPacketV1.",
+        "description": "Synthetic examples of the packet format; nothing is read from the project. csv: header bucket_start,count,quality, read by a file upload without a question (bucket and window from its rows); packet: the same rows as a TrafficPacketV1 JSON, no session profile; packet_schema: the standalone JSON Schema of TrafficPacketV1.",
         "operationId": "get_traffic_samples_api_v1_projects__project_id__production_traffic_samples_get",
         "parameters": [
           {
@@ -69661,7 +72019,7 @@
         ]
       },
       "post": {
-        "description": "File channel. Session-profile packets: window must be closed, start within the last 28 days and not overlap a stored section of the project (any channel). Retention after insert: file channel keeps its 14 newest shape snapshots; snapshots used by runs or saved runs, or stored before a pending run, are spared.",
+        "description": "File channel; same bodies as the preview, and a file upload whose mapping still asks a question is refused (mapping_incomplete). Session-profile packets: window must be closed, start within the last 28 days and not overlap a stored section of the project (any channel). Retention after insert: file channel keeps its 14 newest shape snapshots; snapshots used by runs or saved runs, or stored before a pending run, are spared.",
         "operationId": "save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post",
         "parameters": [
           {
@@ -69696,7 +72054,7 @@
               "schema": {
                 "discriminator": {
                   "mapping": {
-                    "csv": "#/components/schemas/CsvPacketUpload",
+                    "file": "#/components/schemas/FilePacketUpload",
                     "json": "#/components/schemas/JsonPacketUpload"
                   },
                   "propertyName": "format"
@@ -69706,7 +72064,7 @@
                     "$ref": "#/components/schemas/JsonPacketUpload"
                   },
                   {
-                    "$ref": "#/components/schemas/CsvPacketUpload"
+                    "$ref": "#/components/schemas/FilePacketUpload"
                   }
                 ]
               }
@@ -69724,7 +72082,7 @@
                 }
               }
             },
-            "description": "packet_id already stored by the file channel with same content; existing snapshot returned, nothing stored."
+            "description": "The file channel already holds this packet (same packet_id and content; a traffic file: same bytes and answers; a JSON packet without packet_id: same content); existing snapshot returned, nothing stored."
           },
           "201": {
             "content": {
@@ -69796,7 +72154,7 @@
                 }
               }
             },
-            "description": "Packet refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, session_profile_json_only, packet_id_conflict (same packet_id, other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. No FastAPI validation body."
+            "description": "Upload refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, too_many_files, file_undecodable, file_too_large_uncompressed, unknown_timezone, formatted_number, source_file_server_only, no_usable_counts, mapping_incomplete, packet_id_conflict (same packet_id, other content), session_profile_window_not_closed, session_profile_window_too_old, session_profile_window_overlap. No FastAPI validation body."
           },
           "500": {
             "content": {
@@ -69825,7 +72183,7 @@
     },
     "/api/v1/projects/{project_id}/production-traffic/snapshots/preview": {
       "post": {
-        "description": "Skips save-only checks: packet_id conflict and session-profile window (closed, 28-day horizon, overlap).",
+        "description": "json: one packet. file: one or more traffic files (table, Grafana export, Prometheus query_range answer, access log, JSON packet; gzip and UTF-16 included) read with the mapping's answers. Answer file: what was read (format, proposed mapping, open questions), null for json; snapshot: null while a question is open. already_saved: the file-channel snapshot a save would answer. Session-profile window checks (closed, 28-day horizon, overlap) are save-only.",
         "operationId": "preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post",
         "parameters": [
           {
@@ -69860,7 +72218,7 @@
               "schema": {
                 "discriminator": {
                   "mapping": {
-                    "csv": "#/components/schemas/CsvPacketUpload",
+                    "file": "#/components/schemas/FilePacketUpload",
                     "json": "#/components/schemas/JsonPacketUpload"
                   },
                   "propertyName": "format"
@@ -69870,7 +72228,7 @@
                     "$ref": "#/components/schemas/JsonPacketUpload"
                   },
                   {
-                    "$ref": "#/components/schemas/CsvPacketUpload"
+                    "$ref": "#/components/schemas/FilePacketUpload"
                   }
                 ]
               }
@@ -69884,7 +72242,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SnapshotPreview"
+                  "$ref": "#/components/schemas/UploadPreview"
                 }
               }
             },
@@ -69950,7 +72308,7 @@
                 }
               }
             },
-            "description": "Packet refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, session_profile_json_only. No FastAPI validation body."
+            "description": "Upload refused; global TrafficPacketRefused handler. Codes include invalid_json, upload_not_object, unsupported_upload_format, too_many_fields, unknown_field, missing_field, invalid_field, too_many_files, file_undecodable, file_too_large_uncompressed, unknown_timezone, formatted_number, source_file_server_only, no_usable_counts, packet_id_conflict (same packet_id, other content). No FastAPI validation body."
           }
         },
         "security": [
@@ -69961,7 +72319,7 @@
             "SessionCookie": []
           }
         ],
-        "summary": "Validate a traffic packet without storing it",
+        "summary": "Read a traffic upload without storing it",
         "tags": [
           "Production Traffic"
         ]
@@ -71478,6 +73836,112 @@
           }
         ],
         "summary": "Re-save one journey's flow",
+        "tags": [
+          "Scenario from Description"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/kept-account": {
+      "get": {
+        "description": "The project dataset linked to the run when it kept its sign-in account: id and name only, never an account value. kept_account null when the run kept none or the project has no load test settings. Run creator only.",
+        "operationId": "get_run_kept_account_api_v1_projects__project_id__scenario_from_description_runs__run_id__kept_account_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunKeptAccountResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No membership, token pinned to another project, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Unknown project; or run missing, not the caller's, or in another project (same detail). detail: string."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Unreachable (path parameters only)."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Get the dataset a scenario run kept its account as",
         "tags": [
           "Scenario from Description"
         ]
