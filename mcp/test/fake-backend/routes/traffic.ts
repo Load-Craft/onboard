@@ -140,6 +140,7 @@ export function sampleSnapshot(overrides: Partial<SnapshotDetail> = {}): Snapsho
     window_start: '2026-11-26T00:00:00Z',
     window_end: '2026-11-27T00:00:00Z',
     bucket_seconds: 3600,
+    default_window_seconds: 10_800,
     unit: 'requests',
     timezone: 'Europe/Warsaw',
     entry_route: 'GET /',
@@ -407,6 +408,7 @@ function readTable(name: string, bytes: Buffer, answers: Mapping): ReadUpload {
       bucket === null ? null : { start: isoStamp(first), end: isoStamp(last + bucket * 1000) },
     missing_buckets: rowless.length,
     filled_buckets: answers.missing === 'zero' ? rowless.length : 0,
+    short_gap_buckets: 2,
     skipped_lines: [],
   };
   if (questions.length > 0 || bucket === null) return { packet: null, file: reading };

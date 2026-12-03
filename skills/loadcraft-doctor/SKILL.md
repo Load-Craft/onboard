@@ -24,9 +24,9 @@ partly. Do not change files or settings: diagnose only. Never call `project_dele
    - Claude Code older than 2.1.271 cannot read the plugin settings: `claude update`.
 3. **Status.** Call `mcp__plugin_loadcraft_lc__process_get_status`. On success report the
    identity (who the token belongs to), the instance address, and that the plugin and
-   backend are compatible.
-4. **Token (401).** The token is invalid, revoked or missing: create a new one in
-   LoadCraft at `/account/api-tokens` (Account → API tokens), then run
+   backend are compatible; report the API token line too: its scopes and the date it expires.
+   Every token expires (90 days unless another lifetime was chosen, at most 365): within 14 days of the date mark it `✕` with the fix of step 4, to be done before then. Scopes: `read` reads; `run` starts, stops and re-runs tests, self-checks and generations and binds datasets to a scenario; `write` creates and changes projects, flows, scenarios and datasets. Without `write` a project cannot be set up or changed: a `✕` when the user wants that.
+4. **Token (401, or `token_scope_missing`).** The token is invalid, revoked, expired or missing, or lacks a scope: create a new one in LoadCraft at `/account/api-tokens` (Account → API tokens) with the scopes the work needs (a new token gets `read` and `run` unless others are ticked; tick `write` to set up or change projects) and a lifetime of up to 365 days, then run
    `/plugin` (Installed tab, loadcraft settings) and paste it into the `api_token` field.
 5. **Backend too old (`backend_too_old`).** Show the reason the error gives (API
    revision or missing capability). Fix: update the LoadCraft backend to a release

@@ -241,7 +241,7 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
         { afterMs: DEFAULT_CHECK_MS, state: outcome ?? baseline(scenario) ?? queued },
       ];
       jobOf.set(scenario.id, jobs.start('self_check', { steps }).id);
-      return { status: 202, body: { status: 'pending' } };
+      return { status: 202, body: { status: 'pending' as const, warnings: [] } };
     },
   );
 

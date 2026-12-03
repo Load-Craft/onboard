@@ -17,7 +17,11 @@ The project is the one this workspace is bound to (there is no `project` argumen
 
 ## Operations
 
-The reads of the catalog entry (meta, readiness, liveness, the identity and the session, the API tokens) and, for a bound project, the project, its statistics and its setup status; the flows, scenarios, compositions, environments and runs the status counts; a `preflight` adds the environment, the runs of the environment and the data pre-flights of `run_start`.
+The reads of the catalog entry (meta, readiness, liveness, the identity and the session, the entry of the calling API token) and, for a bound project, the project, its statistics and its setup status; the flows, scenarios, compositions, environments and runs the status counts; a `preflight` adds the environment, the runs of the environment and the data pre-flights of `run_start`.
+
+## The API token
+
+On a backend whose tokens carry scopes and an expiry (capability `api_token_scopes`) the status reads the entry of the token it calls with, `GET /api/v1/auth/api-tokens/self` (the list of the user's tokens, `GET /api/v1/auth/api-tokens`, answers a browser session only and refuses a token with 403). The line under the identity names its scopes (`read`, `run`, `write`) and the date it expires, with the days left; from 14 days before the date it adds what to do before then (a new token in LoadCraft, Account → API tokens, valid for up to 365 days, put in the plugin options). The data carries it as `identity.token`: `{ expiresAt, daysLeft, scopes }`; `null` when the credential is not an API token (the backend answers 404, the line says so); absent on a backend without the capability, which is not asked.
 
 ## Data for a client that draws
 

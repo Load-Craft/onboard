@@ -23,6 +23,7 @@ import { getProject, listCompositions, type Named } from '../../api/lookup.js';
 import {
   getCompat,
   getIdentity,
+  getOwnToken,
   getSetupFacts,
   hasAnalysis,
   listEnvironmentFacts,
@@ -35,6 +36,7 @@ import {
   type ScenarioState,
   type SetupState,
   type SetupStep,
+  type TokenState,
 } from '../../api/status.js';
 import { profileSchema } from '../run/saved.js';
 import { dryRunStart } from '../run/dryRun.js';
@@ -56,6 +58,7 @@ import {
   type OperationView,
   type StatusData,
   type StatusSection,
+  type TokenView,
   type WarningSubject,
   phaseOf,
   reachedWork,
@@ -78,6 +81,18 @@ import { content } from '../moduleCall.js';
 
 import type { DiagnosisData } from '../../render/views/getDiagnosis.js';
 import type { ReportData } from '../../render/views/getReport.js';
+
+const DAY_MS = 86_400_000;
+
+/** The token as the status shows it: its expiry in whole days from `now`. */
+function tokenView(token: TokenState | null, now: number): TokenView | null {
+  if (token === null) return null;
+  return {
+    expiresAt: token.expiresAt,
+    daysLeft: Math.max(0, Math.floor((Date.parse(token.expiresAt) - now) / DAY_MS)),
+    scopes: token.scopes,
+  };
+}
 
 /** A name from the backend, as the status shows it. */
 const STATUS_NAME_LIMIT = 120;
@@ -596,13 +611,14 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       return { status: 'done', data };
     }
     const compat = await getCompat(ctx);
-    const identity = await getIdentity(ctx);
+    const [identity, token] = await settleAll([getIdentity(ctx), getOwnToken(ctx)]);
+    const now = ctx.clock.now();
     const base = {
       v: 1 as const,
       revision: ctx.state.revision(),
       ...epochOf(ctx),
-      asOf: new Date(ctx.clock.now()).toISOString(),
-      identity,
+      asOf: new Date(now).toISOString(),
+      identity: { ...identity, ...(token === undefined ? {} : { token: tokenView(token, now) }) },
       compat: { ...compat, plugin: VERSION },
       operations: operationViews(ctx.state),
     };

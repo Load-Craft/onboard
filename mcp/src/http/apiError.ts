@@ -208,6 +208,20 @@ function initOfBody(status: number, body: unknown): LoadcraftApiErrorInit {
 }
 
 /**
+ * The backend's 403 for an API token without the scope a request needs: `read` for a read, `run` for
+ * starting, stopping or re-running work, `write` for any other change (the operations that want `run`
+ * carry `x-token-scope: run` in the contract).
+ */
+const SCOPE_REFUSAL = /^This API token does not carry the '(read|run|write)' scope$/u;
+
+/** A 403 that names the scope the token lacks becomes `token_scope_missing` with `details.scope`. */
+function scopeRefusal(status: number, init: LoadcraftApiErrorInit): LoadcraftApiErrorInit {
+  if (status !== 403 || init.code !== 'forbidden') return init;
+  const scope = SCOPE_REFUSAL.exec(init.message)?.[1];
+  return scope === undefined ? init : { ...init, code: 'token_scope_missing', details: { scope } };
+}
+
+/**
  * Turns an error response of the LoadCraft API into the fields of `LoadcraftApiError`. The backend
  * answers in three shapes - `{detail: "text"}`, `{detail: {error|code, message?, ...}}` and
  * `{error, message, ...}` - plus FastAPI's validation list; anything that is not JSON did not come
@@ -259,7 +273,7 @@ export function apiErrorInit(status: number, text: string): LoadcraftApiErrorIni
             ? {}
             : { details: hideSecretFields(read.details, masker) }),
         };
-  if (quotesBackendText(status)) return init;
+  if (quotesBackendText(status)) return scopeRefusal(status, init);
   // A server failure keeps the body as data for the code that parses it (the report a 502 of the
   // provisioning carries); `toToolError` drops it, so it never reaches the model. A 401 keeps nothing.
   return {

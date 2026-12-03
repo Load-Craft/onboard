@@ -61,9 +61,9 @@ export const en = {
     'Show the user the message above; once they have done it, call process_wait with operation "{operation}".',
 
   'error.unauthorized.message':
-    'LoadCraft did not accept the API token: it is invalid or has been revoked.',
+    'LoadCraft did not accept the API token: it is invalid, revoked or expired.',
   'error.unauthorized.hint':
-    'Create a new API token in LoadCraft, put it in the plugin options, then run /loadcraft:doctor.',
+    'Create a new API token in LoadCraft (Account → API tokens; every token expires, after 90 days unless chosen otherwise, at most 365), put it in the plugin options, then run /loadcraft:doctor.',
   'error.unauthorized.noToken.message':
     'No LoadCraft API token is configured, so nothing was sent.',
   'error.unauthorized.noToken.hint':
@@ -71,6 +71,15 @@ export const en = {
   'error.forbidden.message': 'LoadCraft refused this action for the current API token.',
   'error.forbidden.hint':
     'Tell the user: the token owner lacks access to this project or action. Do not retry.',
+  'error.token_scope_missing.message': 'The API token does not carry the "{scope}" scope: {needs}.',
+  'error.token_scope_missing.needs.read': 'every read of LoadCraft needs it',
+  'error.token_scope_missing.needs.run':
+    'starting, stopping or re-running tests, self-checks and generations needs it, and so does binding datasets to a scenario (that may start its self-check)',
+  'error.token_scope_missing.needs.write':
+    'creating or changing a project, its settings, flows, scenarios or datasets needs it',
+  'error.token_scope_missing.needs.other': 'this action needs it',
+  'error.token_scope_missing.hint':
+    'Tell the user: create a new API token in LoadCraft (Account → API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
   'error.not_found.message':
     'LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.',
   'error.not_found.hint':
@@ -141,6 +150,13 @@ export const en = {
   'verdict.state.in_progress': 'in progress',
 
   'status.identity': 'signed in as {user} · LoadCraft {version} · API {revision} ✓',
+  'status.token': 'API token: {scopes} · expires {date} ({left})',
+  'status.token.in': { one: 'in {count} day', other: 'in {count} days' },
+  'status.token.today': 'today',
+  'status.token.renew':
+    'Before then, create a new token in LoadCraft (Account → API tokens; it can be valid for up to 365 days) and put it in the plugin options.',
+  'status.token.notApiToken':
+    'The credential is not an API token, so its scopes and expiry are not known.',
   'status.project': 'Project “{name}”',
   'status.setup.complete': 'setup complete ✓',
   'status.setup.incomplete': 'setup incomplete · missing: {missing}',

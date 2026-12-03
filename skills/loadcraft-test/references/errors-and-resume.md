@@ -23,8 +23,8 @@ Each row: codes, what it means, what to do. Codes are exactly those the server p
 | Code | Meaning and action |
 |---|---|
 | `plugin_not_configured` | The plugin's own options are wrong (the bullet lines name them), among them the demo option set beside a real LoadCraft address, or a demo backend that cannot start: the server stays up, no sample backend starts and nothing connects. The model cannot fix them; tell the user what the line says to change in `/plugin`, then `/loadcraft:doctor`. |
-| `unauthorized` | The API token is missing or rejected. Stop; the user creates a new token, then `/loadcraft:doctor`. |
-| `forbidden` | The token owner lacks access to this project or action. Tell the user; do not retry. |
+| `unauthorized` | The API token is missing, rejected or expired (every token expires, at most 365 days after it was made). Stop; the user creates a new token, then `/loadcraft:doctor`. |
+| `forbidden`, `token_scope_missing` | `forbidden`: the token owner lacks access to this project or action; tell the user, do not retry. `token_scope_missing`: the API token lacks the scope the text names (`read`, `run` or `write`); stop and tell the user which scope and what needs it; the user creates a new token with that scope ticked and puts it in the plugin options, then `/loadcraft:doctor`. Do not call again with this token. |
 | `backend_too_old` | The server does not meet the plugin's needs (the reason is in the text). Stop; `/loadcraft:doctor`. Exception: `data_create_accounts` (the server cannot create accounts), where the user can still give accounts from a file, see [step-05-data.md](step-05-data.md). |
 | `llm_not_configured` | LoadCraft has no model provider. The user configures it in LoadCraft settings; then retry once. |
 | `no_project`, `no_default_environment`, `missing_argument` | There is no project or default environment to act on, or no value for the argument the text names. Run `process_get_status`; `project_create` only when the repository is not bound; pass the named argument from what the state or the user gives, never a guess. |

@@ -2,11 +2,11 @@
   "version": 4,
   "generated": "2026-12-02",
   "numbers": {
-    "operations_total": 397,
+    "operations_total": 400,
     "operations_in_tools": 328,
-    "operations_excluded": 69,
+    "operations_excluded": 72,
     "operations_undecided": 0,
-    "coverage_percent": 82.6,
+    "coverage_percent": 82,
     "channels_total": 17,
     "channels_in_tools": 15,
     "channels_excluded": 2,
@@ -1207,9 +1207,9 @@
               "tag": "Auth"
             },
             {
-              "operationId": "list_api_tokens_api_v1_auth_api_tokens_get",
+              "operationId": "get_own_api_token_api_v1_auth_api_tokens_self_get",
               "method": "GET",
-              "path": "/api/v1/auth/api-tokens",
+              "path": "/api/v1/auth/api-tokens/self",
               "tag": "Auth"
             }
           ],
@@ -22403,7 +22403,8 @@
         "path": "/api/v1/projects/{project_id}/describe-examples",
         "tag": "Projects",
         "reason": "Przy braku cache backend woła LLM, a odczyt nigdy nie kosztuje; przykłady opisu pisze model sam."
-      },      {
+      },
+      {
         "operationId": "list_connections_api_v1_projects__project_id__observability_connections_get",
         "method": "GET",
         "path": "/api/v1/projects/{project_id}/observability-connections",
@@ -22451,6 +22452,27 @@
         "path": "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/kept-account",
         "tag": "Scenario from Description",
         "reason": "Zbiór, w którym przebieg opisu zachował konto logowania; plugin nie prosi o jego zachowanie (keep_account_as_dataset: false), więc nie ma czego czytać."
+      },
+      {
+        "operationId": "list_api_tokens_api_v1_auth_api_tokens_get",
+        "method": "GET",
+        "path": "/api/v1/auth/api-tokens",
+        "tag": "Auth",
+        "reason": "Lista tokenów właściciela odpowiada tylko sesji przeglądarki; token API dostaje 403 (api_token_cannot_manage_tokens). Swój wpis (zakresy, data wygaśnięcia) plugin czyta w process_get_status przez /api-tokens/self."
+      },
+      {
+        "operationId": "revoke_own_api_token_api_v1_auth_api_tokens_self_delete",
+        "method": "DELETE",
+        "path": "/api/v1/auth/api-tokens/self",
+        "tag": "Auth",
+        "reason": "Odwołuje token, którym plugin się loguje: po nim każde narzędzie dostaje 401. Token odwołuje użytkownik w aplikacji (Konto → Tokeny API)."
+      },
+      {
+        "operationId": "revoke_all_api_tokens_api_v1_auth_api_tokens_revoke_all_post",
+        "method": "POST",
+        "path": "/api/v1/auth/api-tokens/revoke-all",
+        "tag": "Auth",
+        "reason": "Tylko dla sesji przeglądarki (token API dostaje 403); odwołanie wszystkich tokenów to decyzja użytkownika w aplikacji."
       }
     ],
     "channels": [

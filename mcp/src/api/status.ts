@@ -6,7 +6,7 @@
 import * as z from 'zod';
 
 import { LoadcraftApiError } from '../http/apiError.js';
-import { getMeta } from '../http/compat.js';
+import { getMeta, hasCapability } from '../http/compat.js';
 import { callOperation } from '../http/operation.js';
 import type { ToolContext } from '../context.js';
 import { runVerdict, type ExecutionStatus, type VerdictState } from '../report/verdict.js';
@@ -144,6 +144,48 @@ const identitySchema = reads<ResponseOf<'/api/v1/auth/me', 'get'>>()(
 export async function getIdentity(api: ApiContext): Promise<{ userId: string | null }> {
   const data = await must(api.services.http.GET('/api/v1/auth/me', { signal: api.signal }));
   return { userId: identitySchema.parse(data).user_id };
+}
+
+/** A scope an API token carries: `read` reads, `run` starts and stops work, `write` changes anything else. */
+export type TokenScope = 'read' | 'run' | 'write';
+const TOKEN_SCOPES: readonly TokenScope[] = ['read', 'run', 'write'];
+
+/** The API token the plugin calls with: when it stops working and what it may do. */
+export interface TokenState {
+  /** When the token expires (ISO); every token does. */
+  readonly expiresAt: string;
+  /** Its scopes, in the order `read`, `run`, `write`. */
+  readonly scopes: readonly TokenScope[];
+}
+
+/** A backend whose tokens carry scopes and an expiry, and read their own entry at `/api-tokens/self`. */
+const TOKEN_SCOPES_CAPABILITY = 'api_token_scopes';
+
+const ownTokenSchema = reads<ResponseOf<'/api/v1/auth/api-tokens/self', 'get'>>()(
+  z.object({ expires_at: z.string(), scopes: z.array(z.string()).catch([]) }),
+);
+
+/**
+ * The entry of the calling token (`GET /api/v1/auth/api-tokens/self`; the list of the user's tokens
+ * answers a browser session only). Undefined on a backend without token scopes; null when the credential
+ * is not an API token, which the backend answers with 404.
+ */
+export async function getOwnToken(api: ApiContext): Promise<TokenState | null | undefined> {
+  if (!(await hasCapability(api.services.http, TOKEN_SCOPES_CAPABILITY))) return undefined;
+  try {
+    const data = await must(
+      api.services.http.GET('/api/v1/auth/api-tokens/self', { signal: api.signal }),
+    );
+    const entry = ownTokenSchema.parse(data);
+    return {
+      // One spelling of the instant (`toISOString` throws on a date the backend could not have meant).
+      expiresAt: new Date(entry.expires_at).toISOString(),
+      scopes: TOKEN_SCOPES.filter((scope) => entry.scopes.includes(scope)),
+    };
+  } catch (error) {
+    if (error instanceof LoadcraftApiError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 /** Version facts of the backend; throws `backend_too_old` when the plugin cannot work with it. */

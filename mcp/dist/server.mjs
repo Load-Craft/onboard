@@ -26898,6 +26898,12 @@ function initOfBody(status, body2) {
   }
   return { ...plain4, message: nonEmpty(body2.message) ?? genericMessage(status), details: body2 };
 }
+var SCOPE_REFUSAL = /^This API token does not carry the '(read|run|write)' scope$/u;
+function scopeRefusal(status, init) {
+  if (status !== 403 || init.code !== "forbidden") return init;
+  const scope = SCOPE_REFUSAL.exec(init.message)?.[1];
+  return scope === void 0 ? init : { ...init, code: "token_scope_missing", details: { scope } };
+}
 function apiErrorInit(status, text13) {
   const statusRetryable = RETRYABLE_STATUSES.has(status);
   if (text13.trim() === "") {
@@ -26929,7 +26935,7 @@ function apiErrorInit(status, text13) {
     message: masker.text(read3.message),
     ...read3.details === void 0 ? {} : { details: hideSecretFields(read3.details, masker) }
   };
-  if (quotesBackendText(status)) return init;
+  if (quotesBackendText(status)) return scopeRefusal(status, init);
   return {
     ...withoutText(status, init.code, init.retryable, logTextOf(text13, body2)),
     ...status === 401 || init.details === void 0 ? {} : { details: init.details }
@@ -34224,9 +34230,20 @@ function redirectParams(error2) {
     host: host === "" ? "?" : host
   };
 }
+var TOKEN_SCOPES = /* @__PURE__ */ new Set(["read", "run", "write"]);
+function scopeParams(error2, t) {
+  const details = error2.details;
+  const scope = typeof details === "object" && details !== null && "scope" in details ? details.scope : void 0;
+  const known = typeof scope === "string" && TOKEN_SCOPES.has(scope) ? scope : void 0;
+  return {
+    scope: known ?? "?",
+    needs: t(`error.token_scope_missing.needs.${known ?? "other"}`)
+  };
+}
 var CATALOG = {
   unauthorized: {},
   forbidden: {},
+  token_scope_missing: { params: scopeParams },
   // `{available}` is filled by the resolver's own not-found errors; a backend 404 has nothing to add.
   not_found: { params: () => ({ available: "" }) },
   setup_incomplete: {
@@ -35841,12 +35858,18 @@ var en = {
   "operation.running.next": 'Call process_wait with operation "{operation}" to keep waiting; LoadCraft keeps working meanwhile.',
   "operation.needs_user.state": "The operation is waiting for the user: {operation}.",
   "operation.needs_user.next": 'Show the user the message above; once they have done it, call process_wait with operation "{operation}".',
-  "error.unauthorized.message": "LoadCraft did not accept the API token: it is invalid or has been revoked.",
-  "error.unauthorized.hint": "Create a new API token in LoadCraft, put it in the plugin options, then run /loadcraft:doctor.",
+  "error.unauthorized.message": "LoadCraft did not accept the API token: it is invalid, revoked or expired.",
+  "error.unauthorized.hint": "Create a new API token in LoadCraft (Account \u2192 API tokens; every token expires, after 90 days unless chosen otherwise, at most 365), put it in the plugin options, then run /loadcraft:doctor.",
   "error.unauthorized.noToken.message": "No LoadCraft API token is configured, so nothing was sent.",
   "error.unauthorized.noToken.hint": "Set the API token in the plugin options, then run /loadcraft:doctor.",
   "error.forbidden.message": "LoadCraft refused this action for the current API token.",
   "error.forbidden.hint": "Tell the user: the token owner lacks access to this project or action. Do not retry.",
+  "error.token_scope_missing.message": 'The API token does not carry the "{scope}" scope: {needs}.',
+  "error.token_scope_missing.needs.read": "every read of LoadCraft needs it",
+  "error.token_scope_missing.needs.run": "starting, stopping or re-running tests, self-checks and generations needs it, and so does binding datasets to a scenario (that may start its self-check)",
+  "error.token_scope_missing.needs.write": "creating or changing a project, its settings, flows, scenarios or datasets needs it",
+  "error.token_scope_missing.needs.other": "this action needs it",
+  "error.token_scope_missing.hint": 'Tell the user: create a new API token in LoadCraft (Account \u2192 API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
   "error.not_found.message": "LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.",
   "error.not_found.hint": "Check the identifier, or list the items first and pick one from the list.{available}",
   "error.ambiguous.message": 'More than one {kind} matches "{name}".',
@@ -35892,6 +35915,11 @@ var en = {
   "verdict.state.cancelled": "cancelled",
   "verdict.state.in_progress": "in progress",
   "status.identity": "signed in as {user} \xB7 LoadCraft {version} \xB7 API {revision} \u2713",
+  "status.token": "API token: {scopes} \xB7 expires {date} ({left})",
+  "status.token.in": { one: "in {count} day", other: "in {count} days" },
+  "status.token.today": "today",
+  "status.token.renew": "Before then, create a new token in LoadCraft (Account \u2192 API tokens; it can be valid for up to 365 days) and put it in the plugin options.",
+  "status.token.notApiToken": "The credential is not an API token, so its scopes and expiry are not known.",
   "status.project": "Project \u201C{name}\u201D",
   "status.setup.complete": "setup complete \u2713",
   "status.setup.incomplete": "setup incomplete \xB7 missing: {missing}",
@@ -37191,12 +37219,18 @@ var pl = {
   "operation.running.next": "Wywo\u0142aj process_wait z operation \u201E{operation}\u201D, \u017Ceby czeka\u0107 dalej; LoadCraft w tym czasie pracuje.",
   "operation.needs_user.state": "Operacja czeka na u\u017Cytkownika: {operation}.",
   "operation.needs_user.next": "Poka\u017C u\u017Cytkownikowi komunikat powy\u017Cej; gdy sko\u0144czy, wywo\u0142aj process_wait z operation \u201E{operation}\u201D.",
-  "error.unauthorized.message": "LoadCraft nie przyj\u0105\u0142 tokenu API: jest niewa\u017Cny albo odwo\u0142any.",
-  "error.unauthorized.hint": "Utw\xF3rz w LoadCraft nowy token API, wpisz go w opcjach wtyczki i uruchom /loadcraft:doctor.",
+  "error.unauthorized.message": "LoadCraft nie przyj\u0105\u0142 tokenu API: jest niewa\u017Cny, odwo\u0142any albo wygas\u0142.",
+  "error.unauthorized.hint": "Utw\xF3rz w LoadCraft nowy token API (Konto \u2192 Tokeny API; ka\u017Cdy token wygasa, po 90 dniach, je\u015Bli nie wybrano inaczej, najp\xF3\u017Aniej po 365), wpisz go w opcjach wtyczki i uruchom /loadcraft:doctor.",
   "error.unauthorized.noToken.message": "Token API LoadCraft nie jest ustawiony, wi\u0119c nic nie wys\u0142ano.",
   "error.unauthorized.noToken.hint": "Ustaw token API w opcjach wtyczki i uruchom /loadcraft:doctor.",
   "error.forbidden.message": "LoadCraft odm\xF3wi\u0142 tej akcji dla bie\u017C\u0105cego tokenu API.",
   "error.forbidden.hint": "Powiedz u\u017Cytkownikowi: w\u0142a\u015Bciciel tokenu nie ma dost\u0119pu do tego projektu albo tej akcji. Nie ponawiaj.",
+  "error.token_scope_missing.message": "Token API nie ma zakresu \u201E{scope}\u201D: {needs}.",
+  "error.token_scope_missing.needs.read": "potrzebuje go ka\u017Cdy odczyt z LoadCraft",
+  "error.token_scope_missing.needs.run": "potrzebuje go uruchamianie, zatrzymywanie i ponawianie test\xF3w, samosprawdze\u0144 i generowania, a tak\u017Ce przypisanie zbior\xF3w danych do scenariusza (mo\u017Ce ono uruchomi\u0107 samosprawdzenie)",
+  "error.token_scope_missing.needs.write": "potrzebuje go tworzenie i zmiana projektu, jego ustawie\u0144, przep\u0142yw\xF3w, scenariuszy i zbior\xF3w danych",
+  "error.token_scope_missing.needs.other": "potrzebuje go ta akcja",
+  "error.token_scope_missing.hint": "Powiedz u\u017Cytkownikowi: niech utworzy w LoadCraft nowy token API (Konto \u2192 Tokeny API) z zaznaczonym zakresem \u201E{scope}\u201D (token bez wybranych zakres\xF3w dostaje tylko \u201Eread\u201D i \u201Erun\u201D), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywo\u0142uj ponownie z tym tokenem.",
   "error.not_found.message": "LoadCraft nie zna tej pozycji: nie powsta\u0142a, zosta\u0142a usuni\u0119ta albo nale\u017Cy do innego projektu.",
   "error.not_found.hint": "Sprawd\u017A identyfikator albo najpierw wypisz pozycje i wybierz jedn\u0105 z listy.{available}",
   "error.ambiguous.message": "Do \u201E{name}\u201D pasuje wi\u0119cej ni\u017C jedna pozycja ({kind}).",
@@ -37242,6 +37276,16 @@ var pl = {
   "verdict.state.cancelled": "anulowany",
   "verdict.state.in_progress": "w toku",
   "status.identity": "zalogowany jako {user} \xB7 LoadCraft {version} \xB7 API {revision} \u2713",
+  "status.token": "token API: {scopes} \xB7 wygasa {date} ({left})",
+  "status.token.in": {
+    one: "za {count} dzie\u0144",
+    few: "za {count} dni",
+    many: "za {count} dni",
+    other: "za {count} dnia"
+  },
+  "status.token.today": "dzi\u015B",
+  "status.token.renew": "Wcze\u015Bniej utw\xF3rz w LoadCraft nowy token (Konto \u2192 Tokeny API; mo\u017Ce by\u0107 wa\u017Cny najwy\u017Cej 365 dni) i wpisz go w opcjach wtyczki.",
+  "status.token.notApiToken": "Po\u015Bwiadczenie nie jest tokenem API, wi\u0119c jego zakresy i termin nie s\u0105 znane.",
   "status.project": "Projekt \u201E{name}\u201D",
   "status.setup.complete": "konfiguracja kompletna \u2713",
   "status.setup.incomplete": "konfiguracja niepe\u0142na \xB7 brakuje: {missing}",
@@ -45754,6 +45798,7 @@ var OPERATIONS = {
   get_meta_api_v1_meta_get: { method: "GET", path: "/api/v1/meta", response: "json" },
   get_my_role_api_v1_projects__project_id__team_me_get: { method: "GET", path: "/api/v1/projects/{project_id}/team/me", response: "json" },
   get_openapi_spec_api_v1_openapi_specs__spec_id__get: { method: "GET", path: "/api/v1/openapi-specs/{spec_id}", response: "json" },
+  get_own_api_token_api_v1_auth_api_tokens_self_get: { method: "GET", path: "/api/v1/auth/api-tokens/self", response: "json" },
   get_production_overlay_api_v1_projects__project_id__gatling_executions__execution_id__production_overlay_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/executions/{execution_id}/production-overlay", response: "json" },
   get_project_api_map_api_v1_projects__project_id__api_map_get: { method: "GET", path: "/api/v1/projects/{project_id}/api-map", response: "json" },
   get_project_api_v1_projects__project_id__get: { method: "GET", path: "/api/v1/projects/{project_id}", response: "json" },
@@ -45888,9 +45933,11 @@ var OPERATIONS = {
   review_flow_api_v1_projects__project_id__flows__flow_id__copilot_messages_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/flows/{flow_id}/copilot/messages/review", response: "json" },
   review_plan_api_v1_projects__project_id__scenario_builder__draft_id__messages_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/scenario-builder/{draft_id}/messages/review", response: "json" },
   review_scenario_detail_api_v1_projects__project_id__gatling_scenarios__scenario_id__copilot_messages_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/copilot/messages/review", response: "json" },
+  revoke_all_api_tokens_api_v1_auth_api_tokens_revoke_all_post: { method: "POST", path: "/api/v1/auth/api-tokens/revoke-all", response: "json" },
   revoke_api_token_api_v1_auth_api_tokens__token_id__delete: { method: "DELETE", path: "/api/v1/auth/api-tokens/{token_id}", response: "empty" },
   revoke_connection_api_v1_projects__project_id__observability_connections__connection_id__revoke_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/revoke", response: "json" },
   revoke_ingest_token_api_v1_projects__project_id__production_traffic_tokens__token_id__delete: { method: "DELETE", path: "/api/v1/projects/{project_id}/production-traffic/tokens/{token_id}", response: "empty" },
+  revoke_own_api_token_api_v1_auth_api_tokens_self_delete: { method: "DELETE", path: "/api/v1/auth/api-tokens/self", response: "empty" },
   rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate", response: "json" },
   save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots", response: "json" },
   search_dashboard_api_v1_search_get: { method: "GET", path: "/api/v1/search", response: "json" },
@@ -48046,6 +48093,28 @@ var identitySchema = reads()(
 async function getIdentity(api) {
   const data = await must(api.services.http.GET("/api/v1/auth/me", { signal: api.signal }));
   return { userId: identitySchema.parse(data).user_id };
+}
+var TOKEN_SCOPES2 = ["read", "run", "write"];
+var TOKEN_SCOPES_CAPABILITY = "api_token_scopes";
+var ownTokenSchema = reads()(
+  object({ expires_at: string2(), scopes: array(string2()).catch([]) })
+);
+async function getOwnToken(api) {
+  if (!await hasCapability(api.services.http, TOKEN_SCOPES_CAPABILITY)) return void 0;
+  try {
+    const data = await must(
+      api.services.http.GET("/api/v1/auth/api-tokens/self", { signal: api.signal })
+    );
+    const entry = ownTokenSchema.parse(data);
+    return {
+      // One spelling of the instant (`toISOString` throws on a date the backend could not have meant).
+      expiresAt: new Date(entry.expires_at).toISOString(),
+      scopes: TOKEN_SCOPES2.filter((scope) => entry.scopes.includes(scope))
+    };
+  } catch (error2) {
+    if (error2 instanceof LoadcraftApiError && error2.status === 404) return null;
+    throw error2;
+  }
 }
 async function getCompat(api) {
   const meta2 = await getMeta(api.services.http);
@@ -50649,9 +50718,9 @@ var PROCESS_GET_STATUS = {
       path: "/api/v1/auth/session"
     },
     {
-      operationId: "list_api_tokens_api_v1_auth_api_tokens_get",
+      operationId: "get_own_api_token_api_v1_auth_api_tokens_self_get",
       method: "GET",
-      path: "/api/v1/auth/api-tokens"
+      path: "/api/v1/auth/api-tokens/self"
     }
   ],
   also_calls: [
@@ -57982,6 +58051,7 @@ async function failureOf3(ctx, error2, saved8) {
 var SHOWN_CODES = /* @__PURE__ */ new Set([
   "unauthorized",
   "forbidden",
+  "token_scope_missing",
   "llm_not_configured",
   "llm_generation_failed",
   "timeout",
@@ -81584,6 +81654,19 @@ function statusWarnings(facts) {
 }
 var SHOWN_ENVIRONMENTS = 8;
 var INDENT11 = "  ";
+var TOKEN_RENEW_DAYS = 14;
+function tokenLines(token, t) {
+  if (token === void 0) return [];
+  if (token === null) return wrap(t("status.token.notApiToken"), VIEW_WIDTH, INDENT11.length);
+  const line2 = t("status.token", {
+    scopes: token.scopes.length === 0 ? "\u2014" : token.scopes.join(", "),
+    date: token.expiresAt.slice(0, 10),
+    left: token.daysLeft <= 0 ? t("status.token.today") : t.plural("status.token.in", token.daysLeft)
+  });
+  const renew = token.daysLeft <= TOKEN_RENEW_DAYS ? `
+${t("status.token.renew")}` : "";
+  return wrap(`${line2}${renew}`, VIEW_WIDTH, INDENT11.length);
+}
 var MINUTE2 = 6e4;
 var HOUR2 = 60 * MINUTE2;
 function ago(when, asOf, t) {
@@ -81755,6 +81838,7 @@ function renderGetStatus(data, t) {
     VIEW_WIDTH,
     INDENT11.length
   );
+  const token = tokenLines(data.identity.token, t);
   const project = data.project === void 0 ? [] : [
     ...wrap(setupLine(data.project.name, data.setup, t), VIEW_WIDTH, INDENT11.length),
     ...environmentLines2(data.environments, t),
@@ -81773,6 +81857,7 @@ function renderGetStatus(data, t) {
   const section2 = data.project === void 0 || data.section === void 0 ? [] : sectionLines(data.section, t);
   return [
     ...identity,
+    ...token,
     ...project,
     ...operationLines(data, t),
     ...section2,
@@ -83421,6 +83506,15 @@ var resultsGetReport = moduleTool(RESULTS_GET_REPORT, {
 });
 
 // src/tools/process/getStatus.ts
+var DAY_MS = 864e5;
+function tokenView(token, now) {
+  if (token === null) return null;
+  return {
+    expiresAt: token.expiresAt,
+    daysLeft: Math.max(0, Math.floor((Date.parse(token.expiresAt) - now) / DAY_MS)),
+    scopes: token.scopes
+  };
+}
 var STATUS_NAME_LIMIT = 120;
 var RESULT_KINDS = ["report", "diagnosis", "flow"];
 var OLD_DOCS_NAMES = 20;
@@ -83727,13 +83821,14 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       return { status: "done", data: data2 };
     }
     const compat = await getCompat(ctx);
-    const identity = await getIdentity(ctx);
+    const [identity, token] = await settleAll([getIdentity(ctx), getOwnToken(ctx)]);
+    const now = ctx.clock.now();
     const base3 = {
       v: 1,
       revision: ctx.state.revision(),
       ...epochOf(ctx),
-      asOf: new Date(ctx.clock.now()).toISOString(),
-      identity,
+      asOf: new Date(now).toISOString(),
+      identity: { ...identity, ...token === void 0 ? {} : { token: tokenView(token, now) } },
       compat: { ...compat, plugin: VERSION },
       operations: operationViews(ctx.state)
     };

@@ -355,6 +355,7 @@ export async function startDemoBackend(options: DemoOptions): Promise<DemoBacken
         'provision_register_operation',
         'provision_protected_confirmation',
         'api_token_sockets',
+        'api_token_scopes',
       ],
     },
   });

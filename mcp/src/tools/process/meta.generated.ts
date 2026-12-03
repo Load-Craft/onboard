@@ -71,9 +71,9 @@ export const PROCESS_GET_STATUS = {
       path: '/api/v1/auth/session',
     },
     {
-      operationId: 'list_api_tokens_api_v1_auth_api_tokens_get',
+      operationId: 'get_own_api_token_api_v1_auth_api_tokens_self_get',
       method: 'GET',
-      path: '/api/v1/auth/api-tokens',
+      path: '/api/v1/auth/api-tokens/self',
     },
   ],
   also_calls: [

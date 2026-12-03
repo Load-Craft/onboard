@@ -48,9 +48,10 @@ export const pl: Dictionary = {
   'operation.needs_user.next':
     'Pokaż użytkownikowi komunikat powyżej; gdy skończy, wywołaj process_wait z operation „{operation}”.',
 
-  'error.unauthorized.message': 'LoadCraft nie przyjął tokenu API: jest nieważny albo odwołany.',
+  'error.unauthorized.message':
+    'LoadCraft nie przyjął tokenu API: jest nieważny, odwołany albo wygasł.',
   'error.unauthorized.hint':
-    'Utwórz w LoadCraft nowy token API, wpisz go w opcjach wtyczki i uruchom /loadcraft:doctor.',
+    'Utwórz w LoadCraft nowy token API (Konto → Tokeny API; każdy token wygasa, po 90 dniach, jeśli nie wybrano inaczej, najpóźniej po 365), wpisz go w opcjach wtyczki i uruchom /loadcraft:doctor.',
   'error.unauthorized.noToken.message':
     'Token API LoadCraft nie jest ustawiony, więc nic nie wysłano.',
   'error.unauthorized.noToken.hint':
@@ -58,6 +59,15 @@ export const pl: Dictionary = {
   'error.forbidden.message': 'LoadCraft odmówił tej akcji dla bieżącego tokenu API.',
   'error.forbidden.hint':
     'Powiedz użytkownikowi: właściciel tokenu nie ma dostępu do tego projektu albo tej akcji. Nie ponawiaj.',
+  'error.token_scope_missing.message': 'Token API nie ma zakresu „{scope}”: {needs}.',
+  'error.token_scope_missing.needs.read': 'potrzebuje go każdy odczyt z LoadCraft',
+  'error.token_scope_missing.needs.run':
+    'potrzebuje go uruchamianie, zatrzymywanie i ponawianie testów, samosprawdzeń i generowania, a także przypisanie zbiorów danych do scenariusza (może ono uruchomić samosprawdzenie)',
+  'error.token_scope_missing.needs.write':
+    'potrzebuje go tworzenie i zmiana projektu, jego ustawień, przepływów, scenariuszy i zbiorów danych',
+  'error.token_scope_missing.needs.other': 'potrzebuje go ta akcja',
+  'error.token_scope_missing.hint':
+    'Powiedz użytkownikowi: niech utworzy w LoadCraft nowy token API (Konto → Tokeny API) z zaznaczonym zakresem „{scope}” (token bez wybranych zakresów dostaje tylko „read” i „run”), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywołuj ponownie z tym tokenem.',
   'error.not_found.message':
     'LoadCraft nie zna tej pozycji: nie powstała, została usunięta albo należy do innego projektu.',
   'error.not_found.hint':
@@ -129,6 +139,18 @@ export const pl: Dictionary = {
   'verdict.state.in_progress': 'w toku',
 
   'status.identity': 'zalogowany jako {user} · LoadCraft {version} · API {revision} ✓',
+  'status.token': 'token API: {scopes} · wygasa {date} ({left})',
+  'status.token.in': {
+    one: 'za {count} dzień',
+    few: 'za {count} dni',
+    many: 'za {count} dni',
+    other: 'za {count} dnia',
+  },
+  'status.token.today': 'dziś',
+  'status.token.renew':
+    'Wcześniej utwórz w LoadCraft nowy token (Konto → Tokeny API; może być ważny najwyżej 365 dni) i wpisz go w opcjach wtyczki.',
+  'status.token.notApiToken':
+    'Poświadczenie nie jest tokenem API, więc jego zakresy i termin nie są znane.',
   'status.project': 'Projekt „{name}”',
   'status.setup.complete': 'konfiguracja kompletna ✓',
   'status.setup.incomplete': 'konfiguracja niepełna · brakuje: {missing}',

@@ -203,6 +203,15 @@ export interface StartFakeOptions {
   token?: string;
   /** Principal returned for the token (default `user@example.com`). */
   userId?: string;
+  /**
+   * The entry `GET /api/v1/auth/api-tokens/self` answers for the token: its scopes and when it expires
+   * (default: `read` and `run`, 90 days after the clock's time at the start). `null`: the credential is
+   * not an API token, so the route answers 404 as the backend does for a session.
+   */
+  apiToken?: {
+    readonly scopes?: readonly ('read' | 'run' | 'write')[];
+    readonly expires_at?: string;
+  } | null;
   /** What `GET /api/v1/meta` reports (defaults: revision 1, capability `meta`, no public address). */
   meta?: {
     version?: string;
@@ -597,6 +606,29 @@ export async function startFake(options: StartFakeOptions): Promise<Fake> {
     status: 200,
     body: { authenticated: true, user_id: req.userId ?? userId },
   }));
+
+  const startedAt = options.clock.now();
+  const ownToken = options.apiToken;
+  const defaultExpiry = new Date(startedAt + 90 * 86_400_000).toISOString();
+  fake.route('GET', '/api/v1/auth/api-tokens/self', () => {
+    if (ownToken === null) {
+      throw new FakeHttpError(404, { detail: 'This request carries no API token' });
+    }
+    return {
+      status: 200,
+      body: {
+        id: '0d0c7034-0000-4000-8000-0000000000a1',
+        name: 'Claude Code',
+        token_prefix: 'demo-token-0000',
+        project_id: null,
+        created_at: new Date(startedAt).toISOString(),
+        expires_at: ownToken?.expires_at ?? defaultExpiry,
+        last_used_at: null,
+        revoked_at: null,
+        scopes: [...(ownToken?.scopes ?? ['read', 'run'])],
+      },
+    };
+  });
 
   fake.route(
     'GET',

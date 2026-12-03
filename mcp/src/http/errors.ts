@@ -114,9 +114,27 @@ function redirectParams(error: LoadcraftApiError): Params {
   };
 }
 
+/** The scopes an API token can carry; each has an `error.token_scope_missing.needs.<scope>` text. */
+const TOKEN_SCOPES: ReadonlySet<string> = new Set(['read', 'run', 'write']);
+
+/** `{scope}` the token lacks (`details.scope`, set by `apiErrorInit`) and `{needs}`: what needs it. */
+function scopeParams(error: LoadcraftApiError, t: Translator): Params {
+  const details = error.details;
+  const scope =
+    typeof details === 'object' && details !== null && 'scope' in details
+      ? details.scope
+      : undefined;
+  const known = typeof scope === 'string' && TOKEN_SCOPES.has(scope) ? scope : undefined;
+  return {
+    scope: known ?? '?',
+    needs: t(`error.token_scope_missing.needs.${known ?? 'other'}`),
+  };
+}
+
 const CATALOG: Readonly<Record<string, Entry>> = {
   unauthorized: {},
   forbidden: {},
+  token_scope_missing: { params: scopeParams },
   // `{available}` is filled by the resolver's own not-found errors; a backend 404 has nothing to add.
   not_found: { params: () => ({ available: '' }) },
   setup_incomplete: {

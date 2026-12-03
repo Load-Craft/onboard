@@ -15,7 +15,7 @@ export interface paths {
         put?: never;
         /**
          * Start a scenario health check
-         * @description Runs in background (LLM). Progress and report over WS /ws/health-check/{session_id}; events are not buffered, so connect first with your own session_id. Score cached in memory for GET /api/scenarios/{scenario_id}/staleness.
+         * @description Runs in background (LLM). Progress and report over WS /ws/health-check/{session_id}; events are not buffered, so connect first with your own session_id and ?project_id= the scenario's project. Score cached in memory for GET /api/scenarios/{scenario_id}/staleness.
          */
         post: operations["trigger_health_check_api_scenarios__scenario_id__health_check_post"];
         delete?: never;
@@ -315,16 +315,60 @@ export interface paths {
         };
         /**
          * List own API tokens
-         * @description Newest first; includes revoked and expired.
+         * @description Newest first; includes revoked and expired. A token reads its own entry at `/api-tokens/self`.
          */
         get: operations["list_api_tokens_api_v1_auth_api_tokens_get"];
         put?: never;
         /**
          * Create an API token
-         * @description Max 20 active (unrevoked, unexpired) tokens per user.
+         * @description Max 20 active (unrevoked, unexpired) tokens per user. Every token expires: `expires_in_days` defaults to 90, at most 365. `scopes` from read (GET/HEAD), run (start, cancel and re-run tests, self-checks and generations), write (any other change); default read and run.
          */
         post: operations["create_api_token_api_v1_auth_api_tokens_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/api-tokens/revoke-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke all own API tokens
+         * @description Revokes every one of the caller's tokens not revoked yet; other users' tokens are untouched.
+         */
+        post: operations["revoke_all_api_tokens_api_v1_auth_api_tokens_revoke_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/api-tokens/self": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the calling API token
+         * @description The entry of the API token this request is made with: scopes, pin, expiry.
+         */
+        get: operations["get_own_api_token_api_v1_auth_api_tokens_self_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Revoke the calling API token
+         * @description Revokes the API token this request is made with; it stops working at once.
+         */
+        delete: operations["revoke_own_api_token_api_v1_auth_api_tokens_self_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -342,7 +386,7 @@ export interface paths {
         post?: never;
         /**
          * Revoke an API token
-         * @description Revoke one of the caller's tokens; revoking it again is a no-op.
+         * @description Revoke one of the caller's tokens; revoking it again is a no-op. An API token revokes only itself.
          */
         delete: operations["revoke_api_token_api_v1_auth_api_tokens__token_id__delete"];
         options?: never;
@@ -761,7 +805,7 @@ export interface paths {
         put?: never;
         /**
          * Receive a GitHub webhook for any project
-         * @description Integration matched by exact repo_url == repository.clone_url (else html_url). Only counts changed files; nothing pulled or stored, auto_sync_enabled ignored. Signature not checked.
+         * @description Integration matched by exact repo_url == repository.clone_url (else html_url). Refused unless X-Hub-Signature-256 is the HMAC-SHA256 of the body under that integration's webhook secret. Only counts changed files; nothing pulled or stored, auto_sync_enabled ignored.
          */
         post: operations["global_github_webhook_api_v1_github_webhook_post"];
         delete?: never;
@@ -1064,7 +1108,7 @@ export interface paths {
         };
         /**
          * Get a project setup run snapshot
-         * @description Covers runs from both analyze routes, including project-scoped ones. In process memory; a project keeps its latest completed analysis run, readable after a restart.
+         * @description Covers runs from both analyze routes, including project-scoped ones. A project's run needs a role in the project; a run of no project is its starter's alone. In process memory; a project keeps its latest completed analysis run, readable after a restart.
          */
         get: operations["get_project_setup_run_api_v1_project_setup_runs__run_id__get"];
         put?: never;
@@ -1104,13 +1148,13 @@ export interface paths {
         };
         /**
          * List projects
-         * @description All projects, not filtered by caller; newest updated_at first.
+         * @description The caller's projects (any role; an API token pinned to a project sees that one); newest updated_at first.
          */
         get: operations["list_projects_api_v1_projects_get"];
         put?: never;
         /**
          * Create a project
-         * @description Non-blank base_url seeds the default environment. Signed-in caller becomes created_by and OWNER; anonymous call creates an unowned project.
+         * @description Non-blank base_url seeds the default environment. The caller becomes created_by and OWNER.
          */
         post: operations["create_project_api_v1_projects_post"];
         delete?: never;
@@ -1130,7 +1174,7 @@ export interface paths {
         put?: never;
         /**
          * Delete several projects
-         * @description Same teardown as DELETE /api/v1/projects/{project_id}, per id in order, each committed separately. Unknown or repeated ids go to failed_ids. A 409 or purge error stops the batch; earlier deletions stay.
+         * @description Same teardown as DELETE /api/v1/projects/{project_id}, per id in order, each committed separately. Owner of every listed project, signed-in session only: checked for all before the first deletion. Unknown or repeated ids go to failed_ids. A 409 or purge error stops the batch; earlier deletions stay.
          */
         post: operations["batch_delete_projects_api_v1_projects_batch_delete_post"];
         delete?: never;
@@ -1159,7 +1203,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a project
-         * @description Cascades to flows, specs, Gatling data, runs and snapshots. First purges what the cascade cannot reach: copilot/run/project checkpointer threads, Gatling report dirs, run review artifacts, traffic snapshot files.
+         * @description Owner only, signed-in session only. Cascades to flows, specs, Gatling data, runs and snapshots. First purges what the cascade cannot reach: copilot/run/project checkpointer threads, Gatling report dirs, run review artifacts, traffic snapshot files.
          */
         delete: operations["delete_project_api_v1_projects__project_id__delete"];
         options?: never;
@@ -1645,7 +1689,7 @@ export interface paths {
         put?: never;
         /**
          * Create a project environment
-         * @description is_default=true clears the previous default.
+         * @description is_default=true clears the previous default; while that default is protected, only the project's owner in a signed-in session moves it. A protected environment (protected=true, or a protected parent) is created only by the project's owner in a signed-in session.
          */
         post: operations["create_environment_api_v1_projects__project_id__environments_post"];
         delete?: never;
@@ -1688,13 +1732,13 @@ export interface paths {
         get: operations["get_environment_api_v1_projects__project_id__environments__environment_id__get"];
         /**
          * Update an environment
-         * @description Partial update: null or omitted fields stay unchanged, except parent_environment_id (null clears it). Dicts replace the stored dict wholesale. is_default=true clears the project's other default.
+         * @description Partial update: null or omitted fields stay unchanged, except parent_environment_id (null clears it). Dicts replace the stored dict wholesale. is_default=true clears the project's other default. A protected environment (its own `protected` or a protected parent, before or after the change) is changed, in any field, only by the project's owner in a signed-in session, and so is the default while it is protected.
          */
         put: operations["update_environment_api_v1_projects__project_id__environments__environment_id__put"];
         post?: never;
         /**
          * Delete a project environment
-         * @description Allowed for default and protected environments; no new default chosen. References from child environments, flows, runs, run templates and saved runs set to null.
+         * @description Allowed for default environments; no new default chosen. A protected environment (its own flag or its parent's) is deleted only by the project's owner in a signed-in session. References from child environments, flows, runs, run templates and saved runs set to null.
          */
         delete: operations["delete_environment_api_v1_projects__project_id__environments__environment_id__delete"];
         options?: never;
@@ -1753,7 +1797,7 @@ export interface paths {
         put?: never;
         /**
          * Make an environment the project default
-         * @description Clears the previous default. Inactive environments accepted.
+         * @description Clears the previous default. Inactive environments accepted. While the current default is protected (its own flag or a protected parent), only the project's owner in a signed-in session moves the default.
          */
         post: operations["set_default_environment_api_v1_projects__project_id__environments__environment_id__set_default_post"];
         delete?: never;
@@ -1793,7 +1837,7 @@ export interface paths {
         put?: never;
         /**
          * Start an ad-hoc functional run
-         * @description Runs in background; config stored on the execution, no template saved. Progress: GET /api/v1/projects/{project_id}/executions/{execution_id} or WebSocket /ws/executions/{execution_id}. Terminal statuses: completed (no failed flows), failed, cancelled.
+         * @description Runs in background; config stored on the execution, no template saved. Progress: GET /api/v1/projects/{project_id}/executions/{execution_id} or WebSocket /ws/executions/{execution_id}. Terminal statuses: completed (no failed flows), failed, cancelled. warnings: provenance mismatches, and each default header or auth pair the environment inherits from another origin, which the run does not send.
          */
         post: operations["execute_adhoc_api_v1_projects__project_id__execute_post"];
         delete?: never;
@@ -1977,7 +2021,7 @@ export interface paths {
         put?: never;
         /**
          * Retry an execution
-         * @description Creates a new running execution (new id) with the source's template, type and flows, and runs it in background: progress on WebSocket /ws/executions/{execution_id}, state via GET .../executions/{execution_id}. Target: source's environment, else project default. Completed source: replays its generated inputs and recorded data rows; warnings recomputed for the target.
+         * @description Creates a new running execution (new id) with the source's template, type and flows, and runs it in background: progress on WebSocket /ws/executions/{execution_id}, state via GET .../executions/{execution_id}. Target: source's environment, else project default. Completed source: replays its generated inputs and recorded data rows; warnings recomputed for the target, with each default header or auth pair the environment inherits from another origin, which the run does not send.
          */
         post: operations["retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post"];
         delete?: never;
@@ -2621,7 +2665,7 @@ export interface paths {
         put?: never;
         /**
          * Compile a composition without running it
-         * @description Synchronous Gradle build in Docker (timeout 120 s) of what a run would ship (pinned versions, persisted feeder selection). No retry; nothing stored.
+         * @description Synchronous Gradle build in Docker (timeout 120 s) of what a run would ship (pinned versions, persisted feeder selection). No retry; nothing stored. warnings also name each default header or auth pair the project's default environment inherits from another origin, which a run on it does not send.
          */
         post: operations["dry_run_composition_api_v1_projects__project_id__gatling_compositions__composition_id__dry_run_post"];
         delete?: never;
@@ -2641,7 +2685,7 @@ export interface paths {
         put?: never;
         /**
          * Start a composition run
-         * @description All gates (bindings, proportions, feeder data, target, caps) run before the execution row exists. Load above target caps is lowered and reported in warnings; a production plan is never lowered (409 instead). Run continues in background: poll GET /api/v1/projects/{project_id}/gatling/executions/{execution_id} or follow ws_url; status pending → building → running → completed | failed | cancelled. Body overrides apply to this run only.
+         * @description All gates (bindings, proportions, feeder data, target, caps) run before the execution row exists. Load above target caps is lowered and reported in warnings; a production plan is never lowered (409 instead). A header or auth pair the environment inherits from another origin is not sent, also named in warnings. Run continues in background: poll GET /api/v1/projects/{project_id}/gatling/executions/{execution_id} or follow ws_url; status pending → building → running → completed | failed | cancelled. Body overrides apply to this run only.
          */
         post: operations["execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post"];
         delete?: never;
@@ -2661,7 +2705,7 @@ export interface paths {
         put?: never;
         /**
          * Check composition test data before a run
-         * @description Same data verdict as the execute start gate; ready = execute would not refuse for data (target and configuration not checked). Row sufficiency judged only with workload. Writes nothing.
+         * @description Same data verdict as the execute start gate; ready = execute would not refuse for data (target and configuration not checked). Row sufficiency judged only with workload. withheld_environment_credentials: each default header or auth pair the run's environment (environment_id, else the project's default) inherits from another origin, which the run does not send. Writes nothing.
          */
         post: operations["preflight_composition_feeders_api_v1_projects__project_id__gatling_compositions__composition_id__feeders_preflight_post"];
         delete?: never;
@@ -3161,7 +3205,7 @@ export interface paths {
         };
         /**
          * List per-endpoint metrics of an execution
-         * @description From Prometheus. Both bounds given with end_ts > start_ts: counts and rps over that slice. order=count (default): by count, descending. order=run: in the order the run first answered each request (console requests table), with run_order per row (grouped console names read by request name, cut names by prefix); rows the console lacks last, run_order null.
+         * @description From Prometheus (*_histogram quantiles: histogram_quantile estimates). A finished run's whole window (no bounds): each endpoint row also carries the exact p50..p99, min, max and mean from the run's archived record (percentile_source raw-samples); otherwise p50..p99 null, percentile_source not-measured. Both bounds given with end_ts > start_ts: counts and rps over that slice. order=count (default): by count, descending. order=run: in the order the run first answered each request (console requests table), with run_order per row (grouped console names read by request name, cut names by prefix); rows the console lacks last, run_order null.
          */
         get: operations["get_execution_endpoints_api_v1_projects__project_id__gatling_executions__execution_id__endpoints_get"];
         put?: never;
@@ -3181,7 +3225,7 @@ export interface paths {
         };
         /**
          * Get one endpoint's metrics for an execution
-         * @description Whole run window, from Prometheus.
+         * @description Whole run window, from Prometheus. A finished run that archived its record: min, max, mean and p50..p99 are the request's exact figures (percentile_source raw-samples) and every time_series quantile is held at or under its slowest response; otherwise p50..p99 null, percentile_source not-measured.
          */
         get: operations["get_execution_endpoint_detail_api_v1_projects__project_id__gatling_executions__execution_id__endpoints__name__get"];
         put?: never;
@@ -3201,7 +3245,7 @@ export interface paths {
         };
         /**
          * Get one endpoint's histogram percentiles
-         * @description Whole run window; Prometheus histogram_quantile estimates in ms.
+         * @description Whole run window, in ms. *_histogram: Prometheus histogram_quantile estimates. p50..p99: a finished run's exact figures from its archived record (percentile_source raw-samples), else null (not-measured).
          */
         get: operations["get_execution_endpoint_percentiles_api_v1_projects__project_id__gatling_executions__execution_id__endpoints__name__percentiles_get"];
         put?: never;
@@ -3221,7 +3265,7 @@ export interface paths {
         };
         /**
          * List error traces of an execution
-         * @description Tempo error spans from the last 24 h, not the run window. Tempo unreachable → [].
+         * @description Tempo error spans from the last 24 h, not the run window.
          */
         get: operations["get_execution_error_traces_api_v1_projects__project_id__gatling_executions__execution_id__error_traces_get"];
         put?: never;
@@ -3427,7 +3471,7 @@ export interface paths {
         };
         /**
          * List execution traces
-         * @description Tempo search; value-ledger spans excluded. Tempo unreachable: empty traces, still 200.
+         * @description Tempo search; value-ledger spans excluded.
          */
         get: operations["get_execution_traces_api_v1_projects__project_id__gatling_executions__execution_id__traces_get"];
         put?: never;
@@ -3473,7 +3517,7 @@ export interface paths {
         put?: never;
         /**
          * Create a feeder
-         * @description consumption and column_semantics are inferred from column names. Content is format-checked only for csv/tsv/ssv.
+         * @description consumption and column_semantics are inferred from column names. Content is format-checked only for csv/tsv/ssv/json.
          */
         post: operations["create_feeder_api_v1_projects__project_id__gatling_feeders_post"];
         delete?: never;
@@ -3671,12 +3715,12 @@ export interface paths {
         };
         /**
          * Get a feeder with content and recipe
-         * @description Get a feeder by ID (includes content).
+         * @description Get a feeder by ID (includes content). Credentials are write-only: every credential cell of the content (jdbc/redis content as stored) and a credential column's recipe values, pattern and sample cells read as the mask placeholder.
          */
         get: operations["get_feeder_api_v1_projects__project_id__gatling_feeders__feeder_id__get"];
         /**
          * Replace a feeder's definition
-         * @description In place even when consumed (no clone, unlike PUT /content). Sets manually_edited, replaces audit_metadata, records an update revision; column_semantics and consumption re-derived when the column set changes.
+         * @description A save identical to the stored feeder writes nothing and returns it. More than one consumer (as /used-in counts) → original untouched, the edit is saved as a clone <name>_edit_<UTC yyyyMMddHHmmss> (unless the edit renames it), 201 with rebinding_patch {old_feeder_id, new_feeder_id}; nothing is rebound. Otherwise in place, replacing audit_metadata. An edit sets manually_edited and records an update revision; column_semantics and consumption re-derived when the column set changes.
          */
         put: operations["update_feeder_api_v1_projects__project_id__gatling_feeders__feeder_id__put"];
         post?: never;
@@ -4438,7 +4482,7 @@ export interface paths {
         put?: never;
         /**
          * Start a scenario self-check
-         * @description Background: one-user smoke run on the project's default environment, queued behind the project's other checks; runs even if the project disabled automatic checks. Failed request → model-proposed repair regenerates the scenario as a new version and reruns (max 2 rounds; none on a protected environment). Outcome: `self_check` of the scenario (get_scenario).
+         * @description Background: one-user smoke run on the project's default environment, queued behind the project's other checks; runs even if the project disabled automatic checks. Failed request → model-proposed repair regenerates the scenario as a new version and reruns (max 2 rounds; none on a protected environment). Outcome: `self_check` of the scenario (get_scenario). warnings: each default header or auth pair the default environment inherits from another origin, which the run does not send.
          */
         post: operations["start_self_check_api_v1_projects__project_id__gatling_scenarios__scenario_id__self_check_post"];
         delete?: never;
@@ -4457,7 +4501,7 @@ export interface paths {
         get?: never;
         /**
          * Replace the scenario's feeder slot bindings
-         * @description Full replacement ({} clears); shared by all project users. Stores each feeder's name and columns so renames reconcile later. Does not create a version.
+         * @description Full replacement ({} clears); shared by all project users. Stores each feeder's name and columns so renames reconcile later. Does not create a version. A bind that supplies every slot a waiting_for_data self-check named starts that self-check again in the background (a one-user run on the project's default environment; state disabled instead when the project turned automatic checks off, skipped_protected_environment on a protected environment), so an API token needs the run scope.
          */
         put: operations["update_scenario_slot_bindings_api_v1_projects__project_id__gatling_scenarios__scenario_id__slot_bindings_put"];
         post?: never;
@@ -5457,7 +5501,7 @@ export interface paths {
         put?: never;
         /**
          * Send a scenario builder chat turn
-         * @description LLM proposes a scenario generation plan; generates nothing. Both messages persisted to the draft's thread.
+         * @description kind chat: the LLM proposes a scenario generation plan (after a project knowledge search). kind flow_selected: no LLM call; the reply is written from the flow's digest, proposal null. Generates nothing. Both messages persisted to the draft's thread.
          */
         post: operations["send_message_api_v1_projects__project_id__scenario_builder__draft_id__messages_post"];
         delete?: never;
@@ -7320,8 +7364,11 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Expires At */
-            expires_at?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
             /** Id */
             id: string;
             /** Last Used At */
@@ -7332,6 +7379,8 @@ export interface components {
             project_id?: string | null;
             /** Revoked At */
             revoked_at?: string | null;
+            /** Scopes */
+            scopes?: ("read" | "run" | "write")[];
             /** Token Prefix */
             token_prefix: string;
         };
@@ -8231,6 +8280,10 @@ export interface components {
             composition_id?: string | null;
             /** Scenario Ids */
             scenario_ids?: string[];
+            /** Workload */
+            workload?: {
+                [key: string]: unknown;
+            } | null;
         };
         /**
          * AutoPlanResponse
@@ -8270,6 +8323,8 @@ export interface components {
             identity_kind?: ("existing" | "fresh") | null;
             /** Label */
             label?: string | null;
+            /** Required Rows */
+            required_rows?: number | null;
             /** Rows */
             rows?: number | null;
             /** Slot */
@@ -9441,6 +9496,11 @@ export interface components {
          *     is computed against exactly what a run with no explicit selection resolves.
          */
         CompositionFeederPreflightBody: {
+            /**
+             * Environment Id
+             * @description The run's environment, the project's default when absent: what a run on it does not send is named in withheld_environment_credentials.
+             */
+            environment_id?: string | null;
             /** Feeder Bindings */
             feeder_bindings?: {
                 [key: string]: string;
@@ -9496,6 +9556,11 @@ export interface components {
             refused?: components["schemas"]["CompositionFeederRefusal"] | null;
             /** Verdicts */
             verdicts?: components["schemas"]["SlotVerdict"][] | null;
+            /**
+             * Withheld Environment Credentials
+             * @description What the run's environment inherits from another origin and the run does not send; a warning, ready is not affected. Empty when no target resolves (the run is refused then, by name).
+             */
+            withheld_environment_credentials?: components["schemas"]["WithheldEnvironmentCredential"][];
         };
         /**
          * CompositionFeederRefusal
@@ -10086,12 +10151,17 @@ export interface components {
          * @description Request to issue an API token for the calling user.
          */
         CreateApiTokenRequest: {
-            /** Expires In Days */
-            expires_in_days?: number | null;
+            /**
+             * Expires In Days
+             * @default 90
+             */
+            expires_in_days: number;
             /** Name */
             name: string;
             /** Project Id */
             project_id?: string | null;
+            /** Scopes */
+            scopes?: ("read" | "run" | "write")[];
         };
         /**
          * CreateBaseTestTypeRequest
@@ -10572,7 +10642,7 @@ export interface components {
             /** @description Application profile used for HAR analysis and generation */
             project_profile?: components["schemas"]["ProjectProfile"];
             /**
-             * @description Project type
+             * @description Project type, stored as sent. Omitted: both when frontend_url is non-empty, else api
              * @default api
              */
             project_type: components["schemas"]["ProjectType"];
@@ -10782,14 +10852,19 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Expires At */
-            expires_at?: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
             /** Id */
             id: string;
             /** Name */
             name: string;
             /** Project Id */
             project_id?: string | null;
+            /** Scopes */
+            scopes?: ("read" | "run" | "write")[];
             /** Token */
             token: string;
             /** Token Prefix */
@@ -11078,6 +11153,19 @@ export interface components {
             sampled_operations: number;
             /** @description Recorded responses shown, per place they were recorded */
             samples_by_source?: components["schemas"]["SamplesBySource"];
+        };
+        /**
+         * DroppedAnswer
+         * @description An answer of the card the upload's files no longer read, once files
+         *     were added or removed after it was given: the mapping field, and the
+         *     server's sentence of which answer was dropped and why. A preview reads
+         *     the files with the proposal in its place; a save is refused for it.
+         */
+        DroppedAnswer: {
+            /** Field */
+            field: string;
+            /** Text */
+            text: string;
         };
         /**
          * DuplicateForSpecRequest
@@ -12232,7 +12320,7 @@ export interface components {
             status: components["schemas"]["ExecutionStatus"];
             /**
              * Warnings
-             * @description Non-fatal warnings about this run — e.g. a flow generated against one environment being executed against another (provenance mismatch, E2.5).
+             * @description Non-fatal warnings about this run — e.g. a flow generated against one environment being executed against another (provenance mismatch, E2.5), or a default header or auth pair the environment inherits from another origin, which the run does not send.
              */
             warnings?: string[];
         };
@@ -12748,6 +12836,11 @@ export interface components {
             run_environment_refusal?: string | null;
             /** Verdicts */
             verdicts?: components["schemas"]["SlotVerdict"][] | null;
+            /**
+             * Withheld Environment Credentials
+             * @description What the run's environment inherits from another origin and the run does not send; a warning, ready is not affected.
+             */
+            withheld_environment_credentials?: components["schemas"]["WithheldEnvironmentCredential"][];
         };
         /**
          * FeederPreflightRunBinding
@@ -13181,7 +13274,12 @@ export interface components {
          *     file gave: its data rows (a log: the lines counted), the bucket and the
          *     window, the buckets without a number, those the answer filled and the
          *     lines skipped. The bucket and window are ``None`` while the file cannot
-         *     tell them yet.
+         *     tell them yet. ``short_gap_buckets`` is the most missing buckets in a
+         *     row the plan fills in (a longer stretch is unusable): what answering
+         *     "gap" means, said beside the question. ``missing_fact`` says the buckets
+         *     without a number (the stretches without a row, the cells without a
+         *     number), before the answer as the gap or zero question and after it as a
+         *     fact; ``dropped_answers`` the answers the files no longer read.
          */
         FileReading: {
             /** Bucket Seconds */
@@ -13193,6 +13291,8 @@ export interface components {
              * @default 0
              */
             data_rows: number;
+            /** Dropped Answers */
+            dropped_answers?: components["schemas"]["DroppedAnswer"][];
             /** Files */
             files?: components["schemas"]["FileFacts"][];
             /**
@@ -13210,9 +13310,16 @@ export interface components {
              * @default 0
              */
             missing_buckets: number;
+            /** Missing Fact */
+            missing_fact?: string | null;
             /** Questions */
             questions?: components["schemas"]["FileQuestion"][];
             separator?: components["schemas"]["TableSeparator"] | null;
+            /**
+             * Short Gap Buckets
+             * @default 2
+             */
+            short_gap_buckets: number;
             /** Skipped Lines */
             skipped_lines?: components["schemas"]["SkippedLines"][];
             /** Time Keys */
@@ -13225,8 +13332,9 @@ export interface components {
          * FileSource
          * @description What LoadCraft read a packet from when it read a traffic file,
          *     written by the server only: the file's format, how its text is
-         *     written, the mapping it was read with, how many buckets without a row
-         *     the mapping filled in, and the access log lines not counted. Never the
+         *     written, the mapping it was read with, how many buckets without a
+         *     number (no row, or a route's cell without one) the mapping filled in,
+         *     and the access log lines not counted. Never the
          *     name of a file, a line or a cell.
          */
         FileSource: {
@@ -13260,8 +13368,9 @@ export interface components {
          * FileSource
          * @description What LoadCraft read a packet from when it read a traffic file,
          *     written by the server only: the file's format, how its text is
-         *     written, the mapping it was read with, how many buckets without a row
-         *     the mapping filled in, and the access log lines not counted. Never the
+         *     written, the mapping it was read with, how many buckets without a
+         *     number (no row, or a route's cell without one) the mapping filled in,
+         *     and the access log lines not counted. Never the
          *     name of a file, a line or a cell.
          */
         "FileSource-Input": {
@@ -16091,7 +16200,11 @@ export interface components {
          *     ``gaps`` are runs of at most two consecutive buckets in which a row is a
          *     ``gap``; ``unusable`` are longer runs and the sender's excluded windows,
          *     merged. A run window crossing an unusable interval is refused later, when
-         *     the window is chosen. ``session_profile`` is the section's own report,
+         *     the window is chosen. ``short_gap_buckets`` and ``long_gap_buckets`` count
+         *     the gap buckets of each kind of run (an excluded window is neither), what
+         *     a page says happens to the buckets a file left missing; ``None`` in a
+         *     report stored before they were counted. ``session_profile`` is the
+         *     section's own report,
          *     ``None`` for a packet without one (every snapshot stored before it).
          *
          *     ``total_count`` sums the rows ``in_total`` names: the sender's own
@@ -16112,6 +16225,8 @@ export interface components {
             entry_route_count?: number | null;
             /** Gaps */
             gaps?: components["schemas"]["PacketWindow"][];
+            /** Long Gap Buckets */
+            long_gap_buckets?: number | null;
             /**
              * Partials
              * @default 0
@@ -16130,6 +16245,8 @@ export interface components {
              */
             rows: number;
             session_profile?: components["schemas"]["SessionProfileQuality"] | null;
+            /** Short Gap Buckets */
+            short_gap_buckets?: number | null;
             /**
              * Total Count
              * @default 0
@@ -16722,12 +16839,12 @@ export interface components {
             production_series_absence?: ("snapshot_not_found" | "snapshot_artifact_missing" | "snapshot_changed") | null;
             /**
              * Series Retention
-             * @description Prometheus' storage retention window as it reports it, read when the series are absent; None when they are present
+             * @description Prometheus' storage retention window as it reports it, with series_source absent_retention or absent_unrecorded; None otherwise
              */
             series_retention?: string | null;
             /**
              * Series Source
-             * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
+             * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_target_unreachable, absent_unrecorded, absent_in_window, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
              */
             series_source: string;
             /**
@@ -18610,6 +18727,14 @@ export interface components {
             } | null;
         };
         /**
+         * RevokedApiTokens
+         * @description How many of the caller's tokens a revoke-all revoked.
+         */
+        RevokedApiTokens: {
+            /** Revoked */
+            revoked: number;
+        };
+        /**
          * RewriteValidatorAction
          * @description Fix a NOT-enforced validator by regenerating with a targeted flow
          *     edit (add the missing export/schema evidence, or rewrite the validator
@@ -18803,12 +18928,12 @@ export interface components {
         RunThinkTimeVerdict: {
             /**
              * Series Retention
-             * @description Prometheus' storage retention window as it reports it, read when the series are absent; None when they are present
+             * @description Prometheus' storage retention window as it reports it, with series_source absent_retention or absent_unrecorded; None otherwise
              */
             series_retention?: string | null;
             /**
              * Series Source
-             * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
+             * @description Which store the series came from, and when they are absent, why: prometheus, absent_retention, absent_target_unreachable, absent_unrecorded, absent_in_window, absent_unmeasured or metrics_backend_unreachable (the series provenance every results tab publishes)
              */
             series_source: string;
             /**
@@ -19287,6 +19412,23 @@ export interface components {
              * @description The count of every operation
              */
             whole_api_chars: number;
+        };
+        /**
+         * SelfCheckStarted
+         * @description The answer to a self-check a person starts: it runs in the background,
+         *     and what its run does not send is named now.
+         */
+        SelfCheckStarted: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending";
+            /**
+             * Warnings
+             * @description Each default header or auth pair the project's default environment inherits from another origin, which the check's run does not send; a warning, the check starts.
+             */
+            warnings?: string[];
         };
         /**
          * SessionLengthHistogram
@@ -20076,6 +20218,12 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by?: string | null;
+            default_window?: components["schemas"]["PacketWindow"] | null;
+            /**
+             * Default Window Seconds
+             * @default 10800
+             */
+            default_window_seconds: number;
             /** Entry Route */
             entry_route?: string | null;
             /** Excluded Windows */
@@ -20240,6 +20388,12 @@ export interface components {
          * @description A stored snapshot: where it came from, what it covers, its quality in
          *     counts. ``token_label`` is the label of the push token that sent it,
          *     revoked or not (``None`` for a file upload), what names it in a list.
+         *     ``default_window`` is the window the run wizard starts a plan of it
+         *     with: its latest ``default_window_seconds`` a plan may be fitted to
+         *     (``plan.default_window``), ``None`` when every window of that length
+         *     crosses data that is not usable. ``default_window_seconds`` is that
+         *     length, the plan's ``DEFAULT_WINDOW`` on its buckets or all of it when
+         *     shorter (``plan.default_window_length``): the one the wizard words.
          */
         SnapshotSummary: {
             /** Bucket Seconds */
@@ -20254,6 +20408,12 @@ export interface components {
             created_at: string;
             /** Created By */
             created_by?: string | null;
+            default_window?: components["schemas"]["PacketWindow"] | null;
+            /**
+             * Default Window Seconds
+             * @default 10800
+             */
+            default_window_seconds: number;
             /** Entry Route */
             entry_route?: string | null;
             /** Id */
@@ -23286,6 +23446,45 @@ export interface components {
             target_value?: unknown;
         };
         /**
+         * WithheldEnvironmentCredential
+         * @description A default header or auth pair of the run's environment that goes only
+         *     to the origin of the environment that declared it (a parent on another
+         *     origin), or nowhere when that environment's base URL names no origin:
+         *     the run does not send it.
+         *
+         *     A warning, never a refusal: the run starts, and a request that needs the
+         *     credential may answer 401.
+         */
+        WithheldEnvironmentCredential: {
+            /**
+             * Declared By
+             * @description The environment that declares it.
+             */
+            declared_by: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "header" | "auth";
+            /** Message */
+            message: string;
+            /**
+             * Name
+             * @description The header name, or the auth type.
+             */
+            name: string;
+            /**
+             * Sent Only To
+             * @description The only origin it is sent to; null when the base URL of the environment that declares it names no origin.
+             */
+            sent_only_to: string | null;
+            /**
+             * Target Host
+             * @description The host this run goes to.
+             */
+            target_host: string;
+        };
+        /**
          * GetSpecResponse
          * @description Full AsyncAPI detail response.
          */
@@ -23976,7 +24175,9 @@ export interface operations {
     trigger_health_check_api_scenarios__scenario_id__health_check_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 scenario_id: string;
             };
@@ -23995,6 +24196,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthCheckResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Unknown scenario, or reference_source openapi naming a specification of another project. detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description session_id already in use by another project. detail: string. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Body validation (HTTPValidationError). */
@@ -24018,7 +24255,9 @@ export interface operations {
     get_staleness_api_scenarios__scenario_id__staleness_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 scenario_id: string;
             };
@@ -24033,6 +24272,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StalenessResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description No cached result, including unknown scenario. */
@@ -24077,6 +24334,15 @@ export interface operations {
             };
             /** @description Missing or invalid credentials. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -24371,7 +24637,9 @@ export interface operations {
                 /** @description Only return custom types */
                 custom_only?: boolean;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24384,6 +24652,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssertionTypeSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -24400,7 +24686,9 @@ export interface operations {
     create_assertion_type_api_v1_assertion_types_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24417,6 +24705,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssertionTypeDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Name taken (builtin or custom). detail: string. */
@@ -24451,7 +24757,9 @@ export interface operations {
     get_assertion_type_by_name_api_v1_assertion_types_by_name__name__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 name: string;
             };
@@ -24466,6 +24774,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssertionTypeDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown name. detail: string. */
@@ -24491,7 +24817,9 @@ export interface operations {
     seed_builtin_types_api_v1_assertion_types_seed_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24509,12 +24837,41 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_assertion_type_api_v1_assertion_types__type_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 type_id: string;
             };
@@ -24529,6 +24886,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssertionTypeDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -24554,7 +24929,9 @@ export interface operations {
     update_assertion_type_api_v1_assertion_types__type_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 type_id: string;
             };
@@ -24573,6 +24950,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssertionTypeDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Builtin type. detail: string. */
@@ -24607,7 +24993,9 @@ export interface operations {
     delete_assertion_type_api_v1_assertion_types__type_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 type_id: string;
             };
@@ -24622,6 +25010,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__test_templates__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Builtin type. detail: string. */
@@ -24656,7 +25053,9 @@ export interface operations {
     list_asyncapi_specs_api_v1_asyncapi_specs_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24671,12 +25070,41 @@ export interface operations {
                     "application/json": components["schemas"]["backend__api__routes__asyncapi_specs__ParseSpecResponse"][];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_asyncapi_spec_api_v1_asyncapi_specs_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24702,6 +25130,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Websocket-only: server protocols other than ws/wss, or no servers and channels inferred as http. `{error: "unsupported_transport", rejections}`. Also request validation (`HTTPValidationError`). */
             422: {
                 headers: {
@@ -24716,7 +25162,9 @@ export interface operations {
     upload_asyncapi_spec_api_v1_asyncapi_specs_upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -24742,6 +25190,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Websocket-only: server protocols other than ws/wss, or no servers and channels inferred as http. `{error: "unsupported_transport", rejections}`. Also request validation (`HTTPValidationError`). */
             422: {
                 headers: {
@@ -24756,7 +25222,9 @@ export interface operations {
     get_asyncapi_spec_api_v1_asyncapi_specs__spec_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
             };
@@ -24771,6 +25239,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__asyncapi_specs__GetSpecResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -24794,7 +25280,9 @@ export interface operations {
     delete_asyncapi_spec_api_v1_asyncapi_specs__spec_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
             };
@@ -24809,6 +25297,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__openapi__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -24858,7 +25364,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description API token used. */
+            /** @description API token used. detail: `api_token_cannot_manage_tokens`. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -24929,13 +25435,158 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Validation error; or blank `name` after trim, detail string `An API token needs a name`. */
+            /** @description Validation error (`expires_in_days` outside 1-365 or null, no scope, unknown scope); or blank `name` after trim, detail string `An API token needs a name`. */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"] | components["schemas"]["HttpError"];
+                };
+            };
+        };
+    };
+    revoke_all_api_tokens_api_v1_auth_api_tokens_revoke_all_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `revoked`: how many tokens this call revoked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RevokedApiTokens"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token used. detail: `api_token_cannot_manage_tokens`. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_own_api_token_api_v1_auth_api_tokens_self_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No token value or hash. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenInfo"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not called with an API token. detail: `This request carries no API token`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_own_api_token_api_v1_auth_api_tokens_self_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not called with an API token. detail: `This request carries no API token`. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -24969,7 +25620,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description API-token caller. detail: `api_token_cannot_manage_tokens`. */
+            /** @description API-token caller naming another token. detail: `api_token_cannot_manage_tokens`. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -25125,7 +25776,9 @@ export interface operations {
                 is_active?: boolean | null;
                 category?: string | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25138,6 +25791,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseTestTypeListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -25154,7 +25825,9 @@ export interface operations {
     create_base_test_type_api_v1_base_test_types_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25175,6 +25848,24 @@ export interface operations {
             };
             /** @description `name` taken (inactive types included). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25205,7 +25896,9 @@ export interface operations {
     list_test_type_categories_api_v1_base_test_types_categories_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25220,12 +25913,41 @@ export interface operations {
                     "application/json": string[];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_base_test_type_api_v1_base_test_types__test_type_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 test_type_id: string;
             };
@@ -25240,6 +25962,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseTestTypeResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. */
@@ -25265,7 +26005,9 @@ export interface operations {
     update_base_test_type_api_v1_base_test_types__test_type_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 test_type_id: string;
             };
@@ -25284,6 +26026,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseTestTypeResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. */
@@ -25318,7 +26078,9 @@ export interface operations {
     delete_base_test_type_api_v1_base_test_types__test_type_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 test_type_id: string;
             };
@@ -25337,6 +26099,24 @@ export interface operations {
             };
             /** @description Builtin type; deactivate via PUT `is_active: false`. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25372,7 +26152,9 @@ export interface operations {
                 category?: string | null;
                 validator_type?: components["schemas"]["ValidatorType"] | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25385,6 +26167,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseValidatorListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -25401,7 +26201,9 @@ export interface operations {
     create_base_validator_api_v1_base_validators_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25422,6 +26224,24 @@ export interface operations {
             };
             /** @description `name` taken (builtin included), or `validator_type: ai_semantic` without non-empty `ai_prompt_template`. `detail`: string. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25450,7 +26270,9 @@ export interface operations {
     list_ai_validators_api_v1_base_validators_ai_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25465,12 +26287,41 @@ export interface operations {
                     "application/json": components["schemas"]["BaseValidatorResponse"][];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     list_validator_categories_api_v1_base_validators_categories_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25485,12 +26336,41 @@ export interface operations {
                     "application/json": string[];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_base_validator_api_v1_base_validators__validator_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 validator_id: string;
             };
@@ -25505,6 +26385,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseValidatorResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown ID. */
@@ -25530,7 +26428,9 @@ export interface operations {
     update_base_validator_api_v1_base_validators__validator_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 validator_id: string;
             };
@@ -25549,6 +26449,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BaseValidatorResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown ID. */
@@ -25583,7 +26501,9 @@ export interface operations {
     delete_base_validator_api_v1_base_validators__validator_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 validator_id: string;
             };
@@ -25602,6 +26522,24 @@ export interface operations {
             };
             /** @description Builtin; deactivate via PUT is_active=false instead. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -25635,7 +26573,9 @@ export interface operations {
                 /** @description OpenAPI spec ID to filter by */
                 spec_id: string;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25648,6 +26588,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description spec_id missing. */
@@ -25664,7 +26622,9 @@ export interface operations {
     create_environment_api_v1_environments_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25681,6 +26641,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Body validation (HTTPValidationError), or guard refusal with string detail: mask placeholder anywhere in auth_config/default_headers/variables or base_url; nesting too deep; base_url unparseable or >500 chars. */
@@ -25704,7 +26682,9 @@ export interface operations {
     get_environment_api_v1_environments__env_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 env_id: string;
             };
@@ -25719,6 +26699,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown env_id. */
@@ -25744,7 +26742,9 @@ export interface operations {
     update_environment_api_v1_environments__env_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 env_id: string;
             };
@@ -25763,6 +26763,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown env_id. */
@@ -25795,7 +26813,9 @@ export interface operations {
     delete_environment_api_v1_environments__env_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 env_id: string;
             };
@@ -25810,6 +26830,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__environment__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown env_id. */
@@ -25842,7 +26880,9 @@ export interface operations {
     set_default_environment_api_v1_environments__env_id__set_default_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 env_id: string;
             };
@@ -25857,6 +26897,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__environment__SetDefaultResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown env_id. */
@@ -25887,7 +26945,9 @@ export interface operations {
                 /** @description Max results */
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -25900,6 +26960,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionRunSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description flow_id missing; limit not an integer or > 100. */
@@ -25916,12 +26994,32 @@ export interface operations {
     start_execution_api_v1_executions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Always. */
             410: {
                 headers: {
@@ -25931,12 +27029,23 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     get_execution_api_v1_executions__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -25951,6 +27060,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionRunDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown run_id. */
@@ -25976,7 +27103,9 @@ export interface operations {
     cancel_execution_api_v1_executions__run_id__cancel_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -25995,6 +27124,24 @@ export interface operations {
             };
             /** @description Status not pending or running; detail names it. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26025,7 +27172,9 @@ export interface operations {
     get_execution_results_api_v1_executions__run_id__results_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -26040,6 +27189,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionResultsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown run_id. */
@@ -26093,6 +27260,15 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Query parameter out of bounds. */
             422: {
                 headers: {
@@ -26108,20 +27284,20 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
+                "x-hub-signature-256"?: string | null;
                 "x-github-event"?: string | null;
             };
             path?: never;
             cookie?: never;
         };
+        /** @description X-Hub-Signature-256 is HMAC-SHA256 of these bytes. */
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["GitHubPushEvent"];
             };
         };
         responses: {
-            /** @description processed false: non-push event, no repository URL, no matching integration, or stored token undecryptable. processed true with changes_applied 0: ref is not the configured branch. */
+            /** @description processed false: non-push event, or stored token undecryptable. processed true with changes_applied 0: ref is not the configured branch. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -26133,6 +27309,15 @@ export interface operations {
                         message: string;
                         processed: boolean;
                     };
+                };
+            };
+            /** @description No X-Hub-Signature-256; no repository URL or no integration for it; the integration has no webhook secret; or the signature does not match. detail: 'Invalid webhook signature.' */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Body not a JSON object. */
@@ -26573,7 +27758,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description api_revision rises only on breaking changes; additive features add a capability name. public_base_url from LOADCRAFT_PUBLIC_BASE_URL, null if unset or blank. */
+            /** @description api_revision rises only on breaking changes; additive features add a capability name. public_base_url from LOADCRAFT_PUBLIC_BASE_URL, null if unset or blank, or null with a sentence in warnings when it is not exactly http(s)://host[:port]. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -26582,19 +27767,14 @@ export interface operations {
                     "application/json": components["schemas"]["MetaResponse"];
                 };
             };
-            /** @description LOADCRAFT_PUBLIC_BASE_URL not exactly http(s)://host[:port]; plain-text body. */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     list_openapi_specs_api_v1_openapi_specs_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -26609,12 +27789,41 @@ export interface operations {
                     "application/json": components["schemas"]["backend__api__routes__openapi_specs__ParseSpecResponse"][];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
         };
     };
     create_openapi_spec_api_v1_openapi_specs_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -26640,6 +27849,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Request validation (`HTTPValidationError`). */
             422: {
                 headers: {
@@ -26654,7 +27881,9 @@ export interface operations {
     upload_openapi_spec_api_v1_openapi_specs_upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -26680,6 +27909,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description `file` part missing (`HTTPValidationError`). */
             422: {
                 headers: {
@@ -26694,7 +27941,9 @@ export interface operations {
     get_openapi_spec_api_v1_openapi_specs__spec_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
             };
@@ -26709,6 +27958,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__openapi_specs__GetSpecResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown spec_id. detail: string. */
@@ -26732,7 +27999,9 @@ export interface operations {
     delete_openapi_spec_api_v1_openapi_specs__spec_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
             };
@@ -26747,6 +28016,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__openapi__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown spec_id (also on repeat). detail: string. */
@@ -26777,7 +28064,9 @@ export interface operations {
     get_spec_endpoints_api_v1_openapi_specs__spec_id__endpoints_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
             };
@@ -26792,6 +28081,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GetEndpointsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown spec_id. detail: string. */
@@ -26815,7 +28122,9 @@ export interface operations {
     get_endpoint_details_api_v1_openapi_specs__spec_id__endpoints__endpoint_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
                 endpoint_id: string;
@@ -26899,6 +28208,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Spec or endpoint missing; string `detail`. */
             404: {
                 headers: {
@@ -26920,7 +28247,9 @@ export interface operations {
     get_endpoint_binding_metadata_api_v1_openapi_specs__spec_id__endpoints__endpoint_id__binding_metadata_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 spec_id: string;
                 endpoint_id: string;
@@ -26936,6 +28265,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EndpointBindingMetadata"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown spec_id or endpoint_id. detail: string. */
@@ -26959,7 +28306,9 @@ export interface operations {
     analyze_project_setup_api_v1_project_setup_analyze_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -26980,6 +28329,24 @@ export interface operations {
             };
             /** @description File refused; detail string names it: HAR not JSON, not parseable or parse over 2.5 s; spec not readable as its kind (OpenAPI 3.x, AsyncAPI 3, Postman v2.1), contains a HAR recording, or nested too deeply. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27019,7 +28386,9 @@ export interface operations {
     get_project_setup_run_api_v1_project_setup_runs__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 run_id: string;
             };
@@ -27036,7 +28405,25 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectSetupRunResponse"];
                 };
             };
-            /** @description Unknown run_id, or lost on restart (wizard runs; a project's earlier runs). Detail string. */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Unknown run_id, another user's run of no project, or lost on restart (wizard runs; a project's earlier runs). Detail string. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -27091,6 +28478,15 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Unknown run (also after restart). Detail string. */
             404: {
                 headers: {
@@ -27127,19 +28523,39 @@ export interface operations {
                 offset?: number;
                 is_active?: boolean | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description total counts all projects matching is_active. base_url userinfo masked. */
+            /** @description total counts the caller's projects matching is_active. base_url userinfo masked. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the 'read' scope. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description FastAPI validation error. */
@@ -27186,7 +28602,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Invalid token. */
+            /** @description Missing or invalid credentials. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -27195,7 +28611,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Token pinned to a project: a new project is another one. */
+            /** @description Token pinned to a project (a new project is another one), or without the 'write' scope. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -27227,7 +28643,9 @@ export interface operations {
     batch_delete_projects_api_v1_projects_batch_delete_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -27244,6 +28662,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchDeleteProjectsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not the owner of a listed project, or called with an API token. Nothing deleted. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description A project run is queued/running, or a run is being re-driven or closing its review. Nothing deleted. */
@@ -27276,7 +28712,9 @@ export interface operations {
     get_project_api_v1_projects__project_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -27291,6 +28729,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -27316,7 +28772,9 @@ export interface operations {
     update_project_api_v1_projects__project_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -27339,6 +28797,24 @@ export interface operations {
             };
             /** @description New name used by another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27378,7 +28854,9 @@ export interface operations {
     delete_project_api_v1_projects__project_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -27393,6 +28871,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__projects__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not the owner, or called with an API token. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -27437,7 +28933,9 @@ export interface operations {
                 /** @description Filter by category */
                 category?: string | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -27458,6 +28956,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -27472,7 +28988,9 @@ export interface operations {
     create_action_api_v1_projects__project_id__actions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -27493,6 +29011,24 @@ export interface operations {
                     "application/json": components["schemas"]["Action"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -27507,7 +29043,9 @@ export interface operations {
     get_action_api_v1_projects__project_id__actions__action_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 action_id: string;
@@ -27523,6 +29061,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown action_id, or one of another project. detail: string. */
@@ -27546,7 +29102,9 @@ export interface operations {
     update_action_api_v1_projects__project_id__actions__action_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 action_id: string;
@@ -27566,6 +29124,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Action"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown action_id, or one of another project. detail: string. */
@@ -27589,7 +29165,9 @@ export interface operations {
     delete_action_api_v1_projects__project_id__actions__action_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 action_id: string;
@@ -27604,6 +29182,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
             /** @description Unknown action_id, or one of another project. detail: string. */
             404: {
@@ -27822,9 +29418,10 @@ export interface operations {
                 /** @description Analysis period in days */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
             };
             cookie?: never;
@@ -27838,6 +29435,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidationAnalyticsDashboard"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -27866,9 +29481,10 @@ export interface operations {
                 /** @description Analysis period in days */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
             };
             cookie?: never;
@@ -27882,6 +29498,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FailurePattern"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -27912,9 +29546,10 @@ export interface operations {
                 /** @description Minimum flakiness score to include */
                 threshold?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
             };
             cookie?: never;
@@ -27928,6 +29563,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlakyValidatorReport"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -27956,9 +29609,10 @@ export interface operations {
                 /** @description Analysis period in days */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
                 /** @description Validator ID */
                 validator_id: string;
@@ -27974,6 +29628,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidatorAccuracyReport"] | null;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project, or validator has no executions in the period. */
@@ -28002,9 +29674,10 @@ export interface operations {
                 /** @description Analysis period in days */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
                 /** @description Validator ID */
                 validator_id: string;
@@ -28020,6 +29693,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThresholdSuggestion"] | null;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project, or no executions with confidence in the period. */
@@ -28048,9 +29739,10 @@ export interface operations {
                 /** @description Analysis period in days */
                 days?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
-                /** @description Project ID */
                 project_id: string;
                 /** @description Validator ID */
                 validator_id: string;
@@ -28066,6 +29758,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidatorTrend"] | null;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project, or validator has no executions in the period. */
@@ -28236,7 +29946,9 @@ export interface operations {
     get_project_asyncapi_spec_api_v1_projects__project_id__asyncapi_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28251,6 +29963,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsyncAPISpecDetailResponse"] | null;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project, or its current spec row is missing (detail "AsyncAPI specification not found"). */
@@ -28276,7 +30006,9 @@ export interface operations {
     upload_project_asyncapi_api_v1_projects__project_id__asyncapi_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28304,6 +30036,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorRejectionsHttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. */
@@ -28341,7 +30091,9 @@ export interface operations {
                 limit?: number;
                 offset?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28356,6 +30108,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AsyncAPISpecListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -28381,7 +30151,9 @@ export interface operations {
     activate_asyncapi_spec_api_v1_projects__project_id__asyncapi_specs__spec_id__activate_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 spec_id: string;
@@ -28401,6 +30173,24 @@ export interface operations {
             };
             /** @description Spec belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28440,7 +30230,9 @@ export interface operations {
     upload_project_asyncapi_file_api_v1_projects__project_id__asyncapi_upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28468,6 +30260,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HttpError"] | components["schemas"]["ErrorRejectionsHttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. */
@@ -28502,7 +30312,9 @@ export interface operations {
     get_actions_catalog_api_v1_projects__project_id__data_hub_actions_catalog_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28536,6 +30348,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -28550,7 +30380,9 @@ export interface operations {
     auto_plan_data_api_v1_projects__project_id__data_hub_auto_plan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28562,13 +30394,31 @@ export interface operations {
             };
         };
         responses: {
-            /** @description all_clear (server-computed): no slot missing/empty_column/parse_error and no refused composition. all_clear with no engine fix: fixed ready reply, no actions, no LLM. Unparseable model output: explanatory reply, no actions. issues: residual plan validation errors. slots: one per slot name; status bound|auto|missing|column_mismatch|short_rows|stale_pin|empty_column|parse_error. */
+            /** @description all_clear (server-computed): false when any slot verdict is blocking (the run gate's blocking: missing, column_mismatch, stale_pin, empty_column, parse_error, or a blocking short_rows) or a composition is refused. all_clear with no engine fix (fixes on warning verdicts ignored): server-written reply, plain ready or 'Test data ready · N warning(s): <slots>' naming each warned slot; no actions, no LLM. Unparseable model output: explanatory reply, no actions. issues: residual plan validation errors. slots: one per slot name; status bound|auto|missing|column_mismatch|short_rows|stale_pin|empty_column|parse_error. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["AutoPlanResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description A named scenario or composition not in this project. detail: string. */
@@ -28617,7 +30467,9 @@ export interface operations {
             query?: {
                 thread_suffix?: string | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28632,6 +30484,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__data_hub_copilot__HistoryResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description HTTPValidationError. */
@@ -28655,7 +30525,9 @@ export interface operations {
     send_data_hub_message_api_v1_projects__project_id__data_hub_messages_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28674,6 +30546,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataHubMessageResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Body validation. */
@@ -28711,7 +30601,9 @@ export interface operations {
     relabel_slot_api_v1_projects__project_id__data_hub_scenarios__scenario_id__slots__slot__label_patch: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 scenario_id: string;
@@ -28732,6 +30624,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelabelResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description detail string: 'Scenario not found' (no scenario, or not in project) or "Slot '<slot>' not found in scenario". */
@@ -28759,7 +30669,9 @@ export interface operations {
             query?: {
                 force?: boolean;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28774,6 +30686,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DescribeExamplesResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. */
@@ -28826,7 +30756,9 @@ export interface operations {
             query?: {
                 is_active?: boolean | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28841,6 +30773,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. */
@@ -28866,7 +30816,9 @@ export interface operations {
     create_environment_api_v1_projects__project_id__environments_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28889,6 +30841,24 @@ export interface operations {
             };
             /** @description Name taken in project; parent missing or in another project; parent itself has a parent. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member, token pinned to another project or without the write scope, role too low; or, by an editor or with an API token, a protected environment created or the default moved off a protected one. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -28919,7 +30889,9 @@ export interface operations {
     get_default_environment_api_v1_projects__project_id__environments_default_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -28934,6 +30906,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnvironmentResponse"] | null;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. */
@@ -28959,7 +30949,9 @@ export interface operations {
     get_environment_api_v1_projects__project_id__environments__environment_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -28979,6 +30971,24 @@ export interface operations {
             };
             /** @description Environment belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29009,7 +31019,9 @@ export interface operations {
     update_environment_api_v1_projects__project_id__environments__environment_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29040,6 +31052,24 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member, token pinned to another project or without the write scope, role too low; or, by an editor or with an API token, a protected environment changed or the default moved off a protected one. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Environment not found. */
             404: {
                 headers: {
@@ -29063,7 +31093,9 @@ export interface operations {
     delete_environment_api_v1_projects__project_id__environments__environment_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29083,6 +31115,24 @@ export interface operations {
             };
             /** @description Environment belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member, token pinned to another project or without the write scope, role too low; or a protected environment deleted by an editor or with an API token. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29115,7 +31165,9 @@ export interface operations {
             query?: {
                 confirm?: boolean;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29135,6 +31187,24 @@ export interface operations {
             };
             /** @description Environment in another project, or base_url blocked by SSRF check (detail = reason). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29174,7 +31244,9 @@ export interface operations {
     get_effective_environment_api_v1_projects__project_id__environments__environment_id__effective_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29194,6 +31266,24 @@ export interface operations {
             };
             /** @description Environment belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29224,7 +31314,9 @@ export interface operations {
     set_default_environment_api_v1_projects__project_id__environments__environment_id__set_default_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29244,6 +31336,24 @@ export interface operations {
             };
             /** @description Environment belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member, token pinned to another project or without the write scope, role too low; or the default moved off a protected environment by an editor or with an API token. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29274,7 +31384,9 @@ export interface operations {
     test_connection_api_v1_projects__project_id__environments__environment_id__test_connection_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 environment_id: string;
@@ -29283,7 +31395,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description One result per URL. status: ok = any HTTP response (http_status, latency_ms set); unreachable = connect/timeout/protocol error or unrequestable URL; tls_error; blocked = SSRF check (detail = reason; private/loopback unless BROWSER_AGENT_ALLOW_PRIVATE_TARGETS, link-local always); too_many_redirects. target = last URL tried, userinfo stripped. */
+            /** @description One result per URL. status: ok = any HTTP response (http_status, latency_ms set); unreachable = connect/timeout/protocol error, or a URL httpx cannot request (e.g. a non-numeric port); tls_error; blocked = SSRF check of the URL or a redirect hop (detail = reason): a non-http(s) scheme (e.g. a redirect to ftp://), a cloud metadata host name, a host name that is not plain ASCII, a host that does not resolve, link-local and reserved addresses always, loopback/private/unspecified unless BROWSER_AGENT_ALLOW_PRIVATE_TARGETS; too_many_redirects. target = last URL tried, userinfo stripped. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -29294,6 +31406,24 @@ export interface operations {
             };
             /** @description Environment belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29324,7 +31454,9 @@ export interface operations {
     execute_adhoc_api_v1_projects__project_id__execute_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29347,6 +31479,24 @@ export interface operations {
             };
             /** @description Flow or test type unknown or in another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29391,7 +31541,9 @@ export interface operations {
                 status?: components["schemas"]["ExecutionStatus"] | null;
                 execution_type?: components["schemas"]["ExecutionType"] | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29406,6 +31558,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project missing. detail: string. */
@@ -29434,7 +31604,9 @@ export interface operations {
                 /** @description Second functional execution id */
                 b: string;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29449,6 +31621,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FunctionalCompareResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description a, then b, missing or in another project. detail: string. */
@@ -29476,7 +31666,9 @@ export interface operations {
                 offset?: number;
                 status?: components["schemas"]["ExecutionStatus"] | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 template_id: string;
@@ -29492,6 +31684,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Template missing or in another project. detail: string. */
@@ -29515,7 +31725,9 @@ export interface operations {
     get_execution_api_v1_projects__project_id__executions__execution_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29531,6 +31743,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Execution missing or in another project. detail: string. */
@@ -29554,7 +31784,9 @@ export interface operations {
     delete_execution_api_v1_projects__project_id__executions__execution_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29578,6 +31810,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
             /** @description Execution unknown or in another project. detail: string. */
             404: {
@@ -29603,7 +31853,9 @@ export interface operations {
                 /** @description Filter by log type: 'request', 'response', 'log' */
                 log_type?: string | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29619,6 +31871,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiLogsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Execution missing or in another project. detail: string. */
@@ -29642,7 +31912,9 @@ export interface operations {
     cancel_execution_api_v1_projects__project_id__executions__execution_id__cancel_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29671,6 +31943,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Execution unknown or in another project. detail: string. */
             404: {
                 headers: {
@@ -29692,7 +31982,9 @@ export interface operations {
     list_flow_results_api_v1_projects__project_id__executions__execution_id__results_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29708,6 +32000,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowResultListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Execution missing or in another project. detail: string. */
@@ -29731,7 +32041,9 @@ export interface operations {
     get_flow_result_api_v1_projects__project_id__executions__execution_id__results__result_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29748,6 +32060,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowResultDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Execution not in project, or result not in execution. detail: string. */
@@ -29771,7 +32101,9 @@ export interface operations {
     retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29799,6 +32131,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
             /** @description Execution unknown or in another project. detail: string. */
             404: {
@@ -29828,7 +32178,9 @@ export interface operations {
     get_execution_with_results_api_v1_projects__project_id__executions__execution_id__with_results_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 execution_id: string;
@@ -29844,6 +32196,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExecutionWithResults"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Execution missing or in another project. detail: string. */
@@ -29867,7 +32237,9 @@ export interface operations {
     batch_generate_flows_api_v1_projects__project_id__flow_suggestions_batch_generate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29890,6 +32262,24 @@ export interface operations {
             };
             /** @description Project has no OpenAPI spec. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29920,7 +32310,9 @@ export interface operations {
     suggest_heuristic_api_v1_projects__project_id__flow_suggestions_heuristic_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29944,6 +32336,24 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Project or its OpenAPI spec not found. detail: string. */
             404: {
                 headers: {
@@ -29965,7 +32375,9 @@ export interface operations {
     suggest_refined_api_v1_projects__project_id__flow_suggestions_refine_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -29988,6 +32400,24 @@ export interface operations {
             };
             /** @description Project has no OpenAPI spec. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30057,7 +32487,9 @@ export interface operations {
             query?: {
                 reason?: "user" | "leave";
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 job_id: string;
@@ -30073,6 +32505,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefineCancelResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Job unknown, in another project, or finished over 600 s ago (in-memory, per process). detail: string. */
@@ -30101,7 +32551,9 @@ export interface operations {
                 flow_type?: components["schemas"]["FlowType"] | null;
                 tags?: string[] | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30116,6 +32568,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. detail: string. */
@@ -30141,7 +32611,9 @@ export interface operations {
     create_flow_api_v1_projects__project_id__flows_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30160,6 +32632,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -30185,7 +32675,9 @@ export interface operations {
     batch_delete_flows_api_v1_projects__project_id__flows_batch_delete_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30206,6 +32698,24 @@ export interface operations {
                     "application/json": components["schemas"]["BatchDeleteResponse"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Request validation error. */
             422: {
                 headers: {
@@ -30220,7 +32730,9 @@ export interface operations {
     batch_duplicate_flows_api_v1_projects__project_id__flows_batch_duplicate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30241,6 +32753,24 @@ export interface operations {
                     "application/json": components["schemas"]["BatchDuplicateResponse"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Request validation error. */
             422: {
                 headers: {
@@ -30255,7 +32785,9 @@ export interface operations {
     get_flow_generation_status_api_v1_projects__project_id__flows_flow_generation__run_id__status_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 run_id: string;
@@ -30285,6 +32817,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Run missing or in another project; permanent. */
             404: {
                 headers: {
@@ -30308,7 +32858,9 @@ export interface operations {
     generate_flow_api_v1_projects__project_id__flows_generate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30331,6 +32883,24 @@ export interface operations {
             };
             /** @description Project has no OpenAPI spec (endpoint_ids) or no AsyncAPI spec (operation_ids). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30386,7 +32956,9 @@ export interface operations {
     generate_flow_async_api_v1_projects__project_id__flows_generate_async_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30405,6 +32977,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunStarted"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -30446,7 +33036,9 @@ export interface operations {
     merge_flows_route_api_v1_projects__project_id__flows_merge_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30465,6 +33057,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MergeFlowsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description A flow missing or in another project. */
@@ -30490,7 +33100,9 @@ export interface operations {
     migrate_flows_to_spec_api_v1_projects__project_id__flows_spec_migration_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30513,6 +33125,24 @@ export interface operations {
             };
             /** @description Target spec in another project; target_spec_id omitted and project has no active spec. detail: string. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30552,7 +33182,9 @@ export interface operations {
     preview_flows_spec_migration_api_v1_projects__project_id__flows_spec_migration_preview_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -30575,6 +33207,24 @@ export interface operations {
             };
             /** @description Target spec in another project; target_spec_id omitted and project has no active spec. detail: string. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30605,7 +33255,9 @@ export interface operations {
     get_flow_api_v1_projects__project_id__flows__flow_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30621,6 +33273,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown flow, or flow belongs to another project. detail: string. */
@@ -30646,7 +33316,9 @@ export interface operations {
     update_flow_api_v1_projects__project_id__flows__flow_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30666,6 +33338,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -30691,7 +33381,9 @@ export interface operations {
     delete_flow_api_v1_projects__project_id__flows__flow_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30707,6 +33399,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__project_flows__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. */
@@ -30732,7 +33442,9 @@ export interface operations {
     apply_copilot_proposal_api_v1_projects__project_id__flows__flow_id__copilot_apply_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30756,6 +33468,24 @@ export interface operations {
             };
             /** @description changes empty (checked after version). detail: string. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -30811,7 +33541,9 @@ export interface operations {
     record_change_resolution_api_v1_projects__project_id__flows__flow_id__copilot_changes__change_id__resolution_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30831,6 +33563,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
             /** @description Flow missing or in another project. detail: string. */
             404: {
@@ -30864,7 +33614,9 @@ export interface operations {
     get_copilot_history_api_v1_projects__project_id__flows__flow_id__copilot_history_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30880,6 +33632,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__flow_copilot__HistoryResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -30914,7 +33684,9 @@ export interface operations {
     send_copilot_message_api_v1_projects__project_id__flows__flow_id__copilot_messages_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30934,6 +33706,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__flow_copilot__SendMessageResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -30977,7 +33767,9 @@ export interface operations {
     review_flow_api_v1_projects__project_id__flows__flow_id__copilot_messages_review_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -30993,6 +33785,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__flow_copilot__SendMessageResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -31036,7 +33846,9 @@ export interface operations {
     record_change_resolutions_api_v1_projects__project_id__flows__flow_id__copilot_resolutions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31055,6 +33867,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
             /** @description Flow missing or in another project. detail: string. */
             404: {
@@ -31088,7 +33918,9 @@ export interface operations {
     get_copilot_suggestions_api_v1_projects__project_id__flows__flow_id__copilot_suggestions_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31104,6 +33936,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SuggestionsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -31129,7 +33979,9 @@ export interface operations {
     duplicate_flow_for_spec_api_v1_projects__project_id__flows__flow_id__duplicate_for_spec_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31160,6 +34012,24 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Flow missing/in another project; project missing (only during source fallback); source or target spec missing. detail: string. */
             404: {
                 headers: {
@@ -31183,7 +34053,9 @@ export interface operations {
     resolve_poll_terminals_api_v1_projects__project_id__flows__flow_id__poll_terminals_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31203,6 +34075,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResolvePollTerminalsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing or in another project. detail: string. */
@@ -31228,7 +34118,9 @@ export interface operations {
     regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31259,6 +34151,24 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Flow missing or in another project. detail: string. */
             404: {
                 headers: {
@@ -31282,7 +34192,9 @@ export interface operations {
     list_flow_versions_api_v1_projects__project_id__flows__flow_id__versions_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31298,6 +34210,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowVersionListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown flow, or flow belongs to another project. detail: string. */
@@ -31323,7 +34253,9 @@ export interface operations {
     restore_flow_version_api_v1_projects__project_id__flows__flow_id__versions_restore_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31343,6 +34275,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowRestoreResult"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing/in another project, or version missing. detail: string. */
@@ -31368,7 +34318,9 @@ export interface operations {
     get_flow_version_api_v1_projects__project_id__flows__flow_id__versions__version__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 flow_id: string;
@@ -31385,6 +34337,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FlowVersionDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Flow missing/in another project, or version missing. detail: string. */
@@ -31444,7 +34414,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31517,7 +34487,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31587,7 +34557,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31670,7 +34640,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31747,7 +34717,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31816,7 +34786,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -31916,7 +34886,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32012,7 +34982,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32290,7 +35260,7 @@ export interface operations {
                     "application/json": components["schemas"]["SlotBindingsResult"];
                 };
             };
-            /** @description detail string: 'Unknown feeder slot(s): <slots>. ...' or 'Unknown feeder id(s): <ids>. ...'. Nothing stored. */
+            /** @description detail string: 'Unknown feeder slot(s): <slots>. ...', or, for the first slot (by key) bound to an id not in the project, 'The dataset picked for <slot label> is no longer in this project; pick another one for it under Test data.' Nothing stored. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -32451,7 +35421,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description detail string: 'Feeder not found in project: <id>' (stored binding's dataset gone, no twin) or 'Scenario not found: <id>'. test_type_spec already saved. */
+            /** @description detail string: 'The dataset picked for <slot label> in <scenario name> is no longer in this project; pick another one for it under Test data.' (stored binding's dataset gone, no twin) or 'Scenario not found: <id>'. test_type_spec already saved. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -32587,7 +35557,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32651,7 +35621,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32725,7 +35695,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32790,7 +35760,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32851,7 +35821,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32911,7 +35881,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -32980,7 +35950,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33136,7 +36106,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33470,7 +36440,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33740,7 +36710,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33813,7 +36783,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -33904,7 +36874,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34095,7 +37065,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34195,7 +37165,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34326,7 +37296,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34452,7 +37422,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34461,7 +37431,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Unknown project; execution unknown or of another project (detail 'Execution {id} not found'); or 'Endpoint not found': name not among the run's endpoints, samples expired, or Prometheus unreachable. */
+            /** @description Unknown project; execution unknown or of another project (detail 'Execution {id} not found'); or 'Endpoint not found': name not among the run's endpoints, or its samples expired. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -34477,6 +37447,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Prometheus query fault: detail names the source and the status, or 'Failed to query endpoint'. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Prometheus unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
         };
@@ -34520,7 +37508,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34529,7 +37517,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Unknown project; execution unknown or of another project (detail 'Execution {id} not found'); or 'Endpoint not found': name not among the run's endpoints, samples expired, or Prometheus unreachable. */
+            /** @description Unknown project; execution unknown or of another project (detail 'Execution {id} not found'); or 'Endpoint not found': name not among the run's endpoints, or its samples expired. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -34545,6 +37533,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Prometheus query fault: detail names the source and the status, or 'Failed to query endpoint'. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Prometheus unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
         };
@@ -34585,7 +37591,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34614,6 +37620,15 @@ export interface operations {
             };
             /** @description Tempo query fault other than unreachable (e.g. error status). */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Tempo unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34696,7 +37711,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34725,6 +37740,15 @@ export interface operations {
             };
             /** @description Query fault. detail: 'Failed to query errors' or 'Failed to query retention'. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Prometheus unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34794,7 +37818,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34823,6 +37847,15 @@ export interface operations {
             };
             /** @description Query fault. detail: 'Failed to query errors' or 'Failed to query retention'. */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Prometheus unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -34896,7 +37929,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -34975,7 +38008,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35373,6 +38406,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Execution unknown or of another project. detail: "Execution {id} not found". */
             404: {
                 headers: {
@@ -35397,6 +38448,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Tempo or Prometheus unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when the source sent one. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
             };
         };
     };
@@ -35477,7 +38537,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Tempo unreachable. detail: "Trace backend unavailable". */
+            /** @description Tempo unavailable, rate limited or unreachable: detail names the source and its address; Retry-After when it sent one. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -35520,7 +38580,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35575,7 +38635,7 @@ export interface operations {
                     "application/json": components["schemas"]["Feeder"];
                 };
             };
-            /** @description csv/tsv/ssv content unparseable, or a cell starts with a formula prefix. */
+            /** @description csv/tsv/ssv/json content unparseable, or a cell outside the credential columns (typed by column name) starts with a formula prefix. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -35593,7 +38653,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -35611,7 +38671,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Body validation (detail: list), or Scala code field set (detail: string, e.g. "Feeder 'Customers' dsl is Scala code and is not accepted."). */
+            /** @description Body validation (detail: list), or detail string: Scala code field set (e.g. "Feeder 'Customers' dsl is Scala code and is not accepted."); content carrying the mask placeholder (a new dataset has no saved value to keep); a custom feeder whose file_name names another format. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -35785,7 +38845,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Feeder with full content. */
+            /** @description Feeder with full content, every credential cell masked. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -35812,7 +38872,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description HTTPValidationError on body validation. Also `{detail: string}`: secret column name, producer refused a column, empty generated cells. */
+            /** @description HTTPValidationError on body validation. Also `{detail: string}`: a column whose pattern or enum values carry the mask placeholder, secret column name, producer refused a column, empty generated cells. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -35847,7 +38907,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Feeder with full content. */
+            /** @description Feeder with full content, every credential cell masked. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36212,7 +39272,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description format=csv: raw file body with Content-Disposition: attachment; filename="<file_name>". */
+            /** @description JSON: content and recipe masked as above. format=csv: the file body, credential cells masked and (all but json/redis/jdbc) a cell starting with a formula prefix escaped with a leading apostrophe; Content-Disposition: attachment; filename="<file_name>". */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36257,7 +39317,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful Response */
+            /** @description Saved in place (≤1 consumer), or nothing to save. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36266,7 +39326,16 @@ export interface operations {
                     "application/json": components["schemas"]["Feeder"];
                 };
             };
-            /** @description csv/tsv/ssv content unparseable or a cell starts with a formula prefix. detail: string. */
+            /** @description Clone created; use rebinding_patch.new_feeder_id. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feeder"];
+                };
+            };
+            /** @description csv/tsv/ssv/json content unparseable, or a cell outside the credential columns (by the saved column_semantics) starts with a formula prefix. detail: string. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -36280,7 +39349,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description HTTPValidationError (jdbc_config/redis_config missing for its type, empty content for file feeders), or Scala field set: detail string. */
+            /** @description HTTPValidationError (jdbc_config/redis_config missing for its type, empty content for file feeders), or detail string: Scala field set; a mask placeholder no saved row matches (names row and column); a custom feeder whose file_name names another format. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -36471,7 +39540,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
+            /** @description Body validation (HTTPValidationError), or detail string: a mask placeholder no saved row matches (names row and column); a custom feeder whose file_name names another format. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -37457,7 +40526,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37530,7 +40599,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37616,7 +40685,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37680,7 +40749,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37753,7 +40822,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37832,7 +40901,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37897,7 +40966,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -37974,7 +41043,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38042,7 +41111,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38116,7 +41185,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38252,7 +41321,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38372,7 +41441,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38443,7 +41512,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38529,7 +41598,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38623,7 +41692,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38684,7 +41753,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38745,7 +41814,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38817,7 +41886,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38896,7 +41965,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -38984,7 +42053,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39273,7 +42342,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39338,7 +42407,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39400,7 +42469,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39458,7 +42527,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GitHubDisconnectResult"];
+                    "application/json": components["schemas"]["SelfCheckStarted"];
                 };
             };
             /** @description Missing or invalid credentials. */
@@ -39470,7 +42539,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39549,7 +42618,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -39940,7 +43009,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40053,7 +43122,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40123,7 +43192,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40199,7 +43268,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40267,7 +43336,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40339,7 +43408,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40581,7 +43650,9 @@ export interface operations {
     generate_payloads_api_v1_projects__project_id__generate_payloads_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -40600,6 +43671,24 @@ export interface operations {
                 };
                 content: {
                     "application/zip": string;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project missing, or none of flow_ids / test_type_ids found. */
@@ -40660,7 +43749,9 @@ export interface operations {
     generate_payloads_async_api_v1_projects__project_id__generate_payloads_async_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -40686,6 +43777,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Project missing, or none of flow_ids / test_type_ids found. */
             404: {
                 headers: {
@@ -40709,7 +43818,9 @@ export interface operations {
     download_generated_payloads_api_v1_projects__project_id__generate_payloads__run_id__download_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 run_id: string;
@@ -40725,6 +43836,24 @@ export interface operations {
                 };
                 content: {
                     "application/zip": string;
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown run, a run of another project, still running, failed, already downloaded, or served by another process. */
@@ -40791,7 +43920,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40864,7 +43993,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -40947,7 +44076,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41007,7 +44136,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41089,7 +44218,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41176,7 +44305,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41259,7 +44388,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41593,7 +44722,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41640,7 +44769,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description flows is always null on this route. */
+            /** @description flows is always null on this route. kept_account: the 1-row project dataset the sign-in was kept as (keep_account_as_dataset), else null. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -41658,7 +44787,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41685,7 +44814,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Before any LLM call: recording lacks response bodies (sanitized export), or unlisted rejected correlation. After it: flow fails canonical lint, nothing saved. detail: string. Body validation: HTTPValidationError. */
+            /** @description Before any LLM call: recording lacks response bodies (sanitized export), unlisted rejected correlation, or keep_account_as_dataset without both auth_username and auth_password or with a login a dataset refuses as a spreadsheet formula. After it: flow fails canonical lint, nothing saved. detail: string. Body validation: HTTPValidationError. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -41873,7 +45002,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41937,7 +45066,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -41955,7 +45084,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: http(s), a host the SSRF guard accepts, no credential in it; source_kind: lowercase name; allowed_purposes: at least one. */
+            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: form only (http/https, a plain ASCII host name or IP literal, not a cloud metadata host name, no backslash, no credential in it); its address is judged only when a test connects. source_kind: lowercase name; allowed_purposes: at least one. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -41998,7 +45127,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42059,7 +45188,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42133,7 +45262,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42203,7 +45332,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42244,7 +45373,9 @@ export interface operations {
     get_project_openapi_spec_api_v1_projects__project_id__openapi_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42259,6 +45390,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenAPISpecDetailResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project, no active spec, or active spec row missing. */
@@ -42284,7 +45433,9 @@ export interface operations {
     upload_project_openapi_api_v1_projects__project_id__openapi_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42307,6 +45458,24 @@ export interface operations {
             };
             /** @description Neither field set; URL refused (scheme, private/blocked host, DNS); fetch failed (incl. redirect, 30 s timeout); unparseable or unsupported document (e.g. Swagger 2.0). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42349,7 +45518,9 @@ export interface operations {
                 limit?: number;
                 offset?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42364,6 +45535,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OpenAPISpecListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -42389,7 +45578,9 @@ export interface operations {
     activate_openapi_spec_api_v1_projects__project_id__openapi_specs__spec_id__activate_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 spec_id: string;
@@ -42409,6 +45600,24 @@ export interface operations {
             };
             /** @description Spec belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42448,7 +45657,9 @@ export interface operations {
     upload_project_openapi_file_api_v1_projects__project_id__openapi_upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -42471,6 +45682,24 @@ export interface operations {
             };
             /** @description No filename, wrong extension or not UTF-8 (checked before project lookup); unparseable or unsupported document. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -42538,7 +45767,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42607,7 +45836,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42667,7 +45896,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42741,7 +45970,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42824,7 +46053,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42894,7 +46123,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -42964,7 +46193,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43006,7 +46235,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description last_outcome (accepted|replayed|refused|too_large) and last_refusal_codes from the token's newest push; null and empty if never used. */
+            /** @description last_outcome (accepted|replayed|refused|too_large) and last_refusals ([{code, sentence}]) from the token's newest push; null and empty if never used. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -43024,7 +46253,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43088,7 +46317,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Not a member of the project, token pinned to another project, or role too low. */
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -43161,7 +46390,9 @@ export interface operations {
     get_history_api_v1_projects__project_id__scenario_builder__draft_id__history_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 draft_id: string;
@@ -43177,6 +46408,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__scenario_builder__HistoryResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -43202,7 +46451,9 @@ export interface operations {
     send_message_api_v1_projects__project_id__scenario_builder__draft_id__messages_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 draft_id: string;
@@ -43222,6 +46473,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__scenario_builder__SendMessageResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description A selected or flow_selected flow missing or in another project. detail: string. */
@@ -43265,7 +46534,9 @@ export interface operations {
     review_plan_api_v1_projects__project_id__scenario_builder__draft_id__messages_review_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 draft_id: string;
@@ -43285,6 +46556,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__routes__scenario_builder__SendMessageResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description A selected or plan flow missing or in another project. detail: string. */
@@ -43877,7 +47166,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpErrorOrCodeMessage"];
                 };
             };
-            /** @description step_not_finished: step_id not on the timeline; step_not_noteable: sign-in step; step_not_in_latest_attempt. */
+            /** @description step_not_finished: step_id not on the timeline; step_not_noteable: sign-in step; step_seen_on_the_page: a plan step the agent saw already done (no action, no number); step_not_in_latest_attempt. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -44452,7 +47741,9 @@ export interface operations {
     analyze_project_setup_for_project_api_v1_projects__project_id__setup_analyze_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -44475,6 +47766,24 @@ export interface operations {
             };
             /** @description `environment_id` of another project; spec/Postman file unreadable, wrong kind or containing a HAR recording; HAR not JSON or unparseable within 2.5 s. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -44541,7 +47850,9 @@ export interface operations {
     apply_setup_api_v1_projects__project_id__setup_apply_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -44560,6 +47871,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. `detail`: string. */
@@ -44583,7 +47912,9 @@ export interface operations {
     auto_provision_api_v1_projects__project_id__setup_auto_provision_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -44602,6 +47933,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AutoProvisionResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. `detail`: string. */
@@ -44625,7 +47974,9 @@ export interface operations {
     get_setup_status_api_v1_projects__project_id__setup_status_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -44633,13 +47984,31 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Validators/test_types `state`: `missing` (0 rows), `review` (any needs_review), `good`; other steps `good`/`missing`. `ready`: validators and test types non-empty; `setup_complete`: all six steps. `probes`: only probed environments, worst target status; `conformance` null until checked. `evidence_sources` null until a checklist analysis ran. `profile.field_provenance`: empty before the first apply that sent a profile. */
+            /** @description Validators `state`: `missing` (0 rows), `review` (any needs_review), `good`; test_types `state`: `missing` (0 rows) or `good`, never `review`; other steps `good`/`missing`. `ready`: validators and test types non-empty; `setup_complete`: all six steps. `probes`: only probed environments, worst target status; `conformance` null until checked. `evidence_sources` null until a checklist analysis ran. `profile.field_provenance`: empty before the first apply that sent a profile. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SetupStatusResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Project not found. `detail`: string. */
@@ -44663,7 +48032,9 @@ export interface operations {
     get_project_stats_api_v1_projects__project_id__stats_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -44678,6 +48049,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectStats"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -45126,7 +48515,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description HTTPValidationError (input not echoed), or string detail when SSRF rules block the host; nothing stored. */
+            /** @description HTTPValidationError (input not echoed), or string detail when the SSRF guard refuses the host, a host that does not resolve included; nothing stored. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -45242,7 +48631,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description HTTPValidationError (input not echoed), or string detail when SSRF rules block the host or a resolved address; nothing sent. */
+            /** @description HTTPValidationError (input not echoed), or string detail when SSRF rules block the host or a resolved address, a host that does not resolve included; nothing sent. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -45251,7 +48640,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Unreachable, timeout, redirect, or a response over 1 MiB or compressed; detail "telemetry source unreachable: <reason>". */
+            /** @description The host resolved but the source was unreachable, timed out, redirected, or answered over 1 MiB or compressed; detail "telemetry source unreachable: <reason>". */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -45267,7 +48656,9 @@ export interface operations {
             query?: {
                 is_enabled?: boolean | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45282,6 +48673,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTypeListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -45307,7 +48716,9 @@ export interface operations {
     add_test_type_api_v1_projects__project_id__test_types_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45330,6 +48741,24 @@ export interface operations {
             };
             /** @description Unknown base_type_id. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45367,7 +48796,9 @@ export interface operations {
     bulk_add_test_types_api_v1_projects__project_id__test_types_bulk_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45386,6 +48817,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BulkAddResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -45418,7 +48867,9 @@ export interface operations {
     get_expected_outcome_candidates_api_v1_projects__project_id__test_types_expected_outcome_candidates_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45433,6 +48884,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExpectedOutcomeCandidatesResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -45458,7 +48927,9 @@ export interface operations {
     generate_test_types_api_v1_projects__project_id__test_types_generate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45481,6 +48952,24 @@ export interface operations {
             };
             /** @description No linked spec; spec missing or unparsed; or already generated from the current spec. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45545,7 +49034,9 @@ export interface operations {
     generate_test_types_async_api_v1_projects__project_id__test_types_generate_async_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45564,6 +49055,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTypeAsyncResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Request validation. */
@@ -45589,7 +49098,9 @@ export interface operations {
     suggest_test_types_api_v1_projects__project_id__test_types_suggest_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45612,6 +49123,24 @@ export interface operations {
             };
             /** @description No OpenAPI spec linked, or spec missing/unparsed. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45672,7 +49201,9 @@ export interface operations {
     suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45691,6 +49222,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTypeAsyncResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Request validation. */
@@ -45716,7 +49265,9 @@ export interface operations {
     accept_suggestion_api_v1_projects__project_id__test_types_suggest_accept_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45735,6 +49286,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTypeResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -45767,7 +49336,9 @@ export interface operations {
     get_suggest_test_types_result_api_v1_projects__project_id__test_types_suggest__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 run_id: string;
@@ -45785,6 +49356,24 @@ export interface operations {
                     "application/json": components["schemas"]["TestTypeAsyncResultResponse"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -45799,7 +49388,9 @@ export interface operations {
     get_test_type_api_v1_projects__project_id__test_types__test_type_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 test_type_id: string;
@@ -45819,6 +49410,24 @@ export interface operations {
             };
             /** @description Test type belongs to another project (project itself not checked). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45849,7 +49458,9 @@ export interface operations {
     update_test_type_api_v1_projects__project_id__test_types__test_type_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 test_type_id: string;
@@ -45873,6 +49484,24 @@ export interface operations {
             };
             /** @description Test type belongs to another project (project itself not checked). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45910,7 +49539,9 @@ export interface operations {
     delete_test_type_api_v1_projects__project_id__test_types__test_type_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 test_type_id: string;
@@ -45930,6 +49561,24 @@ export interface operations {
             };
             /** @description Test type belongs to another project (project itself not checked). */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -45962,7 +49611,9 @@ export interface operations {
             query?: {
                 is_enabled?: boolean | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -45977,6 +49628,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValidatorListResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -46002,7 +49671,9 @@ export interface operations {
     add_validator_api_v1_projects__project_id__validators_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -46025,6 +49696,24 @@ export interface operations {
             };
             /** @description Unknown `base_validator_id`, or catalog row / `template` with no engine. `detail`: string. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -46071,7 +49760,9 @@ export interface operations {
     list_applicable_validators_api_v1_projects__project_id__validators_applicable_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -46086,6 +49777,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApplicableValidatorsResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. */
@@ -46111,7 +49820,9 @@ export interface operations {
     bulk_add_validators_api_v1_projects__project_id__validators_bulk_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -46134,6 +49845,24 @@ export interface operations {
             };
             /** @description A listed catalog validator has no engine; nothing written. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -46171,7 +49900,9 @@ export interface operations {
     discover_validators_api_v1_projects__project_id__validators_discover_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -46186,6 +49917,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DiscoverResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown project. `detail`: string. */
@@ -46232,7 +49981,9 @@ export interface operations {
     get_gatling_enforcement_api_v1_projects__project_id__validators_gatling_enforcement_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
             };
@@ -46249,6 +50000,24 @@ export interface operations {
                     "application/json": components["schemas"]["GatlingEnforcementResponse"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Request validation error. */
             422: {
                 headers: {
@@ -46263,7 +50032,9 @@ export interface operations {
     get_validator_api_v1_projects__project_id__validators__validator_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 validator_id: string;
@@ -46283,6 +50054,24 @@ export interface operations {
             };
             /** @description Validator belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -46313,7 +50102,9 @@ export interface operations {
     update_validator_api_v1_projects__project_id__validators__validator_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 validator_id: string;
@@ -46344,6 +50135,24 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Unknown validator. */
             404: {
                 headers: {
@@ -46367,7 +50176,9 @@ export interface operations {
     delete_validator_api_v1_projects__project_id__validators__validator_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 project_id: string;
                 validator_id: string;
@@ -46387,6 +50198,24 @@ export interface operations {
             };
             /** @description Validator belongs to another project. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -46446,6 +50275,15 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description q empty or over 100 chars, or limit out of bounds. */
             422: {
                 headers: {
@@ -46465,7 +50303,9 @@ export interface operations {
                 /** @description Filter by difficulty */
                 difficulty?: string | null;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -46494,6 +50334,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Request validation failed. */
             422: {
                 headers: {
@@ -46508,7 +50366,9 @@ export interface operations {
     get_template_api_v1_templates__template_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 template_id: string;
             };
@@ -46544,6 +50404,24 @@ export interface operations {
                     };
                 };
             };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description API token without the scope the request needs, or pinned to a project. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
             /** @description Unknown template_id. detail: string listing available ids. */
             404: {
                 headers: {
@@ -46572,7 +50450,9 @@ export interface operations {
                 /** @description Max results */
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -46585,6 +50465,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -46601,7 +50499,9 @@ export interface operations {
     create_test_flow_api_v1_test_flows_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -46618,6 +50518,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -46643,7 +50561,9 @@ export interface operations {
     get_test_flow_api_v1_test_flows__flow_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
             };
@@ -46658,6 +50578,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Response */
@@ -46683,7 +50621,9 @@ export interface operations {
     update_test_flow_api_v1_test_flows__flow_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
             };
@@ -46702,6 +50642,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Response */
@@ -46734,7 +50692,9 @@ export interface operations {
     delete_test_flow_api_v1_test_flows__flow_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
             };
@@ -46749,6 +50709,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__test_flow__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Response */
@@ -46781,7 +50759,9 @@ export interface operations {
     list_versions_api_v1_test_flows__flow_id__versions_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
             };
@@ -46796,6 +50776,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowVersionSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Response */
@@ -46821,7 +50819,9 @@ export interface operations {
     create_version_api_v1_test_flows__flow_id__versions_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
             };
@@ -46840,6 +50840,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowVersionDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Response */
@@ -46874,7 +50892,9 @@ export interface operations {
     restore_version_api_v1_test_flows__flow_id__versions__version__restore_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 flow_id: string;
                 version: string;
@@ -46890,6 +50910,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestFlowDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown flow or label for this flow. */
@@ -46922,7 +50960,9 @@ export interface operations {
                 /** @description Max results */
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -46935,6 +50975,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTemplateSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -46951,7 +51009,9 @@ export interface operations {
     create_test_template_api_v1_test_templates_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -46968,6 +51028,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTemplateDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Body validation (e.g. api_description outside 10-5000 chars). */
@@ -46994,7 +51072,9 @@ export interface operations {
                 /** @description Max results */
                 limit?: number;
             };
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -47007,6 +51087,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchRunSummary"][];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Validation Error */
@@ -47023,7 +51121,9 @@ export interface operations {
     create_batch_run_api_v1_test_templates_batch_runs_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -47040,6 +51140,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchRunDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown template ID; nothing written. */
@@ -47072,7 +51190,9 @@ export interface operations {
     get_batch_run_api_v1_test_templates_batch_runs__batch_run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 batch_run_id: string;
             };
@@ -47087,6 +51207,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchRunDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -47112,7 +51250,9 @@ export interface operations {
     get_test_template_api_v1_test_templates__template_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 template_id: string;
             };
@@ -47127,6 +51267,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTemplateDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -47152,7 +51310,9 @@ export interface operations {
     update_test_template_api_v1_test_templates__template_id__put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 template_id: string;
             };
@@ -47171,6 +51331,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TestTemplateDetail"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */
@@ -47196,7 +51374,9 @@ export interface operations {
     delete_test_template_api_v1_test_templates__template_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                Authorization?: string | null;
+            };
             path: {
                 template_id: string;
             };
@@ -47211,6 +51391,24 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["backend__api__schemas__test_templates__DeleteResponse"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
                 };
             };
             /** @description Unknown id. detail: string. */

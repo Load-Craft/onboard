@@ -283,7 +283,14 @@ export interface StatusData {
   readonly attention?: AttentionItem[];
   /** Time of the reading (ISO); ages in the view are counted from it. */
   readonly asOf: string;
-  readonly identity: { readonly userId: string | null };
+  readonly identity: {
+    readonly userId: string | null;
+    /**
+     * The API token the plugin calls with; absent on a backend whose tokens carry no scopes, null when the
+     * credential is not an API token.
+     */
+    readonly token?: TokenView | null;
+  };
   readonly compat: {
     readonly backendVersion: string;
     readonly apiRevision: number;
@@ -348,9 +355,35 @@ export interface StatusData {
   readonly next: NextStep;
 }
 
+/** The API token of the plugin, as the status shows it. */
+export interface TokenView {
+  /** When it expires (ISO). */
+  readonly expiresAt: string;
+  /** Whole days left until then, counted from the reading; 0 on its last day. */
+  readonly daysLeft: number;
+  /** `read`, `run`, `write`, in that order, those it carries. */
+  readonly scopes: readonly string[];
+}
+
 /** Environments the summary lists before it says how many more there are. */
 const SHOWN_ENVIRONMENTS = 8;
 const INDENT = '  ';
+/** From this many days before its expiry the status says what to do about the token. */
+const TOKEN_RENEW_DAYS = 14;
+
+/** The token's scopes and expiry; near the date, what to do before it. Nothing when the backend did not say. */
+function tokenLines(token: TokenView | null | undefined, t: Translator): string[] {
+  if (token === undefined) return [];
+  if (token === null) return wrap(t('status.token.notApiToken'), VIEW_WIDTH, INDENT.length);
+  const line = t('status.token', {
+    scopes: token.scopes.length === 0 ? '—' : token.scopes.join(', '),
+    date: token.expiresAt.slice(0, 10),
+    left:
+      token.daysLeft <= 0 ? t('status.token.today') : t.plural('status.token.in', token.daysLeft),
+  });
+  const renew = token.daysLeft <= TOKEN_RENEW_DAYS ? `\n${t('status.token.renew')}` : '';
+  return wrap(`${line}${renew}`, VIEW_WIDTH, INDENT.length);
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -563,6 +596,7 @@ export function renderGetStatus(data: StatusData, t: Translator): string {
     VIEW_WIDTH,
     INDENT.length,
   );
+  const token = tokenLines(data.identity.token, t);
   const project =
     data.project === undefined
       ? []
@@ -589,6 +623,7 @@ export function renderGetStatus(data: StatusData, t: Translator): string {
     data.project === undefined || data.section === undefined ? [] : sectionLines(data.section, t);
   return [
     ...identity,
+    ...token,
     ...project,
     ...operationLines(data, t),
     ...section,

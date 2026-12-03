@@ -290,6 +290,7 @@ async function failureOf(ctx: ToolContext, error: unknown, saved: Saved): Promis
 const SHOWN_CODES: ReadonlySet<string> = new Set([
   'unauthorized',
   'forbidden',
+  'token_scope_missing',
   'llm_not_configured',
   'llm_generation_failed',
   'timeout',

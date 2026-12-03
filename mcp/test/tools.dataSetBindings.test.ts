@@ -144,4 +144,21 @@ describe('data_set_bindings', () => {
       },
     });
   });
+
+  it('a token without the run scope: says which scope is missing and how to get a token with it', async () => {
+    // Saving a scenario's picks may start its self-check again, so LoadCraft wants `run` of a token.
+    const r = await rig();
+    r.fake.faults.next(
+      'PUT',
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/scenarios/${ZAKUPY}/slot-bindings`,
+      { status: 403, body: { detail: "This API token does not carry the 'run' scope" } },
+    );
+    const result = await bind(r, { search_phrases: FRAZY }, 'zakupy');
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('token_scope_missing');
+    expect(result.text).toContain('"run"');
+    expect(result.text).toContain('API tokens');
+    expect(result.text).not.toContain('lacks access to this project');
+    expect(picksOf(r, ZAKUPY)).toEqual({});
+  });
 });
