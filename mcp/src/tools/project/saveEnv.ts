@@ -7,6 +7,7 @@
 import type { ToolContext } from '../../context.js';
 import * as z from 'zod';
 
+import { listEnvironmentRecords } from '../../api/environments.js';
 import { getCompat } from '../../api/status.js';
 import { confirmOnce } from '../../consent/ask.js';
 import { ToolError } from '../../errors.js';
@@ -68,24 +69,33 @@ function originOf(address: string): string {
 }
 
 /**
- * A fixed header whose value comes from the env file is sent by LoadCraft to the address the call gives
- * its environment, in every request: the model chose both, so the person says yes first, in the dialog of
+ * A fixed header whose value comes from the env file is sent by LoadCraft to its environment's address, in
+ * every request (a new environment's address is the call's; an existing one keeps its stored address): the model chose both, so the person says yes first, in the dialog of
  * the client. The question lists each environment that gets such a header (its name and the origin of its
  * API address) with each header and the key of the env file it comes from, never a value. It is asked
  * before anything is written: a no, a closed dialog or a client that cannot ask saves nothing at all.
  */
-function askBeforeHeaders(
+async function askBeforeHeaders(
   ctx: ToolContext,
   project: { readonly id: string },
   file: string,
   planned: readonly PlannedEnvironment[],
-): void {
+): Promise<void> {
   const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
   if (withHeaders.length === 0) return;
+  // An environment that exists keeps its stored address (a different one is only reported), so its
+  // header goes there: the question names that address, never the one the call wrote for it.
+  const stored = new Map(
+    (await listEnvironmentRecords(ctx, project.id)).map((record) => [record.name, record.baseUrl]),
+  );
   const lines = withHeaders.map((environment) =>
     ctx.t('project_save_env.question.environment', {
       environment: content(ctx, environment.name, MAX_LABEL),
-      address: content(ctx, originOf(environment.baseUrl), MAX_LABEL),
+      address: content(
+        ctx,
+        originOf(stored.get(environment.name) ?? environment.baseUrl),
+        MAX_LABEL,
+      ),
       headers: environment.headerRefs
         .map((ref) => ctx.t('project_save_env.question.header', ref))
         .join(', '),
@@ -168,7 +178,7 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     const planned = await withHeaderValues(ctx, file, named);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
-    askBeforeHeaders(ctx, project, file, planned);
+    await askBeforeHeaders(ctx, project, file, planned);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data: SaveEnvData = {
       environments: states.map((state, index) =>

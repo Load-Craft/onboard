@@ -389,6 +389,21 @@ describe('project_save_env: the person agrees before a header from the env file 
     },
   );
 
+  // An existing environment keeps its stored address (the tool only reports a different one), so its
+  // header goes to the stored address: that is the one the person must see, not the one the model wrote.
+  it('names the stored address of an environment that exists, not the address the call gives it', async () => {
+    const who = person();
+    const r = await bound(who);
+    const result = await saveOnly(r, {
+      environments: [environment('main', { api: 'https://elsewhere.example.net' })],
+    });
+    expect(result.isError, result.text).toBe(false);
+    const [question = ''] = who.asked;
+    expect(question).toContain('https://store.example.com');
+    expect(question).not.toContain('elsewhere.example.net');
+    r.assertClean();
+  });
+
   it.each(['unticked', 'declined', 'cancelled'] as const)(
     'a person who does not say yes (%s): nothing is saved, not even the environments without a header',
     async (answer) => {

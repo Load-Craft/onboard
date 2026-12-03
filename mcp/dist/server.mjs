@@ -88309,13 +88309,20 @@ function originOf3(address3) {
     return address3;
   }
 }
-function askBeforeHeaders(ctx, project, file, planned) {
+async function askBeforeHeaders(ctx, project, file, planned) {
   const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
   if (withHeaders.length === 0) return;
+  const stored = new Map(
+    (await listEnvironmentRecords(ctx, project.id)).map((record5) => [record5.name, record5.baseUrl])
+  );
   const lines2 = withHeaders.map(
     (environment) => ctx.t("project_save_env.question.environment", {
       environment: content(ctx, environment.name, MAX_LABEL3),
-      address: content(ctx, originOf3(environment.baseUrl), MAX_LABEL3),
+      address: content(
+        ctx,
+        originOf3(stored.get(environment.name) ?? environment.baseUrl),
+        MAX_LABEL3
+      ),
       headers: environment.headerRefs.map((ref) => ctx.t("project_save_env.question.header", ref)).join(", ")
     })
   );
@@ -88373,7 +88380,7 @@ var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     const planned = await withHeaderValues(ctx, file, named3);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
-    askBeforeHeaders(ctx, project, file, planned);
+    await askBeforeHeaders(ctx, project, file, planned);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data = {
       environments: states.map(
