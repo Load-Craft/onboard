@@ -104,9 +104,10 @@ test(
     await clock.advance(2_000);
     await clock.settle();
 
-    // Only the state file is asked, with exactly these arguments.
+    // Only the state file is asked, with exactly these arguments, and the status only the once the
+    // session read as it started.
     expect(seen.args[0]).toEqual({ format: 'data', progress: true, from_panel: true });
-    expect(seen.others).toBe(0);
+    expect(seen.others).toBe(1);
 
     const above = await band($);
     const line = await above.find({ type: 'Text', text: /50%/ });

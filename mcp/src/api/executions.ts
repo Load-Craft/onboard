@@ -226,6 +226,8 @@ export interface RunNumbers {
   readonly errorRate: number | null;
   /** Requests per second over time, oldest first. */
   readonly series: readonly number[];
+  /** The most concurrent users the backend stored for the run; null until it holds one (never while the run is in flight). */
+  readonly peakUsers: number | null;
 }
 
 const nullableNumber = z
@@ -316,6 +318,7 @@ const resultSchema = reads<
     requests_per_second: nullableNumber,
     p95_histogram: nullableNumber,
     error_rate: nullableNumber,
+    peak_active_users: nullableNumber,
     time_series_data: z
       .array(z.object({ requests_per_second: nullableNumber }))
       .catch([])
@@ -345,7 +348,9 @@ export async function readRunNumbers(
     ),
   );
   const parsed = resultSchema.safeParse(data);
-  if (!parsed.success) return { rps: null, p95Ms: null, errorRate: null, series: [] };
+  if (!parsed.success) {
+    return { rps: null, p95Ms: null, errorRate: null, series: [], peakUsers: null };
+  }
   const result = parsed.data;
   const series = result.time_series_data.flatMap((row) =>
     row.requests_per_second === null ? [] : [row.requests_per_second],
@@ -356,6 +361,7 @@ export async function readRunNumbers(
     p95Ms: result.p95_histogram,
     errorRate: result.error_rate,
     series,
+    peakUsers: result.peak_active_users,
   };
 }
 

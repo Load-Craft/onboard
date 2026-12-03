@@ -29,6 +29,7 @@ import {
   type QueryOf,
 } from '../kit/transitional.js';
 import { fromState } from '../moduleState.js';
+import { FROM_PANEL_INPUT, authStateOf, isPanelCall, maskedAddress } from '../panelRead.js';
 import { moduleTool } from '../moduleTool.js';
 import { PROJECT_GET_ENVS } from './meta.generated.js';
 
@@ -150,17 +151,27 @@ function capsOf(caps: EnvironmentRecord['workload_caps']): EnvItem['caps'] {
   return { max_vu: number(caps['max_vu']), max_rps: number(caps['max_rps']) };
 }
 
-function itemOf(ctx: CallContext, env: EnvironmentRecord, currentId: string | undefined): EnvItem {
+/** An address of an environment: as the project's own text, or (the panel) the masked address only. */
+function shownAddress(ctx: CallContext, raw: string, panel: boolean): string {
+  return panel ? (maskedAddress(ctx, raw) ?? '') : addressOf(ctx, raw);
+}
+
+function itemOf(
+  ctx: CallContext,
+  env: EnvironmentRecord,
+  currentId: string | undefined,
+  panel: boolean,
+): EnvItem {
   const headers = namesOf(ctx, plain(Object.keys(env.default_headers)));
   const variables = namesOf(ctx, plain(Object.keys(env.variables)));
   return {
     id: env.id,
     name: thirdParty(ctx, env.name, NAME_LIMIT),
-    base_url: addressOf(ctx, env.base_url),
+    base_url: shownAddress(ctx, env.base_url, panel),
     frontend_url:
       env.frontend_url === null || env.frontend_url === undefined
         ? null
-        : addressOf(ctx, env.frontend_url),
+        : shownAddress(ctx, env.frontend_url, panel),
     proxy: env.proxy_url !== null && env.proxy_url !== undefined && env.proxy_url !== '',
     is_default: env.is_default,
     is_active: env.is_active,
@@ -168,7 +179,13 @@ function itemOf(ctx: CallContext, env: EnvironmentRecord, currentId: string | un
     caps: capsOf(env.workload_caps),
     current: env.id === currentId,
     parent_environment_id: env.parent_environment_id ?? null,
-    auth: { type: shownType(ctx, env.auth_type), keys: keysOf(ctx, env.auth_config) },
+    auth: panel
+      ? {
+          type: shownType(ctx, env.auth_type),
+          keys: [],
+          state: authStateOf(env.auth_type, env.auth_config),
+        }
+      : { type: shownType(ctx, env.auth_type), keys: keysOf(ctx, env.auth_config) },
     headers: headers.list,
     header_count: headers.count,
     variables: variables.list,
@@ -181,6 +198,7 @@ function effectiveItemOf(
   env: EffectiveRecord,
   currentId: string | undefined,
   isDefault: boolean | null,
+  panel: boolean,
 ): EnvItem {
   const headers = namesOf(ctx, env.headers);
   const variables = namesOf(ctx, env.variables);
@@ -194,11 +212,11 @@ function effectiveItemOf(
   return {
     id: env.environment_id,
     name: thirdParty(ctx, env.name, NAME_LIMIT),
-    base_url: addressOf(ctx, env.targets.api),
+    base_url: shownAddress(ctx, env.targets.api, panel),
     frontend_url:
       env.targets.ui === null || env.targets.ui === undefined
         ? null
-        : addressOf(ctx, env.targets.ui),
+        : shownAddress(ctx, env.targets.ui, panel),
     proxy:
       env.targets.proxy !== null && env.targets.proxy !== undefined && env.targets.proxy !== '',
     // the effective answer carries no flags; the default is known when it was read as `default`
@@ -208,10 +226,13 @@ function effectiveItemOf(
     caps: null,
     current: env.environment_id === currentId,
     parent_environment_id: inheritance?.parent_environment_id ?? null,
-    auth: {
-      type: shownType(ctx, env.auth.auth_type),
-      keys: keysOf(ctx, env.auth.auth_config),
-    },
+    auth: panel
+      ? {
+          type: shownType(ctx, env.auth.auth_type),
+          keys: [],
+          state: authStateOf(env.auth.auth_type, env.auth.auth_config),
+        }
+      : { type: shownType(ctx, env.auth.auth_type), keys: keysOf(ctx, env.auth.auth_config) },
     headers: headers.list,
     header_count: headers.count,
     variables: variables.list,
@@ -232,6 +253,7 @@ export const projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
       .boolean()
       .default(false)
       .describe('true: values inherited from the parent environment are resolved (with env only).'),
+    ...FROM_PANEL_INPUT,
   },
   async run(ctx, args) {
     if (args.effective && args.env === undefined) refuseRule('effective_without_env');
@@ -240,6 +262,7 @@ export const projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
     const currentId = typeof stateEnv === 'string' ? stateEnv : undefined;
     const path = { project_id: projectId };
     const logValues = { env: args.env?.toLowerCase() ?? '' };
+    const panel = isPanelCall(args);
 
     let data: EnvsData;
     let defaultId: string | undefined;
@@ -247,7 +270,7 @@ export const projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
       const answer = await listProjectEnvironments(ctx, path);
       const environments = answer.items
         .slice(0, ENVS_SHOWN)
-        .map((env) => itemOf(ctx, env, currentId));
+        .map((env) => itemOf(ctx, env, currentId, panel));
       data = {
         mode: 'list',
         project_id: projectId,
@@ -278,7 +301,9 @@ export const projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
           project_id: projectId,
           count: 1,
           shown: 1,
-          environments: [effectiveItemOf(ctx, effective, currentId, record?.is_default ?? null)],
+          environments: [
+            effectiveItemOf(ctx, effective, currentId, record?.is_default ?? null, panel),
+          ],
         };
       } else if (record !== null) {
         data = {
@@ -286,7 +311,7 @@ export const projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
           project_id: projectId,
           count: 1,
           shown: 1,
-          environments: [itemOf(ctx, record, currentId)],
+          environments: [itemOf(ctx, record, currentId, panel)],
         };
       } else {
         throw new ToolError('not_found', { params: { available: '' } });

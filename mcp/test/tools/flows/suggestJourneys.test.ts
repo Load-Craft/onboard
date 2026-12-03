@@ -22,6 +22,7 @@ import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { rejection, waitFor } from '../../helpers/async.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 const NOW = Date.parse('2026-11-22T09:00:00Z');
 const BOUND = {
@@ -100,7 +101,7 @@ function operationHandles(r: ToolRig): string[] {
   } catch {
     return [];
   }
-  return Object.keys((JSON.parse(text) as { opPayloads: Record<string, unknown> }).opPayloads);
+  return Object.keys(opPayloadsOf(text));
 }
 
 describe('flows_suggest_journeys', () => {
@@ -169,8 +170,8 @@ describe('flows_suggest_journeys', () => {
     // The finished operation is no longer listed as in progress.
     const state = JSON.parse(
       readFileSync(join(rg.r.workspace, 'loadcraft/.cache/state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(Object.keys(state.opPayloads)).toEqual([]);
+    ) as object;
+    expect(Object.keys(opPayloadsOf(state))).toEqual([]);
     rg.r.assertClean();
   });
 
@@ -363,8 +364,8 @@ describe('flows_suggest_journeys', () => {
     expect(result.text).toContain(`refine:${job}`);
     const state = JSON.parse(
       readFileSync(join(rg.r.workspace, 'loadcraft/.cache/state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(Object.keys(state.opPayloads)).toEqual([`refine:${job}`]);
+    ) as object;
+    expect(Object.keys(opPayloadsOf(state))).toEqual([`refine:${job}`]);
     // The time limit reads nothing from the backend: the only refine POST is the one that started the job.
     expect(callsTo(rg.r, '/flow-suggestions/refine')).toBe(1);
 

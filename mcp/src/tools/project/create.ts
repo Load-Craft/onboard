@@ -13,7 +13,6 @@ import { getCompat } from '../../api/status.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
 import { renderProjectCreate, type ProjectCreateData } from '../../render/views/projectSetup.js';
 import { readProjectBinding, writeBinding } from '../../workspace/binding.js';
-import { migrateState } from '../../workspace/migrate.js';
 import { createProcessStore, type ProcessUpdateInput } from '../../workspace/reducer.js';
 import { bindProject } from '../../workspace/rebind.js';
 import { PROJECT_CREATE } from './meta.generated.js';
@@ -177,8 +176,6 @@ export const projectCreate = transitionalModuleTool(PROJECT_CREATE, {
       createProcessStore(ctx.config.stateRoot, {
         secrets: ctx.secrets,
         clock: ctx.clock,
-        migrate: (raw) =>
-          migrateState(raw, { scrubDeep: <T>(value: T): T => ctx.secrets.scrubDeep(value) }),
       }),
       project.id,
     );

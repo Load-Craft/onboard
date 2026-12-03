@@ -68,6 +68,8 @@ export const scenarioEn = {
   'scenario_list.older_generator': 'built with an older generator, rebuild it',
   'scenario_list.no_flow': 'no source flow',
   'scenario_list.check': 'self-check: {state}',
+  'scenario_list.no_match': 'No scenario matches the query.',
+  'scenario_list.searched': 'Searched the first {read} of {total} scenarios.',
   'scenario_list.more': '… {rest} more — say what to look for',
   'scenario_get.none': 'none',
   'scenario_get.inactive': 'inactive',

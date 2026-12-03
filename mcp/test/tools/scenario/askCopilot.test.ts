@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { scenarioAskCopilot } from '../../../src/tools/scenario/askCopilot.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedCopilot, type CopilotAnswer } from '../../fake-backend/routes/scenarioConsent.js';
@@ -45,7 +45,7 @@ function stateFile(options: {
 }): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: {
         ...empty,

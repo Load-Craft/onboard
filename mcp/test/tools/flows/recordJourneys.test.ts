@@ -38,6 +38,7 @@ import { assertNoCanary, FILE_CANARY } from '../../helpers/canary.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { connect, type CallResult } from '../../helpers/mcp.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 const NOW = Date.parse('2026-11-22T10:00:00Z');
 const RUN = SHOP_IDS.recordRun;
@@ -155,9 +156,8 @@ interface Entry {
 const operations = (r: ToolRig): Record<string, Entry> => {
   const text = stateText(r);
   if (text === '') return {};
-  const parsed = JSON.parse(text) as { opPayloads?: Record<string, { value?: Entry }> };
   return Object.fromEntries(
-    Object.entries(parsed.opPayloads ?? {}).map(([handle, item]) => [handle, item.value ?? {}]),
+    Object.entries(opPayloadsOf(text)).map(([handle, item]) => [handle, item.value as Entry]),
   );
 };
 

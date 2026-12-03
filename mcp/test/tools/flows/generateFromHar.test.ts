@@ -30,6 +30,7 @@ import { createLogger } from '../../../src/log.js';
 import { createServer, createServices } from '../../../src/server.js';
 import { connect, type McpSession } from '../../helpers/mcp.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 
@@ -206,8 +207,8 @@ async function restartedServer(r: ToolRig): Promise<McpSession> {
 
 function operationHandles(r: ToolRig): string[] {
   const file = join(r.workspace, 'loadcraft/.cache/state.json');
-  const state = JSON.parse(readFileSync(file, 'utf8')) as { opPayloads?: Record<string, unknown> };
-  return Object.keys(state.opPayloads ?? {});
+  const state = JSON.parse(readFileSync(file, 'utf8')) as object;
+  return Object.keys(opPayloadsOf(state));
 }
 
 describe('flows_generate_from_har, split into journeys (HAR channel)', () => {

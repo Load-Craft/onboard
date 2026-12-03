@@ -51,6 +51,10 @@ export interface LiveRow {
   readonly updatedAt: string;
   /** True while a call follows it; false for an operation that runs with no call following it. */
   readonly open: boolean;
+  /** What the row of the operation says: running, or waiting for the user; `running` for a call that names none. */
+  readonly status: 'running' | 'waiting_user';
+  /** The name of the object the operation works on, as its row holds it (masked when it was written); absent without one. */
+  readonly label?: string;
 }
 
 export interface LiveProgress {
@@ -112,6 +116,19 @@ function percentOf(fraction: number | undefined): number | undefined {
     : Math.round(Math.min(1, Math.max(0, fraction)) * 100);
 }
 
+/**
+ * The percent a bar shows: a fraction that rounds to 0 is "nothing finished yet", not a measurement (a check of
+ * one scenario is 0 until it ends, however long it takes), so the bar is drawn as a wait with no percent instead
+ * of a "0%" that never moves.
+ */
+function shownPercent(
+  fraction: number | undefined,
+  parsed: number | undefined,
+): number | undefined {
+  const percent = percentOf(fraction) ?? parsed;
+  return percent === 0 ? undefined : percent;
+}
+
 let sequence = 0;
 
 export function createLiveProgress(
@@ -140,7 +157,7 @@ export function createLiveProgress(
   const write = async (): Promise<void> => {
     if (last === undefined) return;
     const parsed = parseMessage(last.message);
-    const percent = percentOf(last.fraction) ?? parsed.percent;
+    const percent = shownPercent(last.fraction, parsed.percent);
     lastWrite = clock.now();
     lastPercent = percentOf(last.fraction);
     await state.setProgress(
@@ -252,6 +269,8 @@ export function listLive(
 ): LiveRow[] {
   const rows: LiveRow[] = [];
   const followed = new Set<string>();
+  const running = state.runningOperations();
+  const rowOf = new Map(running.map((operation) => [operation.handle, operation]));
   for (const row of state.progressRows()) {
     // A call that goes on to its next operation has ended the ones before; their rows say `running` until the
     // call ends (the end is written with its log entry), and they are not drawn as operations nobody follows.
@@ -259,6 +278,7 @@ export function listLive(
     if (now - row.updatedAt > OPEN_STALE_MS) continue;
     if (row.handle !== undefined) followed.add(row.handle);
     const counter = counterOf(row.counter);
+    const operation = row.handle === undefined ? undefined : rowOf.get(row.handle);
     rows.push({
       key: row.key,
       call: row.key,
@@ -270,9 +290,11 @@ export function listLive(
       startedAt: new Date(row.startedAt).toISOString(),
       updatedAt: new Date(row.updatedAt).toISOString(),
       open: true,
+      status: operation?.status === 'waiting_user' ? 'waiting_user' : 'running',
+      ...(operation?.label === undefined ? {} : { label: operation.label }),
     });
   }
-  for (const operation of state.runningOperations()) {
+  for (const operation of running) {
     if (followed.has(operation.handle)) continue;
     if (now - Date.parse(operation.updated_at) > CLOSED_STALE_MS) continue;
     followed.add(operation.handle);
@@ -290,6 +312,8 @@ export function listLive(
       startedAt: operation.started_at,
       updatedAt: operation.updated_at,
       open: false,
+      status: operation.status === 'waiting_user' ? 'waiting_user' : 'running',
+      ...(operation.label === undefined ? {} : { label: operation.label }),
     });
   }
   return rows

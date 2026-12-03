@@ -183,6 +183,8 @@ export interface LiveSample {
   rps: number;
   p95: number;
   errorRate: number;
+  /** Peak concurrent users the backend stored for a finished run; a run in flight never has one. */
+  peakUsers?: number;
 }
 
 export interface RunScript {
@@ -346,7 +348,7 @@ export function scriptRuns(fake: Fake, clock: ScriptClock, script: RunScript): v
           p95_histogram: sample.p95,
           error_rate: sample.errorRate,
           // A run in flight has no stored peak.
-          peak_active_users: null,
+          peak_active_users: terminal ? (s.final.peakUsers ?? null) : null,
           time_series_data: rows,
           // The live read carries the series and the headline numbers only.
           duration_seconds: null,

@@ -9,7 +9,7 @@
 // a second mismatch (a writer that does not take the lock) ends with `state_conflict`, never with a lost
 // write.
 import { randomBytes } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import type * as z from 'zod';
 import { ToolError } from '../errors.js';
@@ -21,7 +21,6 @@ import { INVALIDATED_CODE, invalidateChecks, invalidatedBy, triggersOf } from '.
 import { withFileLock, type FileLockOptions } from './lock.js';
 import { resolveInside } from './paths.js';
 import {
-  LIMITS,
   MODULES,
   NEW_KEY,
   Process,
@@ -33,7 +32,9 @@ import {
 import { STEP_REOPENED_CODE, currentStep, settleProcess, settleSteps } from './steps.js';
 
 /** Version of the state file this reducer reads and writes. */
-export const PROCESS_STATE_SCHEMA = 3;
+export const PROCESS_STATE_SCHEMA = 4;
+/** The id of a new state file: 16 random hex characters, nothing derived from the workspace or the user. */
+const newEpoch = (): string => randomBytes(8).toString('hex');
 const STATE_FILE = join('loadcraft', '.cache', 'state.json');
 
 /** What a tool may hand to `applyUpdate`; validated there. */
@@ -71,6 +72,7 @@ const STATE_FIELDS = [
   'checks',
   'operations',
   'problems',
+  'work_since',
 ] as const satisfies readonly (keyof ProcessUpdateValue)[];
 type LooseStep = { status: string; checks: Record<string, unknown> };
 type Operation = Process['operations'][number];
@@ -85,13 +87,17 @@ export function reduce(p: Process, u: ProcessUpdateValue, ctx: ReduceContext): P
   // Invalidation: a trigger (the tool of a call that succeeded, or a changed `choices.*` key) sets the
   // verdicts that depend on it to null. It runs before the update's own checks, so a tool that invalidates a
   // check and sets it in the same call leaves its own verdict (the last write counts).
+  // The latch of the work phase is set once: a later value does not move it, and carries no change of its own.
+  const latch = p.work_since === undefined ? u.work_since : undefined;
+  const changes = (field: (typeof STATE_FIELDS)[number]): boolean =>
+    field === 'work_since' ? latch !== undefined : u[field] !== undefined;
   const triggers = triggersOf(ctx.tool, p.choices, u.choices).filter(
     (trigger) => (ctx.failed !== true && ctx.inert !== true) || trigger !== ctx.tool,
   );
   const invalidation = invalidatedBy(triggers);
   // An update without state fields (only `question` or `log`, or nothing) and without a trigger leaves the
   // process as it is: the store then writes nothing and rev stays.
-  if (STATE_FIELDS.every((field) => u[field] === undefined) && invalidation.length === 0) return p;
+  if (!STATE_FIELDS.some(changes) && invalidation.length === 0) return p;
   const newId = ctx.newId ?? ((): string => randomBytes(4).toString('hex'));
 
   // ids: unset, then replace (scenario_ids merged), then add and remove on the two lists
@@ -143,7 +149,7 @@ export function reduce(p: Process, u: ProcessUpdateValue, ctx: ReduceContext): P
   }
 
   // A trigger that found nothing to invalidate and moved no step changes nothing: no new object, so no rev.
-  if (STATE_FIELDS.every((field) => u[field] === undefined) && invalidated.changed.length === 0) {
+  if (!STATE_FIELDS.some(changes) && invalidated.changed.length === 0) {
     return p;
   }
 
@@ -241,6 +247,7 @@ export function reduce(p: Process, u: ProcessUpdateValue, ctx: ReduceContext): P
 
   return {
     ...p,
+    ...(latch === undefined ? {} : { work_since: latch }),
     // the step of the process is the reducer's alone: ProcessUpdate has no key for it
     step: currentStep(settledSteps.steps),
     ids,
@@ -258,11 +265,6 @@ export interface ProcessStoreOptions {
   /** Stamps `updated_at` and the update times; tests inject a fixed clock. */
   clock?: Pick<Clock, 'now'>;
   lock?: FileLockOptions;
-  /**
-   * Turns a file of another schema into schema 3 (undefined: the schema is refused). The write then
-   * saves the migrated state; conflicts are still judged on the bytes of the file as it was.
-   */
-  migrate?: (parsed: Record<string, unknown>) => Record<string, unknown> | undefined;
 }
 
 export interface WriteResult {
@@ -340,6 +342,9 @@ export interface ProcessStore {
 
 type RawState = Record<string, unknown>;
 const KNOWN_FIELDS: ReadonlySet<string> = new Set(Object.keys(State.shape));
+/** A numeric `schema` below the one this reducer writes: a file of an earlier plugin version (not newer, not malformed). */
+const isOlderSchema = (schema: unknown): boolean =>
+  typeof schema === 'number' && Number.isInteger(schema) && schema < PROCESS_STATE_SCHEMA;
 /** The stamp of the last writer: `{build, pid, seq}`; a field older builds keep as one they do not know. */
 const WRITER_FIELD = 'writer';
 
@@ -381,6 +386,8 @@ interface FileRead {
   /** The bytes as read; undefined when the file does not exist yet. */
   text: string | undefined;
   state: State;
+  /** The file is of an older schema: it is not read, the state is a fresh one, and the next write moves the file aside. */
+  older?: true;
 }
 
 export function createProcessStore(root: string, options: ProcessStoreOptions): ProcessStore {
@@ -424,9 +431,14 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
       throw unreadable();
     }
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) throw unreadable();
-    let raw = parsed as RawState;
-    // a file of schema 1 is migrated; one of schema 3 written by an earlier version is fitted to the schema
-    raw = options.migrate?.(raw) ?? raw;
+    const raw = parsed as RawState;
+    // A file of an older schema is never migrated: it is read as an empty state, and the write that replaces it
+    // keeps it as `state.json.bak` (`commit`). Until then the file is untouched, so a reader that never writes
+    // leaves it alone.
+    if (isOlderSchema(raw.schema)) {
+      const fresh = { schema: PROCESS_STATE_SCHEMA };
+      return { raw: fresh, text, state: typed(fresh), older: true };
+    }
     if (raw.schema !== PROCESS_STATE_SCHEMA) {
       throw new ToolError('state_schema_unsupported', {
         message: `The state file uses schema ${String(raw.schema)}, which this plugin version does not know.`,
@@ -469,12 +481,6 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
     // problems (an old blocker dropped) change them without passing through `reduce`. No step_reopened
     // warning is opened here; those belong to `reduce`, which knows the update that reopened a step.
     const pruned = { ...trimmed, ...settleProcess(trimmed) };
-    if (pruned.pending.length > LIMITS.pending) {
-      throw new ToolError('pending_full', {
-        message: `More than ${String(LIMITS.pending)} cards wait for a decision; no new card fits.`,
-        params: { limit: LIMITS.pending },
-      });
-    }
     const checked = Process.safeParse(options.secrets.scrubDeep(pruned));
     if (!checked.success) throw invalid(checked.error);
     return checked.data;
@@ -498,19 +504,29 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
       process[key] = p === previous ? p : finishProcess(p, previous, nowMs, now);
     }
     // second layer: the whole state goes through the secret filter, not only what changed
-    const next = options.secrets.scrubDeep(pruneCache({ ...changed, process }, nowMs));
+    // `revision` counts the writes of the file: one more than the state this write was computed from (under the
+    // lock on the second attempt), so two writers never repeat or lower it
+    const next = options.secrets.scrubDeep(
+      pruneCache(
+        { ...changed, process, revision: seen.revision + 1, epoch: changed.epoch ?? newEpoch() },
+        nowMs,
+      ),
+    );
     // the rules across keys: a project key needs ids.project_id equal to it, '_new' may have none
     const checked = State.safeParse(next);
     if (!checked.success) throw invalid(checked.error);
     return checked.data;
   };
 
-  const commit = (raw: RawState, next: State): void => {
+  const commit = (read: FileRead, next: State): void => {
+    const raw = read.raw;
     // Known fields come from `next` only (a field the change left out is removed); fields this version does
     // not know stay as the file has them.
     const unknown = Object.fromEntries(
       Object.entries(raw).filter(([field]) => !KNOWN_FIELDS.has(field) && field !== WRITER_FIELD),
     );
+    // the file of an older schema stays as the one backup (an earlier backup is replaced)
+    if (read.older === true) renameSync(statePath, `${statePath}.bak`);
     writeSeq += 1;
     const writer = { build: WRITER_BUILD, pid: process.pid, seq: writeSeq };
     const out = { ...unknown, ...next, schema: PROCESS_STATE_SCHEMA, [WRITER_FIELD]: writer };
@@ -549,7 +565,7 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
       () => {
         const fresh = readFile();
         if (fresh.text === seen.text) {
-          commit(fresh.raw, first);
+          commit(fresh, first);
           return { state: first, written: true, attempts: 1, ...flagged(seenForeign) };
         }
         // Attempt 2: another writer committed after our read. The lock is held, so the fresh state stays
@@ -566,7 +582,7 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
             hint: 'Call again.',
           });
         }
-        commit(latest.raw, retry);
+        commit(latest, retry);
         return { state: retry, written: true, attempts: 2, ...flagged(foreign) };
       },
       options.lock,

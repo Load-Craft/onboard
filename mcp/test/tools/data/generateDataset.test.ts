@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { dataGenerateDataset } from '../../../src/tools/data/generateDataset.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
 import { processWait } from '../../../src/tools/process/wait.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
@@ -50,7 +50,7 @@ const BOUND = JSON.stringify({
 function stateFile(flows: string[] = [], scenarios: Record<string, string> = {}): string {
   const empty = newProcess(PROJECT, NOW);
   const state = {
-    schema: 3,
+    schema: 4,
     process: {
       [PROJECT]: {
         ...empty,

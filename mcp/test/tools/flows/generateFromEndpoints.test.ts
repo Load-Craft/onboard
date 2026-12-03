@@ -24,6 +24,7 @@ import { seedShop } from '../../fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import type { CallResult } from '../../helpers/mcp.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type GenerateFlowRequest = components['schemas']['GenerateFlowRequest'];
@@ -108,8 +109,8 @@ const callsTo = (r: ToolRig, fragment: string): number =>
 
 function operationHandles(r: ToolRig): string[] {
   const file = join(r.workspace, 'loadcraft/.cache/state.json');
-  const state = JSON.parse(readFileSync(file, 'utf8')) as { opPayloads?: Record<string, unknown> };
-  return Object.keys(state.opPayloads ?? {});
+  const state = JSON.parse(readFileSync(file, 'utf8')) as object;
+  return Object.keys(opPayloadsOf(state));
 }
 
 const golden = (): string =>

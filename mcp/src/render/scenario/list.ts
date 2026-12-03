@@ -3,6 +3,7 @@
 // the tool (`content` of tools/moduleCall.ts); the view adds no text of the backend of its own.
 
 import type { Translator } from '../../context.js';
+import type { ItemFields } from '../../status/itemStatus.js';
 
 export interface ScenarioItem {
   readonly id: string;
@@ -17,6 +18,10 @@ export interface ScenarioItem {
   /** How many data slots the scenario has. */
   readonly slots: number;
   readonly updated_at: string | null;
+  /** `status`, `reasons` and `running` of the row: only in a read made for the panel. */
+  readonly status?: ItemFields['status'];
+  readonly reasons?: ItemFields['reasons'];
+  readonly running?: true;
 }
 
 export interface ScenarioListData {
@@ -26,6 +31,10 @@ export interface ScenarioListData {
   /** How many of them the data carries. */
   readonly shown: number;
   readonly scenarios: readonly ScenarioItem[];
+  /** True when a `query` filtered the list; absent for the whole list. `count` then counts the matches. */
+  readonly filtered?: true;
+  /** With a `query`, when the project has more scenarios than the filter read: how many it read. */
+  readonly searched?: { readonly read: number; readonly total: number };
 }
 
 /** The state of a self-check as a phrase; a check of an older version says which. */
@@ -38,8 +47,15 @@ export function selfCheckPhrase(item: ScenarioItem, t: Translator): string {
     : t('scenario.check_state.stale', { status, checked: check.version, current: item.version });
 }
 
+const searchedLine = (searched: { read: number; total: number }, t: Translator): string =>
+  t('scenario_list.searched', { read: searched.read, total: searched.total });
+
 export function renderScenarioList(data: ScenarioListData, t: Translator): string {
-  if (data.count === 0) return t('scenario_list.empty');
+  if (data.count === 0) {
+    const none =
+      data.filtered === undefined ? t('scenario_list.empty') : t('scenario_list.no_match');
+    return data.searched === undefined ? none : `${none}\n${searchedLine(data.searched, t)}`;
+  }
   const lines = [t.plural('scenario_list.header', data.count)];
   data.scenarios.forEach((item, index) => {
     lines.push(`${String(index + 1)}. ${item.name} v${String(item.version)} [${item.id}]`);
@@ -58,5 +74,6 @@ export function renderScenarioList(data: ScenarioListData, t: Translator): strin
   if (data.shown < data.count) {
     lines.push(t('scenario_list.more', { rest: data.count - data.shown }));
   }
+  if (data.searched !== undefined) lines.push(searchedLine(data.searched, t));
   return lines.join('\n');
 }

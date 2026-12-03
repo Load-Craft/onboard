@@ -6,9 +6,12 @@
  */
 
 import type { Translator } from '../../mcp/src/context.js';
+import { bandEn, bandPl } from '../../mcp/src/render/i18n/band.js';
 import { createTranslatorCore } from '../../mcp/src/render/i18n/core.js';
+import { panelEn, panelPl } from '../../mcp/src/render/i18n/panel.js';
 import { resultsEn, resultsPl } from '../../mcp/src/render/i18n/results.js';
 import { stepsEn, stepsPl } from '../../mcp/src/render/i18n/steps.js';
+import { panelWordsEn, panelWordsPl } from './panelWords.js';
 
 export type Locale = 'en' | 'pl';
 
@@ -39,5 +42,24 @@ export function resultTexts(locale: Locale): Translator {
   return createTranslatorCore(locale, {
     strict: false,
     dictionaries: { en: resultsEn, pl: resultsPl },
+  });
+}
+
+/**
+ * The words the band draws its setup row with (`render/i18n/band.ts`), in `locale`: the names of
+ * the steps, the phrases the user can say, the count of warnings. A missing key reads `[key]`.
+ */
+export function bandTexts(locale: Locale): Translator {
+  return createTranslatorCore(locale, {
+    strict: false,
+    dictionaries: { en: bandEn, pl: bandPl },
+  });
+}
+
+/** The words of the panel (`render/i18n/panel.ts`), in `locale`. A missing key reads `[key]`. */
+export function panelTexts(locale: Locale): Translator {
+  return createTranslatorCore(locale, {
+    strict: false,
+    dictionaries: { en: { ...panelEn, ...panelWordsEn }, pl: { ...panelPl, ...panelWordsPl } },
   });
 }

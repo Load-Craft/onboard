@@ -26,6 +26,7 @@ import {
 } from '../src/data/project.js';
 import { checksPassed, operationFailed, testEnded } from '../src/events.js';
 import type { SelfCheckFacts } from '../src/data/selfCheck.js';
+import { setupTree } from '../src/band/setup.js';
 import { reduce } from '../src/state/reduce.js';
 import { toolSignal } from '../src/state/signal.js';
 import { INITIAL_BARS, INITIAL_STATE } from '../src/state/types.js';
@@ -216,6 +217,41 @@ const STATUS = {
   next: { step: 'run_start', hint: 'no_runs' },
 };
 
+/** A status of contract 1 with every text the server fills from a name a customer chose. */
+const STATUS_V1 = {
+  ...STATUS,
+  v: 1,
+  revision: 3,
+  phase: 'work',
+  warnings: [
+    {
+      code: 'env_failed',
+      count: 1,
+      section: 'environments',
+      severity: 'warning',
+      item: { kind: 'environment', id: 'e-1', name: 'qa' },
+    },
+  ],
+  operations: [
+    {
+      handle: HANDLE,
+      kind: 'test_run',
+      status: 'running',
+      label: 'Checkout',
+      startedAt: '2026-11-22T10:55:00.000Z',
+    },
+  ],
+  attention: [
+    {
+      kind: 'scenario',
+      id: 's-1',
+      name: 'Checkout',
+      status: 'failing',
+      reasons: ['self_check_failed'],
+    },
+  ],
+};
+
 const SNAPSHOT = {
   operation: HANDLE,
   kind: 'test_run',
@@ -264,6 +300,32 @@ describe('hostile data in the band, the status line and the live line', () => {
       }
     }
     expect(drawn).toBeGreaterThan(0);
+  });
+
+  it('the label of an operation and the names of items stay one clean, short line in the state', () => {
+    let kept = 0;
+    for (const mutant of mutants(STATUS_V1)) {
+      const state = reduce(INITIAL_STATE, { kind: 'status', data: mutant }, NOW);
+      expectCleanData(state.operation?.label, 'label');
+      expectCleanData(state.warnings, 'warnings');
+      expectCleanData(state.attention, 'attention');
+      for (const text of [
+        state.operation?.label,
+        ...(state.warnings ?? []).map((warning) => warning.item?.name),
+        ...(state.attention ?? []).map((item) => item.name),
+      ]) {
+        if (text === undefined) continue;
+        kept += 1;
+        expect(text.length).toBeLessThanOrEqual(60);
+      }
+      for (const locale of LOCALES) {
+        for (const width of [20, 80, 400]) {
+          expectClean(setupTree(state, locale, width), 'setup band');
+          expectClean(bandTree(state, locale, width), 'band');
+        }
+      }
+    }
+    expect(kept).toBeGreaterThan(0);
   });
 
   it('the status line, its notices and the live line stay clean', () => {

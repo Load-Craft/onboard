@@ -441,6 +441,23 @@ function asksForData(args: unknown): boolean {
   return typeof args === 'object' && args !== null && 'format' in args && args.format === 'data';
 }
 
+/**
+ * A read the mod makes for its panel (`from_panel`) changes nothing in the process state: the warnings and
+ * ids a read leaves for the model are dropped from its outcome, the data and the view are kept. What the
+ * tool says for its log entry (`log`) stays: the entry of a panel read is not saved, but its template is
+ * still filled from it.
+ */
+function withoutUpdateForPanel<D>(outcome: ToolOutcome<D>, args: unknown): ToolOutcome<D> {
+  const fromPanel =
+    typeof args === 'object' && args !== null && 'from_panel' in args && args.from_panel === true;
+  if (!fromPanel || outcome.update === undefined) return outcome;
+  const rest = { ...outcome };
+  const log = outcome.update.log;
+  if (log === undefined) delete rest.update;
+  else rest.update = { log };
+  return rest;
+}
+
 function notImplemented(): Promise<never> {
   return Promise.reject(new ToolError('not_implemented'));
 }
@@ -501,7 +518,23 @@ export function moduleTool<S extends Shape, C, D>(
     | ConditionalToolSpec<S, C, D>
     | LoweredToolSpec<S, C, D>,
 ): ModuleTool {
-  const input: InputOf<S> = z.strictObject({ ...spec.input, format: formatInput });
+  // `from_panel` is the catalog's argument of a read the mod makes for its panel: declared here once,
+  // so no tool repeats it (a tool that declares it itself keeps its own)
+  const panel = meta.arguments?.find((argument) => argument.name === 'from_panel');
+  const panelInput =
+    panel !== undefined && !('from_panel' in spec.input)
+      ? {
+          from_panel: z
+            .boolean()
+            .default(false)
+            .describe(panel.doc ?? 'Set only by the LoadCraft mod.'),
+        }
+      : {};
+  const input = z.strictObject({
+    ...spec.input,
+    ...panelInput,
+    format: formatInput,
+  }) as unknown as InputOf<S>;
   // The types keep `run` from a tool that asks and `card` from a tool the card does not cover; a
   // cast round them still leaves the tool a scaffold. A tool that asks runs only through its card.
   const carded =
@@ -530,7 +563,7 @@ export function moduleTool<S extends Shape, C, D>(
       carded !== undefined
         ? runOnACard(meta, carded, ctx, args)
         : quiet !== undefined
-          ? quiet.run(ctx, args)
+          ? quiet.run(ctx, args).then((outcome) => withoutUpdateForPanel(outcome, args))
           : notImplemented(),
     render: (data: D | ConsentCardData<C>, t, args: ModuleArgs<S>) => {
       const written = carded ?? quiet;

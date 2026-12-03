@@ -23,6 +23,7 @@ import { SETUP_TOOLS } from '../../helpers/projectSetup.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
 
 /** Twenty minutes after the perf run ended (2026-11-22 10:40:18). */
+import { newProcess } from '../../../src/workspace/rows.js';
 const NOW = Date.parse('2026-11-22T11:00:00Z');
 const BOUND = {
   'loadcraft/project.json': JSON.stringify({
@@ -43,7 +44,12 @@ interface StatusView {
     status: string;
     verdict?: string;
   }[];
-  readonly operations: readonly { handle: string; kind: string; startedAt: string }[];
+  readonly operations: readonly {
+    handle: string;
+    kind: string;
+    status: string;
+    startedAt: string;
+  }[];
   readonly oldDocs?: { readonly flows: readonly string[]; readonly more: number };
   readonly next: {
     readonly step: string;
@@ -187,6 +193,7 @@ describe('process_get_status', () => {
         status: 'completed',
         verdict: 'sla_failed',
         when: '2026-11-22T10:30:00Z',
+        environment: 'perf',
       },
     ]);
     expect(text).toMatch(/e-3f9a12c4 +checkout +SLA FAILED +30 min ago/);
@@ -258,17 +265,24 @@ describe('process_get_status', () => {
 
   it('lists an operation recorded in the workspace state with its handle', async () => {
     const handle = `test_run:${SHOP_IDS.executionPerf}`;
+    const started = new Date(NOW - 120_000).toISOString();
     const state = {
-      schema: 1,
-      operations: {
-        [handle]: {
-          savedAt: NOW - 120_000,
-          value: {
-            kind: 'test_run',
-            id: SHOP_IDS.executionPerf,
-            startedAt: NOW - 120_000,
-            saved: {},
-          },
+      schema: 4,
+      process: {
+        [SHOP_IDS.project]: {
+          ...newProcess(SHOP_IDS.project, started),
+          operations: [
+            {
+              handle,
+              kind: 'test_run',
+              module: 'run',
+              tool: 'run_start',
+              status: 'running',
+              started_at: started,
+              updated_at: started,
+              payload: {},
+            },
+          ],
         },
       },
     };
@@ -277,7 +291,7 @@ describe('process_get_status', () => {
     });
     const { text, data } = await status(r);
     expect(data.operations).toEqual([
-      { handle, kind: 'test_run', startedAt: '2026-11-22T10:58:00.000Z' },
+      { handle, kind: 'test_run', status: 'running', startedAt: '2026-11-22T10:58:00.000Z' },
     ]);
     expect(text).toContain(`${handle}  started 2 min ago`);
   });

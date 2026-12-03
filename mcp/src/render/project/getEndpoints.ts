@@ -72,6 +72,8 @@ export interface EndpointsData {
   readonly detail: EndpointDetail | null;
   readonly bindings: Bindings | null;
   readonly bindings_state: 'none' | 'read' | 'unavailable';
+  /** A read of the panel only: how many of the matching endpoints each method has (all of them, not the shown). */
+  readonly by_method?: Readonly<Record<string, number>>;
 }
 
 function schemaText(schema: SchemaShape, t: Translator): string {

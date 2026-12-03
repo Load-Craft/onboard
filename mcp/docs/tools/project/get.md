@@ -40,3 +40,7 @@ Args `include={include}` (the values of the list, comma-joined), result `{name}`
 - Edge: a stored unknown architecture shown with its meaning (en and pl); an argument the catalog does not have (`project`) refused
   with no request made.
 - Adversary: the label of the log server and the name of the project carry credentials; the canary case in `canary.ts`.
+
+## Panel read (`from_panel`)
+
+With `from_panel: true` (the mod only) the call changes no state and writes no journal entry. The free-text profile fields pass the mask of a third party text in every call.

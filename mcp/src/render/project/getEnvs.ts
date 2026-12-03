@@ -18,6 +18,11 @@ export interface EnvAuth {
    */
   readonly type: string | null;
   readonly keys: readonly string[];
+  /**
+   * The panel's read only (`from_panel`): whether the credentials are set, never which settings or what
+   * they are. `none`: no authentication; the keys are then empty.
+   */
+  readonly state?: 'set' | 'missing' | 'none';
 }
 
 export interface EnvCaps {

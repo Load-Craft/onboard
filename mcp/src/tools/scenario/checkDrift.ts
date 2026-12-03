@@ -13,6 +13,7 @@
 // State: the check `steps.scenario.drift` (ok when nothing changed or is gone); a drifted scenario opens the
 // warning `scenario_drifted`, a clean check closes it; the row of the operation is the mechanism's.
 
+import { DRIFT_PROBLEM } from './driftProblem.js';
 import * as z from 'zod';
 
 import { createHash } from 'node:crypto';
@@ -81,8 +82,7 @@ const RECOMMENDATIONS_SHOWN = 10;
 const UNCOVERED_SHOWN = 20;
 /** The score of a check that was not seen to end is given up on after this long: the backend lost it. */
 const GIVE_UP_MS = 10 * 60_000;
-/** A scenario whose reference changed anything: a drifted endpoint or parameter. */
-export const DRIFT_PROBLEM = 'scenario_drifted';
+export { DRIFT_PROBLEM };
 
 // ---- the operation ----------------------------------------------------------------------
 

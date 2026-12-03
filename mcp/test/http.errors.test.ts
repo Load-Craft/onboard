@@ -255,7 +255,7 @@ describe('toToolError: catalog of API codes', () => {
     expect(toToolError(original, createTranslator('pl')).message).not.toBe(original.message);
   });
 
-  it.each(['env_missing', 'new_project_pending'] as const)(
+  it.each(['env_missing'] as const)(
     'an error of the state schema (%s) reaches the model as a ToolError with its code and text',
     (code) => {
       for (const locale of LOCALES) {
@@ -307,7 +307,7 @@ describe('dictionaries cover every code the source can throw', () => {
   });
 
   it('takes the codes of the state schema from its list, not from a scan of the schema file', () => {
-    expect([...SCHEMA_ERROR_CODES].sort()).toEqual(['env_missing', 'new_project_pending']);
+    expect([...SCHEMA_ERROR_CODES].sort()).toEqual(['env_missing']);
     // the schema file stays out of the scan (it is a copy of catalog data); its codes come from the list
     const schema = readFileSync(join(root, 'workspace', 'processState.ts'), 'utf8');
     for (const match of schema.matchAll(/new SchemaError\(\s*'([a-z_]+)'/g)) {

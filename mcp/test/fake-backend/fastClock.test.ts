@@ -51,6 +51,21 @@ describe('createFastClock', () => {
     }
   });
 
+  it('does not let real time between two sleeps of one synchronous run reorder them', async () => {
+    const clock = createFastClock(600);
+    try {
+      const order: string[] = [];
+      const signal = new AbortController().signal;
+      const late = clock.sleep(900, signal).then(() => order.push('late'));
+      stall(5); // a preempted process: 5 ms of real time are 3 s of the fake's time at this speed
+      const early = clock.sleep(300, signal).then(() => order.push('early'));
+      await Promise.all([late, early]);
+      expect(order).toEqual(['early', 'late']);
+    } finally {
+      clock.stop();
+    }
+  });
+
   it('rejects a sleep as soon as its signal aborts', async () => {
     const clock = createFastClock(1);
     try {

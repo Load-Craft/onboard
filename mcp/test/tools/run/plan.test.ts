@@ -11,7 +11,7 @@ import { registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import type { Fake } from '../../fake-backend/server.js';
 import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { SHAPE_CANARY } from '../../helpers/canary.js';
 import { createTestClock } from '../../helpers/clock.js';
@@ -431,7 +431,7 @@ describe('run_plan', () => {
 function stateWith(choices: Record<string, unknown>, ids: Record<string, unknown> = {}): string {
   const empty = newProcess(SHOP_IDS.project, '2026-11-27T12:00:00.000Z');
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: {
       [SHOP_IDS.project]: {
         ...empty,

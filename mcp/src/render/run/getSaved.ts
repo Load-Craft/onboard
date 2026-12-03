@@ -18,6 +18,14 @@ export interface SavedSchedule {
   readonly lastError: string | null;
 }
 
+/** The environment a saved run runs on, by name (a read made for the panel only). */
+export interface SavedEnvironment {
+  readonly name: string;
+  readonly protected: boolean;
+  /** The saved run names none: it runs on the project's default environment. */
+  readonly isDefault: boolean;
+}
+
 export interface SavedRow {
   readonly id: string;
   readonly name: string;
@@ -26,6 +34,8 @@ export interface SavedRow {
   readonly environmentId: string | null;
   readonly workload: WorkloadView | null;
   readonly schedule: SavedSchedule;
+  /** In a read made for the panel: the environment by name, or null when the project no longer has it. */
+  readonly environment?: SavedEnvironment | null;
 }
 
 export type SlotState = 'pinned' | 'reconciled' | 'stale' | 'unknown';
@@ -34,7 +44,12 @@ export interface SavedDetail extends SavedRow {
   readonly targetBaseUrl: string | null;
   /** The handle of the run this saved run was made from (`e-1a2b3c4d`). */
   readonly sourceRun: string | null;
-  readonly slots: readonly { readonly slot: string; readonly state: SlotState }[];
+  readonly slots: readonly {
+    readonly slot: string;
+    readonly state: SlotState;
+    /** In a read made for the panel: the id of the data set the slot is bound to; null for none. */
+    readonly datasetId?: string | null;
+  }[];
   readonly slotCount: number;
   readonly createdAt: string | null;
   readonly updatedAt: string | null;

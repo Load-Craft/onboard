@@ -34,7 +34,12 @@ const percent = encodeURIComponent('a b/c+d=ń');
 const base64 = Buffer.from(`user:${PASSWORD}`).toString('base64');
 
 const CORPUS: readonly Case[] = [
-  { name: 'a registered token', secrets: [CANARY], text: `id ${CANARY} end`, gone: [CANARY] },
+  {
+    name: 'a registered token',
+    secrets: [CANARY],
+    text: `id ${CANARY} end`,
+    gone: [CANARY],
+  },
   {
     name: 'a registered token twice, side by side',
     secrets: [CANARY],
@@ -152,6 +157,60 @@ describe('SafeText masks like the server', () => {
 
   it('a card with no secrets registered still hides the shapes of a credential', () => {
     expect(sieve().text('Authorization: Bearer abc.def-123456789')).not.toContain('abc.def');
+  });
+});
+
+// A control or an escape sequence before a secret key must neither hide the key from the shapes
+// nor survive in front of a bare secret value: the terminal sequences go, the letters stay.
+const CONTROL_PREFIXES: readonly (readonly [string, string])[] = [
+  ['C1 CSI', '\u009b'],
+  ['C1 CSI and a parameter', '\u009b31m'],
+  ['C1 DCS', '\u0090'],
+  ['C1 OSC', '\u009d'],
+  ['C1 SS3', '\u008f'],
+  ['C1 NEL', '\u0085'],
+  ['C1 APC', '\u009f'],
+  ['C1 PM', '\u009e'],
+  ['C1 SOS', '\u0098'],
+  ['C1 ST', '\u009c'],
+  ['7-bit CSI', '\u001b['],
+  ['7-bit CSI and a parameter', '\u001b[31m'],
+  ['7-bit ESC', '\u001b'],
+  ['ESC and a letter', '\u001bP'],
+  ['two C1 in a row', '\u009b\u009b'],
+  ['C1 then ESC CSI', '\u009b\u001b['],
+  ['a NUL', '\u0000'],
+  ['a DEL', '\u007f'],
+];
+const SECRET_KEYS = ['password', 'token', 'authorization', 'api_key', 'secret', 'x-api-key'];
+const VALUE = 'Zq9-hunter2-Vk4Lm7';
+
+describe('a control before a secret does not hide it', () => {
+  const doors: readonly (readonly [string, (text: string) => string])[] = [
+    ['the card component', (text) => sieve().text(text, 400)],
+    ['the server shape mask', (text) => maskText(text).text],
+  ];
+  for (const [door, mask] of doors) {
+    for (const [label, prefix] of CONTROL_PREFIXES) {
+      for (const key of SECRET_KEYS) {
+        it(`${door}: ${label} before ${key}=value`, () => {
+          expect(mask(`${prefix}${key}=${VALUE}`)).not.toContain(VALUE);
+          expect(mask(`x ${prefix}${key}: ${VALUE}`)).not.toContain(VALUE);
+          expect(mask(`{"a":1,${prefix}"${key}":"${VALUE}"}`)).not.toContain(VALUE);
+        });
+      }
+      it(`${door}: ${label} before a bare secret value`, () => {
+        expect(mask(`${prefix}Bearer ${JWT}`)).not.toContain(JWT);
+        expect(mask(`${prefix}${JWT}`)).not.toContain(JWT);
+        expect(mask(`see ${prefix}https://anna:s3cr3tPass9@shop.example.com/x`)).not.toContain(
+          's3cr3tPass9',
+        );
+      });
+    }
+  }
+
+  it('the card component keeps the letters a lone introducer stood before', () => {
+    expect(sieve().text('\u009bhello world')).toBe('hello world');
   });
 });
 

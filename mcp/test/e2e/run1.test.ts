@@ -12,6 +12,7 @@ import type { RunScript } from '../fake-backend/routes/executions.js';
 import { SHOP_IDS } from '../golden/index.js';
 import { SHOP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
 import { environmentId, runScript, setupSteps, worldFlows, type Step } from './driver.js';
+import { opPayloadsOf } from '../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -224,8 +225,8 @@ describe('run 1 on the fake backend', () => {
     expect(bound.project.name).toBe('shop');
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(state.opPayloads).toEqual({});
+    ) as object;
+    expect(opPayloadsOf(state)).toEqual({});
 
     // No result, log line or file under loadcraft/ holds the canary; the .env files are untouched.
     rig.assertClean();

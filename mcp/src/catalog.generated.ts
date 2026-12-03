@@ -11,6 +11,7 @@ export const TOOL_NAMES = [
   "process_wait",
   "process_cancel",
   "process_set_choices",
+  "process_watch",
   "project_list",
   "project_get",
   "project_create",
@@ -420,11 +421,20 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
           "flows",
           "scenarios",
           "data",
-          "runs"
+          "runs",
+          "journeys"
         ],
         "default": "summary",
         "from_state": null,
-        "doc": "One section to list in full; default: the compact summary."
+        "doc": "One section to list in full; journeys: the saved journey suggestions; default: the compact summary."
+      },
+      {
+        "name": "query",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": null,
+        "doc": "With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored)."
       },
       {
         "name": "operation",
@@ -458,7 +468,7 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "type": "boolean",
         "default": false,
         "from_state": null,
-        "doc": "Set only by the LoadCraft panel."
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -738,6 +748,92 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     },
     "known_debt": null
   },
+  "process_watch": {
+    "name": "process_watch",
+    "module": "process",
+    "full_name": "mcp__plugin_loadcraft_lc__process_watch",
+    "v1_name": null,
+    "tier": "core",
+    "audience": "mod",
+    "always_load": false,
+    "kind": "composite",
+    "class": "read",
+    "safety": "read",
+    "secret": false,
+    "consent": {
+      "level": 1,
+      "level3_reason": null,
+      "by_argument": null,
+      "escalate_to_3": [],
+      "target_traffic": null,
+      "scope": null,
+      "cost": null,
+      "card": null,
+      "resolve": [],
+      "snapshot": false,
+      "follow_ups": [],
+      "freeze": [],
+      "max_items": null
+    },
+    "undo": {
+      "reversible": null,
+      "ways": [],
+      "reason": null
+    },
+    "log": {
+      "args": "{timeout_s}s",
+      "result": "changed {changed}"
+    },
+    "route": null,
+    "description": "For the LoadCraft mod: waits up to timeout_s for a change of the workspace state or of the tracked operation; returns at once on a change. Models do not call it.",
+    "next_steps": [],
+    "pending_operations": null,
+    "requires_capability": null,
+    "requires_user_interaction": false,
+    "views": null,
+    "arguments": [
+      {
+        "name": "since",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 100,
+        "from_state": null,
+        "doc": "The cursor of the previous answer; without it the answer is the current state and a cursor."
+      },
+      {
+        "name": "timeout_s",
+        "type": "integer",
+        "min": 1,
+        "max": 25,
+        "default": 20,
+        "from_state": null,
+        "doc": "Seconds to wait for a change (1-25)."
+      },
+      {
+        "name": "operation",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": null,
+        "doc": "An operation handle (<kind>:<id>) whose phase and status changes also end the wait."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod; a call without it is refused."
+      }
+    ],
+    "shows_content": null,
+    "install_allow": false,
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "override_reason": null
+    },
+    "known_debt": null
+  },
   "project_list": {
     "name": "project_list",
     "module": "project",
@@ -870,6 +966,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "max_items": 3,
         "from_state": null,
         "doc": "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -1302,6 +1405,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": false,
         "from_state": null,
         "doc": "true: values inherited from the default environment are resolved (with env only)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -1632,6 +1742,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": false,
         "from_state": null,
         "doc": "true: the list of stored versions instead (not with docs_id)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -1742,6 +1859,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": 50,
         "from_state": null,
         "doc": "How many endpoints of the list to return (1-200)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -2461,7 +2585,15 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
+      }
+    ],
     "shows_content": null,
     "install_allow": true,
     "annotations": {
@@ -2616,6 +2748,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": false,
         "from_state": null,
         "doc": "true: your own role and permissions instead of the list."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -2840,7 +2979,15 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -4214,6 +4361,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": 50,
         "from_state": null,
         "doc": "How many flows to return (1-200)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -4287,6 +4441,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "max_length": 200,
         "from_state": "ids.flow_ids",
         "doc": "The flow: its id or name; default: the only flow of this workspace."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -5407,6 +5568,21 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": 50,
         "from_state": null,
         "doc": "How many scenarios to return (1-200)."
+      },
+      {
+        "name": "query",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": null,
+        "doc": "Only the scenarios whose name contains this text (case and accents ignored)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -6703,6 +6879,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": 50,
         "from_state": null,
         "doc": "How many compositions to return (1-200)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -7694,6 +7877,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "type": "uuid",
         "from_state": "ids.composition_id",
         "doc": "The composition (not with scenario_id)."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -7944,7 +8134,15 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": false,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -8035,6 +8233,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": 0,
         "from_state": null,
         "doc": "With include rows: the first row."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -9193,6 +9398,11 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
           "path": "ids.env_id",
           "arg": "env",
           "explicit": true
+        },
+        {
+          "path": "ids.composition_id",
+          "arg": "composition_id",
+          "explicit": true
         }
       ],
       "max_items": null
@@ -9213,7 +9423,57 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "requires_capability": null,
     "requires_user_interaction": true,
     "views": null,
-    "arguments": null,
+    "arguments": [
+      {
+        "name": "composition_id",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "from_state": "ids.composition_id",
+        "doc": "The composition or scenario whose slot reads the accounts: its id or name; default: the one of this workspace."
+      },
+      {
+        "name": "slot",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 200,
+        "required": true,
+        "from_state": null,
+        "doc": "Key of the data slot that reads the accounts, as the data plan shows it."
+      },
+      {
+        "name": "count",
+        "type": "integer",
+        "min": 1,
+        "max": 20000,
+        "required": true,
+        "from_state": null,
+        "doc": "How many accounts the provisioning leaves in the dataset; the same count again finishes an interrupted one."
+      },
+      {
+        "name": "environment_id",
+        "type": "uuid",
+        "from_state": "ids.env_id",
+        "doc": "The environment the accounts are created on; default: the environment of this workspace."
+      },
+      {
+        "name": "register_operation",
+        "type": "string",
+        "min_length": 1,
+        "max_length": 300,
+        "from_state": null,
+        "doc": "The operation of the API spec that creates an account (METHOD:/path or operation id); only when no flow holds a register request."
+      },
+      {
+        "name": "max_wait_s",
+        "type": "integer",
+        "min": 0,
+        "max": 3600,
+        "default": 100,
+        "from_state": null,
+        "doc": "Seconds the call waits for the end; at most 100 (a larger value counts as 100)."
+      }
+    ],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
@@ -9296,6 +9556,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "default": false,
         "from_state": null,
         "doc": "Also check whether the data is enough for that load."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -9652,6 +9919,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "max_items": 1,
         "from_state": null,
         "doc": "\"results\": the headline numbers of each run."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -9882,6 +10156,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "max_length": 120,
         "from_state": null,
         "doc": "One load profile with its injection steps (name or id); without it, the list."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -10079,6 +10360,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "max_length": 120,
         "from_state": null,
         "doc": "One saved run (name or id); without it, the list."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -11096,6 +11384,13 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
         "type": "uuid|run_handle|baseline",
         "from_state": "choices.run.compare_to",
         "doc": "The run to compare with (handle or UUID), or \"baseline\" for the pinned baseline of this run; default: the choice of this workspace."
+      },
+      {
+        "name": "from_panel",
+        "type": "boolean",
+        "default": false,
+        "from_state": null,
+        "doc": "Set only by the LoadCraft mod."
       }
     ],
     "shows_content": null,
@@ -14513,17 +14808,17 @@ export const MODULES: Readonly<Record<ModuleName, CatalogModule>> = {
     "subagent": null,
     "skill": "Rdzeń: stan procesu, wznowienie, czekanie, anulowanie, odpowiedź na kartę i zapis decyzji; używa go rozmowa główna (i mod: zapis decyzji).",
     "state_in": "cały process[project_id]",
-    "state_out": "step, choices.*, pending[] (decyzje i wyniki), operations[], problems[]",
+    "state_out": "step, choices.*, operations[], problems[]",
     "subagent_tools": null,
     "subagent_tools_default_mode": null,
     "subagent_model": null,
     "counts": {
-      "tools": 4,
+      "tools": 5,
       "operations": 13,
       "atomic": 2,
-      "composite": 1,
+      "composite": 2,
       "process": 1,
-      "level1": 4,
+      "level1": 5,
       "level2": 0,
       "level3": 0
     },
@@ -14531,7 +14826,8 @@ export const MODULES: Readonly<Record<ModuleName, CatalogModule>> = {
       "process_get_status",
       "process_wait",
       "process_cancel",
-      "process_set_choices"
+      "process_set_choices",
+      "process_watch"
     ]
   },
   "project": {
@@ -15278,6 +15574,16 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
         "level": 1
       }
     ]
+  },
+  "process_watch": {
+    "module": "process",
+    "level": 1,
+    "class": "read",
+    "log": {
+      "args": "{timeout_s}s",
+      "result": "changed {changed}"
+    },
+    "undo": []
   },
   "project_list": {
     "module": "project",
@@ -18632,6 +18938,7 @@ export const DEFAULT_MODE: readonly ToolName[] = [
   "process_wait",
   "process_cancel",
   "process_set_choices",
+  "process_watch",
   "project_list",
   "project_get",
   "project_create",

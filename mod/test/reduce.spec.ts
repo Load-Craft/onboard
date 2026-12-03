@@ -185,8 +185,26 @@ describe('reduce: the data block of process_get_status', () => {
       project: { name: 'shop', id: SHOP_IDS.project },
       environment: { name: 'qa', protected: true },
       step: 7,
+      hint: 'no_analysis',
+      nextStep: 'results_get_report',
       done: [1, 2, 3, 4, 5, 6],
       lastExecution: 'e-3f9a12c4',
+      setup: {
+        missing: [],
+        flows: 2,
+        scenarios: 2,
+        recording: false,
+        uncertain: 0,
+        oldDocs: 0,
+        needsInput: 0,
+      },
+      runs: {
+        last: { when: Date.parse('2026-11-22T10:00:00.000Z'), target: 'checkout' },
+        environments: [
+          { name: 'perf', protected: false },
+          { name: 'qa', protected: true },
+        ],
+      },
       ended: [],
       skipped: [],
       updatedAt: NOW,
@@ -405,9 +423,13 @@ describe('the state holds no secret', () => {
         'done',
         'ended',
         'environment',
+        'hint',
+        'nextStep',
         'isStale',
         'lastExecution',
         'project',
+        'runs',
+        'setup',
         'skipped',
         'step',
         'updatedAt',
@@ -449,6 +471,14 @@ describe('signal', () => {
     expect(parseDataBlock({ ...ok, isError: true })).toBeUndefined();
     expect(parseDataBlock({ content: [{ type: 'text', text: 'not json' }] })).toBeUndefined();
     expect(parseDataBlock({ content: [] })).toBeUndefined();
+    // lines after the data (a link, a note about the log) do not hide it
+    const json = JSON.stringify(STATUS);
+    for (const tail of ['↗ https://app.example.com/p/1', 'note\n↗ https://app.example.com/p/1']) {
+      expect(parseDataBlock({ content: [{ type: 'text', text: `${json}\n${tail}` }] })).toEqual(
+        STATUS,
+      );
+    }
+    expect(parseDataBlock({ content: [{ type: 'text', text: '↗ link only' }] })).toBeUndefined();
     expect(parseDataBlock(undefined)).toBeUndefined();
   });
 });

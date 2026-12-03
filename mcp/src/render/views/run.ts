@@ -169,6 +169,11 @@ export interface RunLiveNumbers {
   readonly p95Ms: number | null;
   /** A fraction, 0 to 1. */
   readonly errorRate: number | null;
+  /**
+   * Users active now while the live socket of the run is fresh; otherwise the peak the backend
+   * stored for the run, absent while it holds none.
+   */
+  readonly users?: number;
 }
 
 /** Where a run stands while it is followed; the progress line is drawn from it. */

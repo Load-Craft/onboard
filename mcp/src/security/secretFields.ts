@@ -28,6 +28,8 @@ const SECRET_FIELD = new RegExp(
     'pwd',
     'has[lł]o',
     'secret',
+    'sekret',
+    '(?:^|[^a-z])klucz(?:$|[^a-z])',
     'token',
     'credential',
     '(?:api|private|access)[_-]?key',
@@ -83,8 +85,27 @@ function isKindWord(name: string, value: unknown): boolean {
   return typeof value === 'string' && isKindField(name);
 }
 
-export function isSecretField(name: string): boolean {
+/**
+ * A field name in one spelling: accents folded (`Hasło` → `haslo`), a camelCase boundary, a space or
+ * a dot turned into `_` (`apiKey`, `api key`, `api.key` → `api_key`), lowercase. A column or a header
+ * written with a space is the same name as one written with `_` or `-`.
+ */
+export function normalizeFieldName(name: string): string {
+  return name
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .replace(/ł/giu, 'l')
+    .replace(/(\p{Ll}|\d)(\p{Lu})/gu, '$1_$2')
+    .replace(/[\s.]+/gu, '_')
+    .toLowerCase();
+}
+
+function nameCounts(name: string): boolean {
   return SECRET_FIELD.test(name) && !TOKEN_ENDPOINT_FIELD.test(name) && !isKindField(name);
+}
+
+export function isSecretField(name: string): boolean {
+  return nameCounts(name) || nameCounts(normalizeFieldName(name));
 }
 
 /**

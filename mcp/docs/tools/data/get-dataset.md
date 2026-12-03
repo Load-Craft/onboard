@@ -70,3 +70,7 @@ Text only.
   failing dataset read, a page past the last row.
 - Adversary: sentinel in a password cell, in a cell of a plain column and in a 500 answer; an instruction in a cell stays one
   line; secret columns by name even when the backend calls them plain; argument outside the catalog refused.
+
+## Panel read (`from_panel`)
+
+With `from_panel: true` (the mod only) the call changes no state and writes no journal entry. Cells of `include: rows` go through the mask; columns of secrets (by meaning or by name) are hidden whole and listed in `hidden_columns`.

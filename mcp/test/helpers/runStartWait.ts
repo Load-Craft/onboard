@@ -23,6 +23,7 @@ import { seedShop } from '../fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './clock.js';
 import { ENV } from './runStartCall.js';
 import { toolRig, type RigCallResult, type ToolRig } from './rig.js';
+import { opPayloadsOf } from './opPayloads.js';
 
 export const NOW = Date.parse('2026-11-22T11:00:00Z');
 export const BOUND = {
@@ -167,10 +168,7 @@ export const gets = (r: ToolRig, suffix = ''): number =>
 export function operations(r: ToolRig): Record<string, unknown> {
   try {
     const file = join(r.workspace, 'loadcraft', '.cache', 'state.json');
-    const state = JSON.parse(readFileSync(file, 'utf8')) as {
-      opPayloads?: Record<string, unknown>;
-    };
-    return state.opPayloads ?? {};
+    return opPayloadsOf(readFileSync(file, 'utf8'));
   } catch {
     return {};
   }

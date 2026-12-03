@@ -42,6 +42,7 @@ import {
   SPLIT,
   writesOf,
 } from './shared.js';
+import { opPayloadsOf } from '../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -239,8 +240,8 @@ function expectEndState(run: ScriptRun, handles: DescribeHandles | undefined): v
 
   const state = JSON.parse(
     readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
-  ) as { opPayloads: Record<string, unknown> };
-  expect(state.opPayloads).toEqual({});
+  ) as object;
+  expect(opPayloadsOf(state)).toEqual({});
 
   // The password of the account and the token: in no result, no log line, no file, no socket.
   for (const result of run.results) assertNoCanary(result.calls.map((call) => call.text));

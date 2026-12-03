@@ -1,6 +1,6 @@
 // process_answer and process_set_decision are retired (the owner's decision): no tool of the server has
 // either name, a call to one is an unknown tool, and no code accepts the approval of one card for another
-// call. An old state file that still holds `pending[]` cards parses, and nothing reads or runs them.
+// call. An old state file that still holds `pending[]` cards is kept aside, and nothing reads or runs them.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -90,7 +90,7 @@ describe('no approval covers another call', () => {
 });
 
 describe('an old state file with pending cards', () => {
-  it('parses, the cards stay where they are, and no call reads or runs them', async () => {
+  it('is kept aside as a backup, the cards do not reach the new state, and no call reads or runs them', async () => {
     const r = await toolRig({
       tools: [processGetStatus],
       world: (fake) => {
@@ -145,13 +145,15 @@ describe('an old state file with pending cards', () => {
         created_at: '2026-11-29T11:00:00.000Z',
       },
     ];
-    writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+    const old = `${JSON.stringify({ ...state, schema: 3 }, null, 2)}\n`;
+    writeFileSync(file, old);
     const second = await r.call('process_get_status', {});
     expect(second.isError, second.text).toBe(false);
-    // nothing ran: no request to the backend for the stored call, the card is as it was written
+    // nothing ran: no request to the backend for the stored call; the old file is the backup, the card is not in the new state
     expect(r.fake.calls.filter((c) => c.method === 'POST')).toEqual([]);
-    const after = JSON.parse(readFileSync(file, 'utf8')) as typeof state;
-    const pending = (after.process[PROJECT]?.['pending'] ?? []) as { id: string; status: string }[];
-    expect(pending.map((card) => [card.id, card.status])).toEqual([['p-0000000a', 'granted']]);
+    expect(readFileSync(`${file}.bak`, 'utf8')).toBe(old);
+    const after = JSON.parse(readFileSync(file, 'utf8')) as typeof state & { schema: number };
+    expect(after.schema).toBe(4);
+    expect(readFileSync(file, 'utf8')).not.toContain('p-0000000a');
   });
 });

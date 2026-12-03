@@ -48,6 +48,7 @@ import { seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { waitFor } from './helpers/async.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
+import { opPayloadsOf } from './helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -74,9 +75,7 @@ const structured = (result: RigCallResult): Structured => result.outcome as Stru
 const stateOperations = (r: ToolRig): string[] => {
   try {
     const text = readFileSync(join(r.workspace, 'loadcraft/.cache/state.json'), 'utf8');
-    return Object.keys(
-      (JSON.parse(text) as { opPayloads?: Record<string, unknown> }).opPayloads ?? {},
-    );
+    return Object.keys(opPayloadsOf(text));
   } catch {
     return [];
   }

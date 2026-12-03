@@ -79,3 +79,7 @@ model uses to pick `env` for later tools; a panel is planned and would show the 
 ## Out of scope
 
 Writes (`project_save_env`), the connection test and the conformance check.
+
+## Panel read (`from_panel`)
+
+The mod sets `from_panel: true` for its panel. The call changes no state and writes no journal entry. Data: addresses as scheme plus masked host and port (no credentials, path, query), authentication as `{type, keys: [], state}` with state `set`, `missing` or `none` (never a key name or value), names of headers and variables only. The text view shows the same masked data. A call of the model is unchanged.

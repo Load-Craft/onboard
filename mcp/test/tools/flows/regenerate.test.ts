@@ -31,6 +31,7 @@ import type { CallResult } from '../../helpers/mcp.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type RegenerateFlowRequest = components['schemas']['RegenerateFlowRequest'];
@@ -117,7 +118,6 @@ const code = (result: RigCallResult | CallResult): string | undefined =>
 
 const stateOf = (r: ToolRig) =>
   JSON.parse(readFileSync(join(r.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8')) as {
-    opPayloads?: Record<string, unknown>;
     process: Record<string, { steps: Record<string, { checks: Record<string, unknown> }> }>;
   };
 
@@ -216,7 +216,7 @@ describe('flows_regenerate: the run', () => {
     expect(stateOf(rg.r).process[PROJECT]?.steps['flows']?.checks['flows_built']).toMatchObject({
       ok: true,
     });
-    expect(stateOf(rg.r).opPayloads ?? {}).toEqual({});
+    expect(opPayloadsOf(stateOf(rg.r))).toEqual({});
   });
 
   it('the description defaults to the one the flow was generated from; skip_validators goes through', async () => {
@@ -258,7 +258,7 @@ describe('flows_regenerate: the run', () => {
     expect(first.isError, first.text).toBe(false);
     const handle = `flow_generation:${rg.runs.runs[0] ?? ''}`;
     expect(first.text).toContain(handle);
-    expect(Object.keys(stateOf(rg.r).opPayloads ?? {})).toEqual([handle]);
+    expect(Object.keys(opPayloadsOf(stateOf(rg.r)))).toEqual([handle]);
     const waited = await settle(
       rg,
       rg.r.call('process_wait', { operation: handle, max_wait_s: 100 }),

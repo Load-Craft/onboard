@@ -1,7 +1,14 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { NEW_KEY, State } from '../src/workspace/processState.js';
+import {
+  LIMITS,
+  NEW_KEY,
+  Operation,
+  Process,
+  State,
+  pruneProcess,
+} from '../src/workspace/processState.js';
 
 const schemaPath = new URL('../src/workspace/processState.ts', import.meta.url);
 const catalogPath = new URL('../catalog/stan-procesu.ts', import.meta.url);
@@ -35,7 +42,7 @@ function proc(ids: Record<string, unknown>): Record<string, unknown> {
 }
 
 function state(processMap: Record<string, unknown>): unknown {
-  return { schema: 3, process: processMap };
+  return { schema: 4, process: processMap };
 }
 
 describe('schemat stanu procesu', () => {
@@ -93,5 +100,81 @@ describe('schemat stanu procesu', () => {
     expect(
       State.safeParse(state({ [PROJECT]: proc({ project_id: PROJECT, extra: 1 }) })).success,
     ).toBe(false);
+  });
+  describe('schemat 4', () => {
+    const row = {
+      handle: 'test_run:r-1',
+      kind: 'test_run',
+      module: 'run',
+      tool: 'run_start',
+      status: 'running',
+      started_at: NOW,
+      updated_at: NOW,
+    };
+    const withOperations = (operations: unknown[]): unknown =>
+      state({ [PROJECT]: { ...proc({ project_id: PROJECT }), operations } });
+
+    it('schema 3 i starsze nie przechodzą, 4 tak; revision domyślnie 0', () => {
+      expect(State.safeParse({ schema: 3 }).success).toBe(false);
+      expect(State.safeParse({ schema: 1 }).success).toBe(false);
+      expect(State.parse({ schema: 4 }).revision).toBe(0);
+      expect(State.parse({ schema: 4, revision: 7 }).revision).toBe(7);
+      expect(State.safeParse({ schema: 4, revision: -1 }).success).toBe(false);
+      expect(State.safeParse({ schema: 4, revision: 1.5 }).success).toBe(false);
+    });
+
+    it('proces nie ma pending[]: pole z poprzedniego schematu nie przechodzi (strictObject)', () => {
+      expect(
+        State.safeParse(state({ [PROJECT]: { ...proc({ project_id: PROJECT }), pending: [] } }))
+          .success,
+      ).toBe(false);
+      expect('pending' in Process.shape).toBe(false);
+    });
+
+    it('stan nie ma sekcji opPayloads: ładunek leży w wierszu operacji', () => {
+      expect('opPayloads' in State.shape).toBe(false);
+      expect('payload' in Operation.shape).toBe(true);
+    });
+
+    it('work_since jest opcjonalne i musi być czasem ISO', () => {
+      expect(State.safeParse(state({ [NEW_KEY]: proc({}) })).success).toBe(true);
+      expect(State.safeParse(state({ [NEW_KEY]: { ...proc({}), work_since: NOW } })).success).toBe(
+        true,
+      );
+      expect(
+        State.safeParse(state({ [NEW_KEY]: { ...proc({}), work_since: 'wczoraj' } })).success,
+      ).toBe(false);
+    });
+
+    it('wiersz operacji niesie ładunek do LIMITS.op_payload_kb; ponad limit nie przechodzi', () => {
+      expect(
+        State.safeParse(withOperations([{ ...row, payload: { saved: { a: 1 } } }])).success,
+      ).toBe(true);
+      expect(State.safeParse(withOperations([{ ...row, payload: null }])).success).toBe(true);
+      const big = 'x'.repeat(LIMITS.op_payload_kb * 1024 + 1);
+      expect(State.safeParse(withOperations([{ ...row, payload: big }])).success).toBe(false);
+    });
+
+    it('pruneProcess zostawia ładunek trwającej operacji i zabiera go wierszowi o statusie końcowym', () => {
+      const now = Date.parse(NOW);
+      const pruned = pruneProcess(
+        {
+          log: [],
+          reads: [],
+          problems: [],
+          operations: [
+            { ...row, payload: 1 },
+            { ...row, handle: 'test_run:r-2', status: 'done', payload: 2 },
+            { ...row, handle: 'test_run:r-3', status: 'waiting_user', payload: 3 },
+          ],
+        },
+        now,
+      );
+      expect(pruned.operations.map((o) => [o.handle, 'payload' in o])).toEqual([
+        ['test_run:r-1', true],
+        ['test_run:r-2', false],
+        ['test_run:r-3', true],
+      ]);
+    });
   });
 });

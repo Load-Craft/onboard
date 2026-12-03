@@ -32,6 +32,16 @@ const RULES: Record<string, Rule[]> = {
       ["Keep the line", "Drop the line"],
     ],
     [
+      "a list whose tool takes query is read again with the word of the user",
+      "is read again with the user's word as `query`",
+      ["with the user's word as", "without the user's word as"],
+    ],
+    [
+      "any other list is filtered from the rows at hand, not read again",
+      "for any other list, filter the rows you have and do not call the tool again",
+      ["do not call the tool again", "call the tool again"],
+    ],
+    [
       "a number maps to the name in the same table",
       "Map each number to the name or handle in the same table",
       ["in the same table", "from your memory of an earlier list"],

@@ -24,8 +24,8 @@ const BUILT = join(MOD, 'register.js');
 
 /** The server the mod calls, as `/mcp` lists it. */
 const SERVER = 'plugin:loadcraft:lc';
-/** The only tools the mod may call: the read-only status, and `process_cancel` behind the user's yes. */
-const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['process_get_status']);
+/** The only tools the mod may call: the read-only status and its wait for a change, and `process_cancel` behind the user's yes. */
+const READ_ONLY_TOOLS: ReadonlySet<string> = new Set(['process_get_status', 'process_watch']);
 const AFTER_CONSENT_TOOLS: ReadonlySet<string> = new Set(['process_cancel']);
 /** Arguments a literal `process_get_status` call of the mod may carry: it reads, nothing else. */
 const GET_STATUS_KEYS: ReadonlySet<string> = new Set([
@@ -37,17 +37,30 @@ const GET_STATUS_KEYS: ReadonlySet<string> = new Set([
   'project',
   'from_panel',
 ]);
+/** The arguments a call of the wait may carry; `since` and `operation` only when there is one. */
+const WATCH_KEYS: ReadonlySet<string> = new Set([
+  'format',
+  'from_panel',
+  'timeout_s',
+  'since',
+  'operation',
+]);
 /** The events the mod may hook. */
 const EVENTS: ReadonlySet<string> = new Set([
   'session.start',
   'tool.call',
   'ui.render',
   'command.run',
+  // The ring and the closing of the panel (`ui.focus`, `ui.close`), for its own pane only.
+  'ui.focus',
+  'ui.close',
 ]);
 /** The drawings the mod may take over; never the permission prompt or a question card. */
-const COMPONENTS: ReadonlySet<string> = new Set(['AbovePrompt', 'ToolUse', 'ToolResult']);
+const COMPONENTS: ReadonlySet<string> = new Set(['AbovePrompt', 'ToolUse', 'ToolResult', 'Pane']);
 /** The atoms of `$.state`, each written from one function only. */
-const ATOMS = ['session', 'progress', 'bars', 'consent'] as const;
+const ATOMS = ['session', 'progress', 'bars', 'consent', 'connection', 'ask', 'details'] as const;
+/** The values kept per id (a family), written through a reference whose `id` is added at the call. */
+const FAMILIES = ['panelData'] as const;
 
 /** What a mod must never touch: network, files, programs, secrets, the model, other tools. */
 const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
@@ -57,8 +70,9 @@ const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
   ['$.env', /\$\s*\??\.\s*env\b/u],
   ['$.settings', /\$\s*\??\.\s*settings\b/u],
   ['$.model', /\$\s*\??\.\s*model\b/u],
-  // The mod puts no text into the conversation: no `$.prompt` at all.
-  ['$.prompt', /\$\s*\??\.\s*prompt\b/u],
+  // The mod puts no text into the conversation: of `$.prompt` only `read` and `fill` (the panel's phrase
+  // goes in the box, and the person sends it), never `submit` or anything else.
+  ['$.prompt', /\$\s*\??\.\s*prompt\b(?!\s*\??\.\s*(?:fill|read)\b)/u],
   ['$.agent', /\$\s*\??\.\s*agent\b/u],
   // $.tool.call, .check, .run, .register: each runs, approves or adds a tool.
   ['$.tool', /\$\s*\??\.\s*tool\b/u],
@@ -66,7 +80,7 @@ const FORBIDDEN: readonly (readonly [string, RegExp])[] = [
   ['session.append', /\bsession\s*\??\.\s*append\b/u],
   ['tool.check', /\btool\s*\??\.\s*check\b/u],
   ['tool.run', /\btool\s*\??\.\s*run\b/u],
-  ['prompt.*', /\bprompt\s*\??\.\s*[A-Za-z_]/u],
+  ['prompt.*', /\bprompt\s*\??\.\s*(?!fill\b|read\b)[A-Za-z_]/u],
   ['fetch', /\bfetch\b/u],
   ['process.env', /\bprocess\s*\??\.\s*env\b/u],
   ['XMLHttpRequest', /\bXMLHttpRequest\b/u],
@@ -411,14 +425,33 @@ describe('Z1: what the mod never touches', () => {
 
 describe('Z1: the mod puts no text into the conversation', () => {
   for (const [name, code] of MODULES) {
-    it(`${name}: no $.prompt call and no sendChoice`, () => {
-      const prompts = nodes(code.file).filter(
+    const promptCalls = nodes(code.file).filter(
+      (node): node is Ts.CallExpression =>
+        ts.isCallExpression(node) && dollarChain(node.expression)?.startsWith('$.prompt') === true,
+    );
+
+    it(`${name}: no $.prompt call but the read and the fill of the panel's phrase, and no sendChoice`, () => {
+      const others = nodes(code.file).filter(
         (node) =>
-          (ts.isCallExpression(node) && dollarChain(node.expression)?.startsWith('$.prompt')) ===
-            true ||
+          (ts.isCallExpression(node) &&
+            dollarChain(node.expression)?.startsWith('$.prompt') === true &&
+            !['$.prompt.fill', '$.prompt.read'].includes(dollarChain(node.expression) ?? '')) ||
           (ts.isIdentifier(node) && node.text === 'sendChoice'),
       );
-      expect(prompts.map((node) => node.getText().slice(0, 80))).toEqual([]);
+      expect(others.map((node) => node.getText().slice(0, 80))).toEqual([]);
+    });
+
+    it(`${name}: one read and one fill, both in fillPhrase, which never sends`, () => {
+      expect(promptCalls.map((node) => dollarChain(node.expression)).sort()).toEqual([
+        '$.prompt.fill',
+        '$.prompt.read',
+      ]);
+      for (const call of promptCalls) {
+        const fn = enclosing(call);
+        // The hook of the panel does not call it: the press handler does, through `fillPhrase`.
+        const holder = fn === undefined ? undefined : (fn as Ts.FunctionDeclaration).name?.text;
+        expect(holder, call.getText().slice(0, 60)).toBe('fillPhrase');
+      }
     });
   }
 });
@@ -428,11 +461,22 @@ describe('Z1: every call back into the server is on the closed list', () => {
     const known = constants(scope);
     const calls = mcpCalls(code, known);
 
-    it(`${name}: each $.mcp.call names the LoadCraft server and a listed tool as literals`, () => {
+    it(`${name}: each $.mcp.call names the LoadCraft server and a listed tool as literals (but the panel's reads)`, () => {
       expect(calls.length).toBeGreaterThan(0);
       for (const call of calls) {
         const where = `${name}: ${call.node.getText().slice(0, 120)}`;
         expect(call.server, where).toBe(SERVER);
+        if (call.tool === undefined) {
+          // The one call whose tool is a variable is the panel's read: it takes only a tool of
+          // PANEL_READS, as data and marked as the panel's own (`panelReadCall`), and says so before the call.
+          const fn = enclosing(call.node) as Ts.FunctionDeclaration | undefined;
+          expect(fn?.name?.text, where).toBe('panelRead');
+          expect(fn?.getText(), where).toMatch(/panelReadCall\(tool,\s*args\)/u);
+          expect(fn?.getText(), where).toMatch(
+            /if\s*\(call\s*===\s*(?:undefined|void 0)\)\s*throw/u,
+          );
+          continue;
+        }
         expect(call.tool, where).toBeDefined();
         expect(call.tool, `${where}: run_start is never called by the mod`).not.toBe('run_start');
         expect(
@@ -463,6 +507,30 @@ describe('Z1: every call back into the server is on the closed list', () => {
         if (args === undefined || !ts.isObjectLiteralExpression(args)) continue;
         for (const key of objectKeys(args)) {
           expect(GET_STATUS_KEYS.has(key), `${name}: process_get_status with ${key}`).toBe(true);
+        }
+      }
+    });
+
+    it(`${name}: a literal process_watch call only waits, with the arguments of a wait`, () => {
+      const waits = calls.filter((item) => item.tool === 'process_watch');
+      expect(waits, `${name}: one wait call`).toHaveLength(1);
+      for (const call of waits) {
+        const args = call.node.arguments[2];
+        expect(args, call.node.getText()).toBeDefined();
+        if (args === undefined || !ts.isObjectLiteralExpression(args)) {
+          throw new Error(`${name}: the wait takes an object literal`);
+        }
+        for (const key of objectKeys(args)) {
+          expect(WATCH_KEYS.has(key), `${name}: process_watch with ${key}`).toBe(true);
+        }
+        // `...(x.since === undefined ? {} : { since: x.since })`, as the bundle words it too: the one spread that is allowed.
+        const spread =
+          /^\(?\s*\w+\.(since|operation)\s*===\s*(?:undefined|void 0)\s*\?\s*\{\s*\}\s*:\s*\{\s*(since|operation):\s*\w+\.(since|operation)\s*\}\s*\)?$/u;
+        for (const property of args.properties.filter(ts.isSpreadAssignment)) {
+          const text = property.expression.getText();
+          expect(text, `${name}: ${text}`).toMatch(spread);
+          const [, a, b, c] = spread.exec(text) ?? [];
+          expect(new Set([a, b, c]).size, `${name}: ${text}`).toBe(1);
         }
       }
     });
@@ -642,15 +710,20 @@ describe('the hooks and calls that claude plugin validate lists', () => {
       [...ATOMS].sort(),
     );
     expect(listOf(EXPECTED['state writes'] as string)).toEqual(
-      [...ATOMS].map((atom) => `loadcraft.${atom}`).sort(),
+      [...ATOMS, ...FAMILIES].map((atom) => `loadcraft.${atom}`).sort(),
     );
-    for (const atom of ATOMS) {
+    for (const atom of [...ATOMS, ...FAMILIES]) {
       const writers = new Set<FunctionLike | undefined>();
       for (const node of nodes(REGISTER_TS.file)) {
         if (!ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) continue;
         if (node.expression.text !== 'update') continue;
         const target = node.arguments[1];
-        if (target !== undefined && ts.isIdentifier(target) && target.text === atom) {
+        // An atom, or a member of a family: `{ ...panelData, id }`.
+        const named =
+          target !== undefined && ts.isObjectLiteralExpression(target)
+            ? target.properties.find(ts.isSpreadAssignment)?.expression
+            : target;
+        if (named !== undefined && ts.isIdentifier(named) && named.text === atom) {
           // The writer is the outermost function below register (a top-level helper or a hook).
           let fn = enclosing(node);
           while (fn !== undefined && enclosing(fn) !== undefined && !ts.isFunctionDeclaration(fn)) {
@@ -669,8 +742,10 @@ describe('the hooks and calls that claude plugin validate lists', () => {
       (node): node is Ts.CallExpression =>
         ts.isCallExpression(node) && dollarChain(node.expression) === '$.store.set',
     );
-    // The mod keeps nothing in the store: no preference, no key of a card.
-    expect(stores).toEqual([]);
-    expect(/\$\s*\.\s*store\b/u.test(REGISTER_TS.bare)).toBe(false);
+    // The mod keeps one thing in the store: the place in the panel (group, section, item id), under
+    // one key, written from one function.
+    expect(stores.map((node) => node.arguments[0]?.getText())).toEqual(['PLACE_KEY']);
+    expect((enclosing(stores[0] as Ts.Node) as Ts.FunctionDeclaration).name?.text).toBe('goTo');
+    expect(constants([REGISTER_TS, ...SOURCES]).get('PLACE_KEY')).toBe('panel.place');
   });
 });

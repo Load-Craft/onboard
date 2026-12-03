@@ -185,6 +185,19 @@ describe('catalog.generated.ts: typy i stałe', () => {
     expect(DEFAULT_MODE.length + EXTENDED.length).toBe(TOOL_NAMES.length);
   });
 
+  it('katalog opisuje schemat 4 stanu: revision i epoch, bez pending i opPayloads', () => {
+    const raw = JSON.parse(readFileSync(catalogPath, 'utf8')) as RawCatalog & {
+      state: { schema: number; zod: string; error_codes: string[] };
+    };
+    const paths = raw.state.fields.map((field) => field.path);
+    expect(raw.state.schema).toBe(4);
+    expect(raw.state.zod).toBe(readFileSync(join(root, 'catalog', 'stan-procesu.ts'), 'utf8'));
+    expect(paths).toEqual(expect.arrayContaining(['revision', 'epoch', 'work_since']));
+    expect(paths).not.toContain('pending');
+    expect(paths).not.toContain('opPayloads');
+    expect(raw.state.error_codes).toEqual(['env_missing']);
+  });
+
   it('ALWAYS_LOAD to rdzeń procesu, EXTENDED to moduły poza trybem domyślnym', () => {
     expect(ALWAYS_LOAD).toContain('process_get_status');
     for (const name of EXTENDED) expect(CATALOG[name].tier).toBe('extended');

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { trafficDelete } from '../../../src/tools/traffic/delete.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
   sampleSnapshot,
@@ -70,7 +70,7 @@ function stateFile(snapshotId: string): string {
     ...empty,
     choices: { ...empty.choices, run: { ...empty.choices.run, traffic_snapshot_id: snapshotId } },
   };
-  return JSON.stringify({ schema: 3, process: { [PROJECT]: process } });
+  return JSON.stringify({ schema: 4, process: { [PROJECT]: process } });
 }
 
 function rig(options: Options = {}): Promise<ToolRig> {

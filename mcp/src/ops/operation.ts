@@ -18,7 +18,7 @@ import { ToolError } from '../errors.js';
 import { LoadcraftApiError } from '../http/apiError.js';
 import type { DoneOutcome, Link, OperationProgress, PendingData } from '../outcome.js';
 import type { EndedRow, StateCache } from '../workspace/cache.js';
-import { OPERATION_MODULE } from '../workspace/migrate.js';
+import { OPERATION_MODULE } from '../workspace/rows.js';
 import { ChannelLost, ChannelUnavailable, DEFAULT_RECONNECT, openChannel } from '../ws/channel.js';
 import type { ChannelHandle, ClientMessage, ReconnectPolicy } from '../ws/channel.js';
 import { FrameParseError } from '../ws/frames.js';
@@ -27,6 +27,7 @@ import type { ChannelParams } from '../ws/url.js';
 import { observeWait } from '../telemetry/seam.js';
 import { abortError } from './clock.js';
 import { pollUntil } from './poll.js';
+import { OPERATION_KINDS, type OperationKindName } from './kinds.js';
 import { createWriteChain, type WriteChain } from './writeChain.js';
 
 // ---- handles ----------------------------------------------------------------------------
@@ -34,27 +35,7 @@ import { createWriteChain, type WriteChain } from './writeChain.js';
 /** The name of a WebSocket channel, for the code that is generic over the channel of a kind (`src/tools/kit/operation.ts`). */
 export type KindChannel = Channel;
 
-/** Kinds accepted by the `process_wait` tool. */
-export const OPERATION_KINDS = [
-  'setup_analysis',
-  'refine',
-  'batch_generation',
-  'flow_generation',
-  'har_generation',
-  'har_split',
-  'scenario_generation',
-  'self_check',
-  'record_run',
-  'test_run',
-  'analysis',
-  'account_provision',
-  'drift_check',
-  'test_types_generation',
-  'functional_run',
-  'payload_generation',
-  'dataset_generation',
-] as const;
-export type OperationKindName = (typeof OPERATION_KINDS)[number];
+export { OPERATION_KINDS, type OperationKindName } from './kinds.js';
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const HANDLE_FORMAT = '<kind>:<id>, e.g. "test_run:0b5c77aa-…"';
@@ -136,6 +117,11 @@ export interface KindSnapshot {
     readonly p95Ms: number | null;
     /** Percent points: 0.6 is 0.6%. */
     readonly errorPct: number | null;
+    /**
+     * Users active now, from the live socket of the run while its frame is fresh. Without one it is
+     * the peak the backend stored for the run, absent while it holds none.
+     */
+    readonly users?: number;
   };
   /** What the operation waits for from the user, when it does. */
   readonly needsUser?: string;
@@ -154,6 +140,8 @@ export interface KindSnapshot {
 
 /** One reading of an operation, in the shape `process_get_status` returns for `operation`. */
 export interface OperationSnapshot {
+  /** Contract number of the block (`process_get_status` with `operation` sets it): `1`. */
+  readonly v?: 1;
   readonly operation: string;
   readonly kind: OperationKindName;
   readonly phase?: string;
@@ -165,6 +153,8 @@ export interface OperationSnapshot {
     readonly rps: number | null;
     readonly p95_ms: number | null;
     readonly error_pct: number | null;
+    /** The peak of concurrent users the backend stored for the run; absent while it holds none. */
+    readonly users?: number;
   };
   readonly needs_user?: string;
   readonly target?: { readonly kind: string; readonly name: string };
@@ -417,6 +407,7 @@ export function defineOperationKind<S, D, V, C extends Channel = Channel>(
                 rps: shown.live.rps,
                 p95_ms: shown.live.p95Ms,
                 error_pct: shown.live.errorPct,
+                ...(shown.live.users === undefined ? {} : { users: shown.live.users }),
               },
             }),
         ...(shown.needsUser === undefined ? {} : { needs_user: shown.needsUser }),

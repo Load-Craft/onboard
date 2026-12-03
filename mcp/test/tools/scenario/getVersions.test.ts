@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { scenarioGetVersions } from '../../../src/tools/scenario/getVersions.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedScenarioVersions, type SeededVersion } from '../../fake-backend/routes/scenario.js';
@@ -34,7 +34,7 @@ const BOUND = JSON.stringify({
 function stateFile(scenarios: Record<string, string>): string {
   const empty = newProcess(PROJECT, NOW);
   const state = {
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids: { ...empty.ids, scenario_ids: scenarios } } },
   };
   State.parse(state);

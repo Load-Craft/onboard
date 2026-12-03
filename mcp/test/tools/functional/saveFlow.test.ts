@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { functionalRestoreFlow } from '../../../src/tools/functional/restoreFlow.js';
 import { functionalSaveFlow } from '../../../src/tools/functional/saveFlow.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import {
   put,
@@ -71,7 +71,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   if (options.docs !== undefined) {
     const empty = newProcess(SHOP_IDS.project, '2026-11-27T12:00:00.000Z');
     const state = {
-      schema: 3,
+      schema: 4,
       process: {
         [SHOP_IDS.project]: { ...empty, ids: { ...empty.ids, docs_id: options.docs } },
       },

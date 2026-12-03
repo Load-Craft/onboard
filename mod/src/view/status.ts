@@ -26,6 +26,8 @@ export interface OperationSnapshot {
     readonly p95_ms: number | null;
     /** Percent points: 0.6 is 0.6%. */
     readonly error_pct: number | null;
+    /** Virtual users running now, when the server says (absent: never a planned number). */
+    readonly users?: number;
   };
   /** What the operation waits for from the user. */
   readonly needs_user?: string;
@@ -79,6 +81,12 @@ function number(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
 }
 
+/** `{ users }` for a count of virtual users the server gave (a whole number, not negative), else nothing. */
+function users(value: unknown): { users?: number } {
+  const count = number(value);
+  return count === undefined || count < 0 ? {} : { users: Math.round(count) };
+}
+
 /** True when the phase is one an operation does not come back from. */
 export function isTerminal(snapshot: OperationSnapshot): boolean {
   return snapshot.phase !== undefined && ENDED_PHASES.has(snapshot.phase);
@@ -118,6 +126,7 @@ export function parseSnapshot(data: unknown): OperationSnapshot | undefined {
             rps: number(live['rps']) ?? null,
             p95_ms: number(live['p95_ms']) ?? null,
             error_pct: number(live['error_pct']) ?? null,
+            ...users(live['users']),
           },
         }),
     ...(typeof needsUser === 'string' && inline(needsUser) !== '' ? { needs_user: needsUser } : {}),
@@ -169,7 +178,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       batch_generation: 'batch generation',
       flow_generation: 'flow generation',
       scenario_generation: 'scenario generation',
-      self_check: 'data check',
+      self_check: 'self-check',
       record_run: 'recording',
       test_run: 'test',
       analysis: 'analysis',
@@ -188,7 +197,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       batch_generation: 'generowanie zestawu',
       flow_generation: 'generowanie flow',
       scenario_generation: 'generowanie scenariuszy',
-      self_check: 'sprawdzenie danych',
+      self_check: 'samosprawdzenie',
       record_run: 'nagrywanie',
       test_run: 'test',
       analysis: 'analiza',

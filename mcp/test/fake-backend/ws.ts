@@ -1,4 +1,4 @@
-// WebSocket side of the fake backend: the ten channels of contracts/ws-frames.json on the port of
+// WebSocket side of the fake backend: the channels of contracts/ws-frames.json on the port of
 // the HTTP fake, with the behaviour of the real channels (no history on connect, a refine job
 // cancelled after 45 s without a watcher, a HAR split abandoned when the socket goes, handshake
 // requirements) driven by the test clock. Every frame the fake sends is checked against the frame
@@ -143,6 +143,8 @@ function matchesType(type: string, value: unknown): boolean {
       return typeof value === 'string';
     case 'integer':
       return typeof value === 'number' && Number.isInteger(value);
+    case 'number':
+      return typeof value === 'number' && Number.isFinite(value);
     case 'boolean':
       return typeof value === 'boolean';
     case 'array':
@@ -266,6 +268,8 @@ const TERMINAL_TYPES: Record<Channel, ReadonlySet<string>> = {
   testTypes: new Set(['test-types:complete', 'test-types:error']),
   payloadGen: new Set(['payload-gen:complete', 'payload-gen:error']),
   gatlingFeeder: new Set(['gatling-feeder:complete', 'gatling-feeder:error']),
+  // the plugin reads only live_metrics; the run ends by REST, the socket stays open
+  gatlingExecution: new Set(),
 };
 
 function taskKey(name: Channel, params: Readonly<Record<string, string>>): string {
@@ -433,6 +437,7 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
       case 'testTypes':
       case 'payloadGen':
       case 'gatlingFeeder':
+      case 'gatlingExecution':
         // Nothing is stored: a socket that connects after a frame was sent never sees it.
         broadcast(task, frame);
         if (terminal) finish(task);
@@ -493,7 +498,14 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
     req: IncomingMessage,
     params: Readonly<Record<string, string>>,
   ): string | undefined => {
-    if (name !== 'har' && name !== 'describe') return undefined;
+    if (name !== 'har' && name !== 'describe' && name !== 'gatlingExecution') return undefined;
+    if (name === 'gatlingExecution') {
+      // Only the Authorization header carries the token (the real socket also reads ?token=, the
+      // plugin must not use it), and the project is a query parameter.
+      const query = new URL(req.url ?? '/', 'http://fake.invalid').searchParams;
+      if (query.has('token')) return 'token_in_address';
+      if ((query.get('project_id') ?? '') === '') return 'project_missing';
+    }
     if (name === 'describe') {
       const problem = originProblem(req.headers.origin, req.headers.host);
       if (problem !== undefined) return problem;
@@ -530,6 +542,7 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
       case 'testTypes':
       case 'payloadGen':
       case 'gatlingFeeder':
+      case 'gatlingExecution':
         return;
     }
   };
@@ -575,7 +588,8 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
         name === 'healthCheck' ||
         name === 'testTypes' ||
         name === 'payloadGen' ||
-        name === 'gatlingFeeder'
+        name === 'gatlingFeeder' ||
+        name === 'gatlingExecution'
       ) {
         task = createTask(name, params);
       } else {

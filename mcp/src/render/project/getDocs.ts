@@ -3,6 +3,7 @@
 // The texts arrive made one line and masked by the tool (`content` of tools/moduleCall.ts).
 
 import type { Translator } from '../../context.js';
+import type { ItemFields } from '../../status/itemStatus.js';
 
 export type DocsKind = 'openapi' | 'asyncapi';
 
@@ -26,6 +27,10 @@ export interface DocsItem {
   readonly is_current: boolean | null;
   /** It is `ids.docs_id` of the state. */
   readonly selected: boolean;
+  /** `status` and `reasons` of a version, and the flows pinned to it (null: not read): a read made for the panel only. */
+  readonly status?: ItemFields['status'];
+  readonly reasons?: ItemFields['reasons'];
+  readonly pinned_flows?: number | null;
 }
 
 export interface DocsData {
@@ -40,6 +45,8 @@ export interface DocsData {
   readonly current_id: string | null;
   readonly docs: DocsItem | null;
   readonly versions: readonly DocsItem[];
+  /** In the panel's list of versions: whether the flows read for the pin counts were all the project has. */
+  readonly flows_complete?: boolean;
 }
 
 const KIND_NAME: Readonly<Record<DocsKind, string>> = {

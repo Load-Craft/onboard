@@ -21,9 +21,9 @@ import {
   type ProvenanceLine,
 } from '../../render/views/projectProfile.js';
 import { projectIdOf } from '../kit/transitional.js';
-import { content } from '../moduleCall.js';
+import { content, masked } from '../moduleCall.js';
 import { moduleTool } from '../moduleTool.js';
-import { openUncertain, readProfile, shownProfile } from './profile.js';
+import { openUncertain, readProfile, shownProfile, type ShownProfile } from './profile.js';
 import { PROJECT_GET } from './meta.generated.js';
 
 const INCLUDE = ['stats', 'setup', 'telemetry'] as const;
@@ -84,6 +84,21 @@ async function telemetryOf(ctx: ToolContext, projectId: string): Promise<{ label
     : { label: content(ctx, data.telemetry_source.label, 120) };
 }
 
+/**
+ * The profile as a view shows it: the texts the project's own people wrote (notes, endpoints, domains) pass the
+ * mask of a third party's text, whole and as they are (no cut, line breaks kept), the other values stay.
+ */
+function maskedProfile(ctx: ToolContext, profile: ShownProfile): ShownProfile {
+  const mask = (value: unknown): unknown => {
+    if (typeof value === 'string') return masked(ctx, value);
+    if (Array.isArray(value)) return value.map(mask);
+    return value;
+  };
+  return Object.fromEntries(
+    Object.entries(profile).map(([field, value]) => [field, mask(value)]),
+  ) as ShownProfile;
+}
+
 export const projectGet = moduleTool(PROJECT_GET, {
   title: 'Get the profile of a LoadCraft project',
   input: {
@@ -112,7 +127,7 @@ export const projectGet = moduleTool(PROJECT_GET, {
     const name = content(ctx, stored.name, 120);
     const data: ProjectGetData = {
       project: { id: projectId, name },
-      profile: shownProfile(stored.stored),
+      profile: maskedProfile(ctx, shownProfile(stored.stored)),
       uncertain: [...new Set([...openUncertain(ctx.state.process()), ...recorded])],
       ...(gate.provenance.length === 0 ? {} : { provenance: gate.provenance }),
       ...(stats === undefined ? {} : { stats }),

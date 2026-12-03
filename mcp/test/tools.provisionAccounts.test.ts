@@ -38,6 +38,7 @@ import {
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { connect, type McpSession } from './helpers/mcp.js';
 import { CANARY, toolRig, type ToolRig } from './helpers/rig.js';
+import { opPayloadsOf } from './helpers/opPayloads.js';
 
 const NOW = Date.parse('2026-11-22T10:30:00Z');
 const BOUND = {
@@ -826,8 +827,7 @@ function stateFile(r: ToolRig): {
 
 function operationHandles(r: ToolRig): string[] {
   const file = join(r.workspace, 'loadcraft/.cache/state.json');
-  const state = JSON.parse(readFileSync(file, 'utf8')) as { opPayloads?: Record<string, unknown> };
-  return Object.keys(state.opPayloads ?? {});
+  return Object.keys(opPayloadsOf(readFileSync(file, 'utf8')));
 }
 
 /** The status of the row of `handle` in any process of the state file. */

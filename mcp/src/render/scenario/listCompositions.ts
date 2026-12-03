@@ -4,6 +4,7 @@
 // text of the backend of its own.
 
 import type { Translator } from '../../context.js';
+import type { ItemFields } from '../../status/itemStatus.js';
 
 export interface CompositionItem {
   readonly id: string;
@@ -17,6 +18,13 @@ export interface CompositionItem {
   /** The stored verdict of the last check; null when the answer carries none. */
   readonly valid: boolean | null;
   readonly updated_at: string | null;
+  /**
+   * Status and reasons of the row, as the other lists of the panel give them (`status` here is the
+   * composition's lifecycle): only in a read made for the panel.
+   */
+  readonly item_status?: ItemFields['status'];
+  readonly reasons?: ItemFields['reasons'];
+  readonly running?: true;
 }
 
 export interface CompositionListData {

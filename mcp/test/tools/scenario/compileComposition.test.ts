@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { scenarioCompileComposition } from '../../../src/tools/scenario/compileComposition.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedDryRun, type DryRunAnswer } from '../../fake-backend/routes/scenarioConsent.js';
@@ -41,7 +41,7 @@ const BOUND = JSON.stringify({
 function stateFile(composition: string | null): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const ids = composition === null ? empty.ids : { ...empty.ids, composition_id: composition };
-  return JSON.stringify({ schema: 3, process: { [PROJECT]: { ...empty, ids } } });
+  return JSON.stringify({ schema: 4, process: { [PROJECT]: { ...empty, ids } } });
 }
 
 interface Options {

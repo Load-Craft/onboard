@@ -71,6 +71,7 @@ const EXPECTED_SERVER: Record<Channel, string[]> = {
   testTypes: ['progress', 'complete', 'error'].map((e) => `test-types:${e}`),
   payloadGen: ['progress', 'complete', 'error'].map((e) => `payload-gen:${e}`),
   gatlingFeeder: ['progress', 'complete', 'error'].map((e) => `gatling-feeder:${e}`),
+  gatlingExecution: ['live_metrics'],
 };
 const EXPECTED_CLIENT: Record<Channel, string[]> = {
   refine: [],
@@ -84,6 +85,7 @@ const EXPECTED_CLIENT: Record<Channel, string[]> = {
   testTypes: [],
   payloadGen: [],
   gatlingFeeder: [],
+  gatlingExecution: [],
 };
 
 /** Describes a zod object shape as {name: required} for comparison with the contract. */
@@ -112,6 +114,8 @@ function sample(key: KeySpec): unknown {
       return 'x';
     case 'integer':
       return 1;
+    case 'number':
+      return 1.5;
     case 'boolean':
       return true;
     case 'array':
@@ -134,7 +138,7 @@ function wire(spec: ChannelSpec, frame: FrameSpec, data: Record<string, unknown>
 }
 
 describe('contract file shape', () => {
-  it('lists exactly the six channels', () => {
+  it('lists exactly the channels of the plugin', () => {
     expect(Object.keys(contract.channels).sort()).toEqual([...CHANNELS].sort());
   });
 
@@ -158,6 +162,7 @@ describe('contract file shape', () => {
       testTypes: 'none',
       payloadGen: 'none',
       gatlingFeeder: 'none',
+      gatlingExecution: 'identity',
     });
   });
 
@@ -427,5 +432,59 @@ describe('client message schemas', () => {
     expect(() =>
       parseFrame('gatlingFeeder', { type: 'gatling-feeder:complete', run_id: 'r1' }),
     ).toThrow(FrameParseError);
+  });
+});
+
+describe('gatlingExecution: live_metrics of a running test', () => {
+  const live = (data: Record<string, unknown>): unknown => ({ type: 'live_metrics', data });
+
+  it('reads the active users and the rate from the flat frame, keeping the other keys', () => {
+    const parsed = parseFrame(
+      'gatlingExecution',
+      live({
+        active_users: 412.5,
+        rps: 87.25,
+        p95_histogram: 910,
+        http_status_counts: { '200': 1 },
+      }),
+    );
+    expect(parsed).toMatchObject({ kind: 'frame', type: 'live_metrics' });
+    if (parsed.kind === 'frame' && parsed.type === 'live_metrics') {
+      expect(parsed.data.data.active_users).toBe(412.5);
+      expect(parsed.data.data.rps).toBe(87.25);
+      expect((parsed.data.data as Record<string, unknown>)['p95_histogram']).toBe(910);
+    }
+  });
+
+  it('is a flat frame: the same keys wrapped in a payload are refused', () => {
+    expect(() =>
+      parseFrame('gatlingExecution', {
+        type: 'live_metrics',
+        payload: { data: { active_users: 1, rps: 1 } },
+      }),
+    ).toThrow(FrameParseError);
+  });
+
+  it('names the nested field when the number is missing or not a number', () => {
+    for (const data of [{ rps: 1 }, { active_users: 'many', rps: 1 }]) {
+      try {
+        parseFrame('gatlingExecution', live(data));
+        expect.unreachable();
+      } catch (e) {
+        expect(e).toBeInstanceOf(FrameParseError);
+        expect((e as FrameParseError).field).toBe('data.active_users');
+      }
+    }
+  });
+
+  it('skips the frames of the channel the plugin does not read, and the status duplicates', () => {
+    for (const type of [
+      'gatling:status_update',
+      'status_update',
+      'live_per_request',
+      'heartbeat',
+    ]) {
+      expect(parseFrame('gatlingExecution', { type })).toEqual({ kind: 'unknown', type });
+    }
   });
 });

@@ -66,7 +66,8 @@ function world(
   options: {
     readonly tool: string;
     readonly facts?: unknown;
-    readonly answer?: string | ((labels: readonly string[]) => string) | undefined;
+    readonly answer?:
+      string | ((labels: readonly string[]) => string | Promise<string>) | undefined;
     readonly surfaces?: readonly string[];
     readonly factsFail?: boolean;
     readonly clock?: boolean;
@@ -82,12 +83,13 @@ function world(
     seen.calls.push({ ...e });
     return { result: 'the tool ran' };
   });
-  on('tool.call', { tool: 'AskUserQuestion' }, ($, e) => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e) => {
     const [first] = e.questions;
     const labels = first.options.map((option: { label: string }) => option.label);
     seen.questions.push({ question: first.question, labels });
     if (options.answer === undefined) return { deny: 'The user dismissed the question.' };
-    const answer = typeof options.answer === 'function' ? options.answer(labels) : options.answer;
+    const answer =
+      typeof options.answer === 'function' ? await options.answer(labels) : options.answer;
     return { result: { answers: { [first.question]: answer } } };
   });
   on('mcp.call', ($, e) => {
@@ -149,8 +151,9 @@ test(
   async ($, on) => {
     const writes: string[] = [];
     on('state.set', ($, e, next) => {
-      // The live line of a running test keeps its own value (`progress`); it is not under test here.
-      if (e.key !== 'progress') writes.push(String(e.key));
+      // The live line of a running test keeps its own value (`progress`), and the band's note that a
+      // question is open (`ask`) is not a consent or a session either; neither is under test here.
+      if (e.key !== 'progress' && e.key !== 'ask') writes.push(String(e.key));
       return next(e);
     });
     let pick = NO;
@@ -422,7 +425,8 @@ test('process_get_status without from_panel reaches the tool', CONFIGURED, async
 function stopWorld(
   on: Parameters<Parameters<typeof test>[1]>[1],
   options: {
-    readonly answer?: string | ((labels: readonly string[]) => string) | undefined;
+    readonly answer?:
+      string | ((labels: readonly string[]) => string | Promise<string>) | undefined;
     readonly running?: boolean;
   },
 ) {
@@ -444,12 +448,13 @@ function stopWorld(
     return { value: undefined };
   });
   on('ui.status', () => ({ value: undefined }));
-  on('tool.call', { tool: 'AskUserQuestion' }, ($, e) => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e) => {
     const [first] = e.questions;
     const labels = first.options.map((option: { label: string }) => option.label);
     seen.questions.push({ question: first.question, labels });
     if (options.answer === undefined) return { deny: 'The user dismissed the question.' };
-    const answer = typeof options.answer === 'function' ? options.answer(labels) : options.answer;
+    const answer =
+      typeof options.answer === 'function' ? await options.answer(labels) : options.answer;
     return { result: { answers: { [first.question]: answer } } };
   });
   on('mcp.call', ($, e) => {
@@ -468,11 +473,15 @@ async function startedTest($: Parameters<Parameters<typeof test>[2]>[0]) {
   await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
 }
 
-test('the one command is registered at the start', CONFIGURED, async ($, on) => {
-  const seen = stopWorld(on, { answer: NO });
-  await startedTest($);
-  expect(seen.registered).toEqual(['loadcraft-stop']);
-});
+test(
+  'the stop command and the panel command are registered at the start',
+  CONFIGURED,
+  async ($, on) => {
+    const seen = stopWorld(on, { answer: NO });
+    await startedTest($);
+    expect(seen.registered).toEqual(['loadcraft-stop', 'loadcraft-panel']);
+  },
+);
 
 test('/loadcraft-stop asks first; a yes calls process_cancel once', CONFIGURED, async ($, on) => {
   const seen = stopWorld(on, { answer: YES });
@@ -523,3 +532,135 @@ test('without a test in progress: a toast, no question, no cancel', POLISH, asyn
   expect(seen.cancels).toEqual([]);
   expect(seen.toasts).toEqual(['LoadCraft: brak testu w toku']);
 });
+
+// ---- While the mod waits for the user, the band says so -------------------------------------------
+
+const BAND_PROPS = {
+  hasSurvey: false,
+  isCollapsed: false,
+  isWorking: false,
+  maxRows: 10,
+  bodyColumns: 200,
+  scroll: { offset: 0, bodyRows: 9 },
+  view: {},
+};
+
+type Kit = Parameters<Parameters<typeof test>[2]>[0];
+
+/** The text of the band's row that carries the decision, or `undefined` when the band shows none. */
+async function decisionRow($: Kit): Promise<string | undefined> {
+  const ui = await $.ui.mount({
+    plugin: 'loadcraft',
+    surface: 'terminal',
+    component: 'AbovePrompt',
+    props: BAND_PROPS,
+  });
+  try {
+    return (await ui.find({ type: 'Text', text: /decyzj/ }))?.text;
+  } finally {
+    await ui.unmount();
+  }
+}
+
+/**
+ * The answer of a user who is thinking: `answer` is what the question waits for, `isOpen` resolves
+ * once the question is there, `release` lets the user decide (the second label, the no).
+ */
+function thinking() {
+  let release: () => void = () => undefined;
+  let opened: () => void = () => undefined;
+  const decided = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const isOpen = new Promise<void>((resolve) => {
+    opened = resolve;
+  });
+  const answer = async (labels: readonly string[]): Promise<string> => {
+    opened();
+    await decided;
+    return labels[1] ?? '';
+  };
+  return { isOpen, release, answer };
+}
+
+test(
+  '/loadcraft-stop: while its question is open the band shows the decision, after it, not',
+  POLISH,
+  async ($, on) => {
+    const question = thinking();
+    const seen = stopWorld(on, { answer: question.answer });
+    on('tool.call', { tool: RUN_TEST }, () => ({
+      ref: 1,
+      result: `Running ${HANDLE}`,
+      text: `Running ${HANDLE}`,
+    }));
+    await startedTest($);
+    await $.tool.call({ tool: RUN_TEST, ...RUN_ARGS });
+    expect(await decisionRow($)).toBeUndefined();
+
+    const stopping = $.command.run({ command: 'loadcraft-stop' });
+    await question.isOpen;
+    const during = await decisionRow($);
+    question.release();
+    await stopping;
+
+    expect(during).toContain('⏸ Czeka na Twoją decyzję');
+    expect(seen.cancels).toEqual([]);
+    expect(await decisionRow($)).toBeUndefined();
+  },
+);
+
+test(
+  'the question of consent: the band shows the decision while it is open, whatever the answer',
+  POLISH,
+  async ($, on) => {
+    const question = thinking();
+    world(on, { tool: PROVISION_ACCOUNTS, facts: STATUS, answer: question.answer });
+    on('session.start', () => ({ cwd: '/work' }));
+    await startedTest($);
+
+    const calling = $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
+    await question.isOpen;
+    const during = await decisionRow($);
+    question.release();
+    const result = await calling;
+
+    expect(during).toContain('Czeka na Twoją decyzję');
+    expect(JSON.stringify(result)).toContain('[user_declined]');
+    expect(await decisionRow($)).toBeUndefined();
+  },
+);
+
+for (const name of [
+  'process_get_status',
+  'process_watch',
+  'project_get_docs',
+  'flows_list',
+  'flows_get',
+  'scenario_list',
+  'scenario_list_compositions',
+  'data_get_slots',
+  'run_get_profiles',
+  'run_plan',
+  'run_get_saved',
+  'run_list',
+  'results_compare_runs',
+]) {
+  test(`a model that sets from_panel on ${name} is refused`, CONFIGURED, async ($, on) => {
+    const seen = world(on, { tool: `${PREFIX}${name}` });
+
+    const result = await $.tool.call({ tool: `${PREFIX}${name}`, from_panel: true });
+
+    expect(result).toMatchObject({ deny: expect.stringContaining('from_panel') });
+    expect(seen.calls).toHaveLength(0);
+  });
+
+  test(`${name} without from_panel reaches the tool`, CONFIGURED, async ($, on) => {
+    const seen = world(on, { tool: `${PREFIX}${name}` });
+
+    const result = await $.tool.call({ tool: `${PREFIX}${name}` });
+
+    expect(result).toMatchObject({ result: 'the tool ran' });
+    expect(seen.calls).toHaveLength(1);
+  });
+}

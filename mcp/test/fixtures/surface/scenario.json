@@ -517,6 +517,17 @@
             "minimum": 1,
             "maximum": 200
           },
+          "query": {
+            "description": "Only the scenarios whose name contains this text (case and accents ignored).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -550,6 +561,11 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 200
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
           },
           "format": {
             "default": "text",

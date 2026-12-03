@@ -84,3 +84,10 @@ Text only: the endpoints serve the model that builds flows; the mod shows flows,
 ## Out of scope
 
 Importing documentation (`project_import_docs`) and the versions of the documentation (`project_get_docs`).
+
+## Panel read (`from_panel`)
+
+The mod sets `from_panel: true` for its panel (always with `docs_id` and `limit: 200`). The call changes no state and writes no
+journal entry. A list answer then also carries `by_method`: how many of the matching endpoints each method has, counted over
+all of them and not over the part the list shows (`{"GET": 31, "POST": 12}`, the method in upper case). The endpoint texts pass
+the same mask as for the model. A call of the model is unchanged and has no `by_method`.

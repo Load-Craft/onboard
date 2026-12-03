@@ -143,7 +143,7 @@ describe('state cache', () => {
     expect(Object.keys(file)).toEqual(
       expect.arrayContaining(['schema', 'process', 'suggestions', 'harSessions', 'drafts']),
     );
-    expect(file['schema']).toBe(3);
+    expect(file['schema']).toBe(4);
   });
 
   it('creates .cache/.gitignore with * on first write only', async () => {
@@ -370,7 +370,10 @@ describe('links leaving the workspace', () => {
     mkdirSync(join(root, 'loadcraft/.cache'), { recursive: true });
     writeFileSync(
       join(root, 'loadcraft/.cache/state.json'),
-      JSON.stringify({ schema: 1, drafts: { d: { savedAt: Date.now(), value: 'x' } } }),
+      JSON.stringify({
+        schema: 4,
+        drafts: { d: { savedAt: new Date().toISOString(), value: 'x' } },
+      }),
     );
     const c = cache();
     expect(c.get('drafts', 'd')?.value).toBe('x');

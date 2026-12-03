@@ -7,14 +7,26 @@
  */
 
 import { inline } from '../../mcp/src/render/primitives.js';
-import type { BarEnd, BarRow, ModBars } from './state/types.js';
+import { LIMIT, safe } from './safe.js';
+import {
+  OPERATION_STATUSES,
+  RUN_VERDICTS,
+  type BarEnd,
+  type BarRow,
+  type ModBars,
+  type RecentEnd,
+} from './state/types.js';
+import type { OperationSnapshot } from './view/status.js';
 
 /** A bar that ended stays on screen, as finished, for this long. */
 export const FINISHED_MS = 6000;
+/** The end of an operation is kept this long, for the result the band shows after it (`FLASH_MS`). */
+export const RECENT_MS = 15_000;
 /** More bars than this are not read: a handful of long operations is all a session has. */
 export const MAX_BARS = 8;
 const MAX_STAGE = 160;
 const MAX_FINISHED = 4;
+const MAX_RECENT = 4;
 
 type Dict = Readonly<Record<string, unknown>>;
 
@@ -68,6 +80,9 @@ export function parseBars(data: unknown): readonly BarRow[] | undefined {
         : undefined;
     const n = count(item['n']);
     const m = count(item['m']);
+    const status = OPERATION_STATUSES.find((word) => word === item['status']);
+    const label = text(item['label']);
+    const clean = label === undefined ? '' : safe(label, LIMIT.label);
     rows.push({
       call: inline(call, 80),
       ...(handle === undefined ? {} : { handle: inline(handle, 160) }),
@@ -79,6 +94,8 @@ export function parseBars(data: unknown): readonly BarRow[] | undefined {
       startedAt,
       updatedAt,
       open: item['open'],
+      ...(status === undefined ? {} : { status }),
+      ...(clean === '' ? {} : { label: clean }),
     });
     if (rows.length >= MAX_BARS) break;
   }
@@ -136,11 +153,102 @@ export function withBars(
     return { row, until: now + FINISHED_MS, ...(end === undefined ? {} : { end }) };
   });
   const finished = [...kept, ...ended].slice(-MAX_FINISHED);
-  const next: ModBars = { rows, finished };
+  // An operation that is listed again went on: its end is not one.
+  const back = (item: RecentEnd): boolean =>
+    item.handle !== undefined && rows.some((row) => row.handle === item.handle);
+  const recent = gone.reduce<readonly RecentEnd[]>(
+    (list, row) => withRecent(list, endOf(row, now, ends), now),
+    alive(bars.recent, now).filter((item) => !back(item)),
+  );
+  const next: ModBars = { rows, finished, ...(recent.length === 0 ? {} : { recent }) };
+  return JSON.stringify(next) === JSON.stringify(bars) ? bars : next;
+}
+
+const isTestRow = (row: BarRow): boolean => row.kind === 'test_run' || row.tool === 'run_start';
+
+/** The record of the end of the operation of `row`, at `now`. */
+function endOf(row: BarRow, now: number, ends: BarEnds): RecentEnd {
+  const end = row.handle === undefined ? undefined : ends[row.handle];
+  return {
+    at: now,
+    test: isTestRow(row),
+    ...(end === undefined ? {} : { end }),
+    ...(row.handle === undefined ? {} : { handle: row.handle }),
+    ...(row.kind === undefined ? {} : { kind: row.kind }),
+    tool: row.tool,
+  };
+}
+
+/** The records of the ends still within `RECENT_MS` of `now`. */
+function alive(list: readonly RecentEnd[] | undefined, now: number): readonly RecentEnd[] {
+  return (list ?? []).filter(({ at }) => now - at < RECENT_MS);
+}
+
+/**
+ * `list` with `entry` in it: a record of the same handle is one end, so the two are joined (the
+ * moment of the first kept, what the later one knows laid over it).
+ */
+function withRecent(
+  list: readonly RecentEnd[],
+  entry: RecentEnd,
+  now: number,
+): readonly RecentEnd[] {
+  const same = list.find((item) => item.handle !== undefined && item.handle === entry.handle);
+  const merged: RecentEnd = same === undefined ? entry : { ...same, ...entry, at: same.at };
+  return [...list.filter((item) => item !== same), merged]
+    .filter(({ at }) => now - at < RECENT_MS)
+    .slice(-MAX_RECENT);
+}
+
+/** How a phase of a snapshot that ended says the operation ended. */
+const END_OF_PHASE: Readonly<Record<string, BarEnd>> = {
+  completed: 'done',
+  cancelled: 'cancelled',
+  failed: 'failed',
+  abandoned: 'failed',
+};
+
+/**
+ * The record of the end a snapshot of a test that is over tells at `now`: how it ended, the run, the
+ * numbers it ended on and the environment it ran on. `verdict` is the one of the run in the status,
+ * when the status listed it (a word the band does not know is left out). `undefined` for a snapshot
+ * of an operation that goes on, or of another kind.
+ */
+export function recentOfSnapshot(
+  snapshot: OperationSnapshot,
+  now: number,
+  verdict?: string,
+): RecentEnd | undefined {
+  const end = END_OF_PHASE[snapshot.phase ?? ''];
+  if (snapshot.kind !== 'test_run' || end === undefined) return undefined;
+  const known = RUN_VERDICTS.find((word) => word === verdict);
+  const { live } = snapshot;
+  return {
+    at: now,
+    test: true,
+    end,
+    handle: snapshot.operation,
+    ...(snapshot.run === undefined ? {} : { run: snapshot.run }),
+    ...(known === undefined ? {} : { verdict: known }),
+    ...(live?.p95_ms == null ? {} : { p95Ms: live.p95_ms }),
+    ...(live?.error_pct == null ? {} : { errorPct: live.error_pct }),
+    durationS: snapshot.load_elapsed_s ?? snapshot.elapsed_s,
+    ...(snapshot.environment === undefined ? {} : { environment: snapshot.environment }),
+  };
+}
+
+/**
+ * The bars with the end of an operation noted: how the snapshot of a test that ended says it ended
+ * (the numbers, the run, the verdict once the status lists the run). A record of an end the bars
+ * already hold is completed, not repeated.
+ */
+export function withEnd(bars: ModBars, end: RecentEnd, now: number): ModBars {
+  const recent = withRecent(alive(bars.recent, now), end, now);
+  const next: ModBars = { rows: bars.rows, finished: bars.finished, recent };
   return JSON.stringify(next) === JSON.stringify(bars) ? bars : next;
 }
 
 /** True while anything is on screen or about to be: a timer has something to do. */
 export function hasBars(bars: ModBars): boolean {
-  return bars.rows.length > 0 || bars.finished.length > 0;
+  return bars.rows.length > 0 || bars.finished.length > 0 || (bars.recent ?? []).length > 0;
 }

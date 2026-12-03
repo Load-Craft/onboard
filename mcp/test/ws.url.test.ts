@@ -49,6 +49,8 @@ describe('channelRequirement', () => {
     expect(channelRequirement('har')).toBe('identity');
     expect(channelRequirement('describe')).toBe('identity_and_origin');
     for (const id of ids) {
+      // The execution socket takes the token in a header although the AsyncAPI document lists no security for it.
+      if (id === 'gatlingExecution') continue;
       const { security, requiresOrigin } = CHANNELS[id];
       const expected = requiresOrigin
         ? 'identity_and_origin'
@@ -60,7 +62,40 @@ describe('channelRequirement', () => {
   });
 });
 
+describe('the execution socket', () => {
+  it('presents the token (a header: see openChannel), though the generated table lists no security for it', () => {
+    expect(CHANNELS.gatlingExecution.security).toEqual([]);
+    expect(channelRequirement('gatlingExecution')).toBe('identity');
+  });
+});
+
 describe('channelUrl', () => {
+  it('puts the query parameters after the path and encodes them', () => {
+    const url = channelUrl(
+      'http://localhost:8000/api/v1',
+      'gatlingExecution',
+      { execution_id: 'e-1' },
+      { project_id: 'p 1' },
+    );
+    expect(url.href).toBe('ws://localhost:8000/ws/gatling/executions/e-1?project_id=p+1');
+  });
+
+  it.each(['token', 'Token', 'access_token', 'api_key', 'authorization'])(
+    'refuses a query parameter named %s: a credential never goes into an address',
+    (name) => {
+      expect(() =>
+        channelUrl(
+          'http://localhost:8000',
+          'gatlingExecution',
+          { execution_id: 'e-1' },
+          {
+            [name]: 'x',
+          },
+        ),
+      ).toThrow(/credential/);
+    },
+  );
+
   it('maps http to ws on the origin of the API address, not under its /api/v1 path', () => {
     const url = channelUrl('http://localhost:8000/api/v1', 'scenario', { run_id: 'r-1' });
     expect(url.href).toBe('ws://localhost:8000/ws/gatling-scenario/r-1');

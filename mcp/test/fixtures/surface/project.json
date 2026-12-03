@@ -260,6 +260,11 @@
               "enum": ["stats", "setup", "telemetry"]
             }
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -346,6 +351,11 @@
             "description": "true: the list of stored versions instead (not with docs_id).",
             "type": "boolean"
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -405,6 +415,11 @@
             "minimum": 1,
             "maximum": 200
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -436,6 +451,11 @@
             "description": "true: values inherited from the parent environment are resolved (with env only).",
             "type": "boolean"
           },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -457,6 +477,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -547,6 +572,11 @@
       "inputSchema": {
         "type": "object",
         "properties": {
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
+            "type": "boolean"
+          },
           "format": {
             "default": "text",
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
@@ -571,6 +601,11 @@
           "me": {
             "default": false,
             "description": "true: your own role and permissions instead of the list.",
+            "type": "boolean"
+          },
+          "from_panel": {
+            "default": false,
+            "description": "Set only by the LoadCraft mod.",
             "type": "boolean"
           },
           "format": {

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { scenarioGet } from '../../../src/tools/scenario/get.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import {
   seedShop,
@@ -71,7 +71,7 @@ async function call(format?: 'data') {
         url: 'https://app.loadcraft.io',
         project: { id: PROJECT, name: 'shop' },
       }),
-      'loadcraft/.cache/state.json': JSON.stringify({ schema: 3, process: { [PROJECT]: empty } }),
+      'loadcraft/.cache/state.json': JSON.stringify({ schema: 4, process: { [PROJECT]: empty } }),
     },
   });
   const result = await r.call('scenario_get', {

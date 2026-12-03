@@ -56,3 +56,7 @@ Text only: the list is for the model that picks a dataset; the mod shows the pro
 ## Out of scope
 
 One dataset in detail (`data_get_dataset`).
+
+## Panel read (`from_panel`)
+
+With `from_panel: true` (the mod only) the call changes no state and writes no journal entry; the data is metadata only, as always.

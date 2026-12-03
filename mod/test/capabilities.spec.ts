@@ -13,6 +13,7 @@ const TABLE: Record<string, Record<(typeof SURFACES)[number], boolean>> = {
   ToolUse: { terminal: true, desktop: true, vscode: true },
   ToolResult: { terminal: true, desktop: true, vscode: true },
   ToolProgress: { terminal: true, desktop: false, vscode: false },
+  Pane: { terminal: true, desktop: true, vscode: true },
   Placed: { terminal: true, desktop: false, vscode: false },
   Svg: { terminal: false, desktop: true, vscode: true },
   Raster: { terminal: true, desktop: false, vscode: false },

@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { processGetStatus } from '../../../src/tools/process/getStatus.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { SHOP_IDS } from '../../golden/index.js';
 import { registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
@@ -36,7 +36,7 @@ function stateWith(check: Check | undefined): string {
   const process = newProcess(SHOP_IDS.project, '2026-11-22T10:00:00.000Z');
   const project = process.steps.project;
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: {
       [SHOP_IDS.project]: {
         ...process,

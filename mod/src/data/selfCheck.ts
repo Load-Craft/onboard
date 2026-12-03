@@ -110,9 +110,9 @@ function opt<K extends string, V>(key: K, value: V | undefined): { [P in K]?: V 
   return (value === undefined ? {} : { [key]: value }) as { [P in K]?: V };
 }
 
-function stepOf(item: Dict): CheckStepFact | undefined {
-  const name = line(item['name'], NAME);
-  if (name === undefined) return undefined;
+function stepOf(item: Dict): CheckStepFact {
+  // A step with no name still counts: dropping it would shift the numbers of the steps after it.
+  const name = line(item['name'], NAME) ?? '';
   return {
     name,
     ...opt('method', line(item['method'], 10)),

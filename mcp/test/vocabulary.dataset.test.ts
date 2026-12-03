@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import * as z from 'zod/v4';
 
+import { bandEn, bandPl } from '../src/render/i18n/band.js';
 import { en } from '../src/render/i18n/en.js';
 import { pl } from '../src/render/i18n/pl.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
@@ -62,5 +63,63 @@ describe('the word feeder stays in the client code', () => {
     expect(
       texts({ a: { one: 'x', other: 'Feeders' } }, 'd').filter(([, t]) => FEEDER.test(t)),
     ).toEqual([['d.a.other', 'Feeders']]);
+  });
+});
+
+describe('the words of the band (band.*) are the same in both languages', () => {
+  const slots = (entry: unknown): string[] =>
+    [
+      ...new Set(
+        texts(entry, 'e').flatMap(([, text]) =>
+          [...text.matchAll(/\{(\w+)\}/gu)].map((m) => m[1] ?? ''),
+        ),
+      ),
+    ].sort();
+
+  it('has the same keys', () => {
+    expect(Object.keys(bandPl).sort()).toEqual(Object.keys(bandEn).sort());
+  });
+
+  it('fills the same slots in each key', () => {
+    for (const key of Object.keys(bandEn) as (keyof typeof bandEn)[]) {
+      expect(slots(bandPl[key]), key).toEqual(slots(bandEn[key]));
+    }
+  });
+
+  it('names the seven steps and the eleven phrases', () => {
+    const keys = Object.keys(bandEn);
+    expect(keys.filter((key) => key.startsWith('band.setup.step.'))).toHaveLength(7);
+    expect(keys.filter((key) => key.startsWith('band.setup.phrase.'))).toHaveLength(11);
+  });
+
+  it('gives the Polish count of warnings all the forms the language needs', () => {
+    expect(Object.keys(bandPl['band.setup.warnings']).sort()).toEqual([
+      'few',
+      'many',
+      'one',
+      'other',
+    ]);
+  });
+
+  it('words the eight verdicts, the seven nudges and the ages of the idle band', () => {
+    const keys = Object.keys(bandEn);
+    expect(keys.filter((key) => key.startsWith('band.idle.verdict.'))).toHaveLength(8);
+    expect(
+      keys.filter((key) => key.endsWith('.phrase') && key.startsWith('band.nudge.')),
+    ).toHaveLength(7);
+    expect(keys.filter((key) => key.startsWith('band.idle.ageShort.'))).toHaveLength(4);
+  });
+
+  it('gives the Polish counts of days all the forms the language needs', () => {
+    for (const key of ['band.idle.age.days', 'band.nudge.stale.lead'] as const) {
+      expect(Object.keys(bandPl[key]).sort(), key).toEqual(['few', 'many', 'one', 'other']);
+    }
+  });
+
+  it('is part of the dictionaries of the server, under the same keys', () => {
+    for (const key of Object.keys(bandEn) as (keyof typeof bandEn)[]) {
+      expect(en[key], key).toEqual(bandEn[key]);
+      expect(pl[key], key).toEqual(bandPl[key]);
+    }
   });
 });

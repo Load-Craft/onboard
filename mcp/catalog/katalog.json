@@ -1,6 +1,6 @@
 {
-  "version": 3,
-  "generated": "2026-11-25",
+  "version": 4,
+  "generated": "2026-12-02",
   "numbers": {
     "operations_total": 397,
     "operations_in_tools": 328,
@@ -10,31 +10,31 @@
     "channels_total": 17,
     "channels_in_tools": 15,
     "channels_excluded": 2,
-    "tools_total": 153,
+    "tools_total": 154,
     "tools_v1": 148,
-    "tools_core": 4,
+    "tools_core": 5,
     "tools_always_load": 4,
-    "tools_for_mod": 0,
+    "tools_for_mod": 1,
     "tools_pipeline": 119,
     "tools_extended": 30,
-    "tools_default_mode": 123,
+    "tools_default_mode": 124,
     "tools_by_kind": {
-      "composite": 18,
+      "composite": 19,
       "process": 23,
       "atomic": 112
     },
     "tools_by_class": {
-      "read": 63,
+      "read": 64,
       "write": 47,
       "destructive": 10,
       "costly": 33
     },
     "tools_by_level": {
-      "1": 89,
+      "1": 90,
       "2": 40,
       "3": 24
     },
-    "level1_reads": 63,
+    "level1_reads": 64,
     "level1_writes": 26,
     "tools_level_by_argument": 9,
     "tools_secret": 14,
@@ -54,9 +54,9 @@
     "tools_copilot": 9,
     "tools_direct_fallback": 3,
     "tools_renamed": 18,
-    "tools_added": 5,
+    "tools_added": 6,
     "today_tools": 20,
-    "verbs": 32,
+    "verbs": 33,
     "card_scopes": 19,
     "prefix": "mcp__plugin_loadcraft_lc__",
     "prefix_length": 26,
@@ -64,20 +64,20 @@
     "longest_name": "flows_generate_from_suggestions",
     "longest_name_length": 31,
     "longest_full_length": 57,
-    "names_chars": 6910,
-    "names_chars_default_mode": 5471,
-    "names_chars_saved_by_server_name": 1071,
+    "names_chars": 6949,
+    "names_chars_default_mode": 5510,
+    "names_chars_saved_by_server_name": 1078,
     "names_tokens_estimate": [
-      1728,
-      2303
+      1737,
+      2316
     ],
     "names_tokens_estimate_default_mode": [
-      1368,
-      1824
+      1378,
+      1837
     ],
-    "descriptions_chars": 14126,
-    "description_avg": 92,
-    "state_fields": 80,
+    "descriptions_chars": 14287,
+    "description_avg": 93,
+    "state_fields": 81,
     "state_checks": 33,
     "state_checks_required": 18,
     "state_checks_conditional": 6,
@@ -145,6 +145,7 @@
       "start": "launches a run and follows it; returns a handle when the time limit ends first",
       "wait": "continues an operation by its handle",
       "cancel": "stops an operation by its handle",
+      "watch": "long wait that returns at once on a change of the state; reads only; for the mod",
       "migrate": "re-pins existing objects to the current version of what they depend on, in place; preview saves nothing"
     },
     "objects": {
@@ -276,7 +277,8 @@
         "compare",
         "export",
         "plan",
-        "wait"
+        "wait",
+        "watch"
       ],
       "destructive": [
         "delete",
@@ -1121,17 +1123,17 @@
       "subagent": null,
       "skill": "Rdzeń: stan procesu, wznowienie, czekanie, anulowanie, odpowiedź na kartę i zapis decyzji; używa go rozmowa główna (i mod: zapis decyzji).",
       "state_in": "cały process[project_id]",
-      "state_out": "step, choices.*, pending[] (decyzje i wyniki), operations[], problems[]",
+      "state_out": "step, choices.*, operations[], problems[]",
       "subagent_tools": null,
       "subagent_tools_default_mode": null,
       "subagent_model": null,
       "counts": {
-        "tools": 4,
+        "tools": 5,
         "operations": 13,
         "atomic": 2,
-        "composite": 1,
+        "composite": 2,
         "process": 1,
-        "level1": 4,
+        "level1": 5,
         "level2": 0,
         "level3": 0
       },
@@ -1226,7 +1228,7 @@
             "problems",
             "log",
             "selfCheckViews",
-            "pending"
+            "suggestions"
           ],
           "state_writes": [
             "problems",
@@ -1273,11 +1275,20 @@
                 "flows",
                 "scenarios",
                 "data",
-                "runs"
+                "runs",
+                "journeys"
               ],
               "default": "summary",
               "from_state": null,
-              "doc": "One section to list in full; default: the compact summary."
+              "doc": "One section to list in full; journeys: the saved journey suggestions; default: the compact summary."
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 200,
+              "from_state": null,
+              "doc": "With detail flows, scenarios, runs or journeys: only the rows that contain this text (case and accents ignored)."
             },
             {
               "name": "operation",
@@ -1311,7 +1322,7 @@
               "type": "boolean",
               "default": false,
               "from_state": null,
-              "doc": "Set only by the LoadCraft panel."
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -1380,14 +1391,12 @@
             "payloadGen"
           ],
           "state_reads": [
-            "operations",
-            "pending"
+            "operations"
           ],
           "state_writes": [
             "operations",
             "steps",
-            "problems",
-            "pending"
+            "problems"
           ],
           "next_steps": [],
           "pending_operations": null,
@@ -1591,13 +1600,11 @@
             "operations",
             "ids.run_id",
             "ids.functional_run_id",
-            "ids.har_session_id",
-            "pending"
+            "ids.har_session_id"
           ],
           "state_writes": [
             "operations",
-            "steps",
-            "pending"
+            "steps"
           ],
           "next_steps": [],
           "pending_operations": null,
@@ -1684,6 +1691,100 @@
           "install_allow": false,
           "annotations": {
             "readOnlyHint": false,
+            "destructiveHint": false,
+            "override_reason": null
+          },
+          "known_debt": null
+        },
+        {
+          "name": "process_watch",
+          "full_name": "mcp__plugin_loadcraft_lc__process_watch",
+          "v1_name": null,
+          "tier": "core",
+          "audience": "mod",
+          "always_load": false,
+          "kind": "composite",
+          "class": "read",
+          "safety": "read",
+          "secret": false,
+          "consent": {
+            "level": 1,
+            "level3_reason": null,
+            "by_argument": null,
+            "escalate_to_3": [],
+            "target_traffic": null,
+            "scope": null,
+            "cost": null,
+            "card": null,
+            "resolve": [],
+            "snapshot": false,
+            "follow_ups": [],
+            "freeze": [],
+            "max_items": null
+          },
+          "undo": {
+            "reversible": null,
+            "ways": [],
+            "reason": null
+          },
+          "log": {
+            "args": "{timeout_s}s",
+            "result": "changed {changed}"
+          },
+          "route": null,
+          "description": "For the LoadCraft mod: waits up to timeout_s for a change of the workspace state or of the tracked operation; returns at once on a change. Models do not call it.",
+          "operations": [],
+          "also_calls": [],
+          "channels": [],
+          "state_reads": [
+            "operations",
+            "selfCheckViews",
+            "log"
+          ],
+          "state_writes": [],
+          "next_steps": [],
+          "pending_operations": null,
+          "requires_capability": null,
+          "requires_user_interaction": false,
+          "views": null,
+          "arguments": [
+            {
+              "name": "since",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 100,
+              "from_state": null,
+              "doc": "The cursor of the previous answer; without it the answer is the current state and a cursor."
+            },
+            {
+              "name": "timeout_s",
+              "type": "integer",
+              "min": 1,
+              "max": 25,
+              "default": 20,
+              "from_state": null,
+              "doc": "Seconds to wait for a change (1-25)."
+            },
+            {
+              "name": "operation",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 200,
+              "from_state": null,
+              "doc": "An operation handle (<kind>:<id>) whose phase and status changes also end the wait."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod; a call without it is refused."
+            }
+          ],
+          "shows_content": null,
+          "install_allow": false,
+          "annotations": {
+            "readOnlyHint": true,
             "destructiveHint": false,
             "override_reason": null
           },
@@ -1955,6 +2056,13 @@
               "max_items": 3,
               "from_state": null,
               "doc": "Also show: stats (flows, runs, pass rate), setup (what setup still misses), telemetry (the log server). Default: the profile only."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -2510,6 +2618,13 @@
               "default": false,
               "from_state": null,
               "doc": "true: values inherited from the default environment are resolved (with env only)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -2939,6 +3054,13 @@
               "default": false,
               "from_state": null,
               "doc": "true: the list of stored versions instead (not with docs_id)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -3074,6 +3196,13 @@
               "default": 50,
               "from_state": null,
               "doc": "How many endpoints of the list to return (1-200)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -3982,7 +4111,15 @@
           "requires_capability": null,
           "requires_user_interaction": false,
           "views": null,
-          "arguments": null,
+          "arguments": [
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
+            }
+          ],
           "shows_content": null,
           "install_allow": true,
           "annotations": {
@@ -4169,6 +4306,13 @@
               "default": false,
               "from_state": null,
               "doc": "true: your own role and permissions instead of the list."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -4444,7 +4588,15 @@
           "requires_capability": null,
           "requires_user_interaction": false,
           "views": null,
-          "arguments": null,
+          "arguments": [
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
+            }
+          ],
           "shows_content": null,
           "install_allow": false,
           "annotations": {
@@ -6226,6 +6378,13 @@
               "default": 50,
               "from_state": null,
               "doc": "How many flows to return (1-200)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -6317,6 +6476,13 @@
               "max_length": 200,
               "from_state": "ids.flow_ids",
               "doc": "The flow: its id or name; default: the only flow of this workspace."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -7783,6 +7949,21 @@
               "default": 50,
               "from_state": null,
               "doc": "How many scenarios to return (1-200)."
+            },
+            {
+              "name": "query",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 200,
+              "from_state": null,
+              "doc": "Only the scenarios whose name contains this text (case and accents ignored)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -9395,6 +9576,13 @@
               "default": 50,
               "from_state": null,
               "doc": "How many compositions to return (1-200)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -10698,6 +10886,13 @@
               "type": "uuid",
               "from_state": "ids.composition_id",
               "doc": "The composition (not with scenario_id)."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -11031,7 +11226,15 @@
           "requires_capability": null,
           "requires_user_interaction": false,
           "views": null,
-          "arguments": null,
+          "arguments": [
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
+            }
+          ],
           "shows_content": null,
           "install_allow": false,
           "annotations": {
@@ -11166,6 +11369,13 @@
               "default": 0,
               "from_state": null,
               "doc": "With include rows: the first row."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -12546,6 +12756,11 @@
                 "path": "ids.env_id",
                 "arg": "env",
                 "explicit": true
+              },
+              {
+                "path": "ids.composition_id",
+                "arg": "composition_id",
+                "explicit": true
               }
             ],
             "max_items": null
@@ -12575,7 +12790,8 @@
             "ids.project_id",
             "ids.dataset_ids",
             "ids.env_id",
-            "choices.run.env_id"
+            "choices.run.env_id",
+            "ids.composition_id"
           ],
           "state_writes": [
             "steps.data.accounts",
@@ -12588,7 +12804,57 @@
           "requires_capability": null,
           "requires_user_interaction": true,
           "views": null,
-          "arguments": null,
+          "arguments": [
+            {
+              "name": "composition_id",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 200,
+              "from_state": "ids.composition_id",
+              "doc": "The composition or scenario whose slot reads the accounts: its id or name; default: the one of this workspace."
+            },
+            {
+              "name": "slot",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 200,
+              "required": true,
+              "from_state": null,
+              "doc": "Key of the data slot that reads the accounts, as the data plan shows it."
+            },
+            {
+              "name": "count",
+              "type": "integer",
+              "min": 1,
+              "max": 20000,
+              "required": true,
+              "from_state": null,
+              "doc": "How many accounts the provisioning leaves in the dataset; the same count again finishes an interrupted one."
+            },
+            {
+              "name": "environment_id",
+              "type": "uuid",
+              "from_state": "ids.env_id",
+              "doc": "The environment the accounts are created on; default: the environment of this workspace."
+            },
+            {
+              "name": "register_operation",
+              "type": "string",
+              "min_length": 1,
+              "max_length": 300,
+              "from_state": null,
+              "doc": "The operation of the API spec that creates an account (METHOD:/path or operation id); only when no flow holds a register request."
+            },
+            {
+              "name": "max_wait_s",
+              "type": "integer",
+              "min": 0,
+              "max": 3600,
+              "default": 100,
+              "from_state": null,
+              "doc": "Seconds the call waits for the end; at most 100 (a larger value counts as 100)."
+            }
+          ],
           "shows_content": null,
           "install_allow": false,
           "annotations": {
@@ -12763,6 +13029,13 @@
               "default": false,
               "from_state": null,
               "doc": "Also check whether the data is enough for that load."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -13204,6 +13477,13 @@
               "max_items": 1,
               "from_state": null,
               "doc": "\"results\": the headline numbers of each run."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -13514,6 +13794,13 @@
               "max_length": 120,
               "from_state": null,
               "doc": "One load profile with its injection steps (name or id); without it, the list."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -13749,6 +14036,13 @@
               "max_length": 120,
               "from_state": null,
               "doc": "One saved run (name or id); without it, the list."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -15063,6 +15357,13 @@
               "type": "uuid|run_handle|baseline",
               "from_state": "choices.run.compare_to",
               "doc": "The run to compare with (handle or UUID), or \"baseline\" for the pinned baseline of this run; default: the choice of this workspace."
+            },
+            {
+              "name": "from_panel",
+              "type": "boolean",
+              "default": false,
+              "from_state": null,
+              "doc": "Set only by the LoadCraft mod."
             }
           ],
           "shows_content": null,
@@ -19517,17 +19818,55 @@
   "state": {
     "file": "loadcraft/.cache/state.json",
     "path": "process[project_id | \"_new\"]",
-    "schema": 3,
+    "schema": 4,
     "fields": [
       {
         "path": "rev",
         "type": "int",
-        "description": "numer wersji stanu; zapis z nieaktualnym rev jest odrzucany i ponawiany",
+        "description": "licznik zapisów jednego procesu (`process[...].rev`): mówi, który proces się zmienił; wersją całego pliku jest `revision`",
         "writers": [
           "reduktor"
         ],
         "readers": [
           "reduktor"
+        ]
+      },
+      {
+        "path": "revision",
+        "type": "int",
+        "description": "licznik zapisów pliku (+1 przy każdym zapisie, pod blokadą pliku), wspólny dla wszystkich sesji; czytelnicy porównują go zamiast bajtów pliku",
+        "writers": [
+          "reduktor"
+        ],
+        "readers": [
+          "process_get_status",
+          "process_watch",
+          "mod: odczyty stanu"
+        ]
+      },
+      {
+        "path": "epoch",
+        "type": "hex 8-32",
+        "description": "identyfikator pliku nadawany przy jego tworzeniu (brak pliku, reset starszego schematu do .bak) i niezmienny przy kolejnych zapisach; inna epoka = inny plik, więc `revision` liczone od zera nie jest starszą odpowiedzią; opcjonalna (plik sprzed epok się czyta)",
+        "writers": [
+          "reduktor"
+        ],
+        "readers": [
+          "process_get_status",
+          "process_watch",
+          "mod: odczyty stanu"
+        ]
+      },
+      {
+        "path": "work_since",
+        "type": "ISO",
+        "description": "zatrzask fazy pracy: moment, w którym projekt pierwszy raz doszedł do fazy `work`; ustawiany raz przez tekstowy odczyt statusu, nic go nie cofa poza zerowaniem stanu",
+        "writers": [
+          "process_get_status"
+        ],
+        "readers": [
+          "process_get_status",
+          "mod: odczyty stanu"
         ]
       },
       {
@@ -19885,6 +20224,7 @@
         "readers": [
           "data_ask_copilot",
           "data_check_readiness",
+          "data_create_accounts",
           "data_get_slots",
           "data_set_bindings",
           "data_suggest_actions",
@@ -20780,27 +21120,9 @@
         "required": false
       },
       {
-        "path": "pending",
-        "type": "Pending[]",
-        "description": "karty do potwierdzenia: zgody (zapisane wywołania z dokładnymi argumentami), pytania backendu, propozycje do przejrzenia, czynności człowieka w aplikacji",
-        "writers": [
-          "process_cancel",
-          "process_wait",
-          "warstwa rejestracji narzędzi (zapisuje wywołanie poziomu 2/3 zamiast je wykonać; pytanie backendu)"
-        ],
-        "readers": [
-          "process_cancel",
-          "process_get_status",
-          "process_wait",
-          "rozmowa główna",
-          "mod: „Do potwierdzenia”",
-          "subagent (kończy pracę, gdy jego wywołanie trafiło do pending)"
-        ]
-      },
-      {
         "path": "operations",
         "type": "Operation[]",
-        "description": "uchwyty długich operacji z postępem (`operations[i].progress`: operacje z uchwytem); zastępuje dzisiejsze sekcje cache operations i progress (postęp wywołania bez uchwytu: sekcja `callProgress`)",
+        "description": "uchwyty długich operacji z postępem (`operations[i].progress`) i ładunkiem wznowienia (`operations[i].payload`, po masce sekretów, znika z wierszem o statusie końcowym); zastępuje dawne sekcje cache operations, progress i opPayloads (postęp wywołania bez uchwytu: sekcja `callProgress`)",
         "writers": [
           "data_create_accounts",
           "data_generate_dataset",
@@ -20833,6 +21155,7 @@
           "process_cancel",
           "process_get_status",
           "process_wait",
+          "process_watch",
           "mod: „Projekt” (paski postępu)"
         ]
       },
@@ -20912,6 +21235,7 @@
         ],
         "readers": [
           "process_get_status",
+          "process_watch",
           "mod: „Dziennik”",
           "raport końcowy rozmowy"
         ]
@@ -20931,13 +21255,13 @@
       {
         "path": "suggestions",
         "type": "{klucz: {savedAt, value}}",
-        "description": "sekcja cache: treść propozycji (ścieżki, podział, plan danych) wskazywana przez `pending[].ref`; TTL 24 h, najwyżej 50 wpisów, najstarsze odpadają",
+        "description": "sekcja cache: treść propozycji (ścieżki, podział, plan danych) czytana przez narzędzia sugestii; TTL 24 h, najwyżej 50 wpisów, najstarsze odpadają",
         "writers": [
           "warstwa rejestracji narzędzi (narzędzia sugestii)",
           "reduktor (pruneCache)"
         ],
         "readers": [
-          "mod: „Do potwierdzenia” (lista do zaznaczenia)"
+          "process_get_status"
         ]
       },
       {
@@ -20991,6 +21315,7 @@
         ],
         "readers": [
           "process_get_status",
+          "process_watch",
           "mod: „Projekt” (zakładka Przebieg: lista kroków, faza, naprawa)",
           "process_get_status"
         ]
@@ -21006,18 +21331,6 @@
         "readers": [
           "mod: „Projekt” (paski postępu)",
           "process_get_status"
-        ]
-      },
-      {
-        "path": "opPayloads",
-        "type": "{handle: {savedAt, value}}",
-        "description": "sekcja cache: ładunek `saved` operacji, z którego wznawia `process_wait`; usuwany przy końcu operacji, najwyżej 50 wpisów",
-        "writers": [
-          "warstwa rejestracji narzędzi (narzędzie procesowe zapisuje ładunek przy starcie operacji)",
-          "reduktor (prune po końcu operacji)"
-        ],
-        "readers": [
-          "process_wait"
         ]
       },
       {
@@ -21395,8 +21708,7 @@
       }
     ],
     "error_codes": [
-      "env_missing",
-      "new_project_pending"
+      "env_missing"
     ],
     "problem_codes": [
       {
@@ -21509,7 +21821,7 @@
       "functional_run",
       "payload_generation"
     ],
-    "zod": "// loadcraft/.cache/state.json — schemat 3 (katalog narzędzi, wersja 3).\n// Stan procesu obok dzisiejszych sekcji cache. Słowa użytkownika: dataset, run, docs, env, walk.\n// Nazwy backendu (feeder_id, execution_id, openapi_spec_id, environment_id) żyją tylko w kodzie klienta.\nimport * as z from 'zod';\n\n// Limity listy. Reduktor PRZYCINA (pruneProcess) przed walidacją; schemat tylko pilnuje, że po przycięciu mieszczą się.\nexport const LIMITS = {\n  log: 300, reads: 100, pending: 50, operations: 50, problems: 50,\n  finished_card_hours: 24,                               // karty zakończone starsze niż tyle znikają\n  finished_operation_hours: 24,                          // operacje done/failed/cancelled/lost starsze niż tyle znikają\n  log_details: { hours: 24, entry_kb: 8, total_mb: 2 },  // sekcja cache logDetails: termin, rozmiar wpisu, razem\n  options: 200, picked: 500, pending_options_total: 1000, // opcje jednej karty, zaznaczenia, opcje wszystkich kart razem\n  op_payloads: 50, run_loads: 50, call_progress: 50,     // liczba wpisów sekcji cache\n  call_progress_ttl_min: 10,                             // postęp wywołania bez uchwytu żyje tyle minut\n  // widok self-checku (selfCheckViews): wpisy sekcji, scenariusze na widok, kroki na scenariusz i na widok, przebiegi, rundy\n  // naprawy, rozmiar widoku w KB, termin w godzinach (widok zostaje po końcu operacji do następnej albo do terminu)\n  self_check: { views: 10, scenarios: 20, steps: 60, steps_total: 400, runs: 4, repairs: 4, view_kb: 96, hours: 24 },\n  // sekcje treści z terminem ważności i limitem liczby wpisów (KATALOG.md, sekcja 6: „trzymają treść z terminem ważności”)\n  list_items: 1000, list_entry_kb: 256, suggestions_total_mb: 1,   // listy flowów i przebiegów w cache (ref + format=data)\n  suggestions: { hours: 24, max: 50 }, harSessions: { hours: 24, max: 20 }, drafts: { hours: 168, max: 50 },\n  account_series: { days: 7, max: 100 },                 // seria zakładania kont: baseline i count na zbiór\n} as const;\n// Kody błędów, które rzuca albo zwraca kod schematu (nie rejestr): jedna lista, żeby strażnik kodów pluginu obejmował też\n// ten plik. SchemaError jest zgodny z ToolError: ma pole `code` (jeden z SCHEMA_ERROR_CODES) i `message` równy kodowi.\n//   env_missing          brak środowiska w całym łańcuchu precedencji (freezeArgs, effectiveEnv)\n//   new_project_pending  drugi project_create, gdy pod `_new` czeka już karta z project_create (canOpenProjectCard)\nexport const SCHEMA_ERROR_CODES = ['env_missing', 'new_project_pending'] as const;\nexport type SchemaErrorCode = (typeof SCHEMA_ERROR_CODES)[number];\nexport class SchemaError extends Error {\n  readonly code: SchemaErrorCode;\n  constructor(code: SchemaErrorCode) {\n    super(code);\n    this.name = 'SchemaError';\n    this.code = code;\n  }\n}\n// Klucz procesu przed utworzeniem projektu (pierwsza karta to project_create): po jego wykonaniu plugin (bindProject w\n// rebind.ts) przenosi cały proces pod klucz projektu jednym zapisem; schemat nie ma własnej funkcji przenoszenia.\nexport const NEW_KEY = '_new';\n\nconst Uuid = z.string().uuid();\nconst Iso = z.string().datetime();\nconst Short = (max: number) => z.string().max(max);\n\nexport const MODULES = ['project', 'flows', 'scenario', 'data', 'run', 'results',\n  'traffic', 'functional', 'github'] as const;\nexport const PIPELINE = ['project', 'flows', 'scenario', 'data', 'run', 'results'] as const;\nconst Module = z.enum(MODULES);\nconst Owner = Module.or(z.literal('process'));\nconst Level = z.union([z.literal(1), z.literal(2), z.literal(3)]);\n// Skąd wywołanie: serwer MCP nie zna „moda” ani subagentów. Argument `from_panel` jest WYCOFANY (PROJ-04: zgodę daje\n// pytanie serwera, a nie okno moda), więc nikt nie ustawia 'panel'; wartość zostaje w enum, bo pole z jedną wartością\n// jest zgodne ze starszymi plikami. Wszystko, co dociera do serwera, to 'model' (rozmowa główna albo subagent; ich nazwy\n// serwer nie widzi, moduł karty mówi, czyja to praca). Odczyty moda rozpoznaje `format=data`.\nconst Origin = z.enum(['model', 'panel']);\nconst EscalationName = z.enum(['protected_env', 'secret_ref', 'scheduled_run', 'backend_question']);\nconst Reversible = z.enum(['yes', 'no', 'nothing']);     // nothing: narzędzie niczego trwałego nie zostawia\n\n// ---- ids: wskaźniki, nie kopie danych backendu ------------------------------------------\n// project_id jest opcjonalne tylko pod kluczem '_new' (State.superRefine wymaga go pod kluczem projektu).\nconst Ids = z.strictObject({\n  project_id: Uuid.optional(),\n  env_id: Uuid.optional(),                               // domyślne środowisko projektu\n  docs_id: Uuid.optional(),                              // aktywna dokumentacja OpenAPI\n  flow_ids: z.array(Uuid).default([]),\n  har_session_id: Short(128).optional(),\n  walk_id: Uuid.optional(),                              // bieg z opisu słownego\n  split_draft_id: Short(128).optional(),\n  scenario_ids: z.record(Uuid, Uuid).default({}),        // flow_id -> scenario_id\n  composition_id: Uuid.optional(),\n  dataset_ids: z.array(Uuid).default([]),\n  run_id: Uuid.optional(),\n  functional_run_id: Uuid.optional(),\n});\n\n// ---- labels: nazwy obiektów do wyświetlenia (pamięć podręczna, nie źródło prawdy) ---------\nconst Label = z.strictObject({\n  name: Short(120),\n  status: Short(40).optional(),                          // np. 'v4', 'self-check ok', 'running'\n  link: z.string().url().optional(),                     // strona obiektu w aplikacji\n  // Tylko dla env_id: flagi środowiska, z których mod rysuje „(chronione)”, a rejestr ustala eskalację\n  // protected_env. Ustawiają je project_get_envs i project_save_env (P2-2c).\n  env: z.strictObject({ protected: z.boolean(), default: z.boolean() }).optional(),\n  at: Iso,\n});\n\n// ---- choices: decyzje użytkownika (poziom 1, cofane z dziennika) ------------------------\nconst Profile = z.strictObject({\n  type: Short(32),                                       // nazwa profilu albo 'production'\n  vusers: z.number().int().min(1).max(1_000_000),\n  ramp: z.number().int().min(0).max(86_400).optional(),\n  hold: z.number().int().min(0).max(86_400).optional(),\n});\nconst Choices = z.strictObject({\n  flows: z.strictObject({\n    method: z.enum(['suggestions', 'endpoints', 'har', 'description']).optional(),\n    journeys: z.array(Short(200)).optional(),\n    har_split: z.boolean().optional(),\n    account_ref: Short(200).optional(),                  // nazwa pliku env albo zbioru; nigdy hasło\n  }).default({}),\n  scenario: z.strictObject({\n    split: z.record(Uuid, z.number().min(0).max(100)).optional(),\n    data_mix: z.union([z.enum(['normal', 'realistic']), z.record(Short(64), z.number())]).optional(),\n    composition_name: Short(200).optional(),\n  }).default({}),\n  run: z.strictObject({\n    target: z.strictObject({ kind: z.enum(['scenario', 'composition']), id: Uuid }).optional(),\n    env_id: Uuid.optional(),\n    profile: Profile.optional(),\n    traffic_snapshot_id: Uuid.optional(),\n    compare_to: z.union([Uuid, z.literal('baseline')]).optional(),\n  }).default({}),\n  data: z.strictObject({\n    needs_accounts: z.boolean().optional(),              // plan danych wymaga kont w systemie celu (ustawia data_suggest_actions)\n  }).default({}),\n  functional: z.strictObject({\n    flow_ids: z.array(Uuid).optional(),\n    test_type_ids: z.array(Uuid).optional(),\n    env_id: Uuid.optional(),\n  }).default({}),\n});\n\n// ---- steps: krótkie werdykty -------------------------------------------------------------\n// required: true = wymagana zawsze; false = opcjonalna; obiekt `{ when, in }` = wymagana, gdy wartość pola stanu `when`\n// (ścieżka w process, np. 'choices.flows.method') jest jedną z `in`; isRequired liczy to bez parsowania prozy.\n// Krok jest `done`, gdy każda wymagana kontrola ma ok=true. Brak wymaganej kontroli to miękka bramka:\n// narzędzie następnego kroku działa, a rejestr dopisuje ostrzeżenie do karty i do problems[].\nexport const CHECKS = {\n  project: {\n    created: { required: true },\n    env_saved: { required: true },\n    env_checked: { required: true },\n    docs_imported: { required: { when: 'choices.flows.method', in: ['suggestions', 'endpoints'] } },\n    setup_analyzed: { required: false },\n    setup_applied: { required: true },\n    telemetry: { required: false },\n  },\n  flows: {\n    journeys_suggested: { required: { when: 'choices.flows.method', in: ['suggestions'] } },\n    har_analyzed: { required: { when: 'choices.flows.method', in: ['har'] } },\n    plan_described: { required: { when: 'choices.flows.method', in: ['description'] } },\n    flows_built: { required: true },\n    questions_answered: { required: true },\n  },\n  scenario: {\n    generated: { required: true },\n    self_check: { required: true },\n    composition_valid: { required: true },\n    compiled: { required: false },\n    drift: { required: false },\n  },\n  data: {\n    planned: { required: false },\n    bindings_set: { required: true },\n    datasets_ready: { required: true },\n    accounts: { required: { when: 'choices.data.needs_accounts', in: [true] } },\n  },\n  run: {\n    planned: { required: true },\n    started: { required: true },\n    finished: { required: true },\n  },\n  results: {\n    report: { required: true },\n    analysis: { required: false },\n    production_verdict: { required: { when: 'choices.run.profile.type', in: ['production'] } },\n  },\n  functional: {\n    test_types: { required: true },\n    validators: { required: false },\n    run_finished: { required: true },\n  },\n  traffic: {\n    snapshot: { required: false },\n  },\n  github: {\n    connected: { required: true },\n    pushed: { required: false },\n  },\n} as const;\nconst Check = z.strictObject({\n  ok: z.boolean().nullable(),                            // null = nieznane albo unieważnione\n  at: Iso,\n  by: Short(64),                                         // nazwa narzędzia albo 'invalidated:<narzędzie>'\n  note: Short(200).optional(),\n});\nconst step = <const M extends keyof typeof CHECKS>(module: M) =>\n  z.strictObject({\n    // todo/active/done wylicza reduktor z kontroli; `blocked` ustawia reduktor, gdy w problems[] jest otwarty\n    // `blocker` tego modułu, i zdejmuje, gdy problem się zamknie (P3-10c). Narzędzia nie ustawiają statusu.\n    status: z.enum(['todo', 'active', 'blocked', 'done']).default('todo'),\n    checks: z.partialRecord(\n      z.enum(Object.keys(CHECKS[module]) as [string, ...string[]]), Check).default({}),\n  });\nconst Steps = z.strictObject({\n  project: step('project'), flows: step('flows'), scenario: step('scenario'), data: step('data'),\n  run: step('run'), results: step('results'), functional: step('functional'), traffic: step('traffic'),\n  github: step('github'),\n});\n\n// ---- pending: karty do potwierdzenia ------------------------------------------------------\n// STARY MODEL, schemat zostaje do czytania starych plików: nikt już nie zapisuje `pending[]`. Dziś karta jest w\n// wyniku narzędzia (skróty w sekcji cache `drafts`), model powtarza wywołanie, a o wykonaniu decyduje okno klienta.\nconst Field = z.strictObject({ label: Short(40), value: Short(300) }); // wartości po masce sekretów\nconst Call = z.strictObject({\n  n: z.number().int().min(1).max(8),\n  tool: Short(64),\n  title: Short(160),                                     // z szablonu karty narzędzia\n  fields: z.array(Field).max(12).default([]),            // tabela pól: etykieta i wartość z argumentów\n  // DOKŁADNE argumenty EFEKTYWNE, zamrożone przy zapisie karty: `ids` z procesu i środowisko po precedencji\n  // (freezeArgs) są już w args (stary model: wykonanie nie czytało ponownie `choices` ani `ids`). Sekretów nie ma (tylko wskazania plików).\n  args: z.record(z.string(), z.unknown()),\n  // Jedyny wyjątek: id obiektu, który powstaje wcześniejszym wywołaniem TEJ SAMEJ karty (np. project_id po\n  // project_create). Jawny znacznik: argument, z którego wywołania (`from_call` < `n`); rejestr podstawia go po\n  // wykonaniu tamtego wywołania. Każda inna wartość jest zamrożona.\n  deferred: z.array(z.strictObject({ arg: Short(64), from_call: z.number().int().min(1).max(8) })).default([]),\n  args_hash: Short(64),                                  // hash argumentów (nie obiektów, na które wskazują)\n  snapshot: Short(64).optional(),                        // hash obiektów z `resolve` karty; brak = karta bez resolve\n  effect: z.enum(['write', 'costly', 'destructive']),\n  cost: Short(160).optional(),\n  reversible: Reversible,\n  undo: Short(200).optional(),                           // jak cofnąć albo dlaczego się nie da, słowami\n  status: z.enum(['queued', 'running', 'done', 'failed', 'skipped']).default('queued'),\n  log_id: Short(16).optional(),                          // wpis dziennika po wykonaniu\n  handle: Short(160).optional(),                         // gdy wywołanie zaczęło długą operację\n});\nconst Decision = z.strictObject({\n  value: z.enum(['yes', 'no', 'change']),\n  at: Iso,\n  // mod: decyzja z okna moda (rozwiązanie przejściowe); chat: tryb awaryjny bez moda; client_dialog: pytanie serwera\n  // (elicitation MCP) w oknie klienta: usunięcia (requiresUserInteraction), „Stop test” i docelowo karty poziomu 2 i 3\n  via: z.enum(['mod', 'chat', 'client_dialog']),\n  surface: z.enum(['terminal', 'desktop', 'vscode']).optional(),\n  picked: z.array(Short(200)).max(LIMITS.picked).optional(), // review: opcje zaznaczone (identyfikatory, mało danych)\n  note: Short(200).optional(),                           // co zmienić (value = change)\n});\nconst Question = z.strictObject({                        // pytanie backendu albo propozycja do przejrzenia\n  source: z.enum(['backend_rest', 'backend_ws', 'tool']),\n  code: Short(64),\n  // Opcje karty. Do LIMITS.options pozycji leżą w stanie; dłuższa lista leży w sekcji cache `suggestions`, a karta\n  // odwołuje się do niej przez Pending.ref (`total` = ile pozycji ma pełna lista, mod czyta ją przez format=data).\n  options: z.array(Short(200)).max(LIMITS.options).default([]),\n  total: z.number().int().min(0).optional(),\n  resume: Short(120),                                    // co zrobi wykonanie (ramka albo flaga potwierdzenia)\n});\nconst PendingBase = z.strictObject({\n  id: Short(16),                                         // p-xxxxxxxx\n  kind: z.enum(['consent', 'question', 'review', 'needs_user']),\n  level: Level,                                          // consent: 2 albo 3; review propozycji narzędzia: 1 (wybór)\n  module: Owner,\n  origin: Origin,                                        // 'panel' tylko dla „Cofnij” z panelu; poza tym 'model'\n  title: Short(160),                                     // jedno wywołanie: jego tytuł; kilka: tytuł zakresu\n  fields: z.array(Field).max(16).default([]),            // karty bez wywołań (pytanie, przegląd, czynność człowieka)\n  calls: z.array(Call).max(8).default([]),               // consent: zapisane wywołania (poziom 3: dokładnie jedno)\n  scope: Short(160).optional(),                          // <moduł>:<grupa>[:<cel>] — co karta obejmuje\n  cost: Short(200).optional(),                           // suma kosztów wywołań, słowami\n  reversible: Reversible.default('no'),                  // najsłabsze z wywołań: no < yes < nothing\n  why: Short(120).optional(),                            // poziom 3: powód (ruch, usuwanie, sekret, chronione…)\n  warnings: z.array(Short(200)).max(8).default([]),      // miękkie bramki: brakujące kontrole\n  covers: z.strictObject({                               // poziom 2: co zgoda obejmuje po „tak”\n    tools: z.array(Short(64)).max(12),                   // wyłącznie następne kroki z katalogu (FOLLOW_UPS), nie cała grupa\n                                                         // i nie same wywołania karty; bez nadpisania i destructive.\n                                                         // Ponowienie po failed rozstrzyga coverDecision (args_hash)\n    calls_left: z.number().int().min(0).max(8),          // ile dalszych wywołań zakresu przejdzie bez nowej karty\n    ttl_min: z.number().int().min(1).max(240),           // jak długo zgoda obowiązuje po „tak” (mod nie powiela stałej)\n    target: z.strictObject({ key: Short(32), id: Short(128) }).optional(), // typowany cel zakresu (np. flow_id), jeśli jest\n    expires_at: Iso.optional(),                          // ustawiane przy „tak”: decyzja + ttl_min\n  }).optional(),\n  question: Question.optional(),\n  ref: z.strictObject({ section: Short(32), key: Short(128) }).optional(), // treść propozycji w cache\n  link: z.string().url().optional(),                     // needs_user: strona aplikacji\n  undo_of: Short(16).optional(),                         // karta powstała z „Cofnij” wpisu dziennika\n  stale_of: Short(16).optional(),                        // karta powstała po consent_stale: zastępuje kartę o tym id\n  decision: Decision.optional(),\n  status: z.enum(['open', 'granted', 'running', 'done', 'failed', 'denied', 'expired', 'stale']).default('open'),\n  created_at: Iso,\n  expires_at: Iso.optional(),\n  resolved_at: Iso.optional(),\n});\nconst Pending = PendingBase.superRefine((c, ctx) => {\n  // lista dłuższa niż opcje w stanie wymaga odwołania do pełnej listy w cache (`ref`)\n  if (c.question?.total !== undefined && c.question.total > c.question.options.length && c.ref === undefined) {\n    ctx.addIssue({ code: 'custom', path: ['ref'], message: 'total > options: pełna lista musi być w cache (ref)' });\n  }\n});\n\n// ---- log i reads: dziennik zapisów, kosztów, błędów i decyzji; osobno pierścień odczytów ----\n// Zapisuje je centralnie warstwa rejestracji, nie narzędzie. Pełne żądanie i odpowiedź (po masce) leżą\n// w sekcji cache `logDetails` pod kluczem id, z terminem ważności.\n// Wpis dostaje: zapis, koszt, błąd, decyzję (także z moda: kliknięcie „Stop”).\n// Wpisu NIE dostaje: udany ODCZYT z format=data (zapis, koszt i usunięcie z format=data dostają wpis z cofnięciem;\n// błąd takiego wywołania idzie do `log`) ani żaden odczyt z origin\n// 'panel' (odpytywanie panelu): nie zapisują stanu i nie zmieniają rev. Udany odczyt z rozmowy trafia do pierścienia `reads` (LIMITS.reads) i do licznika\n// `reads_total`, więc nie wypiera z `log` zapisów, o które użytkownikowi chodzi.\nconst LogEntry = z.strictObject({\n  id: Short(16),                                         // l-xxxxxxxx\n  at: Iso,\n  ms: z.number().int().min(0),\n  module: Owner,\n  tool: Short(64),\n  level: Level,\n  effect: z.enum(['read', 'write', 'costly', 'destructive']),\n  origin: Origin,                                        // 'model' (wartość 'panel' wycofana razem z from_panel)\n  args: Short(200),                                      // streszczenie argumentów (szablon narzędzia, maska)\n  result: Short(200),                                    // streszczenie wyniku\n  status: z.enum(['ok', 'error', 'queued', 'denied', 'cancelled']),\n  error_code: Short(64).optional(),\n  consent: z.strictObject({\n    pending_id: Short(16).optional(),                    // brak przy via 'client_dialog' (pytanie serwera nie zostawia karty)\n    via: z.enum(['mod', 'chat', 'client_dialog']),\n    covered: z.boolean().optional(),                     // wywołanie objęte wcześniejszą kartą zakresu\n  }).optional(),\n  ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),    // obiekt, którego dotyczy\n  link: z.string().url().optional(),                     // strona obiektu w aplikacji\n  handle: Short(160).optional(),\n  has_detail: z.boolean().default(false),\n  undo: z.strictObject({                                 // brak = nie da się cofnąć\n    tool: Short(64),\n    args: z.record(z.string(), z.unknown()),             // gotowe argumenty cofnięcia (bez sekretów)\n    level: Level,\n    note: Short(160).optional(),\n    done_by: Short(16).optional(),                       // wpis dziennika, który cofnął\n  }).optional(),\n});\n\n// ---- operations: uchwyty długich operacji -------------------------------------------------\nexport const OPERATION_KINDS = ['setup_analysis', 'refine', 'batch_generation', 'flow_generation',\n  'har_generation', 'har_split', 'record_run', 'scenario_generation', 'self_check', 'drift_check',\n  'dataset_generation', 'account_provision', 'test_run', 'analysis', 'test_types_generation',\n  'functional_run', 'payload_generation'] as const;\nconst Operation = z.strictObject({\n  handle: Short(160),                                    // <kind>:<id>\n  kind: z.enum(OPERATION_KINDS),\n  module: Module,\n  tool: Short(64),\n  label: Short(120).optional(),                          // nazwa obiektu do paska postępu\n  status: z.enum(['running', 'waiting_user', 'done', 'failed', 'cancelled', 'lost']),\n  progress: z.strictObject({\n    stage: Short(80).optional(),\n    percent: z.number().min(0).max(100).optional(),\n    counter: Short(40).optional(),                       // np. \"3/7\"\n  }).optional(),\n  pending_id: Short(16).optional(),                      // karta, na którą operacja czeka (waiting_user)\n  expected_s: z.number().int().optional(),\n  started_at: Iso,\n  updated_at: Iso,\n  expires_at: Iso.optional(),                            // wynik trzymany w pamięci backendu\n});\n\n// ---- problems ------------------------------------------------------------------------------\nconst ProblemBase = z.strictObject({\n  flow_ids: z.array(Uuid).min(1).max(100).optional(),    // flows_on_old_docs: flowy przypięte do innej wersji dokumentacji\n  definite_count: z.number().int().min(0).optional(),    // flows_need_input: ile pozycji jest pewnych (definite): kroki dostaną 401\n  field_paths: z.array(Short(64)).min(1).max(40).optional(), // profile_fields_uncertain: ścieżki pól profilu o niskiej pewności\n  id: Short(16),\n  module: Owner,\n  tool: Short(64),\n  code: Short(64),                                       // np. gate_run_planned, env_missing, walk_interrupted\n  severity: z.enum(['blocker', 'warning']),\n  message: Short(300),\n  ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),\n  at: Iso,\n});\nconst Problem = ProblemBase.superRefine((p, ctx) => {\n  // kody ze stałymi regułami (PROBLEM_RULES): flows_on_old_docs to OSTRZEŻENIE (nie blokada) z listą flow_ids\n  if (p.code === 'flows_on_old_docs' && (p.severity !== 'warning' || p.flow_ids === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'flows_on_old_docs: warning z flow_ids' });\n  }\n  if (p.code === 'flows_need_input' && (p.severity !== 'warning' || p.flow_ids === undefined || p.definite_count === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'flows_need_input: warning z flow_ids i definite_count' });\n  }\n  if (p.code === 'profile_fields_uncertain' && (p.severity !== 'warning' || p.field_paths === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'profile_fields_uncertain: warning z field_paths' });\n  }\n});\n\n// ---- process[project_id | '_new'] ------------------------------------------------------------\nexport const Process = z.strictObject({\n  rev: z.number().int().min(0),\n  updated_at: Iso,\n  step: z.enum(PIPELINE),\n  ids: Ids,\n  labels: z.record(Short(64), Label).default({}),        // klucz: identyfikator z ids\n  choices: Choices.default({ flows: {}, scenario: {}, run: {}, data: {}, functional: {} }),\n  steps: Steps,\n  pending: z.array(Pending).max(LIMITS.pending).default([]),\n  operations: z.array(Operation).max(LIMITS.operations).default([]),\n  problems: z.array(Problem).max(LIMITS.problems).default([]),\n  log: z.array(LogEntry).max(LIMITS.log).default([]),\n  reads: z.array(LogEntry).max(LIMITS.reads).default([]), // udane odczyty z rozmowy; bez odczytów moda\n  reads_total: z.number().int().min(0).default(0),       // ile odczytów z rozmowy było łącznie (pierścień się zawija)\n}).superRefine((p, ctx) => {\n  // opcje wszystkich kart razem: stan jest przepisywany w całości, więc jego rozmiar ma sufit (przeglądy dłuższych list: ref)\n  const optionsTotal = p.pending.reduce((n, c) => n + (c.question?.options.length ?? 0), 0);\n  if (optionsTotal > LIMITS.pending_options_total) {\n    ctx.addIssue({ code: 'custom', path: ['pending'], message: 'opcje kart razem ponad limit' });\n  }\n  p.log.forEach((e, i) => {\n    if (e.effect === 'read' && e.status === 'ok') {\n      ctx.addIssue({ code: 'custom', path: ['log', i], message: 'udany odczyt idzie do reads, nie do log' });\n    }\n    if (e.origin === 'panel' && e.effect === 'read') {\n      ctx.addIssue({ code: 'custom', path: ['log', i], message: 'odczyt moda nie ma wpisu' });\n    }\n  });\n  p.reads.forEach((e, i) => {\n    if (e.effect !== 'read' || e.status !== 'ok' || e.origin === 'panel') {\n      ctx.addIssue({ code: 'custom', path: ['reads', i], message: 'reads: tylko udane odczyty z rozmowy' });\n    }\n  });\n});\nexport type Process = z.infer<typeof Process>;\n\n// ---- częściowa aktualizacja zwracana przez narzędzie (wejście reduktora) -------------------\n// Narzędzie nie zapisuje pending[] ani log[]: zwraca skutek, a rejestr dopisuje kartę albo wpis.\nexport const ProcessUpdate = z.strictObject({\n  ids: Ids.omit({ flow_ids: true, dataset_ids: true }).partial().optional(), // podmiana; scenario_ids scalane\n  unset: z.array(Ids.keyof()).optional(),\n  add: z.strictObject({ flow_ids: z.array(Uuid), dataset_ids: z.array(Uuid) }).partial().optional(),\n  remove: z.strictObject({ flow_ids: z.array(Uuid), dataset_ids: z.array(Uuid) }).partial().optional(),\n  labels: z.record(Short(64), Label.omit({ at: true })).optional(), // nazwy obiektów, które narzędzie zwróciło\n  choices: Choices.partial().optional(),                 // scalanie głębokie; unieważnia kontrole (tabela)\n  checks: z.partialRecord(Module, z.record(Short(32), Check.omit({ at: true, by: true }))).optional(),\n  operations: z.array(Operation.partial().required({ handle: true })).optional(), // upsert po handle\n  problems: z.strictObject({\n    open: z.array(ProblemBase.omit({ id: true, at: true })),\n    close: z.array(z.strictObject({ code: Short(64), ref_id: Short(128).optional() })),\n  }).partial().optional(),\n  question: Question.extend({                            // pytanie backendu: rejestr zrobi z niego kartę\n    title: Short(160),\n    link: z.string().url().optional(),\n  }).optional(),\n  log: z.strictObject({                                  // wkład narzędzia do wpisu dziennika\n    values: z.record(Short(32), z.union([z.string().max(120), z.number(), z.boolean()])).optional(),\n    ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),\n    undo_args: z.record(z.string(), z.unknown()).optional(), // np. poprzednie wartości, poprzednia wersja\n  }).optional(),\n});\n\n// ---- wejście decyzji (stary model, schemat zostaje; nikt go już nie woła) ------------------------------------------------\nexport const DecisionInput = z.union([\n  z.strictObject({ id: Short(16), value: z.enum(['yes', 'no', 'change']),\n    picked: z.array(Short(200)).max(LIMITS.picked).optional(), note: Short(200).optional() }),\n  z.strictObject({ log_id: Short(16), value: z.literal('undo') }),         // tworzy kartę cofnięcia\n]);\n\n// ---- plik stanu ----------------------------------------------------------------------------\n// Klucz wpisu sekcji cache: niepusty i nigdy z prefiksem `@` (prefiksy typu `@op:` w drafts to wymieszane dane\n// operacji; mają własne sekcje).\n// Każda sekcja cache używa CacheKey jako klucza, więc zakaz prefiksu `@` obejmuje je wszystkie.\nconst CacheKey = z.string().min(1).max(160).refine((k) => !k.startsWith('@'), 'klucz sekcji nie zaczyna się od @');\nconst CacheEntry = z.strictObject({ savedAt: Iso, value: z.unknown() });\n\n// ---- listy dla moda: strona w wyniku process_get_status, pełna lista w cache przez ref (MODV-20) ---------------------------\n// `process_get_status` z detail=flows albo runs zwraca stronę (offset, limit: domyślnie 20, najwyżej 100) z `total` i\n// `next_offset`; gdy total > strony, pełna lista (najwyżej LIMITS.list_items pozycji, `partial` gdy backend ma więcej)\n// leży w sekcji `suggestions` pod kluczem `list:flows:<project_id>` albo `list:runs:<project_id>`, a wynik niesie `ref`.\n// Mod czyta ją przez process_get_status {format: 'data', view: 'list', ref}. Kluczem pozycji jest ID (nazwa to tylko\n// etykieta: do narzędzi i do wiadomości dla modelu idzie id).\nexport const FlowListItem = z.strictObject({\n  id: Uuid, name: Short(160), steps: z.number().int().min(0),\n  specStatus: z.enum(['current', 'outdated', 'unpinned']),   // spec_status z odczytu listy flowów\n  version: z.number().int().min(1).optional(),\n  needsData: z.boolean().optional(),                         // czeka na dane (sloty scenariuszy tego flowu bez zbioru); brak: nieznane\n  needsDataSlots: z.array(Short(64)).max(10).optional(),\n  needsInputCount: z.number().int().min(0).default(0),       // FlowSummary.needs_input_count\n  needsInputDefiniteCount: z.number().int().min(0).default(0),\n});\nexport const RunListItem = z.strictObject({\n  handle: Short(160), runId: Short(64).optional(),\n  target: z.strictObject({ kind: z.enum(['scenario', 'composition']), id: Short(64), name: Short(160) }),\n  verdict: Short(40), when: Iso,\n});\nexport const ListPayload = z.discriminatedUnion('kind', [\n  z.strictObject({ kind: z.literal('flows'), total: z.number().int().min(0), partial: z.boolean().default(false),\n    fetchedAt: Iso, items: z.array(FlowListItem).max(LIMITS.list_items) }),\n  z.strictObject({ kind: z.literal('runs'), total: z.number().int().min(0), partial: z.boolean().default(false),\n    fetchedAt: Iso, items: z.array(RunListItem).max(LIMITS.list_items) }),\n]);\nexport const LIST_KEY = /^list:(flows|runs):[A-Za-z0-9_-]{1,64}$/;\n// Zarys kroku flowu po masce (flows_get, structuredContent obok tekstu): nagłówki jako NAZWY, ciało po masce sekretów.\n// Ciało, którego plugin nie umie rozpoznać strukturalnie, jest ukrywane w CAŁOŚCI (hidden), nigdy częściowo.\nexport const StepView = z.strictObject({\n  index: z.number().int().min(1), kind: Short(32), method: Short(10).optional(), path: Short(300).optional(),\n  name: Short(160).optional(),\n  request: z.strictObject({\n    headerNames: z.array(Short(64)).max(40).default([]),\n    body: z.strictObject({\n      contentType: Short(80).optional(),\n      text: Short(4000).optional(),                         // po masce; brak przy hidden\n      truncated: z.boolean().default(false),\n      hidden: z.enum(['unrecognized', 'secret']).optional(), // unrecognized: ciała nie rozpoznano; secret: samo sekrety\n    }).optional(),\n  }).optional(),\n});\nconst AccountSeriesEntry = z.strictObject({\n  savedAt: Iso, value: z.strictObject({ baseline: z.number().int().min(0), count: z.number().int().min(0) }),\n});\n// ---- widok self-checku: kroki z planu, faza przebiegu, wyniki kroków po każdym przebiegu, rundy naprawy -------------\n// Backend nie ma kanału self-checku (stan to pole `self_check` scenariusza, czytane przez REST); plan kroków i wyniki\n// przebiegów (`/endpoints`) plugin składa sam. Pola oznaczone „full” wypełni dopiero wariant pełny (kroki na żywo z WS,\n// kolejność wykonania i status HTTP z backendu); są opcjonalne, więc dodanie ich nie wymaga schematu 4.\nconst CheckPhase = z.enum(['queued', 'compiling', 'running', 'judging', 'repairing', 'finished']);\nconst HttpStatuses = z.array(z.number().int().min(100).max(599)).max(4);\nconst CheckStep = z.strictObject({\n  name: Short(120), method: Short(10).optional(), path: Short(200).optional(),   // z planu (request_sequence)\n  result: z.enum(['ok', 'failed', 'skipped']).optional(),   // wynik ostatniego przebiegu; brak: nieznany albo nieosiągnięty\n  http: HttpStatuses.optional(),                            // statusy z http_status_counts kroku\n  live: z.enum(['pending', 'running', 'ok', 'failed']).optional(),   // full: ramki live_per_request / live_error\n  runName: Short(160).optional(),                           // full: nazwa kroku tak, jak widział ją przebieg (preflighty, klasy danych)\n});\nconst StepResult = z.strictObject({\n  step: z.number().int().min(0), result: z.enum(['ok', 'failed', 'skipped']), http: HttpStatuses.optional(),\n  reason: Short(120).optional(),                            // krótka przyczyna po masce\n});\nconst CheckRun = z.strictObject({                           // jeden przebieg scenariusza (od kroku 1; naprawa = nowy przebieg)\n  run: z.number().int().min(1), version: z.number().int().min(1).optional(), executionId: Short(64).optional(),\n  phase: CheckPhase.optional(), verdict: Short(40).optional(),\n  startedAt: Iso.optional(), finishedAt: Iso.optional(),\n  results: z.array(StepResult).max(LIMITS.self_check.steps),\n});\nconst CheckRepair = z.strictObject({\n  round: z.number().int().min(1), outcome: z.enum(['repaired', 'refused']),\n  text: Short(300),                                         // changes_summary albo refused_reason, po masce\n  version: z.number().int().min(1).optional(),              // wersja scenariusza po naprawie\n  verdict: Short(40).optional(),                            // wynik przebiegu wersji po naprawie\n  reasonCode: Short(40).optional(),                         // full: krótki kod odmowy z backendu\n  changedSteps: z.array(z.number().int().min(0)).max(LIMITS.self_check.steps).optional(),   // full: których kroków dotyczyła zmiana\n});\nconst ScenarioCheckView = z.strictObject({\n  id: Short(64), name: Short(120), status: Short(40),       // status: self_check.status scenariusza\n  phase: CheckPhase.optional(), version: z.number().int().min(1).optional(),\n  run: z.number().int().min(0),                             // numer bieżącego przebiegu (0: jeszcze nie ruszył)\n  steps: z.array(CheckStep).max(LIMITS.self_check.steps),\n  moreSteps: z.number().int().min(0).default(0),            // ile kroków planu nie zmieściło się w steps\n  failure: z.strictObject({ step: Short(120).optional(), http: z.number().int().min(100).max(599).optional(), message: Short(300) }).optional(),\n  runs: z.array(CheckRun).max(LIMITS.self_check.runs),\n  repairs: z.array(CheckRepair).max(LIMITS.self_check.repairs),\n  repairLimit: z.number().int().min(1).max(10).default(2),  // limit rund naprawy (dziś stała; backend poda go w wariancie pełnym)\n  repairStartedAt: Iso.optional(),                          // full: początek bieżącej rundy z backendu\n  startedAt: Iso.optional(), phaseAt: Iso.optional(), finishedAt: Iso.optional(),\n});\nconst SelfCheckView = z.strictObject({\n  environment: Short(120).optional(), scenarios: z.array(ScenarioCheckView).max(LIMITS.self_check.scenarios),\n});\nconst SelfCheckEntry = z.strictObject({ savedAt: Iso, value: SelfCheckView });\nconst LogDetail = z.strictObject({ savedAt: Iso, truncated: z.boolean().optional(), value: z.unknown() });\nconst bytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;\nconst OpPayload = z.strictObject({ savedAt: Iso, value: z.unknown() });   // ładunek `saved`, z którego wznawia process_wait\nconst RunLoad = z.strictObject({                         // obciążenie przycięte przez plugin\n  run_id: Short(64), requested_vu: z.number().int().min(0), effective_vu: z.number().int().min(0),\n});\nconst RunLoadEntry = z.strictObject({ savedAt: Iso, value: RunLoad });\n// Wpis istnieje, dopóki trwa wywołanie (rejestr usuwa go przy końcu); TTL LIMITS.call_progress_ttl_min sprząta osierocone.\nconst CallProgress = z.strictObject({                    // postęp wywołania bez uchwytu operacji\n  tool: Short(64),                                       // narzędzie czekającego wywołania (np. process_wait, run_start)\n  handle: Short(160).optional(),                         // uchwyt operacji, na którą wywołanie czeka\n  stage: Short(80), percent: z.number().min(0).max(100).optional(), counter: Short(40).optional(),\n  startedAt: Iso, updatedAt: Iso,\n});\n\nexport const State = z.object({\n  schema: z.literal(3),\n  bound_project_id: Uuid.optional(),                     // projekt katalogu roboczego (ustawia plugin przy przeniesieniu procesu: bindProject)\n  process: z.record(z.string(), Process).default({}),    // klucz: project_id albo '_new' (przed utworzeniem projektu)\n  // sekcje cache (TTL, prune): treść propozycji, sesje HAR, szkice, szczegóły dziennika\n  // Wpis każdej z tych sekcji to {savedAt, value}; termin i limit liczby wpisów przycina pruneCache (LIMITS).\n  suggestions: z.record(CacheKey, CacheEntry).default({}),   // klucze `list:*` to ListPayload (superRefine)\n  harSessions: z.record(CacheKey, CacheEntry).default({}),\n  drafts: z.record(CacheKey, CacheEntry).default({}),\n  // Seria zakładania kont testowych (zamiast kluczy `provision:<id>` w drafts): klucz to id zbioru (dataset_id), wartość\n  // to stan serii między wywołaniami: ile wierszy zbiór miał na starcie (baseline) i ile kont zlecono (count).\n  accountSeries: z.record(CacheKey, AccountSeriesEntry).default({}),\n  // Szczegóły wpisów dziennika (żądanie i odpowiedź po masce), klucz: id wpisu `log[]`. TTL, osierocone, 8 KB na wpis i\n  // 2 MB łącznie przycina pruneCache; schemat pilnuje limitów (wpis ponad 8 KB ma `truncated: true` i skrót).\n  logDetails: z.record(CacheKey, LogDetail).default({}),\n  // Dane operacji mają własne sekcje (nie `drafts` pod prefiksami). Postęp operacji z uchwytem leży w\n  // process[…].operations[i].progress, nie tutaj.\n  opPayloads: z.record(CacheKey, OpPayload).default({}),     // prune przy końcu operacji, najwyżej LIMITS.op_payloads\n  runLoads: z.record(CacheKey, RunLoadEntry).default({}),    // przeżywa operację, najwyżej LIMITS.run_loads\n  callProgress: z.record(CacheKey, CallProgress).default({}), // TTL LIMITS.call_progress_ttl_min, najwyżej call_progress\n  // Operacje (uchwyty), które trwające wywołanie już zakończyło, wg id wywołania (klucz callProgress). Ich wiersze\n  // mówią `running`, dopóki rejestr nie zapisze końca wywołania (jeden zapis: koniec operacji i wpis dziennika razem), a\n  // czytnik pasków ich nie rysuje. Osobna sekcja, nie pole CallProgress: wtyczka w starszej wersji zachowuje nieznany\n  // klucz i nadal czyta plik. Zapisywana tylko gdy ma wpisy (pole opcjonalne); klucz musi istnieć w callProgress, a wpis\n  // znika razem z paskiem swojego wywołania (pruneCache).\n  callEnded: z.record(CacheKey, z.array(Short(160)).min(1).max(LIMITS.operations)).optional(),\n  // Widok self-checku dla zakładki Przebieg moda (mod czyta tylko stan, przez process_get_status). Klucz: uchwyt operacji\n  // self_check albo id wywołania (scenario_generate odpala self-check bez własnej operacji). To sekcja cache, nie pole wiersza\n  // operacji, więc zasada „koniec operacji jednym zapisem” zostaje: w trakcie rejestr zapisuje tylko tę sekcję (przy zmianie,\n  // nie co 3 s), a końcowy widok wchodzi do jednego zapisu końca wywołania. Widok zostaje po końcu operacji do terminu.\n  selfCheckViews: z.record(CacheKey, SelfCheckEntry).default({}),\n}).superRefine((s, ctx) => {\n  for (const call of Object.keys(s.callEnded ?? {})) {\n    if (!(call in s.callProgress)) {\n      ctx.addIssue({ code: 'custom', path: ['callEnded', call], message: 'callEnded bez paska wywołania w callProgress' });\n    }\n  }\n  let detailTotal = 0;\n  for (const [id, d] of Object.entries(s.logDetails)) {\n    const n = bytes(d.value);\n    detailTotal += n;\n    if (n > LIMITS.log_details.entry_kb * 1024) {\n      ctx.addIssue({ code: 'custom', path: ['logDetails', id], message: 'szczegóły wpisu ponad limit na wpis' });\n    }\n  }\n  if (detailTotal > LIMITS.log_details.total_mb * 1024 * 1024) {\n    ctx.addIssue({ code: 'custom', path: ['logDetails'], message: 'szczegóły dziennika ponad limit łączny' });\n  }\n  let listBytes = 0;\n  for (const [key, entry] of Object.entries(s.suggestions)) {\n    if (!key.startsWith('list:')) continue;\n    if (!LIST_KEY.test(key)) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'klucz listy: list:flows|runs:<id>' });\n    const parsed = ListPayload.safeParse(entry.value);\n    if (!parsed.success) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'wartość listy nie jest ListPayload' });\n    const n = bytes(entry.value);\n    listBytes += n;\n    if (n > LIMITS.list_entry_kb * 1024) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'lista ponad limit rozmiaru' });\n  }\n  if (listBytes > LIMITS.suggestions_total_mb * 1024 * 1024) {\n    ctx.addIssue({ code: 'custom', path: ['suggestions'], message: 'listy w cache ponad limit łączny' });\n  }\n  let stepsSeen = 0;\n  for (const [key, entry] of Object.entries(s.selfCheckViews)) {\n    const steps = entry.value.scenarios.reduce((n, sc) => n + sc.steps.length, 0);\n    stepsSeen += steps;\n    if (steps > LIMITS.self_check.steps_total) {\n      ctx.addIssue({ code: 'custom', path: ['selfCheckViews', key], message: 'kroków w widoku ponad limit' });\n    }\n    if (bytes(entry.value) > LIMITS.self_check.view_kb * 1024) {\n      ctx.addIssue({ code: 'custom', path: ['selfCheckViews', key], message: 'widok self-checku ponad limit rozmiaru' });\n    }\n  }\n  const caps = [['selfCheckViews', LIMITS.self_check.views], ['opPayloads', LIMITS.op_payloads], ['runLoads', LIMITS.run_loads], ['callProgress', LIMITS.call_progress],\n    ['suggestions', LIMITS.suggestions.max], ['harSessions', LIMITS.harSessions.max], ['drafts', LIMITS.drafts.max],\n    ['accountSeries', LIMITS.account_series.max]] as const;\n  for (const [name, max] of caps) {\n    if (Object.keys(s[name]).length > max) {\n      ctx.addIssue({ code: 'custom', path: [name], message: 'więcej wpisów niż limit sekcji' });\n    }\n  }\n  for (const [key, p] of Object.entries(s.process)) {\n    if (key === NEW_KEY) continue;                       // pusty `ids` dopuszczony: projektu jeszcze nie ma\n    if (!Uuid.safeParse(key).success) {\n      ctx.addIssue({ code: 'custom', path: ['process', key], message: \"klucz to project_id albo '_new'\" });\n    } else if (p.ids.project_id !== key) {\n      ctx.addIssue({ code: 'custom', path: ['process', key, 'ids', 'project_id'],\n        message: 'pod kluczem projektu ids.project_id jest wymagane i równe kluczowi' });\n    }\n  }\n});\nexport type State = z.infer<typeof State>;\n\n// logDetails (decyzja 7): wpis starszy niż LIMITS.log_details.hours od savedAt znika; szczegóły osierocone (id, którego nie\n// ma w log[] żadnego procesu) znikają; wpis ponad entry_kb dostaje `truncated: true` i skrót JSON (value to napis);\n// gdy suma przekracza total_mb, najstarsze odpadają. Przycięcie jest jawne (truncated), nie ciche.\n// Przycinanie sekcji cache (reduktor, przed walidacją): ładunek w opPayloads ginie tylko wtedy, gdy wiersz jego operacji\n// (w którymkolwiek procesie) ma status końcowy (OP_ENDED: done, failed, cancelled, lost, czyli statusy schematu Operation\n// poza running i waiting_user); ładunek bez wiersza (jeszcze niezapisanego albo odrzuconego) żyje najwyżej\n// LIMITS.finished_operation_hours od savedAt; potem najstarsze ponad limit. runLoads: tylko limit (przeżywają operację);\n// callProgress: po TTL, potem najstarsze ponad limit.\nexport const OP_ENDED: ReadonlySet<string> = new Set(\n  Operation.shape.status.options.filter((st) => st !== 'running' && st !== 'waiting_user'));\nexport function pruneCache(s: State, nowMs: number): State {\n  const statusOf = new Map(Object.values(s.process).flatMap((p) => p.operations.map((o) => [o.handle, o.status] as const)));\n  const logIds = new Set(Object.values(s.process).flatMap((p) => p.log.map((e) => e.id)));\n  const detailCutoff = nowMs - LIMITS.log_details.hours * 3_600_000;\n  const maxEntry = LIMITS.log_details.entry_kb * 1024;\n  const fit = (d: z.infer<typeof LogDetail>): z.infer<typeof LogDetail> => {\n    if (bytes(d.value) <= maxEntry) return d;\n    let text = JSON.stringify(d.value) ?? '';\n    while (bytes(text) > maxEntry) text = text.slice(0, Math.floor(text.length * 0.9));\n    return { ...d, truncated: true, value: text };\n  };\n  let detailBytes = 0;\n  const details = Object.fromEntries(Object.entries(s.logDetails)\n    .filter(([id, d]) => logIds.has(id) && Date.parse(d.savedAt) >= detailCutoff)\n    .map(([id, d]) => [id, fit(d)] as const)\n    .sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt))\n    .filter(([, d]) => (detailBytes += bytes(d.value)) <= LIMITS.log_details.total_mb * 1024 * 1024));\n  const orphanCutoff = nowMs - LIMITS.finished_operation_hours * 3_600_000;\n  const keepPayload = ([h, v]: [string, { savedAt: string }]) => {\n    const st = statusOf.get(h);\n    return st === undefined ? Date.parse(v.savedAt) >= orphanCutoff : !OP_ENDED.has(st);\n  };\n  const newest = <V extends { savedAt?: string; updatedAt?: string }>(rec: Record<string, V>, max: number) =>\n    Object.fromEntries(Object.entries(rec)\n      .sort(([, a], [, b]) => Date.parse(b.savedAt ?? b.updatedAt ?? '') - Date.parse(a.savedAt ?? a.updatedAt ?? ''))\n      .slice(0, max));\n  // listy flowów i przebiegów (`list:*`): pozycje ponad LIMITS.list_items odpadają z `partial: true`, a przy przekroczeniu\n  // sumy rozmiaru odpadają najstarsze listy\n  const capLists = (rec: Record<string, { savedAt: string; value: unknown }>) => {\n    const out: typeof rec = {};\n    let total = 0;\n    for (const [k, e] of Object.entries(rec).sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt))) {\n      let v = e.value;\n      if (k.startsWith('list:') && v && typeof v === 'object' && Array.isArray((v as { items?: unknown[] }).items)) {\n        const p = v as { items: unknown[]; partial?: boolean };\n        if (p.items.length > LIMITS.list_items) v = { ...p, items: p.items.slice(0, LIMITS.list_items), partial: true };\n      }\n      const n = k.startsWith('list:') ? bytes(v) : 0;\n      if (k.startsWith('list:') && (total + n > LIMITS.suggestions_total_mb * 1024 * 1024 || n > LIMITS.list_entry_kb * 1024)) continue;\n      total += n;\n      out[k] = { ...e, value: v };\n    }\n    return out;\n  };\n  const aged = <V extends { savedAt: string }>(rec: Record<string, V>, maxAgeMs: number, max: number) =>\n    newest(Object.fromEntries(Object.entries(rec).filter(([, v]) => Date.parse(v.savedAt) >= nowMs - maxAgeMs)), max);\n  const ttl = nowMs - LIMITS.call_progress_ttl_min * 60_000;\n  const kept: State = {\n    ...s,\n    logDetails: details,\n    opPayloads: newest(Object.fromEntries(Object.entries(s.opPayloads).filter(keepPayload)), LIMITS.op_payloads),\n    runLoads: newest(s.runLoads, LIMITS.run_loads),\n    suggestions: capLists(aged(s.suggestions, LIMITS.suggestions.hours * 3_600_000, LIMITS.suggestions.max)),\n    harSessions: aged(s.harSessions, LIMITS.harSessions.hours * 3_600_000, LIMITS.harSessions.max),\n    drafts: aged(s.drafts, LIMITS.drafts.hours * 3_600_000, LIMITS.drafts.max),\n    accountSeries: aged(s.accountSeries, LIMITS.account_series.days * 86_400_000, LIMITS.account_series.max),\n    callProgress: newest(Object.fromEntries(Object.entries(s.callProgress).filter(([, c]) => Date.parse(c.updatedAt) >= ttl)),\n      LIMITS.call_progress),\n  };\n  // widok self-checku: termin, limit wpisów, a przy przekroczeniu rozmiaru najpierw kroki i przebiegi scenariuszy zakończonych\n  // sukcesem (zostaje nagłówek z werdyktem i `moreSteps`), potem nic więcej: widok scenariusza, który padł albo trwa, zostaje\n  const viewCutoff = nowMs - LIMITS.self_check.hours * 3_600_000;\n  const slim = (v: z.infer<typeof SelfCheckView>): z.infer<typeof SelfCheckView> => {\n    if (bytes(v) <= LIMITS.self_check.view_kb * 1024 && v.scenarios.reduce((n, sc) => n + sc.steps.length, 0) <= LIMITS.self_check.steps_total) return v;\n    return { ...v, scenarios: v.scenarios.map((sc) => sc.status === 'passed' || sc.status === 'passed_after_repair'\n      ? { ...sc, moreSteps: sc.moreSteps + sc.steps.length, steps: [], runs: [] } : sc) };\n  };\n  const views = newest(Object.fromEntries(Object.entries(s.selfCheckViews ?? {})\n    .filter(([, e]) => Date.parse(e.savedAt) >= viewCutoff).map(([k, e]) => [k, { ...e, value: slim(e.value) }] as const)),\n    LIMITS.self_check.views);\n  kept.selfCheckViews = views;\n  // callEnded znika razem z paskiem wywołania; sekcja bez wpisów jest pomijana\n  const callEnded = Object.entries(s.callEnded ?? {}).filter(([call, ended]) => call in kept.callProgress && ended.length > 0);\n  if (callEnded.length > 0) return { ...kept, callEnded: Object.fromEntries(callEnded) };\n  const rest = { ...kept };\n  delete rest.callEnded;\n  return rest;\n}\n\n// ---- reduktor: przycinanie przed walidacją i dwa przejścia, które wiąże schemat -----------------\n// Przycinanie jest częścią zapisu: reduktor woła pruneProcess na wyniku, dopiero potem Process.parse.\n// Karty `open`, `granted` i `running` nigdy nie są usuwane; gdy jest ich ponad LIMITS.pending, nowa karta\n// jest odrzucana kodem pending_full, a nie kasowana.\ntype Prunable = {\n  log: unknown[]; reads: unknown[];\n  pending: { status: string; created_at: string; resolved_at?: string | undefined; covers?: { expires_at?: string | undefined } | undefined }[];\n  operations: { status: string; updated_at: string }[];\n  problems: { code: string; at: string; ref?: { id: string } | undefined }[];\n};\nexport function pruneProcess<T extends Prunable>(p: T, nowMs: number): T {\n  const live = new Set(['open', 'granted', 'running']);\n  const cutoff = nowMs - LIMITS.finished_card_hours * 3_600_000;\n  const when = (c: { created_at: string; resolved_at?: string | undefined }) => Date.parse(c.resolved_at ?? c.created_at);\n  // karta zakończona, ale z aktywnym covers (zgoda trwa do expires_at), zostaje: mod pokazuje ją do wygaśnięcia\n  const covering = (c: { covers?: { expires_at?: string | undefined } | undefined }) => c.covers?.expires_at !== undefined && Date.parse(c.covers.expires_at) > nowMs;\n  let pending = p.pending.filter((c) => live.has(c.status) || covering(c) || when(c) >= cutoff);\n  if (pending.length > LIMITS.pending) {                 // dalej za dużo: najpierw najstarsze zakończone\n    const drop = new Set(pending.filter((c) => !live.has(c.status) && !covering(c))\n      .sort((a, b) => when(a) - when(b)).slice(0, pending.length - LIMITS.pending));\n    pending = pending.filter((c) => !drop.has(c));\n  }\n  // operacje: trwające (running, waiting_user) zostają; zakończone starsze niż N godzin znikają, potem najstarsze\n  const opLive = new Set(['running', 'waiting_user']);\n  const opCutoff = nowMs - LIMITS.finished_operation_hours * 3_600_000;\n  let operations = p.operations.filter((o) => opLive.has(o.status) || Date.parse(o.updated_at) >= opCutoff);\n  if (operations.length > LIMITS.operations) {\n    const drop = new Set(operations.filter((o) => !opLive.has(o.status))\n      .sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at)).slice(0, operations.length - LIMITS.operations));\n    operations = operations.filter((o) => !drop.has(o));\n  }\n  // problemy: ten sam code + ref zostaje raz (najnowszy); zamknięte reduktor usuwa już przy zamknięciu;\n  // gdy nadal za dużo, odpadają najstarsze\n  const seen = new Map<string, (typeof p.problems)[number]>();\n  for (const pr of p.problems) {\n    const k = pr.code + '|' + (pr.ref?.id ?? '');\n    const prev = seen.get(k);\n    if (!prev || Date.parse(pr.at) >= Date.parse(prev.at)) seen.set(k, pr);\n  }\n  let problems = p.problems.filter((pr) => seen.get(pr.code + '|' + (pr.ref?.id ?? '')) === pr);\n  if (problems.length > LIMITS.problems) {\n    problems = [...problems].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-LIMITS.problems);\n  }\n  return { ...p, pending, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };\n}\n\n// Zapis jednego wywołania w stanie (rejestr). Udany odczyt z format=data albo odczyt z origin 'panel' zwraca ten sam obiekt:\n// bez wpisu, bez zapisu pliku. recordCall NIE zmienia rev: właścicielem rev jest magazyn, który podbija go\n// przy każdym zapisie pliku (zapis z nieaktualnym rev jest odrzucany i ponawiany), więc wywołujący nie podbija go\n// drugi raz ani nie przywraca. Udany odczyt z rozmowy zmienia tylko reads/reads_total.\nexport function recordCall(p: Process, call: { entry: z.input<typeof LogEntry>; format?: string | undefined }, nowIso: string): Process {\n  const e = LogEntry.parse(call.entry);\n  if ((call.format === 'data' && e.status === 'ok' && e.effect === 'read') || (e.origin === 'panel' && e.effect === 'read')) return p;\n  const next = { ...p, updated_at: nowIso };\n  if (e.effect === 'read' && e.status === 'ok') {\n    next.reads = [...p.reads, e];\n    next.reads_total = p.reads_total + 1;\n  } else {\n    next.log = [...p.log, e];\n  }\n  return pruneProcess(next, Date.parse(nowIso));\n}\n\n// Ile projektów może czekać na utworzenie: najwyżej jeden project_create pod `_new`. Drugie wywołanie, gdy pod\n// `_new` jest już karta z project_create (open, granted, running), jest odrzucane kodem new_project_pending.\n// Wykonanie jest jednym zapisem: plugin po wyniku project_create przenosi proces (bindProject w rebind.ts), a karta, która właśnie\n// działa (status running), przechodzi pod klucz projektu razem z resztą; jej kolejne wywołania (np.\n// project_save_env) czytają ids.project_id już spod nowego klucza (Call.deferred wskazuje to wywołanie).\n// `bound_project_id` ustawia wyłącznie przeniesienie procesu (bindProject, także gdy proces projektu już istnieje i\n// oba procesy są scalane jednym zapisem). W katalogu związanym z projektem (ma project.json) plugin scala każde `_new`\n// do procesu projektu tego katalogu (bindProject), więc `_new` nie przeżywa zapisu; klucz `_new` ma tylko katalog\n// niezwiązany z żadnym projektem albo związany z inną instancją (inny backend), i wtedy bound_project_id się nie zmienia.\nexport function canOpenProjectCard(s: State): 'ok' | Extract<SchemaErrorCode, 'new_project_pending'> {\n  const fresh = s.process[NEW_KEY];\n  const busy = new Set(['open', 'granted', 'running']);\n  const hit = fresh?.pending.some((c) => busy.has(c.status) && c.calls.some((k) => k.tool === 'project_create'));\n  return hit ? 'new_project_pending' : 'ok';\n}\n\n// Precedencja środowisk: wynik zamraża rejestr w args przy zapisie karty. `kind` to wiersz tabeli:\n// 'run' (argument env, choices.run.env_id, ids.env_id), 'functional' (argument env, choices.functional.env_id,\n// ids.env_id), 'probe' (argument env, ids.env_id), 'self_check' (zawsze ids.env_id: brak argumentu env).\nexport function effectiveEnv(kind: 'run' | 'functional' | 'probe' | 'self_check', args: { env?: string | undefined }, p: Process): string {\n  const chain = kind === 'run' ? [args.env, p.choices.run.env_id, p.ids.env_id]\n    : kind === 'functional' ? [args.env, p.choices.functional.env_id, p.ids.env_id]\n    : kind === 'probe' ? [args.env, p.ids.env_id]\n    : [p.ids.env_id];\n  const hit = chain.find((x) => x !== undefined);\n  if (!hit) throw new SchemaError('env_missing');\n  return hit;\n}\n// Zamrażanie WSZYSTKIEGO, co narzędzie czyta ze stanu: `freeze` to lista z katalogu (`consent.freeze`):\n// ścieżka w stanie -> nazwa argumentu. Argument podany przez model wygrywa (poza `explicit: false`, np. self-check\n// bierze zawsze środowisko domyślne), potem choices.*, potem ids.* (kolejność listy). Wynik wchodzi do `calls[].args`;\n// (stary model) zapisanych argumentów nie przeliczano, więc późniejsze process_set_choices niczego nie zmieniało.\nexport type Required = boolean | { readonly when: string; readonly in: readonly (string | boolean)[] };\nconst readPathOf = (root: unknown, path: string): unknown =>\n  path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), root);\nexport function isRequired(r: Required, p: Process): boolean {\n  if (typeof r === 'boolean') return r;\n  const v = readPathOf(p, r.when);\n  return (typeof v === 'string' || typeof v === 'boolean') && r.in.includes(v);\n}\nexport type Freeze = { path: string; arg: string; explicit: boolean }[];\nconst readPath = (root: unknown, path: string): unknown =>\n  path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), root);\nexport function freezeArgs(freeze: Freeze, args: Record<string, unknown>, p: Process): Record<string, unknown> {\n  const out: Record<string, unknown> = { ...args };\n  for (const f of freeze) if (!f.explicit) delete out[f.arg];\n  for (const f of freeze) {\n    if (out[f.arg] !== undefined) continue;\n    const v = readPath(p, f.path);\n    if (v !== undefined) out[f.arg] = v;\n  }\n  if (freeze.some((f) => f.arg === 'env') && out.env === undefined) throw new SchemaError('env_missing');\n  return out;\n}\n\n// Czy wywołanie jest objęte zgodą karty. Zgoda obowiązuje, gdy decision=yes, status karty to granted, done\n// albo failed (karta po wykonaniu dalej niesie zgodę) i expires_at jest w przyszłości. Objęte jest tylko:\n// (a) następny krok z covers.tools, i to dopiero po `done` wywołania, które go zadeklarowało (`followUps`: deklarujący\n// -> następne kroki z katalogu), albo (b) ponowienie TEGO SAMEGO narzędzia z tym samym args_hash, wyłącznie po failed.\n// Wywołanie objęte zgodą przechodzi ponownie podniesienia (protected_env, secret_ref, scheduled_run,\n// backend_question): przy trafieniu dostaje nową kartę. Cel (covers.target) musi się zgadzać.\nexport function coverDecision(\n  card: z.infer<typeof Pending>,\n  call: { tool: string; args_hash: string; target?: { key: string; id: string } | undefined },\n  nowMs: number,\n  escalations: z.infer<typeof EscalationName>[],\n  followUps: Record<string, string[]>,\n): 'covered' | 'new_card' {\n  const c = card.covers;\n  if (!c || !card.decision || card.decision.value !== 'yes') return 'new_card';\n  if (!['granted', 'done', 'failed'].includes(card.status)) return 'new_card';\n  if (!c.expires_at || nowMs >= Date.parse(c.expires_at) || c.calls_left < 1) return 'new_card';\n  if (escalations.length > 0) return 'new_card';\n  if (c.target && (call.target?.key !== c.target.key || call.target?.id !== c.target.id)) return 'new_card';\n  const retry = card.calls.some((k) => k.tool === call.tool && k.args_hash === call.args_hash && k.status === 'failed');\n  const next = c.tools.includes(call.tool)\n    && card.calls.some((k) => k.status === 'done' && (followUps[k.tool] ?? []).includes(call.tool));\n  return next || retry ? 'covered' : 'new_card';\n}\n"
+    "zod": "// loadcraft/.cache/state.json — schemat 4 (katalog narzędzi, wersja 4).\n// Stan procesu obok dzisiejszych sekcji cache. Słowa użytkownika: dataset, run, docs, env, walk.\n// Nazwy backendu (feeder_id, execution_id, openapi_spec_id, environment_id) żyją tylko w kodzie klienta.\nimport * as z from 'zod';\n\n// Limity listy. Reduktor PRZYCINA (pruneProcess) przed walidacją; schemat tylko pilnuje, że po przycięciu mieszczą się.\nexport const LIMITS = {\n  log: 300, reads: 100, operations: 50, problems: 50,\n  finished_operation_hours: 24,                          // operacje done/failed/cancelled/lost starsze niż tyle znikają\n  log_details: { hours: 24, entry_kb: 8, total_mb: 2 },  // sekcja cache logDetails: termin, rozmiar wpisu, razem\n  options: 200,                                          // opcje pytania\n  op_payload_kb: 64,                                     // ładunek wiersza operacji (`operations[i].payload`) po masce sekretów\n  run_loads: 50, call_progress: 50,                      // liczba wpisów sekcji cache\n  call_progress_ttl_min: 10,                             // postęp wywołania bez uchwytu żyje tyle minut\n  // widok self-checku (selfCheckViews): wpisy sekcji, scenariusze na widok, kroki na scenariusz i na widok, przebiegi, rundy\n  // naprawy, rozmiar widoku w KB, termin w godzinach (widok zostaje po końcu operacji do następnej albo do terminu)\n  self_check: { views: 10, scenarios: 20, steps: 60, steps_total: 400, runs: 4, repairs: 4, view_kb: 96, hours: 24 },\n  // sekcje treści z terminem ważności i limitem liczby wpisów (KATALOG.md, sekcja 6: „trzymają treść z terminem ważności”)\n  list_items: 1000, list_entry_kb: 256, suggestions_total_mb: 1,   // listy flowów i przebiegów w cache (ref + format=data)\n  suggestions: { hours: 24, max: 50 }, harSessions: { hours: 24, max: 20 }, drafts: { hours: 168, max: 50 },\n  account_series: { days: 7, max: 100 },                 // seria zakładania kont: baseline i count na zbiór\n} as const;\n// Kody błędów, które rzuca albo zwraca kod schematu (nie rejestr): jedna lista, żeby strażnik kodów pluginu obejmował też\n// ten plik. SchemaError jest zgodny z ToolError: ma pole `code` (jeden z SCHEMA_ERROR_CODES) i `message` równy kodowi.\n//   env_missing          brak środowiska w całym łańcuchu precedencji (freezeArgs, effectiveEnv)\nexport const SCHEMA_ERROR_CODES = ['env_missing'] as const;\nexport type SchemaErrorCode = (typeof SCHEMA_ERROR_CODES)[number];\nexport class SchemaError extends Error {\n  readonly code: SchemaErrorCode;\n  constructor(code: SchemaErrorCode) {\n    super(code);\n    this.name = 'SchemaError';\n    this.code = code;\n  }\n}\n// Klucz procesu przed utworzeniem projektu (pierwsza karta to project_create): po jego wykonaniu plugin (bindProject w\n// rebind.ts) przenosi cały proces pod klucz projektu jednym zapisem; schemat nie ma własnej funkcji przenoszenia.\nexport const NEW_KEY = '_new';\n\nconst Uuid = z.string().uuid();\nconst Iso = z.string().datetime();\nconst Short = (max: number) => z.string().max(max);\n\nexport const MODULES = ['project', 'flows', 'scenario', 'data', 'run', 'results',\n  'traffic', 'functional', 'github'] as const;\nexport const PIPELINE = ['project', 'flows', 'scenario', 'data', 'run', 'results'] as const;\nconst Module = z.enum(MODULES);\nconst Owner = Module.or(z.literal('process'));\nconst Level = z.union([z.literal(1), z.literal(2), z.literal(3)]);\n// Skąd wywołanie: serwer MCP nie zna „moda” ani subagentów. Argument `from_panel` jest WYCOFANY (PROJ-04: zgodę daje\n// pytanie serwera, a nie okno moda), więc nikt nie ustawia 'panel'; wartość zostaje w enum, bo pole z jedną wartością\n// jest zgodne ze starszymi plikami. Wszystko, co dociera do serwera, to 'model' (rozmowa główna albo subagent; ich nazwy\n// serwer nie widzi, moduł karty mówi, czyja to praca). Odczyty moda rozpoznaje `format=data`.\nconst Origin = z.enum(['model', 'panel']);\n\n// ---- ids: wskaźniki, nie kopie danych backendu ------------------------------------------\n// project_id jest opcjonalne tylko pod kluczem '_new' (State.superRefine wymaga go pod kluczem projektu).\nconst Ids = z.strictObject({\n  project_id: Uuid.optional(),\n  env_id: Uuid.optional(),                               // domyślne środowisko projektu\n  docs_id: Uuid.optional(),                              // aktywna dokumentacja OpenAPI\n  flow_ids: z.array(Uuid).default([]),\n  har_session_id: Short(128).optional(),\n  walk_id: Uuid.optional(),                              // bieg z opisu słownego\n  split_draft_id: Short(128).optional(),\n  scenario_ids: z.record(Uuid, Uuid).default({}),        // flow_id -> scenario_id\n  composition_id: Uuid.optional(),\n  dataset_ids: z.array(Uuid).default([]),\n  run_id: Uuid.optional(),\n  functional_run_id: Uuid.optional(),\n});\n\n// ---- labels: nazwy obiektów do wyświetlenia (pamięć podręczna, nie źródło prawdy) ---------\nconst Label = z.strictObject({\n  name: Short(120),\n  status: Short(40).optional(),                          // np. 'v4', 'self-check ok', 'running'\n  link: z.string().url().optional(),                     // strona obiektu w aplikacji\n  // Tylko dla env_id: flagi środowiska, z których mod rysuje „(chronione)”, a rejestr ustala eskalację\n  // protected_env. Ustawiają je project_get_envs i project_save_env (P2-2c).\n  env: z.strictObject({ protected: z.boolean(), default: z.boolean() }).optional(),\n  at: Iso,\n});\n\n// ---- choices: decyzje użytkownika (poziom 1, cofane z dziennika) ------------------------\nconst Profile = z.strictObject({\n  type: Short(32),                                       // nazwa profilu albo 'production'\n  vusers: z.number().int().min(1).max(1_000_000),\n  ramp: z.number().int().min(0).max(86_400).optional(),\n  hold: z.number().int().min(0).max(86_400).optional(),\n});\nconst Choices = z.strictObject({\n  flows: z.strictObject({\n    method: z.enum(['suggestions', 'endpoints', 'har', 'description']).optional(),\n    journeys: z.array(Short(200)).optional(),\n    har_split: z.boolean().optional(),\n    account_ref: Short(200).optional(),                  // nazwa pliku env albo zbioru; nigdy hasło\n  }).default({}),\n  scenario: z.strictObject({\n    split: z.record(Uuid, z.number().min(0).max(100)).optional(),\n    data_mix: z.union([z.enum(['normal', 'realistic']), z.record(Short(64), z.number())]).optional(),\n    composition_name: Short(200).optional(),\n  }).default({}),\n  run: z.strictObject({\n    target: z.strictObject({ kind: z.enum(['scenario', 'composition']), id: Uuid }).optional(),\n    env_id: Uuid.optional(),\n    profile: Profile.optional(),\n    traffic_snapshot_id: Uuid.optional(),\n    compare_to: z.union([Uuid, z.literal('baseline')]).optional(),\n  }).default({}),\n  data: z.strictObject({\n    needs_accounts: z.boolean().optional(),              // plan danych wymaga kont w systemie celu (ustawia data_suggest_actions)\n  }).default({}),\n  functional: z.strictObject({\n    flow_ids: z.array(Uuid).optional(),\n    test_type_ids: z.array(Uuid).optional(),\n    env_id: Uuid.optional(),\n  }).default({}),\n});\n\n// ---- steps: krótkie werdykty -------------------------------------------------------------\n// required: true = wymagana zawsze; false = opcjonalna; obiekt `{ when, in }` = wymagana, gdy wartość pola stanu `when`\n// (ścieżka w process, np. 'choices.flows.method') jest jedną z `in`; isRequired liczy to bez parsowania prozy.\n// Krok jest `done`, gdy każda wymagana kontrola ma ok=true. Brak wymaganej kontroli to miękka bramka:\n// narzędzie następnego kroku działa, a rejestr dopisuje ostrzeżenie do karty i do problems[].\nexport const CHECKS = {\n  project: {\n    created: { required: true },\n    env_saved: { required: true },\n    env_checked: { required: true },\n    docs_imported: { required: { when: 'choices.flows.method', in: ['suggestions', 'endpoints'] } },\n    setup_analyzed: { required: false },\n    setup_applied: { required: true },\n    telemetry: { required: false },\n  },\n  flows: {\n    journeys_suggested: { required: { when: 'choices.flows.method', in: ['suggestions'] } },\n    har_analyzed: { required: { when: 'choices.flows.method', in: ['har'] } },\n    plan_described: { required: { when: 'choices.flows.method', in: ['description'] } },\n    flows_built: { required: true },\n    questions_answered: { required: true },\n  },\n  scenario: {\n    generated: { required: true },\n    self_check: { required: true },\n    composition_valid: { required: true },\n    compiled: { required: false },\n    drift: { required: false },\n  },\n  data: {\n    planned: { required: false },\n    bindings_set: { required: true },\n    datasets_ready: { required: true },\n    accounts: { required: { when: 'choices.data.needs_accounts', in: [true] } },\n  },\n  run: {\n    planned: { required: true },\n    started: { required: true },\n    finished: { required: true },\n  },\n  results: {\n    report: { required: true },\n    analysis: { required: false },\n    production_verdict: { required: { when: 'choices.run.profile.type', in: ['production'] } },\n  },\n  functional: {\n    test_types: { required: true },\n    validators: { required: false },\n    run_finished: { required: true },\n  },\n  traffic: {\n    snapshot: { required: false },\n  },\n  github: {\n    connected: { required: true },\n    pushed: { required: false },\n  },\n} as const;\nconst Check = z.strictObject({\n  ok: z.boolean().nullable(),                            // null = nieznane albo unieważnione\n  at: Iso,\n  by: Short(64),                                         // nazwa narzędzia albo 'invalidated:<narzędzie>'\n  note: Short(200).optional(),\n});\nconst step = <const M extends keyof typeof CHECKS>(module: M) =>\n  z.strictObject({\n    // todo/active/done wylicza reduktor z kontroli; `blocked` ustawia reduktor, gdy w problems[] jest otwarty\n    // `blocker` tego modułu, i zdejmuje, gdy problem się zamknie (P3-10c). Narzędzia nie ustawiają statusu.\n    status: z.enum(['todo', 'active', 'blocked', 'done']).default('todo'),\n    checks: z.partialRecord(\n      z.enum(Object.keys(CHECKS[module]) as [string, ...string[]]), Check).default({}),\n  });\nconst Steps = z.strictObject({\n  project: step('project'), flows: step('flows'), scenario: step('scenario'), data: step('data'),\n  run: step('run'), results: step('results'), functional: step('functional'), traffic: step('traffic'),\n  github: step('github'),\n});\n\n// ---- pytanie backendu albo propozycja do przejrzenia (wejście reduktora: ProcessUpdate.question) -------------------------\nconst Question = z.strictObject({\n  source: z.enum(['backend_rest', 'backend_ws', 'tool']),\n  code: Short(64),\n  options: z.array(Short(200)).max(LIMITS.options).default([]),\n  total: z.number().int().min(0).optional(),\n  resume: Short(120),                                    // co zrobi wykonanie (ramka albo flaga potwierdzenia)\n});\n\n// ---- log i reads: dziennik zapisów, kosztów, błędów i decyzji; osobno pierścień odczytów ----\n// Zapisuje je centralnie warstwa rejestracji, nie narzędzie. Pełne żądanie i odpowiedź (po masce) leżą\n// w sekcji cache `logDetails` pod kluczem id, z terminem ważności.\n// Wpis dostaje: zapis, koszt, błąd, decyzję (także z moda: kliknięcie „Stop”).\n// Wpisu NIE dostaje: udany ODCZYT z format=data (zapis, koszt i usunięcie z format=data dostają wpis z cofnięciem;\n// błąd takiego wywołania idzie do `log`) ani żaden odczyt z origin\n// 'panel' (odpytywanie panelu): nie zapisują stanu i nie zmieniają rev. Udany odczyt z rozmowy trafia do pierścienia `reads` (LIMITS.reads) i do licznika\n// `reads_total`, więc nie wypiera z `log` zapisów, o które użytkownikowi chodzi.\nconst LogEntry = z.strictObject({\n  id: Short(16),                                         // l-xxxxxxxx\n  at: Iso,\n  ms: z.number().int().min(0),\n  module: Owner,\n  tool: Short(64),\n  level: Level,\n  effect: z.enum(['read', 'write', 'costly', 'destructive']),\n  origin: Origin,                                        // 'model' (wartość 'panel' wycofana razem z from_panel)\n  args: Short(200),                                      // streszczenie argumentów (szablon narzędzia, maska)\n  result: Short(200),                                    // streszczenie wyniku\n  status: z.enum(['ok', 'error', 'queued', 'denied', 'cancelled']),\n  error_code: Short(64).optional(),\n  consent: z.strictObject({\n    pending_id: Short(16).optional(),                    // brak przy via 'client_dialog' (pytanie serwera nie zostawia karty)\n    via: z.enum(['mod', 'chat', 'client_dialog']),\n    covered: z.boolean().optional(),                     // wywołanie objęte wcześniejszą kartą zakresu\n  }).optional(),\n  ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),    // obiekt, którego dotyczy\n  link: z.string().url().optional(),                     // strona obiektu w aplikacji\n  handle: Short(160).optional(),\n  has_detail: z.boolean().default(false),\n  undo: z.strictObject({                                 // brak = nie da się cofnąć\n    tool: Short(64),\n    args: z.record(z.string(), z.unknown()),             // gotowe argumenty cofnięcia (bez sekretów)\n    level: Level,\n    note: Short(160).optional(),\n    done_by: Short(16).optional(),                       // wpis dziennika, który cofnął\n  }).optional(),\n});\n\n// ---- operations: uchwyty długich operacji -------------------------------------------------\nexport const OPERATION_KINDS = ['setup_analysis', 'refine', 'batch_generation', 'flow_generation',\n  'har_generation', 'har_split', 'record_run', 'scenario_generation', 'self_check', 'drift_check',\n  'dataset_generation', 'account_provision', 'test_run', 'analysis', 'test_types_generation',\n  'functional_run', 'payload_generation'] as const;\nexport const Operation = z.strictObject({\n  handle: Short(160),                                    // <kind>:<id>\n  kind: z.enum(OPERATION_KINDS),\n  module: Module,\n  tool: Short(64),\n  label: Short(120).optional(),                          // nazwa obiektu do paska postępu\n  status: z.enum(['running', 'waiting_user', 'done', 'failed', 'cancelled', 'lost']),\n  progress: z.strictObject({\n    stage: Short(80).optional(),\n    percent: z.number().min(0).max(100).optional(),\n    counter: Short(40).optional(),                       // np. \"3/7\"\n  }).optional(),\n  pending_id: Short(16).optional(),                      // karta, na którą operacja czeka (waiting_user)\n  expected_s: z.number().int().optional(),\n  started_at: Iso,\n  updated_at: Iso,\n  expires_at: Iso.optional(),                            // wynik trzymany w pamięci backendu\n  // Ładunek `saved`, z którego wznawia process_wait: jedyne miejsce, gdzie leży (nie ma osobnej sekcji). Do LIMITS.op_payload_kb\n  // po masce sekretów (Process.superRefine); znika razem z wierszem, a z wiersza o statusie końcowym przy zapisie (pruneProcess).\n  payload: z.unknown().optional(),\n});\n\n// ---- problems ------------------------------------------------------------------------------\nconst ProblemBase = z.strictObject({\n  flow_ids: z.array(Uuid).min(1).max(100).optional(),    // flows_on_old_docs: flowy przypięte do innej wersji dokumentacji\n  definite_count: z.number().int().min(0).optional(),    // flows_need_input: ile pozycji jest pewnych (definite): kroki dostaną 401\n  field_paths: z.array(Short(64)).min(1).max(40).optional(), // profile_fields_uncertain: ścieżki pól profilu o niskiej pewności\n  id: Short(16),\n  module: Owner,\n  tool: Short(64),\n  code: Short(64),                                       // np. gate_run_planned, env_missing, walk_interrupted\n  severity: z.enum(['blocker', 'warning']),\n  message: Short(300),\n  ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),\n  at: Iso,\n});\nconst Problem = ProblemBase.superRefine((p, ctx) => {\n  // kody ze stałymi regułami (PROBLEM_RULES): flows_on_old_docs to OSTRZEŻENIE (nie blokada) z listą flow_ids\n  if (p.code === 'flows_on_old_docs' && (p.severity !== 'warning' || p.flow_ids === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'flows_on_old_docs: warning z flow_ids' });\n  }\n  if (p.code === 'flows_need_input' && (p.severity !== 'warning' || p.flow_ids === undefined || p.definite_count === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'flows_need_input: warning z flow_ids i definite_count' });\n  }\n  if (p.code === 'profile_fields_uncertain' && (p.severity !== 'warning' || p.field_paths === undefined)) {\n    ctx.addIssue({ code: 'custom', path: ['code'], message: 'profile_fields_uncertain: warning z field_paths' });\n  }\n});\n\n// ---- process[project_id | '_new'] ------------------------------------------------------------\nexport const Process = z.strictObject({\n  rev: z.number().int().min(0),\n  updated_at: Iso,\n  // Zatrzask fazy pracy: moment, w którym projekt pierwszy raz doszedł do fazy `work`. Pole istnieje od schematu 4;\n  // ustawia je `ProcessUpdate.work_since` przy zapisie narzędzia (tekstowy odczyt statusu), tylko gdy pola jeszcze nie ma,\n  // i nic go nie cofa poza zerowaniem stanu.\n  work_since: Iso.optional(),\n  step: z.enum(PIPELINE),\n  ids: Ids,\n  labels: z.record(Short(64), Label).default({}),        // klucz: identyfikator z ids\n  choices: Choices.default({ flows: {}, scenario: {}, run: {}, data: {}, functional: {} }),\n  steps: Steps,\n  operations: z.array(Operation).max(LIMITS.operations).default([]),\n  problems: z.array(Problem).max(LIMITS.problems).default([]),\n  log: z.array(LogEntry).max(LIMITS.log).default([]),\n  reads: z.array(LogEntry).max(LIMITS.reads).default([]), // udane odczyty z rozmowy; bez odczytów moda\n  reads_total: z.number().int().min(0).default(0),       // ile odczytów z rozmowy było łącznie (pierścień się zawija)\n}).superRefine((p, ctx) => {\n  p.operations.forEach((o, i) => {\n    if (o.payload !== undefined && bytes(o.payload) > LIMITS.op_payload_kb * 1024) {\n      ctx.addIssue({ code: 'custom', path: ['operations', i, 'payload'], message: 'ładunek operacji ponad limit rozmiaru' });\n    }\n  });\n  p.log.forEach((e, i) => {\n    if (e.effect === 'read' && e.status === 'ok') {\n      ctx.addIssue({ code: 'custom', path: ['log', i], message: 'udany odczyt idzie do reads, nie do log' });\n    }\n    if (e.origin === 'panel' && e.effect === 'read') {\n      ctx.addIssue({ code: 'custom', path: ['log', i], message: 'odczyt moda nie ma wpisu' });\n    }\n  });\n  p.reads.forEach((e, i) => {\n    if (e.effect !== 'read' || e.status !== 'ok' || e.origin === 'panel') {\n      ctx.addIssue({ code: 'custom', path: ['reads', i], message: 'reads: tylko udane odczyty z rozmowy' });\n    }\n  });\n});\nexport type Process = z.infer<typeof Process>;\n\n// ---- częściowa aktualizacja zwracana przez narzędzie (wejście reduktora) -------------------\n// Narzędzie nie zapisuje log[]: zwraca skutek, a rejestr dopisuje wpis.\nexport const ProcessUpdate = z.strictObject({\n  work_since: Iso.optional(),                            // zatrzask fazy pracy: ustawiany raz, kolejne wartości ignorowane\n  ids: Ids.omit({ flow_ids: true, dataset_ids: true }).partial().optional(), // podmiana; scenario_ids scalane\n  unset: z.array(Ids.keyof()).optional(),\n  add: z.strictObject({ flow_ids: z.array(Uuid), dataset_ids: z.array(Uuid) }).partial().optional(),\n  remove: z.strictObject({ flow_ids: z.array(Uuid), dataset_ids: z.array(Uuid) }).partial().optional(),\n  labels: z.record(Short(64), Label.omit({ at: true })).optional(), // nazwy obiektów, które narzędzie zwróciło\n  choices: Choices.partial().optional(),                 // scalanie głębokie; unieważnia kontrole (tabela)\n  checks: z.partialRecord(Module, z.record(Short(32), Check.omit({ at: true, by: true }))).optional(),\n  operations: z.array(Operation.partial().required({ handle: true })).optional(), // upsert po handle\n  problems: z.strictObject({\n    open: z.array(ProblemBase.omit({ id: true, at: true })),\n    close: z.array(z.strictObject({ code: Short(64), ref_id: Short(128).optional() })),\n  }).partial().optional(),\n  question: Question.extend({                            // pytanie backendu: rejestr zrobi z niego kartę\n    title: Short(160),\n    link: z.string().url().optional(),\n  }).optional(),\n  log: z.strictObject({                                  // wkład narzędzia do wpisu dziennika\n    values: z.record(Short(32), z.union([z.string().max(120), z.number(), z.boolean()])).optional(),\n    ref: z.strictObject({ kind: Short(32), id: Short(128) }).optional(),\n    undo_args: z.record(z.string(), z.unknown()).optional(), // np. poprzednie wartości, poprzednia wersja\n  }).optional(),\n});\n\n// ---- plik stanu ----------------------------------------------------------------------------\n// Klucz wpisu sekcji cache: niepusty i nigdy z prefiksem `@` (prefiksy typu `@op:` w drafts to wymieszane dane\n// operacji; mają własne sekcje).\n// Każda sekcja cache używa CacheKey jako klucza, więc zakaz prefiksu `@` obejmuje je wszystkie.\nconst CacheKey = z.string().min(1).max(160).refine((k) => !k.startsWith('@'), 'klucz sekcji nie zaczyna się od @');\nconst CacheEntry = z.strictObject({ savedAt: Iso, value: z.unknown() });\n\n// ---- listy dla moda: strona w wyniku process_get_status, pełna lista w cache przez ref (MODV-20) ---------------------------\n// `process_get_status` z detail=flows albo runs zwraca stronę (offset, limit: domyślnie 20, najwyżej 100) z `total` i\n// `next_offset`; gdy total > strony, pełna lista (najwyżej LIMITS.list_items pozycji, `partial` gdy backend ma więcej)\n// leży w sekcji `suggestions` pod kluczem `list:flows:<project_id>` albo `list:runs:<project_id>`, a wynik niesie `ref`.\n// Mod czyta ją przez process_get_status {format: 'data', view: 'list', ref}. Kluczem pozycji jest ID (nazwa to tylko\n// etykieta: do narzędzi i do wiadomości dla modelu idzie id).\nexport const FlowListItem = z.strictObject({\n  id: Uuid, name: Short(160), steps: z.number().int().min(0),\n  specStatus: z.enum(['current', 'outdated', 'unpinned']),   // spec_status z odczytu listy flowów\n  version: z.number().int().min(1).optional(),\n  needsData: z.boolean().optional(),                         // czeka na dane (sloty scenariuszy tego flowu bez zbioru); brak: nieznane\n  needsDataSlots: z.array(Short(64)).max(10).optional(),\n  needsInputCount: z.number().int().min(0).default(0),       // FlowSummary.needs_input_count\n  needsInputDefiniteCount: z.number().int().min(0).default(0),\n});\nexport const RunListItem = z.strictObject({\n  handle: Short(160), runId: Short(64).optional(),\n  target: z.strictObject({ kind: z.enum(['scenario', 'composition']), id: Short(64), name: Short(160) }),\n  verdict: Short(40), when: Iso,\n});\nexport const ListPayload = z.discriminatedUnion('kind', [\n  z.strictObject({ kind: z.literal('flows'), total: z.number().int().min(0), partial: z.boolean().default(false),\n    fetchedAt: Iso, items: z.array(FlowListItem).max(LIMITS.list_items) }),\n  z.strictObject({ kind: z.literal('runs'), total: z.number().int().min(0), partial: z.boolean().default(false),\n    fetchedAt: Iso, items: z.array(RunListItem).max(LIMITS.list_items) }),\n]);\nexport const LIST_KEY = /^list:(flows|runs):[A-Za-z0-9_-]{1,64}$/;\n// Zarys kroku flowu po masce (flows_get, structuredContent obok tekstu): nagłówki jako NAZWY, ciało po masce sekretów.\n// Ciało, którego plugin nie umie rozpoznać strukturalnie, jest ukrywane w CAŁOŚCI (hidden), nigdy częściowo.\nexport const StepView = z.strictObject({\n  index: z.number().int().min(1), kind: Short(32), method: Short(10).optional(), path: Short(300).optional(),\n  name: Short(160).optional(),\n  request: z.strictObject({\n    headerNames: z.array(Short(64)).max(40).default([]),\n    body: z.strictObject({\n      contentType: Short(80).optional(),\n      text: Short(4000).optional(),                         // po masce; brak przy hidden\n      truncated: z.boolean().default(false),\n      hidden: z.enum(['unrecognized', 'secret']).optional(), // unrecognized: ciała nie rozpoznano; secret: samo sekrety\n    }).optional(),\n  }).optional(),\n});\nconst AccountSeriesEntry = z.strictObject({\n  savedAt: Iso, value: z.strictObject({ baseline: z.number().int().min(0), count: z.number().int().min(0) }),\n});\n// ---- widok self-checku: kroki z planu, faza przebiegu, wyniki kroków po każdym przebiegu, rundy naprawy -------------\n// Backend nie ma kanału self-checku (stan to pole `self_check` scenariusza, czytane przez REST); plan kroków i wyniki\n// przebiegów (`/endpoints`) plugin składa sam. Pola oznaczone „full” wypełni dopiero wariant pełny (kroki na żywo z WS,\n// kolejność wykonania i status HTTP z backendu); są opcjonalne, więc dodanie ich nie wymaga schematu 4.\nconst CheckPhase = z.enum(['queued', 'compiling', 'running', 'judging', 'repairing', 'finished']);\nconst HttpStatuses = z.array(z.number().int().min(100).max(599)).max(4);\nconst CheckStep = z.strictObject({\n  name: Short(120), method: Short(10).optional(), path: Short(200).optional(),   // z planu (request_sequence)\n  result: z.enum(['ok', 'failed', 'skipped']).optional(),   // wynik ostatniego przebiegu; brak: nieznany albo nieosiągnięty\n  http: HttpStatuses.optional(),                            // statusy z http_status_counts kroku\n  live: z.enum(['pending', 'running', 'ok', 'failed']).optional(),   // full: ramki live_per_request / live_error\n  runName: Short(160).optional(),                           // full: nazwa kroku tak, jak widział ją przebieg (preflighty, klasy danych)\n});\nconst StepResult = z.strictObject({\n  step: z.number().int().min(0), result: z.enum(['ok', 'failed', 'skipped']), http: HttpStatuses.optional(),\n  reason: Short(120).optional(),                            // krótka przyczyna po masce\n});\nconst CheckRun = z.strictObject({                           // jeden przebieg scenariusza (od kroku 1; naprawa = nowy przebieg)\n  run: z.number().int().min(1), version: z.number().int().min(1).optional(), executionId: Short(64).optional(),\n  phase: CheckPhase.optional(), verdict: Short(40).optional(),\n  startedAt: Iso.optional(), finishedAt: Iso.optional(),\n  results: z.array(StepResult).max(LIMITS.self_check.steps),\n});\nconst CheckRepair = z.strictObject({\n  round: z.number().int().min(1), outcome: z.enum(['repaired', 'refused']),\n  text: Short(300),                                         // changes_summary albo refused_reason, po masce\n  version: z.number().int().min(1).optional(),              // wersja scenariusza po naprawie\n  verdict: Short(40).optional(),                            // wynik przebiegu wersji po naprawie\n  reasonCode: Short(40).optional(),                         // full: krótki kod odmowy z backendu\n  changedSteps: z.array(z.number().int().min(0)).max(LIMITS.self_check.steps).optional(),   // full: których kroków dotyczyła zmiana\n});\nconst ScenarioCheckView = z.strictObject({\n  id: Short(64), name: Short(120), status: Short(40),       // status: self_check.status scenariusza\n  phase: CheckPhase.optional(), version: z.number().int().min(1).optional(),\n  run: z.number().int().min(0),                             // numer bieżącego przebiegu (0: jeszcze nie ruszył)\n  steps: z.array(CheckStep).max(LIMITS.self_check.steps),\n  moreSteps: z.number().int().min(0).default(0),            // ile kroków planu nie zmieściło się w steps\n  failure: z.strictObject({ step: Short(120).optional(), http: z.number().int().min(100).max(599).optional(), message: Short(300) }).optional(),\n  runs: z.array(CheckRun).max(LIMITS.self_check.runs),\n  repairs: z.array(CheckRepair).max(LIMITS.self_check.repairs),\n  repairLimit: z.number().int().min(1).max(10).default(2),  // limit rund naprawy (dziś stała; backend poda go w wariancie pełnym)\n  repairStartedAt: Iso.optional(),                          // full: początek bieżącej rundy z backendu\n  startedAt: Iso.optional(), phaseAt: Iso.optional(), finishedAt: Iso.optional(),\n});\nconst SelfCheckView = z.strictObject({\n  environment: Short(120).optional(), scenarios: z.array(ScenarioCheckView).max(LIMITS.self_check.scenarios),\n});\nconst SelfCheckEntry = z.strictObject({ savedAt: Iso, value: SelfCheckView });\nconst LogDetail = z.strictObject({ savedAt: Iso, truncated: z.boolean().optional(), value: z.unknown() });\nconst bytes = (v: unknown): number => new TextEncoder().encode(JSON.stringify(v) ?? '').length;\nconst RunLoad = z.strictObject({                         // obciążenie przycięte przez plugin\n  run_id: Short(64), requested_vu: z.number().int().min(0), effective_vu: z.number().int().min(0),\n});\nconst RunLoadEntry = z.strictObject({ savedAt: Iso, value: RunLoad });\n// Wpis istnieje, dopóki trwa wywołanie (rejestr usuwa go przy końcu); TTL LIMITS.call_progress_ttl_min sprząta osierocone.\nconst CallProgress = z.strictObject({                    // postęp wywołania bez uchwytu operacji\n  tool: Short(64),                                       // narzędzie czekającego wywołania (np. process_wait, run_start)\n  handle: Short(160).optional(),                         // uchwyt operacji, na którą wywołanie czeka\n  stage: Short(80), percent: z.number().min(0).max(100).optional(), counter: Short(40).optional(),\n  startedAt: Iso, updatedAt: Iso,\n});\n\nexport const State = z.object({\n  schema: z.literal(4),\n  // Licznik zapisów pliku: każdy zapis podnosi go o jeden (magazyn, pod blokadą, od wartości w pliku), więc rośnie\n  // monotonicznie dla wszystkich sesji piszących do tego samego pliku. Czytelnicy porównują go zamiast bajtów pliku.\n  revision: z.number().int().min(0).default(0),\n  // Identyfikator pliku: losowy, nadawany przy jego tworzeniu (brak pliku, reset starszego schematu do .bak, plik sprzed\n  // epok przy pierwszym zapisie) i niezmienny przy kolejnych zapisach. Nie jest sekretem i niczego nie wyprowadza ze ścieżek\n  // ani z danych użytkownika. Klient, który widzi inną epokę, wie, że to inny plik: numer `revision` liczony od zera nie jest\n  // wtedy „starszą” odpowiedzią. Opcjonalna, by plik sprzed epok nadal się czytał.\n  epoch: z.string().regex(/^[0-9a-f]{8,32}$/).optional(),\n  bound_project_id: Uuid.optional(),                     // projekt katalogu roboczego (ustawia plugin przy przeniesieniu procesu: bindProject)\n  process: z.record(z.string(), Process).default({}),    // klucz: project_id albo '_new' (przed utworzeniem projektu)\n  // sekcje cache (TTL, prune): treść propozycji, sesje HAR, szkice, szczegóły dziennika\n  // Wpis każdej z tych sekcji to {savedAt, value}; termin i limit liczby wpisów przycina pruneCache (LIMITS).\n  suggestions: z.record(CacheKey, CacheEntry).default({}),   // klucze `list:*` to ListPayload (superRefine)\n  harSessions: z.record(CacheKey, CacheEntry).default({}),\n  drafts: z.record(CacheKey, CacheEntry).default({}),\n  // Seria zakładania kont testowych (zamiast kluczy `provision:<id>` w drafts): klucz to id zbioru (dataset_id), wartość\n  // to stan serii między wywołaniami: ile wierszy zbiór miał na starcie (baseline) i ile kont zlecono (count).\n  accountSeries: z.record(CacheKey, AccountSeriesEntry).default({}),\n  // Szczegóły wpisów dziennika (żądanie i odpowiedź po masce), klucz: id wpisu `log[]`. TTL, osierocone, 8 KB na wpis i\n  // 2 MB łącznie przycina pruneCache; schemat pilnuje limitów (wpis ponad 8 KB ma `truncated: true` i skrót).\n  logDetails: z.record(CacheKey, LogDetail).default({}),\n  // Ładunek operacji i jej postęp leżą w wierszu: process[…].operations[i].payload i .progress, nie tutaj.\n  runLoads: z.record(CacheKey, RunLoadEntry).default({}),    // przeżywa operację, najwyżej LIMITS.run_loads\n  callProgress: z.record(CacheKey, CallProgress).default({}), // TTL LIMITS.call_progress_ttl_min, najwyżej call_progress\n  // Operacje (uchwyty), które trwające wywołanie już zakończyło, wg id wywołania (klucz callProgress). Ich wiersze\n  // mówią `running`, dopóki rejestr nie zapisze końca wywołania (jeden zapis: koniec operacji i wpis dziennika razem), a\n  // czytnik pasków ich nie rysuje. Osobna sekcja, nie pole CallProgress: wtyczka w starszej wersji zachowuje nieznany\n  // klucz i nadal czyta plik. Zapisywana tylko gdy ma wpisy (pole opcjonalne); klucz musi istnieć w callProgress, a wpis\n  // znika razem z paskiem swojego wywołania (pruneCache).\n  callEnded: z.record(CacheKey, z.array(Short(160)).min(1).max(LIMITS.operations)).optional(),\n  // Widok self-checku dla zakładki Przebieg moda (mod czyta tylko stan, przez process_get_status). Klucz: uchwyt operacji\n  // self_check albo id wywołania (scenario_generate odpala self-check bez własnej operacji). To sekcja cache, nie pole wiersza\n  // operacji, więc zasada „koniec operacji jednym zapisem” zostaje: w trakcie rejestr zapisuje tylko tę sekcję (przy zmianie,\n  // nie co 3 s), a końcowy widok wchodzi do jednego zapisu końca wywołania. Widok zostaje po końcu operacji do terminu.\n  selfCheckViews: z.record(CacheKey, SelfCheckEntry).default({}),\n}).superRefine((s, ctx) => {\n  for (const call of Object.keys(s.callEnded ?? {})) {\n    if (!(call in s.callProgress)) {\n      ctx.addIssue({ code: 'custom', path: ['callEnded', call], message: 'callEnded bez paska wywołania w callProgress' });\n    }\n  }\n  let detailTotal = 0;\n  for (const [id, d] of Object.entries(s.logDetails)) {\n    const n = bytes(d.value);\n    detailTotal += n;\n    if (n > LIMITS.log_details.entry_kb * 1024) {\n      ctx.addIssue({ code: 'custom', path: ['logDetails', id], message: 'szczegóły wpisu ponad limit na wpis' });\n    }\n  }\n  if (detailTotal > LIMITS.log_details.total_mb * 1024 * 1024) {\n    ctx.addIssue({ code: 'custom', path: ['logDetails'], message: 'szczegóły dziennika ponad limit łączny' });\n  }\n  let listBytes = 0;\n  for (const [key, entry] of Object.entries(s.suggestions)) {\n    if (!key.startsWith('list:')) continue;\n    if (!LIST_KEY.test(key)) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'klucz listy: list:flows|runs:<id>' });\n    const parsed = ListPayload.safeParse(entry.value);\n    if (!parsed.success) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'wartość listy nie jest ListPayload' });\n    const n = bytes(entry.value);\n    listBytes += n;\n    if (n > LIMITS.list_entry_kb * 1024) ctx.addIssue({ code: 'custom', path: ['suggestions', key], message: 'lista ponad limit rozmiaru' });\n  }\n  if (listBytes > LIMITS.suggestions_total_mb * 1024 * 1024) {\n    ctx.addIssue({ code: 'custom', path: ['suggestions'], message: 'listy w cache ponad limit łączny' });\n  }\n  let stepsSeen = 0;\n  for (const [key, entry] of Object.entries(s.selfCheckViews)) {\n    const steps = entry.value.scenarios.reduce((n, sc) => n + sc.steps.length, 0);\n    stepsSeen += steps;\n    if (steps > LIMITS.self_check.steps_total) {\n      ctx.addIssue({ code: 'custom', path: ['selfCheckViews', key], message: 'kroków w widoku ponad limit' });\n    }\n    if (bytes(entry.value) > LIMITS.self_check.view_kb * 1024) {\n      ctx.addIssue({ code: 'custom', path: ['selfCheckViews', key], message: 'widok self-checku ponad limit rozmiaru' });\n    }\n  }\n  const caps = [['selfCheckViews', LIMITS.self_check.views], ['runLoads', LIMITS.run_loads], ['callProgress', LIMITS.call_progress],\n    ['suggestions', LIMITS.suggestions.max], ['harSessions', LIMITS.harSessions.max], ['drafts', LIMITS.drafts.max],\n    ['accountSeries', LIMITS.account_series.max]] as const;\n  for (const [name, max] of caps) {\n    if (Object.keys(s[name]).length > max) {\n      ctx.addIssue({ code: 'custom', path: [name], message: 'więcej wpisów niż limit sekcji' });\n    }\n  }\n  for (const [key, p] of Object.entries(s.process)) {\n    if (key === NEW_KEY) continue;                       // pusty `ids` dopuszczony: projektu jeszcze nie ma\n    if (!Uuid.safeParse(key).success) {\n      ctx.addIssue({ code: 'custom', path: ['process', key], message: \"klucz to project_id albo '_new'\" });\n    } else if (p.ids.project_id !== key) {\n      ctx.addIssue({ code: 'custom', path: ['process', key, 'ids', 'project_id'],\n        message: 'pod kluczem projektu ids.project_id jest wymagane i równe kluczowi' });\n    }\n  }\n});\nexport type State = z.infer<typeof State>;\n\n// logDetails (decyzja 7): wpis starszy niż LIMITS.log_details.hours od savedAt znika; szczegóły osierocone (id, którego nie\n// ma w log[] żadnego procesu) znikają; wpis ponad entry_kb dostaje `truncated: true` i skrót JSON (value to napis);\n// gdy suma przekracza total_mb, najstarsze odpadają. Przycięcie jest jawne (truncated), nie ciche.\n// Przycinanie sekcji cache (reduktor, przed walidacją). OP_ENDED: statusy końcowe wiersza operacji (done, failed, cancelled,\n// lost, czyli statusy schematu Operation poza running i waiting_user). runLoads: tylko limit (przeżywają operację);\n// callProgress: po TTL, potem najstarsze ponad limit.\nexport const OP_ENDED: ReadonlySet<string> = new Set(\n  Operation.shape.status.options.filter((st) => st !== 'running' && st !== 'waiting_user'));\nexport function pruneCache(s: State, nowMs: number): State {\n  const logIds = new Set(Object.values(s.process).flatMap((p) => p.log.map((e) => e.id)));\n  const detailCutoff = nowMs - LIMITS.log_details.hours * 3_600_000;\n  const maxEntry = LIMITS.log_details.entry_kb * 1024;\n  const fit = (d: z.infer<typeof LogDetail>): z.infer<typeof LogDetail> => {\n    if (bytes(d.value) <= maxEntry) return d;\n    let text = JSON.stringify(d.value) ?? '';\n    while (bytes(text) > maxEntry) text = text.slice(0, Math.floor(text.length * 0.9));\n    return { ...d, truncated: true, value: text };\n  };\n  let detailBytes = 0;\n  const details = Object.fromEntries(Object.entries(s.logDetails)\n    .filter(([id, d]) => logIds.has(id) && Date.parse(d.savedAt) >= detailCutoff)\n    .map(([id, d]) => [id, fit(d)] as const)\n    .sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt))\n    .filter(([, d]) => (detailBytes += bytes(d.value)) <= LIMITS.log_details.total_mb * 1024 * 1024));\n  const newest = <V extends { savedAt?: string; updatedAt?: string }>(rec: Record<string, V>, max: number) =>\n    Object.fromEntries(Object.entries(rec)\n      .sort(([, a], [, b]) => Date.parse(b.savedAt ?? b.updatedAt ?? '') - Date.parse(a.savedAt ?? a.updatedAt ?? ''))\n      .slice(0, max));\n  // listy flowów i przebiegów (`list:*`): pozycje ponad LIMITS.list_items odpadają z `partial: true`, a przy przekroczeniu\n  // sumy rozmiaru odpadają najstarsze listy\n  const capLists = (rec: Record<string, { savedAt: string; value: unknown }>) => {\n    const out: typeof rec = {};\n    let total = 0;\n    for (const [k, e] of Object.entries(rec).sort(([, a], [, b]) => Date.parse(b.savedAt) - Date.parse(a.savedAt))) {\n      let v = e.value;\n      if (k.startsWith('list:') && v && typeof v === 'object' && Array.isArray((v as { items?: unknown[] }).items)) {\n        const p = v as { items: unknown[]; partial?: boolean };\n        if (p.items.length > LIMITS.list_items) v = { ...p, items: p.items.slice(0, LIMITS.list_items), partial: true };\n      }\n      const n = k.startsWith('list:') ? bytes(v) : 0;\n      if (k.startsWith('list:') && (total + n > LIMITS.suggestions_total_mb * 1024 * 1024 || n > LIMITS.list_entry_kb * 1024)) continue;\n      total += n;\n      out[k] = { ...e, value: v };\n    }\n    return out;\n  };\n  const aged = <V extends { savedAt: string }>(rec: Record<string, V>, maxAgeMs: number, max: number) =>\n    newest(Object.fromEntries(Object.entries(rec).filter(([, v]) => Date.parse(v.savedAt) >= nowMs - maxAgeMs)), max);\n  const ttl = nowMs - LIMITS.call_progress_ttl_min * 60_000;\n  const kept: State = {\n    ...s,\n    logDetails: details,\n    runLoads: newest(s.runLoads, LIMITS.run_loads),\n    suggestions: capLists(aged(s.suggestions, LIMITS.suggestions.hours * 3_600_000, LIMITS.suggestions.max)),\n    harSessions: aged(s.harSessions, LIMITS.harSessions.hours * 3_600_000, LIMITS.harSessions.max),\n    drafts: aged(s.drafts, LIMITS.drafts.hours * 3_600_000, LIMITS.drafts.max),\n    accountSeries: aged(s.accountSeries, LIMITS.account_series.days * 86_400_000, LIMITS.account_series.max),\n    callProgress: newest(Object.fromEntries(Object.entries(s.callProgress).filter(([, c]) => Date.parse(c.updatedAt) >= ttl)),\n      LIMITS.call_progress),\n  };\n  // widok self-checku: termin, limit wpisów, a przy przekroczeniu rozmiaru najpierw kroki i przebiegi scenariuszy zakończonych\n  // sukcesem (zostaje nagłówek z werdyktem i `moreSteps`), potem nic więcej: widok scenariusza, który padł albo trwa, zostaje\n  const viewCutoff = nowMs - LIMITS.self_check.hours * 3_600_000;\n  const slim = (v: z.infer<typeof SelfCheckView>): z.infer<typeof SelfCheckView> => {\n    if (bytes(v) <= LIMITS.self_check.view_kb * 1024 && v.scenarios.reduce((n, sc) => n + sc.steps.length, 0) <= LIMITS.self_check.steps_total) return v;\n    return { ...v, scenarios: v.scenarios.map((sc) => sc.status === 'passed' || sc.status === 'passed_after_repair'\n      ? { ...sc, moreSteps: sc.moreSteps + sc.steps.length, steps: [], runs: [] } : sc) };\n  };\n  const views = newest(Object.fromEntries(Object.entries(s.selfCheckViews ?? {})\n    .filter(([, e]) => Date.parse(e.savedAt) >= viewCutoff).map(([k, e]) => [k, { ...e, value: slim(e.value) }] as const)),\n    LIMITS.self_check.views);\n  kept.selfCheckViews = views;\n  // callEnded znika razem z paskiem wywołania; sekcja bez wpisów jest pomijana\n  const callEnded = Object.entries(s.callEnded ?? {}).filter(([call, ended]) => call in kept.callProgress && ended.length > 0);\n  if (callEnded.length > 0) return { ...kept, callEnded: Object.fromEntries(callEnded) };\n  const rest = { ...kept };\n  delete rest.callEnded;\n  return rest;\n}\n\n// ---- reduktor: przycinanie przed walidacją i dwa przejścia, które wiąże schemat -----------------\n// Przycinanie jest częścią zapisu: reduktor woła pruneProcess na wyniku, dopiero potem Process.parse.\ntype Prunable = {\n  log: unknown[]; reads: unknown[];\n  operations: { status: string; updated_at: string; payload?: unknown }[];\n  problems: { code: string; at: string; ref?: { id: string } | undefined }[];\n};\nexport function pruneProcess<T extends Prunable>(p: T, nowMs: number): T {\n  // operacje: trwające (running, waiting_user) zostają; zakończone starsze niż N godzin znikają, potem najstarsze\n  const opLive = new Set(['running', 'waiting_user']);\n  const opCutoff = nowMs - LIMITS.finished_operation_hours * 3_600_000;\n  let operations = p.operations.filter((o) => opLive.has(o.status) || Date.parse(o.updated_at) >= opCutoff);\n  if (operations.length > LIMITS.operations) {\n    const drop = new Set(operations.filter((o) => !opLive.has(o.status))\n      .sort((a, b) => Date.parse(a.updated_at) - Date.parse(b.updated_at)).slice(0, operations.length - LIMITS.operations));\n    operations = operations.filter((o) => !drop.has(o));\n  }\n  // ładunek wznawia tylko trwającą operację: wiersz o statusie końcowym go traci\n  operations = operations.map((o) => {\n    if (o.payload === undefined || !OP_ENDED.has(o.status)) return o;\n    const { payload: _dropped, ...rest } = o;\n    return rest;\n  });\n  // problemy: ten sam code + ref zostaje raz (najnowszy); zamknięte reduktor usuwa już przy zamknięciu;\n  // gdy nadal za dużo, odpadają najstarsze\n  const seen = new Map<string, (typeof p.problems)[number]>();\n  for (const pr of p.problems) {\n    const k = pr.code + '|' + (pr.ref?.id ?? '');\n    const prev = seen.get(k);\n    if (!prev || Date.parse(pr.at) >= Date.parse(prev.at)) seen.set(k, pr);\n  }\n  let problems = p.problems.filter((pr) => seen.get(pr.code + '|' + (pr.ref?.id ?? '')) === pr);\n  if (problems.length > LIMITS.problems) {\n    problems = [...problems].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-LIMITS.problems);\n  }\n  return { ...p, operations, problems, log: p.log.slice(-LIMITS.log), reads: p.reads.slice(-LIMITS.reads) };\n}\n\n// Zapis jednego wywołania w stanie (rejestr). Udany odczyt z format=data albo odczyt z origin 'panel' zwraca ten sam obiekt:\n// bez wpisu, bez zapisu pliku. recordCall NIE zmienia rev: właścicielem rev jest magazyn, który podbija go\n// przy każdym zapisie pliku (zapis z nieaktualnym rev jest odrzucany i ponawiany), więc wywołujący nie podbija go\n// drugi raz ani nie przywraca. Udany odczyt z rozmowy zmienia tylko reads/reads_total.\nexport function recordCall(p: Process, call: { entry: z.input<typeof LogEntry>; format?: string | undefined }, nowIso: string): Process {\n  const e = LogEntry.parse(call.entry);\n  if ((call.format === 'data' && e.status === 'ok' && e.effect === 'read') || (e.origin === 'panel' && e.effect === 'read')) return p;\n  const next = { ...p, updated_at: nowIso };\n  if (e.effect === 'read' && e.status === 'ok') {\n    next.reads = [...p.reads, e];\n    next.reads_total = p.reads_total + 1;\n  } else {\n    next.log = [...p.log, e];\n  }\n  return pruneProcess(next, Date.parse(nowIso));\n}\n\n// Precedencja środowisk: wynik zamraża rejestr w args przy zapisie karty. `kind` to wiersz tabeli:\n// 'run' (argument env, choices.run.env_id, ids.env_id), 'functional' (argument env, choices.functional.env_id,\n// ids.env_id), 'probe' (argument env, ids.env_id), 'self_check' (zawsze ids.env_id: brak argumentu env).\nexport function effectiveEnv(kind: 'run' | 'functional' | 'probe' | 'self_check', args: { env?: string | undefined }, p: Process): string {\n  const chain = kind === 'run' ? [args.env, p.choices.run.env_id, p.ids.env_id]\n    : kind === 'functional' ? [args.env, p.choices.functional.env_id, p.ids.env_id]\n    : kind === 'probe' ? [args.env, p.ids.env_id]\n    : [p.ids.env_id];\n  const hit = chain.find((x) => x !== undefined);\n  if (!hit) throw new SchemaError('env_missing');\n  return hit;\n}\n// Zamrażanie WSZYSTKIEGO, co narzędzie czyta ze stanu: `freeze` to lista z katalogu (`consent.freeze`):\n// ścieżka w stanie -> nazwa argumentu. Argument podany przez model wygrywa (poza `explicit: false`, np. self-check\n// bierze zawsze środowisko domyślne), potem choices.*, potem ids.* (kolejność listy). Wynik wchodzi do `calls[].args`;\n// (stary model) zapisanych argumentów nie przeliczano, więc późniejsze process_set_choices niczego nie zmieniało.\nexport type Required = boolean | { readonly when: string; readonly in: readonly (string | boolean)[] };\nconst readPathOf = (root: unknown, path: string): unknown =>\n  path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), root);\nexport function isRequired(r: Required, p: Process): boolean {\n  if (typeof r === 'boolean') return r;\n  const v = readPathOf(p, r.when);\n  return (typeof v === 'string' || typeof v === 'boolean') && r.in.includes(v);\n}\nexport type Freeze = { path: string; arg: string; explicit: boolean }[];\nconst readPath = (root: unknown, path: string): unknown =>\n  path.split('.').reduce<unknown>((o, k) => (o == null ? undefined : (o as Record<string, unknown>)[k]), root);\nexport function freezeArgs(freeze: Freeze, args: Record<string, unknown>, p: Process): Record<string, unknown> {\n  const out: Record<string, unknown> = { ...args };\n  for (const f of freeze) if (!f.explicit) delete out[f.arg];\n  for (const f of freeze) {\n    if (out[f.arg] !== undefined) continue;\n    const v = readPath(p, f.path);\n    if (v !== undefined) out[f.arg] = v;\n  }\n  if (freeze.some((f) => f.arg === 'env') && out.env === undefined) throw new SchemaError('env_missing');\n  return out;\n}\n"
   },
   "channels": [
     {

@@ -59,7 +59,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       data_suggest_actions: 'data suggestion',
       data_create_dataset: 'dataset',
       data_create_accounts: 'account creation',
-      scenario_check_self: 'data check',
+      scenario_check_self: 'self-check',
       run_start: 'test',
       results_analyze_run: 'diagnosis',
       process_wait: 'operation',
@@ -84,7 +84,7 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       data_suggest_actions: 'propozycja danych',
       data_create_dataset: 'zbiór danych',
       data_create_accounts: 'zakładanie kont',
-      scenario_check_self: 'sprawdzenie danych',
+      scenario_check_self: 'samosprawdzenie',
       run_start: 'test',
       results_analyze_run: 'diagnoza',
       process_wait: 'operacja',
@@ -127,6 +127,8 @@ export interface BarContext {
   readonly now: number;
   /** Columns the line may use. */
   readonly width: number;
+  /** The `+n` of the band (what goes on behind the row shown), when the band's mode counted it. */
+  readonly more?: number;
 }
 
 /** The frame of the moving block: one per second. */
@@ -253,7 +255,7 @@ export function progressLine(
   const running = test === undefined ? others : [test, ...others];
   const shown = running.length === 0 ? undefined : (test ?? newest(others));
   if (shown !== undefined) {
-    const extra = running.length - 1;
+    const extra = context.more ?? running.length - 1;
     const tail = extra > 0 ? ` +${String(extra)}` : '';
     const line = barLine(shown, { ...context, width: width - [...tail].length }, { stage: true });
     return extra > 0 ? rowOf([line, dim(tail)], 0) : line;

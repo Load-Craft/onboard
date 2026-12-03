@@ -15,6 +15,8 @@ export interface NoteItem {
   readonly at: string | null;
   /** The run the agent learned the note in; null when the backend does not say. */
   readonly learned_from_run: string | null;
+  /** When the note was made, as the backend says; null when it does not. */
+  readonly created_at: string | null;
 }
 
 export interface NotesData {

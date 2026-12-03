@@ -341,12 +341,29 @@ describe('project_check_env', () => {
     expect(none).toMatch(/no fixed header was sent[^.]*project_save_env/u);
   });
 
-  it('a test of one named environment leaves env_checked as it is', async () => {
+  it('one environment of several answering does not pass the project: ok false, the others named', async () => {
+    const r = await rig();
+    const project = await withEnvironments(r, SHOP_ENVIRONMENTS);
+    // nothing was checked before: qa answers, the other three were never checked
+    await check(r, { environment: 'qa' });
+    const gate = envChecked(r, project) as { ok: boolean; note?: string; by: string };
+    expect(gate).toMatchObject({ ok: false, by: 'project_check_env' });
+    expect(gate.note).toContain('perf');
+    expect(gate.note).toContain('never checked');
+    expect(gate.note).not.toContain('qa');
+    // the rest answer one by one: the last one passes the project
+    await check(r, { environment: 'perf' });
+    await check(r, { environment: 'dev' });
+    expect(envChecked(r, project)).toMatchObject({ ok: false });
+    await check(r, { environment: 'prod' });
+    expect(envChecked(r, project)).toMatchObject({ ok: true });
+  });
+
+  it('a test of one environment that does not answer fails the project and names it', async () => {
     const r = await rig();
     const project = await withEnvironments(r, SHOP_ENVIRONMENTS);
     await check(r);
     expect(envChecked(r, project)).toMatchObject({ ok: true, by: 'project_check_env' });
-    // qa does not answer now; one probe of it says nothing about the whole project
     r.fake.faults.next(
       'POST',
       '/api/v1/projects/{project_id}/environments/{environment_id}/test-connection',
@@ -363,7 +380,11 @@ describe('project_check_env', () => {
     );
     const { environments } = await check(r, { environment: 'qa' });
     expect(env(environments, 'qa').api.status).toBe('unreachable');
-    expect(envChecked(r, project)).toMatchObject({ ok: true, by: 'project_check_env' });
+    const gate = envChecked(r, project) as { ok: boolean; note?: string };
+    expect(gate.ok).toBe(false);
+    expect(gate.note).toContain('qa');
+    expect(gate.note).toContain('unreachable');
+    expect(gate.note).not.toContain('example.com');
   });
 
   describe('views', () => {

@@ -37,6 +37,7 @@ import {
   SPLIT,
   writesOf,
 } from './shared.js';
+import { opPayloadsOf } from '../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -252,8 +253,8 @@ describe('run 2 on the fake backend', () => {
     expect(bound.project.name).toBe('shop');
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(state.opPayloads).toEqual({});
+    ) as object;
+    expect(opPayloadsOf(state)).toEqual({});
 
     rig.assertClean();
     expect(readFileSync(join(rig.workspace, '.env.perf'), 'utf8')).toContain(CANARY);

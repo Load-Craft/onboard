@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { dataGetDataset } from '../../../src/tools/data/getDataset.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { State } from '../../../src/workspace/processState.js';
 import {
   registerDataRoutes,
@@ -43,7 +43,7 @@ const BOUND = JSON.stringify({
 function stateFile(datasets: readonly string[]): string {
   const empty = newProcess(PROJECT, NOW);
   const state = {
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids: { ...empty.ids, dataset_ids: [...datasets] } } },
   };
   State.parse(state);
@@ -378,4 +378,49 @@ describe('data_get_dataset', () => {
     expect(result.text).toContain('ukryte kolumny: password');
     expect(result.text).not.toMatch(/\b(?:Dataset|columns|rows|hidden|uploaded)\b/u);
   });
+});
+
+const SECRET_COLUMN_NAMES = [
+  'api key',
+  'API-Key',
+  'access token',
+  'client_secret',
+  'apiKey',
+  'Hasło',
+  'klucz api',
+  'token dostępu',
+  'x auth token',
+  'user_password',
+  'pwd',
+  'secret_key',
+];
+
+describe('data_get_dataset: a secret column is hidden whatever its name looks like', () => {
+  it.each(SECRET_COLUMN_NAMES)(
+    'column "%s" is hidden in the text and in the data, with and without from_panel',
+    async (name) => {
+      const r = await rig({
+        seed: (fake) => {
+          const rows = [1, 2, 3].map((row) => `a${String(row)}@example.test,${PASSWORD(row)}`);
+          fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).update(DATASET, {
+            content: [`email,"${name}"`, ...rows].join('\n'),
+            columns: ['email', name],
+            column_semantics: { email: 'identity', [name]: 'synthetic' },
+            record_count: 3,
+          });
+        },
+      });
+      for (const extra of [{}, { from_panel: true }]) {
+        for (const format of ['text', 'data'] as const) {
+          const result = await r.call('data_get_dataset', {
+            include: ['rows'],
+            rows: 3,
+            format,
+            ...extra,
+          });
+          expect(result.text).not.toContain(BACKEND_CANARY);
+        }
+      }
+    },
+  );
 });

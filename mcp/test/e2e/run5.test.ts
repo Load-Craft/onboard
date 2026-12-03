@@ -32,6 +32,7 @@ import {
   type Step,
 } from './driver.js';
 import { ENVIRONMENTS, RAMP_2000, SPLIT, writesOf } from './shared.js';
+import { opPayloadsOf } from '../helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -322,8 +323,8 @@ describe('run 5 on the fake backend (protected qa)', () => {
 
     const state = JSON.parse(
       readFileSync(join(rig.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
-    ) as { opPayloads: Record<string, unknown> };
-    expect(state.opPayloads).toEqual({});
+    ) as object;
+    expect(opPayloadsOf(state)).toEqual({});
 
     rig.assertClean();
     expect(readFileSync(join(rig.workspace, '.env.qa'), 'utf8')).toContain(CANARY);

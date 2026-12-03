@@ -46,6 +46,7 @@ import { createTestClock, settleClock } from './helpers/clock.js';
 import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { BOUND, NOW, PERF, PERF_ARGS, untilEnd } from './helpers/runStartWait.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
+import { opPayloadsOf } from './helpers/opPayloads.js';
 
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -77,7 +78,6 @@ interface ProcessFile {
 }
 interface StateFile {
   process: Record<string, ProcessFile>;
-  opPayloads: Record<string, unknown>;
 }
 
 const stateOf = (r: ToolRig): StateFile =>
@@ -418,7 +418,7 @@ describe('the end of an operation of another kind than a test run', () => {
         tool: flowsGenerateFromEndpoints.name,
       }),
     ]);
-    expect(Object.keys(stateOf(r).opPayloads)).toEqual([]);
+    expect(Object.keys(opPayloadsOf(stateOf(r)))).toEqual([]);
     expect(checkOf(p, 'flows', 'flows_built')).toBeUndefined();
   });
 
@@ -513,7 +513,7 @@ describe('the end of an operation is written by the tool that ends it', () => {
       tool: runStart.name,
     });
     // the payload went with the end of the operation
-    expect(Object.keys(stateOf(r).opPayloads)).toEqual([]);
+    expect(Object.keys(opPayloadsOf(stateOf(r)))).toEqual([]);
     // a wait that succeeded is a read: its entry goes to the ring of reads, in the same write as the row
     expect(processOf(r).reads.at(-1)).toMatchObject({ tool: 'process_wait', status: 'ok' });
     // the row never left the file: nothing removed it before the write of its end
@@ -541,7 +541,7 @@ describe('the end of an operation is written by the tool that ends it', () => {
     expect(rowOf(r)).toMatchObject({ status: 'cancelled', tool: runStart.name });
     expect(processOf(r).rev).toBe(before + 1);
     expect(watch).toMatchObject({ deletes: 0, missing: 0 });
-    expect(Object.keys(stateOf(r).opPayloads)).toEqual([]);
+    expect(Object.keys(opPayloadsOf(stateOf(r)))).toEqual([]);
   });
 
   it('a test the backend forgot: its row is lost, never removed on the way', async () => {
@@ -550,7 +550,7 @@ describe('the end of an operation is written by the tool that ends it', () => {
     const { last } = await untilEnd(r, PERF_ARGS);
     expect(last.isError).toBe(true);
     expect(rowOf(r)).toMatchObject({ status: 'lost' });
-    expect(Object.keys(stateOf(r).opPayloads)).toEqual([]);
+    expect(Object.keys(opPayloadsOf(stateOf(r)))).toEqual([]);
     expect(watch).toMatchObject({ deletes: 0, missing: 0 });
   });
 });

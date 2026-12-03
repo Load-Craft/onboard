@@ -431,6 +431,60 @@ describe('scenario_generate', () => {
     expect(posts(r, COMPOSITIONS)).toEqual([]);
   });
 
+  describe('a failure of the build environment', () => {
+    const SENTENCE =
+      'Build environment failure (failed on 3 of 3 attempts). Docker could not start the build container or run the build command in it, so Gradle never ran. Retry once Docker can run the build container; nothing that was generated needs to change. This is an infrastructure problem, not a defect in the generated code.';
+    const EVIDENCE = 'docker: Error response from daemon: mounts denied: /srv/private/path';
+    const infra = (first: string = SENTENCE): GenerationScript => ({
+      outcome: { error: `${first}\n${EVIDENCE}`, recoverable: true },
+    });
+
+    it('is a failure to call again after the fix, not a refusal of the flow, also after the retry', async () => {
+      const r = await rig();
+      r.generation.script(IDS.flowZakupy, infra(), infra());
+      const result = await generate(r);
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('[scenario_generation_failed]');
+      expect(result.text).not.toContain('[scenario_generation_refused]');
+      expect(generated(r).filter((body) => body.flow_id === IDS.flowZakupy)).toHaveLength(2);
+      expect(posts(r, COMPOSITIONS)).toEqual([]);
+    });
+
+    it('shows the explanation of the backend, not the raw output under it', async () => {
+      const r = await rig();
+      r.generation.script(IDS.flowZakupy, infra(), infra());
+      const text = (await generate(r)).text.replace(/\s+/gu, ' ');
+      expect(text).toContain('Build environment failure (failed on 3 of 3 attempts)');
+      expect(text).toContain('nothing that was generated needs to change');
+      expect(text).not.toContain('mounts denied');
+      expect(text).not.toContain('/srv/private/path');
+    });
+
+    it('cuts the explanation short and masks a secret in it', async () => {
+      const r = await rig();
+      const long = `${SENTENCE} Token ${CANARY} ${'x'.repeat(600)}`;
+      r.generation.script(IDS.flowZakupy, infra(long), infra(long));
+      const result = await generate(r);
+      expect(result.text).not.toContain(CANARY);
+      expect(result.text).not.toContain('x'.repeat(400));
+      expect(result.text).toContain('…');
+    });
+
+    it('is told only by the prefix of the text; the same words elsewhere stay hidden', async () => {
+      const r = await rig();
+      const other: GenerationScript = {
+        outcome: {
+          error: 'Plan failed: Build environment failure inside a step',
+          recoverable: true,
+        },
+      };
+      r.generation.script(IDS.flowZakupy, other, other);
+      const result = await generate(r);
+      expect(result.text).not.toContain('Build environment failure inside a step');
+      expect(result.text).toContain('[scenario_generation_refused]');
+    });
+  });
+
   it('a refusal (not recoverable): its own code, and a hint to change the input, not to call again', async () => {
     const r = await rig();
     r.generation.script(IDS.flowZakupy, {

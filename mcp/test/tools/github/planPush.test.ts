@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { githubPlanPush } from '../../../src/tools/github/planPush.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import {
   registerGithubRoutes,
   seedGithubDiff,
@@ -80,7 +80,7 @@ const DIFF: GithubDiff = {
 function withComposition(compositionId: string): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   const process = { ...empty, ids: { ...empty.ids, composition_id: compositionId } };
-  return JSON.stringify({ schema: 3, process: { [PROJECT]: process } });
+  return JSON.stringify({ schema: 4, process: { [PROJECT]: process } });
 }
 
 interface Options {

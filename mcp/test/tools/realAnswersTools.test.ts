@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { projectGetDocs } from '../../src/tools/project/getDocs.js';
 import { projectGetEndpoints } from '../../src/tools/project/getEndpoints.js';
 import { scenarioGet } from '../../src/tools/scenario/get.js';
-import { newProcess } from '../../src/workspace/migrate.js';
+import { newProcess } from '../../src/workspace/rows.js';
 import { registerAllRoutes } from '../fake-backend/routes/index.js';
 import { registerLookupRoutes } from '../fake-backend/routes/lookup.js';
 import { registerProjectModuleRoutes } from '../fake-backend/routes/project.js';
@@ -100,7 +100,7 @@ describe('scenario_get with the artifact of a real registration scenario', () =>
       files: {
         'loadcraft/project.json': BOUND,
         'loadcraft/.cache/state.json': JSON.stringify({
-          schema: 3,
+          schema: 4,
           process: { [PROJECT]: { ...empty, ids: { ...empty.ids, scenario_ids: {} } } },
         }),
       },

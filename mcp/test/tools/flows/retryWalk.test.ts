@@ -13,7 +13,7 @@ import { flowsRetryWalk } from '../../../src/tools/flows/retryWalk.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
 import { processWait } from '../../../src/tools/process/wait.js';
 import { withStartLock } from '../../../src/tools/run/start.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { registerDescribeRoutes } from '../../fake-backend/routes/describe.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import {
@@ -86,7 +86,7 @@ function rig(options: Options = {}): Promise<ToolRig> {
   if (options.state === true) {
     const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
     files['loadcraft/.cache/state.json'] = JSON.stringify({
-      schema: 3,
+      schema: 4,
       process: { [PROJECT]: { ...empty, ids: { ...empty.ids, walk_id: WALK } } },
     });
   }
@@ -153,7 +153,6 @@ const stateOf = (r: ToolRig) =>
         steps: { flows: { checks: { flows_built?: { ok: boolean | null } } } };
       }
     >;
-    opPayloads?: Record<string, unknown>;
   };
 
 interface WalkData {

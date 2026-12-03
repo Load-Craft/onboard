@@ -1,5 +1,5 @@
 /**
- * Frames of the ten WebSocket channels the plugin uses.
+ * Frames of the eleven WebSocket channels the plugin uses.
  *
  * The schemas below are written by hand from `contracts/ws-frames.json`, which is the
  * contract; `test/ws.frames.test.ts` checks that both lists agree (frames, keys, required
@@ -22,11 +22,13 @@ export const CHANNELS = [
   'testTypes',
   'payloadGen',
   'gatlingFeeder',
+  'gatlingExecution',
 ] as const;
 export type Channel = (typeof CHANNELS)[number];
 
 const str = z.string();
 const int = z.number().int();
+const num = z.number();
 const bool = z.boolean();
 const obj = z.looseObject({});
 
@@ -362,6 +364,18 @@ const gatlingFeederServer = readsTable<'gatlingFeeder'>()({
   'gatling-feeder:error': z.looseObject({ error: str, recoverable: bool.optional() }),
 });
 
+// ---- gatlingExecution: /ws/gatling/executions/{execution_id} -----------------------------
+
+// Only the live numbers of a running test are read; the phase, log and terminal frames of the
+// channel (each sent twice, prefixed and plain) are skipped as unknown: the state of a run is read
+// by REST. Flat frames. The backend declares the users gauge as an integer but computes it, at
+// times, as throughput times latency: the reader accepts any number and rounds nothing.
+const gatlingExecutionServer = readsTable<'gatlingExecution'>()({
+  live_metrics: z.looseObject({
+    data: z.looseObject({ active_users: num, rps: num }),
+  }),
+});
+
 // ---- registries -----------------------------------------------------------------------
 
 const serverSchemas = {
@@ -375,6 +389,7 @@ const serverSchemas = {
   testTypes: testTypesServer,
   payloadGen: payloadGenServer,
   gatlingFeeder: gatlingFeederServer,
+  gatlingExecution: gatlingExecutionServer,
 } as const;
 
 const clientSchemas = {
@@ -388,6 +403,7 @@ const clientSchemas = {
   testTypes: {},
   payloadGen: {},
   gatlingFeeder: {},
+  gatlingExecution: {},
 } as const;
 
 type SchemaTable = Record<Channel, Record<string, z.ZodType>>;
@@ -409,6 +425,7 @@ const CHANNEL_ENVELOPE: Record<Channel, 'payload' | 'flat'> = {
   testTypes: 'payload',
   payloadGen: 'payload',
   gatlingFeeder: 'payload',
+  gatlingExecution: 'flat',
 };
 const FLAT_OVERRIDES: Partial<Record<Channel, readonly string[]>> = {
   har: ['split_proposal'],

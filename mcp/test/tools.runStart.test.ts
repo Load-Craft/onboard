@@ -23,6 +23,7 @@ import type { Fake } from './fake-backend/server.js';
 import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type ToolRig } from './helpers/rig.js';
+import { opPayloadsOf } from './helpers/opPayloads.js';
 
 type GoldenRun = Parameters<typeof goldenText>[0];
 
@@ -160,13 +161,10 @@ function savedOperations(
   r: ToolRig,
 ): Record<string, { value: { kind: string; id: string; saved: Record<string, unknown> } }> {
   const file = join(r.workspace, 'loadcraft', '.cache', 'state.json');
-  const state = JSON.parse(readFileSync(file, 'utf8')) as {
-    opPayloads?: Record<
-      string,
-      { value: { kind: string; id: string; saved: Record<string, unknown> } }
-    >;
-  };
-  return state.opPayloads ?? {};
+  return opPayloadsOf(readFileSync(file, 'utf8')) as Record<
+    string,
+    { value: { kind: string; id: string; saved: Record<string, unknown> } }
+  >;
 }
 
 /** The view wraps long lines; a test reads them as one line. */

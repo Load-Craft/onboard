@@ -1,5 +1,5 @@
 /**
- * The requests-per-second series behind the live line of a running test, and the one function that
+ * The series (requests per second, and p95) behind the live line of a running test, and the one function that
  * changes the progress state (`ModProgress`, the atom `loadcraft.progress`). Pure: no `$`, no clock,
  * no exception; a function that has nothing to change hands back the same object, so that the
  * caller does not write.
@@ -57,18 +57,33 @@ export type ProgressEvent =
   /** The poll read a snapshot of the operation in progress. */
   | { readonly kind: 'snapshot'; readonly snapshot: OperationSnapshot }
   /** The mod gave up reading the operation. */
-  | { readonly kind: 'end' };
+  | { readonly kind: 'end' }
+  /** A live frame of the test came (`process_watch`): its rate and users now, no new sample of the series. */
+  | {
+      readonly kind: 'live';
+      readonly handle: string;
+      readonly rps: number;
+      readonly users?: number;
+    };
 
 /** The progress without its open call: what the test that goes on has gathered so far. */
 function withoutCall(progress: ModProgress): ModProgress {
-  return progress.snapshot === undefined
-    ? { samples: progress.samples }
-    : { samples: progress.samples, snapshot: progress.snapshot };
+  return {
+    samples: progress.samples,
+    ...(progress.p95 === undefined ? {} : { p95: progress.p95 }),
+    ...(progress.snapshot === undefined ? {} : { snapshot: progress.snapshot }),
+  };
 }
 
 /** The progress with no series and no snapshot, the open call (if any) kept. */
 function emptied(progress: ModProgress): ModProgress {
-  if (progress.samples.length === 0 && progress.snapshot === undefined) return progress;
+  if (
+    progress.samples.length === 0 &&
+    (progress.p95 ?? []).length === 0 &&
+    progress.snapshot === undefined
+  ) {
+    return progress;
+  }
   return progress.call === undefined ? INITIAL_PROGRESS : { call: progress.call, samples: [] };
 }
 
@@ -77,6 +92,7 @@ export function withProgress(progress: ModProgress, event: ProgressEvent): ModPr
     case 'open':
       return progress.call === event.call &&
         progress.samples.length === 0 &&
+        (progress.p95 ?? []).length === 0 &&
         progress.snapshot === undefined
         ? progress
         : { call: event.call, samples: [] };
@@ -95,7 +111,25 @@ export function withProgress(progress: ModProgress, event: ProgressEvent): ModPr
       return {
         ...(progress.call === undefined ? {} : { call: progress.call }),
         samples: addSample(same ? progress.samples : [], snapshot.live?.rps),
+        p95: addSample(same ? (progress.p95 ?? []) : [], snapshot.live?.p95_ms),
         snapshot,
+      };
+    }
+    case 'live': {
+      // Only the test whose snapshot the line shows; the series is fed by the snapshots (a sample each).
+      const { snapshot } = progress;
+      if (snapshot === undefined || snapshot.operation !== event.handle || isTerminal(snapshot)) {
+        return progress;
+      }
+      const live = snapshot.live ?? { rps: null, p95_ms: null, error_pct: null };
+      const users = event.users ?? live.users;
+      if (live.rps === event.rps && live.users === users) return progress;
+      return {
+        ...progress,
+        snapshot: {
+          ...snapshot,
+          live: { ...live, rps: event.rps, ...(users === undefined ? {} : { users }) },
+        },
       };
     }
     default:

@@ -12,7 +12,7 @@ import {
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import {
   apiCalls,
   BOUND,
@@ -72,7 +72,7 @@ function rig(
   if (options.docs !== undefined) {
     const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
     files['loadcraft/.cache/state.json'] = JSON.stringify({
-      schema: 3,
+      schema: 4,
       process: { [PROJECT]: { ...empty, ids: { ...empty.ids, docs_id: options.docs } } },
     });
   }

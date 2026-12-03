@@ -58,3 +58,7 @@ Text only: the team is a read for the model that explains why a call was refused
 ## Out of scope
 
 Adding or removing members and changing roles.
+
+## Panel read (`from_panel`)
+
+With `from_panel: true` (the mod only) the call changes no state and writes no journal entry; the data is the same.

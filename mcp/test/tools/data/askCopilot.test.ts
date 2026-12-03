@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { dataAskCopilot } from '../../../src/tools/data/askCopilot.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import { dataHubTurns, seedDataHubAnswer } from '../../fake-backend/routes/dataWrites.js';
 import {
   SHOP_COLLECTIONS,
@@ -52,7 +52,7 @@ function stateFile(state: NonNullable<Options['state']>): string {
     },
   };
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids, choices } },
   });
 }

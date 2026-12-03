@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { components } from '../../../src/http/generated/api.js';
 import { flowsApplyCopilotChanges } from '../../../src/tools/flows/applyCopilotChanges.js';
 import { flowsRestoreVersion } from '../../../src/tools/flows/restoreVersion.js';
-import { newProcess } from '../../../src/workspace/migrate.js';
+import { newProcess } from '../../../src/workspace/rows.js';
 import {
   recordedStatuses,
   registerFlowCopilotRoutes,
@@ -70,7 +70,7 @@ interface Options {
 function stateFile(flows: readonly string[]): string {
   const empty = newProcess(PROJECT, '2026-11-27T12:00:00.000Z');
   return JSON.stringify({
-    schema: 3,
+    schema: 4,
     process: { [PROJECT]: { ...empty, ids: { ...empty.ids, flow_ids: [...flows] } } },
   });
 }

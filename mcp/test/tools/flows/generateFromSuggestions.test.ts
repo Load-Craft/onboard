@@ -28,6 +28,7 @@ import { seedShop } from '../../fake-backend/worlds/shop.js';
 import { rejection, waitFor } from '../../helpers/async.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { CANARY, toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
+import { opPayloadsOf } from '../../helpers/opPayloads.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type ApprovedBasket = components['schemas']['ApprovedBasket'];
@@ -115,10 +116,7 @@ function stateFile(r: ToolRig): string {
 }
 
 function operationHandles(r: ToolRig): string[] {
-  const state = JSON.parse(readFileSync(stateFile(r), 'utf8')) as {
-    opPayloads: Record<string, unknown>;
-  };
-  return Object.keys(state.opPayloads);
+  return Object.keys(opPayloadsOf(readFileSync(stateFile(r), 'utf8')));
 }
 
 describe('flows_generate_from_suggestions from proposals', () => {
