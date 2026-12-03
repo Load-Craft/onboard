@@ -24,7 +24,7 @@ import { seedShop } from '../../mcp/test/fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from '../../mcp/test/helpers/clock.js';
 import { CANARY, toolRig } from '../../mcp/test/helpers/rig.js';
 import { answering, person } from '../../mcp/test/helpers/consentPerson.js';
-import { callStart, ENV } from '../../mcp/test/helpers/runStartCall.js';
+import { advanceSinceStart, callStart, ENV } from '../../mcp/test/helpers/runStartCall.js';
 
 import { en } from '../../mcp/src/render/i18n/en.js';
 import { operationEn, operationPl } from '../../mcp/src/render/i18n/operation.js';
@@ -335,7 +335,8 @@ describe('a snapshot the real process_get_status tool gives', () => {
       }),
     );
     expect(started.isError).toBe(false);
-    await r.clock.advance(404_000);
+    // 1 s of the start's wait and 404 s more, counted from the start the fake stamped.
+    await advanceSinceStart(r, 405);
 
     const result = await r.call('process_get_status', { operation: HANDLE, format: 'data' });
     const snapshot = parseSnapshot(JSON.parse(result.text));

@@ -28,6 +28,13 @@ const writes = (requests: readonly RecordedRequest[]): RecordedRequest[] =>
   requests.filter((request) => request.method !== 'GET' && !request.path.endsWith('/preflight'));
 
 describe('run_plan and run_start against the recording of the tools they replaced', () => {
+  // The tools are walked through every path once, by the first test that needs it (the fakes of the walk
+  // live inside a test), and each test reads what they sent: three walks of the same paths took longer
+  // than a test may on a slow runner (CI, Node 22).
+  let walk: ReturnType<typeof recordRunPaths> | undefined;
+  const recording = (): ReturnType<typeof recordRunPaths> =>
+    (walk ??= recordRunPaths([runStart, runPlan], { plan: 'run_plan', start: 'run_start' }));
+
   it('replace both old tools', () => {
     const names: string[] = ALL_TOOLS.map((tool) => tool.name);
     expect(names).toContain('run_plan');
@@ -41,7 +48,7 @@ describe('run_plan and run_start against the recording of the tools they replace
   });
 
   it('every path sends the recorded requests in the recorded order', async () => {
-    const now = await recordRunPaths([runStart, runPlan], { plan: 'run_plan', start: 'run_start' });
+    const now = await recording();
     for (const [name, recorded] of Object.entries(RECORDED)) {
       if (name.startsWith('start-')) {
         // A start is the person's: a card first (its own reads and data checks), then the repeat, which reads
@@ -61,19 +68,19 @@ describe('run_plan and run_start against the recording of the tools they replace
         expect(now[name], name).toEqual(recorded);
       }
     }
-  }, 120_000);
+  }, 300_000);
 
   it('run_plan sends no request that saves anything or starts a run', async () => {
-    const now = await recordRunPaths([runStart, runPlan], { plan: 'run_plan', start: 'run_start' });
+    const now = await recording();
     for (const name of Object.keys(RUN_PATHS).filter((path) => path.startsWith('plan-'))) {
       expect(writes(now[name] ?? []), name).toEqual([]);
     }
-  }, 120_000);
+  }, 300_000);
 
   it('a start asks for consent and sends nothing that starts load', async () => {
-    const now = await recordRunPaths([runStart, runPlan], { plan: 'run_plan', start: 'run_start' });
+    const now = await recording();
     const asked = now['start-protected-asks-consent'] ?? [];
     expect(writes(asked)).toEqual([]);
     expect(asked.some((request) => request.path.endsWith('/execute'))).toBe(false);
-  }, 120_000);
+  }, 300_000);
 });

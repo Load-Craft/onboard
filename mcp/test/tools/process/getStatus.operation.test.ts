@@ -3,7 +3,7 @@
 // as before.
 
 import { answering, person } from '../../helpers/consentPerson.js';
-import { callStart, ENV } from '../../helpers/runStartCall.js';
+import { advanceSinceStart, callStart, ENV } from '../../helpers/runStartCall.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -76,8 +76,9 @@ async function rig(locale: 'en' | 'pl' = 'en', script: RunScript = PERF): Promis
 }
 
 /**
- * A test that is running when the call stops waiting (that wait takes 1 s of the test clock);
- * `afterS` more seconds pass before the snapshot. Returns how many requests the fake has seen.
+ * A test that is running when the call stops waiting (that wait takes 1 s of the test clock); the
+ * snapshot is taken `afterS` seconds after that, counted from the start the fake stamped, not from where
+ * the start call left the clock. Returns how many requests the fake has seen.
  */
 async function runningTest(r: ToolRig, afterS: number): Promise<number> {
   const started = await settleClock(
@@ -90,7 +91,7 @@ async function runningTest(r: ToolRig, afterS: number): Promise<number> {
     }),
   );
   expect(started.isError).toBe(false);
-  await r.clock.advance(afterS * 1000);
+  await advanceSinceStart(r, 1 + afterS);
   return r.fake.calls.length;
 }
 
