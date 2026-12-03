@@ -316,9 +316,10 @@ describe('the tool that creates accounts', () => {
       tool: PROVISION_TOOL,
       args: { scenario: 'mix', environment: 'qa', slot: 'buyer', count: 3 },
     });
-    expect(provisionCall('mix', 'qa', { slot: 'buyer', count: 1 }, true).args).toMatchObject({
-      confirm_protected: true,
-    });
+    // the consent is the person's, in the dialog of the client: no argument carries it
+    expect(provisionCall('mix', 'qa', { slot: 'buyer', count: 1 }).args).not.toHaveProperty(
+      'confirm_protected',
+    );
   });
 });
 
@@ -486,7 +487,10 @@ describe.concurrent(
     // tool of level 3 shares; it is tested there and in test/tools/run/startRun.test.ts.
 
     it('a plugin that creates accounts on the protected environment without consent fails the gate', async () => {
-      const server = await brokenServer('args.confirm_protected !== true', 'false');
+      const server = await brokenServer(
+        'if (aimed?.protected === true) askThePerson(',
+        'if (false) askThePerson(',
+      );
       const { run, report } = await protectedWith(server);
       expect(run.code, `${run.stdout}\n${run.stderr}`).toBe(1);
       expect(report).toMatch(

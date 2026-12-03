@@ -68,6 +68,10 @@ export const pl: Dictionary = {
   'error.token_scope_missing.needs.other': 'potrzebuje go ta akcja',
   'error.token_scope_missing.hint':
     'Powiedz użytkownikowi: niech utworzy w LoadCraft nowy token API (Konto → Tokeny API) z zaznaczonym zakresem „{scope}” (token bez wybranych zakresów dostaje tylko „read” i „run”), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywołuj ponownie z tym tokenem.',
+  'error.needs_browser_session.message':
+    'Token API nie może tego zrobić: zespołem, tokenami, integracjami, ochroną środowiska i samym projektem (jego usunięciem) zarządza tylko osoba zalogowana w aplikacji LoadCraft.',
+  'error.needs_browser_session.hint':
+    'Powiedz użytkownikowi, żeby zrobił to w aplikacji LoadCraft po zalogowaniu: zespół w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto → Tokeny API, ochronę środowiska w Environments na stronie Overview projektu, usunięcie projektu w Project settings (Danger Zone). Nie ponawiaj, także z innym ani z nowym tokenem: żaden token API tego nie zrobi.',
   'error.not_found.message':
     'LoadCraft nie zna tej pozycji: nie powstała, została usunięta albo należy do innego projektu.',
   'error.not_found.hint':
@@ -347,8 +351,8 @@ export const pl: Dictionary = {
   'data.provision.masked': 'hasła zamaskowane',
   'data.provision.incomplete':
     'istnieje {done} z {total} kont · test nie jest gotowy; powtórz wywołanie, aby dołożyć resztę',
-  'data.provision.confirm':
-    'Założenie {count} kont dla {target} na chronionym środowisku {environment} wymaga zgody użytkownika; nic nie zostało wysłane. Zapytaj użytkownika i dopiero po zgodzie powtórz wywołanie z confirm_protected: true.',
+  'data.provision.question':
+    'Założyć {count} kont testowych dla {target} na CHRONIONYM środowisku {environment} ({address})? Żądanie rejestracji pójdzie pod ten adres raz na każde konto, a konta zostaną w tym systemie.',
   'data.provision.noCandidates': 'nie znaleziono w specyfikacji API',
   'data.provision.running':
     'Konta dla slotu {slot}: serwer wtyczki zakłada je dalej po tym wywołaniu. Wywołaj process_wait z operation "{operation}", żeby śledzić postęp; nie wołaj dla nich ponownie data_create_accounts.',
@@ -559,6 +563,10 @@ export const pl: Dictionary = {
     'Serwer zażądał zgody na założenie kont na chronionym środowisku {environment}, choć wtyczka ją wysłała. To nieoczekiwane; nic nie zostało założone.',
   'error.protected_environment_requires_confirmation.hint':
     'Nie ponawiaj wywołania. Opisz użytkownikowi, co się stało, i sprawdź, czy środowisko i wersja wtyczki są właściwe.',
+  'error.provision_environment_changed.message':
+    'Środowisko {environment} jest teraz chronione, a nie było, gdy to wywołanie je odczytało, więc użytkownik nie został zapytany: LoadCraft odmówił założenia kont i nic więcej nie wysłano.',
+  'error.provision_environment_changed.hint':
+    'Nie powtarzaj wywołania sam. Powiedz użytkownikowi, że środowisko się zmieniło; nowe wywołanie data_create_accounts odczyta je jeszcze raz i zapyta użytkownika w oknie klienta.',
   'error.protected_environment_requires_acknowledgement.message':
     'To środowisko jest chronione: uruchomienie wymaga wyraźnej zgody użytkownika.',
   'error.protected_environment_requires_acknowledgement.hint':
@@ -1347,6 +1355,10 @@ export const pl: Dictionary = {
   'initProject.status.other': '{status}',
   'initProject.env.differs':
     'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian',
+  'project_save_env.question':
+    'Zapisać te stałe nagłówki? LoadCraft wyśle wartość każdego, odczytaną z {file}, w każdym żądaniu na adres jego środowiska:',
+  'project_save_env.question.environment': '{environment} ({address}): {headers}',
+  'project_save_env.question.header': '{name} z {variable}',
   'initProject.env.none': 'brak',
   'initProject.env.protectionSet': '{name}: ochrona ustawiona ({limit})',
   'initProject.env.protectionKept':
@@ -1437,6 +1449,7 @@ export const pl: Dictionary = {
     'Zregeneruj scenariusz przez scenario_generate, potem ponów scenario_check_self.',
   'selfCheck.header': 'self-check · {environment} (domyślne) · 1 użytkownik · jedno przejście',
   'selfCheck.headerNoEnvironment': 'self-check · 1 użytkownik · jedno przejście',
+  'selfCheck.warning': 'ostrzeżenie · {scenario}: {warning}',
   'selfCheck.phase.pending': 'w kolejce',
   'selfCheck.phase.running': 'sprawdzanie',
   'selfCheck.phase.repairing': 'naprawa AI',

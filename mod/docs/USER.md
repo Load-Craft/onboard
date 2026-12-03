@@ -82,7 +82,8 @@ Before a call with an effect outside the editor, the mod reads the facts from th
 
 Only the first option is a yes. A no, a closed dialog or text of your own refuses the call: the tool
 does not run, and the model reads that you declined and is told not to retry. A yes lets the call go
-on unchanged. When the server then asks for an explicit confirmation (`confirm_protected`) and the model repeats the call with it, the mod does not ask again: one yes
+on unchanged. On a protected environment the server then asks you itself, in its own dialog, before
+any account is created; when the call comes again with your answer, the mod does not ask again: one yes
 covers one repeat with the same numbers, for ten minutes.
 
 `run_start` is not in this list. Its own card (the target, the environment, the load as it will run,

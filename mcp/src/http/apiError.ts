@@ -214,9 +214,21 @@ function initOfBody(status: number, body: unknown): LoadcraftApiErrorInit {
  */
 const SCOPE_REFUSAL = /^This API token does not carry the '(read|run|write)' scope$/u;
 
-/** A 403 that names the scope the token lacks becomes `token_scope_missing` with `details.scope`. */
+/**
+ * The backend's 403 for what an API token may never do, whatever its scopes (`TOKEN_NEEDS_A_SESSION_DETAIL`
+ * of the backend's access rule): delete the project, manage the team, the tokens, GitHub or an environment's
+ * protection. Only a person signed in to the web app may.
+ */
+const SESSION_ONLY_REFUSAL =
+  "An API token cannot do this; sign in to manage the team, the tokens, the integrations, an environment's protection or the project itself";
+
+/**
+ * A 403 that names the scope the token lacks becomes `token_scope_missing` with `details.scope`; the
+ * 403 of an action only a signed-in person may do becomes `needs_browser_session`.
+ */
 function scopeRefusal(status: number, init: LoadcraftApiErrorInit): LoadcraftApiErrorInit {
   if (status !== 403 || init.code !== 'forbidden') return init;
+  if (init.message === SESSION_ONLY_REFUSAL) return { ...init, code: 'needs_browser_session' };
   const scope = SCOPE_REFUSAL.exec(init.message)?.[1];
   return scope === undefined ? init : { ...init, code: 'token_scope_missing', details: { scope } };
 }

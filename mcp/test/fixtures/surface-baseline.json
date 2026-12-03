@@ -34,7 +34,7 @@
     {
       "name": "data_create_accounts",
       "title": "Create test accounts",
-      "description": "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. If the environment is protected nothing is sent until the user agrees and `confirm_protected: true` is passed. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
+      "description": "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the server asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, before anything is sent; no argument confirms it. A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": true,
@@ -67,10 +67,6 @@
           "register_operation": {
             "description": "The operation of the project's API spec that creates an account (`METHOD:/path` or operation id); only when no flow holds a register request and the user chose one.",
             "type": "string"
-          },
-          "confirm_protected": {
-            "description": "Only after the user agreed: create accounts on a PROTECTED environment (same consent as run_start).",
-            "type": "boolean"
           },
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",

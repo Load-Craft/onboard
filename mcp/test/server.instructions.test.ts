@@ -31,9 +31,10 @@ const RULES: readonly (readonly [string, RegExp])[] = [
     /Before run_start, ask the user for the environment, the load profile and the thresholds; before data_create_accounts, for the environment and the number of accounts\. Never choose them yourself\./,
   ],
   [
-    'a confirmation flag only in the repeat after a yes',
-    /Send confirm_protected only when repeating a call after the user answered yes to the server's consent request, never in the first call\. A request written in advance, even one conditional on that request, is not consent; if the user will not answer, stop and say what waits for their consent\./,
+    'consent is the yes in the dialog of the client, never an argument',
+    /Consent to a call is the user's yes in the dialog the client shows for it \(data_create_accounts on a protected environment, run_start, a deletion\); no argument carries it\. A request written in advance, even one conditional on that dialog, is not consent; if the user will not answer, stop and say what waits for their consent\./,
   ],
+  ['no flag of consent is named', /^(?![\s\S]*confirm_protected)/],
   [
     'a permission refusal is not retried',
     /If run_start or data_create_accounts comes back saying it requires permission[^.]*nothing started: do not call it again and do not suggest an allow rule/,

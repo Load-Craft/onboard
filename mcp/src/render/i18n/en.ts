@@ -80,6 +80,10 @@ export const en = {
   'error.token_scope_missing.needs.other': 'this action needs it',
   'error.token_scope_missing.hint':
     'Tell the user: create a new API token in LoadCraft (Account → API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
+  'error.needs_browser_session.message':
+    "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
+  'error.needs_browser_session.hint':
+    "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account → API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
   'error.not_found.message':
     'LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.',
   'error.not_found.hint':
@@ -292,8 +296,8 @@ export const en = {
   'data.provision.masked': 'passwords masked',
   'data.provision.incomplete':
     '{done} of {total} accounts exist · the test is not ready; repeat the call to add the rest',
-  'data.provision.confirm':
-    "Creating {count} accounts for {target} on the protected environment {environment} needs the user's consent; nothing was sent. Ask the user, and only after a yes repeat the call with confirm_protected: true.",
+  'data.provision.question':
+    'Create {count} test accounts for {target} on the PROTECTED environment {environment} ({address})? The register request goes to that address once per account, and the accounts stay in that system.',
   'data.provision.noCandidates': 'none found in the API spec',
   'data.provision.running':
     'Accounts for slot {slot}: the plugin server goes on creating them after this call. Call process_wait with operation "{operation}" to follow it; do not call data_create_accounts again for it.',
@@ -493,6 +497,10 @@ export const en = {
     'The server asked for consent to create accounts on the protected environment {environment}, although the plugin sent it. This is unexpected; nothing was created.',
   'error.protected_environment_requires_confirmation.hint':
     'Do not retry. Tell the user what happened and check that the environment and the plugin version are the ones intended.',
+  'error.provision_environment_changed.message':
+    'The environment {environment} is protected now, but it was not when this call read it, so the user was not asked: LoadCraft refused the accounts and nothing more was sent.',
+  'error.provision_environment_changed.hint':
+    'Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and asks the user in the dialog of the client.',
   'error.protected_environment_requires_acknowledgement.message':
     'This environment is protected: a run needs the explicit consent of the user.',
   'error.protected_environment_requires_acknowledgement.hint':
@@ -1235,6 +1243,10 @@ export const en = {
   'initProject.status.other': '{status}',
   'initProject.env.differs':
     'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged',
+  'project_save_env.question':
+    'Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:',
+  'project_save_env.question.environment': '{environment} ({address}): {headers}',
+  'project_save_env.question.header': '{name} from {variable}',
   'initProject.env.none': 'none',
   'initProject.env.protectionSet': '{name}: protection set ({limit})',
   'initProject.env.protectionKept':
@@ -1322,6 +1334,7 @@ export const en = {
     'Regenerate the scenario with scenario_generate, then run scenario_check_self again.',
   'selfCheck.header': 'self-check · {environment} (default) · 1 user · one pass',
   'selfCheck.headerNoEnvironment': 'self-check · 1 user · one pass',
+  'selfCheck.warning': 'warning · {scenario}: {warning}',
   'selfCheck.phase.pending': 'queued',
   'selfCheck.phase.running': 'checking',
   'selfCheck.phase.repairing': 'AI repair',

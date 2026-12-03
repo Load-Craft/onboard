@@ -1904,6 +1904,17 @@ export interface Session {
   readonly now: () => number;
   /** The password of the account: looked for in every answer, never written. */
   readonly watched: readonly string[];
+  /** The dialog of the client: what it answers to the next question, and how many it was asked. */
+  readonly dialog: Dialog;
+}
+
+/**
+ * The person of the gate's client. The run itself is the owner's approval, so the dialog says yes; a step
+ * that checks a refusal sets `answer` to `no` for its call and back.
+ */
+export interface Dialog {
+  answer: 'yes' | 'no';
+  asked: number;
 }
 
 const CALL_TIMEOUT_MS = 330_000;
@@ -2335,22 +2346,18 @@ const ACCOUNTS_SLOT = 'accounts';
 /** The tool that creates accounts for a slot. The only place that names it. */
 export const PROVISION_TOOL = 'data_create_accounts';
 
-/** One call that creates `count` accounts for `slot` on `environment`; the user agreed when `confirmed`. */
+/**
+ * One call that creates `count` accounts for `slot` on `environment`. On a protected environment the plugin
+ * asks the person in the dialog of the client; no argument carries the consent.
+ */
 export function provisionCall(
   composition: string,
   environment: string,
   account: { readonly slot: string; readonly count: number },
-  confirmed = false,
 ): { readonly tool: string; readonly args: Record<string, unknown> } {
   return {
     tool: PROVISION_TOOL,
-    args: {
-      scenario: composition,
-      environment,
-      slot: account.slot,
-      count: account.count,
-      ...(confirmed ? { confirm_protected: true } : {}),
-    },
+    args: { scenario: composition, environment, slot: account.slot, count: account.count },
   };
 }
 
@@ -3833,12 +3840,23 @@ function steps(
           slots.find((item) => item.slot === slot.slot)?.have ?? null;
 
         const asking = provisionCall(config.composition, capped.name, { slot: key, count: 1 });
-        const refused = await call(session, step, asking.tool, asking.args);
-        requireOk(refused);
+        const askedBefore = session.dialog.asked;
+        session.dialog.answer = 'no';
+        let refused: CallRecord;
+        try {
+          refused = await call(session, step, asking.tool, asking.args);
+        } finally {
+          session.dialog.answer = 'yes';
+        }
         check(
           step,
-          /nothing was sent/u.test(refused.text),
-          'without consent the accounts are not created and the result says nothing was sent',
+          session.dialog.asked === askedBefore + 1,
+          'the plugin asks the person in the dialog of the client before it creates accounts on the protected environment',
+        );
+        check(
+          step,
+          refused.isError && /\[consent_missing\]/u.test(refused.text),
+          'after a no in the dialog the accounts are not created and the result says nothing was done',
         );
         const unchanged = await preflight(session, step, capped.name);
         check(
@@ -3848,13 +3866,8 @@ function steps(
             `${String(haveOf(unchanged.slots))} after)`,
         );
 
-        const agreed = provisionCall(
-          config.composition,
-          capped.name,
-          { slot: key, count: 1 },
-          true,
-        );
-        requireOk(await callToEnd(session, step, agreed.tool, agreed.args));
+        // the same call again: the dialog says yes now, with the approval of the run
+        requireOk(await callToEnd(session, step, asking.tool, asking.args));
         const created = await preflight(session, step, capped.name);
         const now = haveOf(created.slots);
         check(
@@ -4237,10 +4250,13 @@ async function runGate(
     { name: 'loadcraft-live-gate', version: '1.0.0' },
     { capabilities: { elicitation: { form: {} } } },
   );
-  client.setRequestHandler('elicitation/create', () => ({
-    action: 'accept' as const,
-    content: { confirm: true },
-  }));
+  const dialog: Dialog = { answer: 'yes', asked: 0 };
+  client.setRequestHandler('elicitation/create', () => {
+    dialog.asked += 1;
+    return dialog.answer === 'yes'
+      ? { action: 'accept' as const, content: { confirm: true } }
+      : { action: 'decline' as const };
+  });
   await client.connect(transport);
   const serverVersion = `${client.getServerVersion()?.name ?? '?'} ${client.getServerVersion()?.version ?? '?'}`;
 
@@ -4279,6 +4295,7 @@ async function runGate(
     signal: stop.signal,
     now,
     watched,
+    dialog,
   };
   let costUsd: number | null = null;
   let stoppedBy: string | undefined;

@@ -20,14 +20,16 @@ import {
   type ProvisionBatch,
   type ProvisionRequest,
 } from '../../api/data.js';
+import { listEnvironmentRecords, type EnvironmentRecord } from '../../api/environments.js';
+import { confirmOnce } from '../../consent/ask.js';
 import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
 import type { Logger } from '../../log.js';
 import { cutForLog, LoadcraftApiError } from '../../http/apiError.js';
-import { listEnvironmentStates } from '../../api/status.js';
 import { hasCapability, requireCapability } from '../../http/compat.js';
-import { inline } from '../../render/primitives.js';
-import type { ProvisionConfirmView, ProvisionView } from '../../render/views/data.js';
+import { inline, num } from '../../render/primitives.js';
+import type { ProvisionView } from '../../render/views/data.js';
+import { content } from '../moduleCall.js';
 import type { Handle, RunTarget } from '../../resolve/handles.js';
 import { BLOCKING, dataSlotRemedy } from '../data/plan.js';
 import {
@@ -48,9 +50,12 @@ export interface ProvisionArgs {
   readonly slot: string;
   readonly count: number;
   readonly register_operation?: string | undefined;
-  /** The user agreed to create accounts on a protected environment. */
-  readonly confirm_protected?: boolean | undefined;
 }
+
+/** The 409 of a provisioning on a protected environment sent without the confirmation. */
+const CONFIRMATION = 'protected_environment_requires_confirmation';
+/** The address of the environment in the question, its origin only. */
+const ADDRESS_LIMIT = 120;
 
 /** Codes the backend gives to a register operation it cannot use; their texts live in the dictionaries. */
 const REGISTER_REFUSALS: ReadonlySet<string> = new Set([
@@ -125,6 +130,10 @@ export interface SeriesPlan {
   readonly request: Omit<ProvisionRequest, 'count'>;
   /** Accounts the series is to create. */
   readonly missing: number;
+  /** The name of the environment the accounts go to, as the call read it (masked); null when unknown. */
+  readonly environment: string | null;
+  /** The call read that environment as protected (and the person said yes to it). */
+  readonly protectedSeen: boolean;
 }
 
 const sameColumns = (a: readonly string[], b: readonly string[]): boolean =>
@@ -215,18 +224,46 @@ function notAccounts(ctx: ToolContext, slot: string, slots: SlotsRead): ToolErro
   });
 }
 
+/** The origin of an environment's address, masked; the address itself when it is not a URL. */
+function addressOf(ctx: ToolContext, baseUrl: string): string {
+  let origin = baseUrl;
+  try {
+    origin = new URL(baseUrl).origin;
+  } catch {
+    // a stored address that is no URL is shown as it is, masked
+  }
+  return content(ctx, origin, ADDRESS_LIMIT);
+}
+
 /**
- * Every check before the first account: the backend's abilities, the project's consent to send
- * requests to its target, the user's consent for a protected environment, the slot. Ends with a
- * request for consent, or with a series ready to run; the progress entry of the dataset is saved.
+ * Creating accounts on a protected environment needs the person's yes, the same as a test run there: the
+ * server asks in the dialog of the client (`confirmOnce`), naming the environment, its address and the
+ * number of accounts, and goes on only after a yes to exactly that question in this call. The model has
+ * no argument that carries it. A no, a closed dialog or a client that cannot ask ends with
+ * `consent_missing`, before anything is written or sent.
  */
-export async function prepareSeries(
-  ctx: ToolContext,
-  args: ProvisionArgs,
-): Promise<
-  | { readonly kind: 'confirm'; readonly data: ProvisionConfirmView }
-  | { readonly kind: 'series'; readonly plan: SeriesPlan }
-> {
+function askThePerson(ctx: ToolContext, args: ProvisionArgs, aimed: EnvironmentRecord): void {
+  const question = ctx.secrets.scrub(
+    ctx.t('data.provision.question', {
+      count: num(args.count, ctx.t.locale),
+      target: content(ctx, args.target.name, ADDRESS_LIMIT),
+      environment: content(ctx, aimed.name, ADDRESS_LIMIT),
+      address: addressOf(ctx, aimed.baseUrl),
+    }),
+  );
+  const refusal = new ToolError('consent_missing', {
+    params: { link: ctx.services.links.feeders(args.projectId).url },
+  });
+  const about = ['data_create_accounts', args.projectId, aimed.id, args.target.id, args.slot];
+  confirmOnce(ctx, [...about, String(args.count)].join(':'), question, refusal);
+}
+
+/**
+ * Every check before the first account: the slot, the backend's abilities, the project's consent to
+ * send requests to its target, the person's yes for a protected environment. Ends with a series ready
+ * to run; the progress entry of the dataset is saved. Nothing is written before the yes.
+ */
+export async function prepareSeries(ctx: ToolContext, args: ProvisionArgs): Promise<SeriesPlan> {
   // The slot is checked first: a slot the call may not fill with accounts is refused before any
   // consent is asked for and before anything is sent, and before the data hub is asked (it may
   // call a model): the check needs only the slots and their verdicts.
@@ -254,7 +291,6 @@ export async function prepareSeries(
     throw new ToolError('slot_new_identities', { params: { slot: args.slot } });
   }
   if (specs.some(isPlainDataSlot)) throw notAccounts(ctx, args.slot, slots);
-  const before = planOf(request, slots, await askHub(ctx, request, slots));
 
   if (args.environment !== undefined) {
     await requireCapability(ctx.services.http, 'provision_environment', ADVICE);
@@ -268,24 +304,16 @@ export async function prepareSeries(
     });
   }
 
-  // Creating accounts on a protected environment needs the same consent as running a test there.
-  const states = await listEnvironmentStates(ctx, projectId);
+  // The question comes before the data hub is asked (it may call a model): the call that asks ends
+  // here, and the client repeats it with the answer.
+  const environments = await listEnvironmentRecords(ctx, projectId);
   const aimed =
     environment === undefined
-      ? states.find((item) => item.isDefault)
-      : states.find((item) => item.name === environment.name);
-  if (aimed?.protected === true && args.confirm_protected !== true) {
-    return {
-      kind: 'confirm',
-      data: {
-        needsConfirmation: true,
-        slot: args.slot,
-        environment: aimed.name,
-        count: args.count,
-        target: target.name,
-      },
-    };
-  }
+      ? environments.find((item) => item.isDefault)
+      : environments.find((item) => item.id === environment.id);
+  if (aimed?.protected === true) askThePerson(ctx, args, aimed);
+  const before = planOf(request, slots, await askHub(ctx, request, slots));
+
   const { dataset, rows } = await datasetFor(ctx, args, before, spec.columns);
   const saved = progressEntry.safeParse(ctx.state.get(SERIES_SECTION, dataset.id)?.value);
   const resumed = saved.success && saved.data.count === args.count && saved.data.baseline <= rows;
@@ -293,40 +321,55 @@ export async function prepareSeries(
   const earlier = Math.max(0, rows - baseline);
   await ctx.state.set(SERIES_SECTION, dataset.id, { baseline, count: args.count });
 
-  // The consent goes to the server only for a protected environment and a server that takes it.
+  // The confirmation goes to the server only after the person's yes for a protected environment,
+  // and only to a server that takes it: it comes from the fact, never from an argument.
   const sendConsent =
     aimed?.protected === true &&
     (await hasCapability(ctx.services.http, 'provision_protected_confirmation'));
   return {
-    kind: 'series',
-    plan: {
-      saved: {
-        projectId,
-        target: { kind: target.kind, id: target.id, name: target.name },
-        environment:
-          environment === undefined ? null : { id: environment.id, name: environment.name },
-        slot: args.slot,
-        count: args.count,
-        registerOperation: args.register_operation ?? null,
-        dataset: { id: dataset.id, name: dataset.name },
-        baseline,
-        earlier,
-        scenarioIds: users.map((scenario) => scenario.id),
-        startedAtMs: ctx.clock.now(),
-      },
-      before,
-      request: {
-        ...(sendConsent ? { confirmProtected: true } : {}),
-        ...(environment === undefined ? {} : { environmentId: environment.id }),
-        ...(args.register_operation === undefined
-          ? users[0] === undefined
-            ? {}
-            : { scenarioId: users[0].id }
-          : { registerOperation: args.register_operation }),
-      },
-      missing: Math.max(0, args.count - earlier),
+    saved: {
+      projectId,
+      target: { kind: target.kind, id: target.id, name: target.name },
+      environment:
+        environment === undefined ? null : { id: environment.id, name: environment.name },
+      slot: args.slot,
+      count: args.count,
+      registerOperation: args.register_operation ?? null,
+      dataset: { id: dataset.id, name: dataset.name },
+      baseline,
+      earlier,
+      scenarioIds: users.map((scenario) => scenario.id),
+      startedAtMs: ctx.clock.now(),
     },
+    before,
+    request: {
+      ...(sendConsent ? { confirmProtected: true } : {}),
+      ...(environment === undefined ? {} : { environmentId: environment.id }),
+      ...(args.register_operation === undefined
+        ? users[0] === undefined
+          ? {}
+          : { scenarioId: users[0].id }
+        : { registerOperation: args.register_operation }),
+    },
+    missing: Math.max(0, args.count - earlier),
+    environment: aimed === undefined ? null : content(ctx, aimed.name, ADDRESS_LIMIT),
+    protectedSeen: aimed?.protected === true,
   };
+}
+
+/**
+ * A batch refused for want of the confirmation although the call saw the environment unprotected (so
+ * nobody was asked and none was sent): the environment changed under the call. Never retried with the
+ * confirmation; the person is asked only by a new call that reads the environment again.
+ */
+function changedEnvironment(error: unknown, plan: SeriesPlan): unknown {
+  if (plan.protectedSeen) return error;
+  if (!(error instanceof LoadcraftApiError) || error.status !== 409) return error;
+  if (error.code !== CONFIRMATION) return error;
+  return new ToolError('provision_environment_changed', {
+    params: { environment: inline(plan.environment ?? plan.saved.environment?.name ?? '?') },
+    cause: error,
+  });
 }
 
 /**
@@ -365,6 +408,8 @@ export async function runSeries(
     const batch = await provisionAccounts(api, saved.projectId, saved.dataset.id, {
       count: Math.min(PROVISION_BATCH, missing - created),
       ...request,
+    }).catch((error: unknown) => {
+      throw changedEnvironment(error, plan);
     });
     if (batch.created > 0) ran += 1;
     created += batch.created;

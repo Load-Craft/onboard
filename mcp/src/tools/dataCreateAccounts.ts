@@ -8,11 +8,7 @@ import * as z from 'zod';
 import { getCompat } from '../api/status.js';
 import { maxWaitInput } from '../ops/operation.js';
 import { defineTool } from '../registry.js';
-import {
-  renderProvisionConfirm,
-  renderProvisionRunning,
-  type ProvisionConfirmView,
-} from '../render/views/data.js';
+import { renderProvisionRunning } from '../render/views/data.js';
 import { createResolver } from '../resolve/handles.js';
 import {
   accountProvisionOperation,
@@ -50,21 +46,12 @@ const input = z.strictObject({
       "The operation of the project's API spec that creates an account (`METHOD:/path` or operation id); " +
         'only when no flow holds a register request and the user chose one.',
     ),
-  confirm_protected: z
-    .boolean()
-    .optional()
-    .describe(
-      'Only after the user agreed: create accounts on a PROTECTED environment (same consent as run_start).',
-    ),
   project: z
     .string()
     .optional()
     .describe('Project name or UUID; default: the project this repository is bound to.'),
   max_wait_s: maxWaitInput('the accounts'),
 });
-
-const isConfirm = (data: ProvisionData | ProvisionConfirmView): data is ProvisionConfirmView =>
-  'needsConfirmation' in data;
 
 export const dataCreateAccounts = defineTool({
   name: 'data_create_accounts',
@@ -74,8 +61,10 @@ export const dataCreateAccounts = defineTool({
     'scenario or composition, on the chosen environment, in batches of 50 through the register ' +
     'request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only ' +
     'when the user asked for accounts; it needs the project consent to send requests to the target. ' +
-    'If the environment is protected nothing is sent until the user agrees and `confirm_protected: true` ' +
-    'is passed. When no flow holds a register request it answers with candidate operations: ask the ' +
+    'On a protected environment the server asks the user itself, in the dialog of the client, naming the ' +
+    'environment, its address and the number of accounts, before anything is sent; no argument confirms it. ' +
+    'A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not ' +
+    'repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the ' +
     'user which one creates an account and repeat with `register_operation`. Many accounts take ' +
     'longer than one call (at most max_wait_s): the result then carries the account_provision ' +
     'handle; call process_wait with it, never this tool again. The same call with the same count adds only ' +
@@ -111,7 +100,6 @@ export const dataCreateAccounts = defineTool({
         slot: args.slot,
         count: args.count,
         register_operation: args.register_operation,
-        confirm_protected: args.confirm_protected,
       },
       args.max_wait_s,
     );
@@ -130,8 +118,5 @@ export const dataCreateAccounts = defineTool({
       },
     };
   },
-  render: (data: ProvisionData | ProvisionConfirmView, t) =>
-    isConfirm(data)
-      ? renderProvisionConfirm(data, t)
-      : accountProvisionOperation.spec.view(data, t),
+  render: (data: ProvisionData, t) => accountProvisionOperation.spec.view(data, t),
 });

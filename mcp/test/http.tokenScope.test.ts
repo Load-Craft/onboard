@@ -73,3 +73,65 @@ describe('the refused token in words', () => {
     },
   );
 });
+
+// Since the backend's access rule of 3ef608766 an API token cannot delete a project, manage the team,
+// GitHub, the traffic tokens or an environment's protection: those need a person signed in to the web
+// app. The backend answers 403 with one sentence for all of them; another token cannot help.
+const SESSION_ONLY = JSON.stringify({
+  detail:
+    "An API token cannot do this; sign in to manage the team, the tokens, the integrations, an environment's protection or the project itself",
+});
+
+describe('apiErrorInit: an action only a signed-in person may do', () => {
+  it('403 with the session-only sentence is needs_browser_session', () => {
+    const init = apiErrorInit(403, SESSION_ONLY);
+    expect(init.code).toBe('needs_browser_session');
+    expect(init.status).toBe(403);
+  });
+
+  it('the sentence on another status is not taken for it', () => {
+    expect(apiErrorInit(409, SESSION_ONLY).code).toBe('conflict');
+  });
+});
+
+describe('toToolError: the action is done in the web app, not with another token', () => {
+  const refused = (): LoadcraftApiError => new LoadcraftApiError(apiErrorInit(403, SESSION_ONLY));
+
+  it('en: says it is done in the LoadCraft web app, and where', () => {
+    const result = toToolError(refused(), createTranslator('en'));
+    expect(result.code).toBe('needs_browser_session');
+    expect(result.message).toMatch(/API token/u);
+    expect(result.message).toMatch(/signed in/u);
+    expect(result.hint).toMatch(/LoadCraft web app/u);
+    for (const place of [
+      'Team Access',
+      'GitHub Sync',
+      'Production traffic',
+      'Environments',
+      'Project settings',
+    ]) {
+      expect(result.hint).toContain(place);
+    }
+    expect(result.hint).toMatch(/Do not retry/u);
+    expect(result.hint).toMatch(/another token|new token/u);
+    expect(result.hint).not.toMatch(/\/plugin|api_token|\/loadcraft:doctor/u);
+  });
+
+  it('pl: mówi, że to się robi w aplikacji LoadCraft po zalogowaniu, i gdzie', () => {
+    const result = toToolError(refused(), createTranslator('pl'));
+    expect(result.code).toBe('needs_browser_session');
+    expect(result.message).toMatch(/token API/iu);
+    expect(result.hint).toMatch(/aplikacji LoadCraft/u);
+    for (const place of [
+      'Team Access',
+      'GitHub Sync',
+      'Production traffic',
+      'Environments',
+      'Project settings',
+    ]) {
+      expect(result.hint).toContain(place);
+    }
+    expect(result.hint).toMatch(/Nie ponawiaj/u);
+    expect(result.hint).not.toMatch(/\/plugin|api_token|\/loadcraft:doctor/u);
+  });
+});

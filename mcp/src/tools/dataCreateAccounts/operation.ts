@@ -28,7 +28,6 @@ import { num } from '../../render/primitives.js';
 import {
   renderProvision,
   renderProvisionStopped,
-  type ProvisionConfirmView,
   type ProvisionStoppedView,
   type ProvisionView,
 } from '../../render/views/data.js';
@@ -323,22 +322,17 @@ const sameWork = (saved: ProvisionSaved, args: ProvisionArgs): boolean =>
   (saved.environment?.id ?? null) === (args.environment?.id ?? null) &&
   saved.registerOperation === (args.register_operation ?? null);
 
-export type ProvisionOutcome =
-  | (OperationOutcome<ProvisionData> & { readonly joined: boolean })
-  | (DoneOutcome<ProvisionConfirmView> & { readonly joined: false });
+export type ProvisionOutcome = OperationOutcome<ProvisionData> & { readonly joined: boolean };
 
 /** Provisionings of one slot being started in this process: two calls at once start one series. */
 const startLocks = createLockTable();
 
-type Started =
-  | { readonly kind: 'confirm'; readonly data: ProvisionConfirmView }
-  | {
-      readonly kind: 'series';
-      readonly id: string;
-      readonly series: Series;
-      readonly joined: boolean;
-      readonly saved?: ProvisionSaved;
-    };
+interface Started {
+  readonly id: string;
+  readonly series: Series;
+  readonly joined: boolean;
+  readonly saved?: ProvisionSaved;
+}
 
 /**
  * The one way accounts are created. A series for the same slot that this process runs (or ended
@@ -365,12 +359,10 @@ export async function provisionOrJoin(
             params: { slot: args.slot, operation: handle },
           });
         }
-        return { kind: 'series', id, series, joined: true };
+        return { id, series, joined: true };
       }
 
-      const prepared = await prepareSeries(ctx, args);
-      if (prepared.kind === 'confirm') return prepared;
-      const { plan } = prepared;
+      const plan = await prepareSeries(ctx, args);
       // A series of an ended process for this dataset is over: it gives way to the new one, and its row
       // says how it ended (lost when no process holds it any more), written with the entry of this call.
       for (const stale of findAllRunning(
@@ -392,10 +384,9 @@ export async function provisionOrJoin(
         startedAt: plan.saved.startedAtMs,
         saved: plan.saved,
       });
-      return { kind: 'series', id, series, joined: false, saved: plan.saved };
+      return { id, series, joined: false, saved: plan.saved };
     },
   );
-  if (started.kind === 'confirm') return { status: 'done', data: started.data, joined: false };
   const { id, series, joined, saved } = started;
   return { ...(await follow(ctx, id, series, maxWaitS, saved)), joined };
 }

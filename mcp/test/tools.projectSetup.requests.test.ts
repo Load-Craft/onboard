@@ -22,6 +22,7 @@ import type { Fake, FakeCall } from './fake-backend/server.js';
 import { seedShop } from './fake-backend/worlds/shop.js';
 import { SETUP_TOOLS, setUpProject, type SetupArgs } from './helpers/projectSetup.js';
 import { toolRig, type RigCallResult } from './helpers/rig.js';
+import { answering, person } from './helpers/consentPerson.js';
 import { CURRENT_TO_TOOLS, TOOL_NAMES, type ToolName } from '../src/catalog.generated.js';
 
 interface Request {
@@ -140,6 +141,8 @@ describe('project setup in five tools: the requests of the single setup call', (
       env: { LOADCRAFT_LOCALE: 'en' },
       processServices: true,
       files: { 'loadcraft/openapi.json': openapiDocument('a41f9c2'), '.env': 'SHOP_KEY=k-123\n' },
+      // the header from the env file is saved after the person's yes in the dialog of the client
+      elicit: answering(person()),
     });
     const calls = await setUpProject(r, args);
     const failed = [calls.create, calls.saveEnv, calls.checkEnv, calls.analyze, calls.apply].filter(

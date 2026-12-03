@@ -4,6 +4,7 @@
 
 import type { Translator } from '../../context.js';
 import type { CardView } from '../consentCard.js';
+import { renderCheckWarnings, type SelfCheckWarning } from '../views/selfCheck.js';
 
 /** What the card froze: the scenario, its source flow, the environment of the self-check, the reason. */
 export interface RegenerateFacts {
@@ -45,6 +46,8 @@ export interface RegenerateData {
   readonly change_reason: string | null;
   /** Null while the self-check has not ended. */
   readonly self_check: RegenerateSelfCheck | null;
+  /** What the start of the self-check said its run does not send; absent when it said nothing. */
+  readonly self_check_warnings?: readonly SelfCheckWarning[];
   readonly env: { readonly name: string; readonly protected: boolean };
 }
 
@@ -109,6 +112,7 @@ export function renderRegenerate(data: RegenerateData, t: Translator): string {
       lines.push(t('scenario_regenerate.check.message', { message: check.message }));
     }
   }
+  lines.push(...renderCheckWarnings(data.self_check_warnings ?? [], t));
   lines.push(
     t('scenario_regenerate.undo', {
       version: String(data.version_before),

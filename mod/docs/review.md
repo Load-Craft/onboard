@@ -52,7 +52,7 @@ writer of an atom, the token copied into the store, `$` destructured or copied (
 ## By design (info)
 
 - **Consent fails open.** Whenever the facts cannot be read (older server, an error) or the hook fails
-  before it asks, the call goes on and the server's own safeguards hold: `confirm_protected` for accounts, and
+  before it asks, the call goes on and the server's own safeguards hold: its dialog for accounts on a protected environment, and
   the consent card of `run_start` in the window of the client (the mod does not guard that tool). The mod must never be the reason a tool is blocked. A dialog the user saw and closed is
   always a no (finding 1).
 - **Another mod can see the question.** `$.ui.ask` is Claude Code's AskUserQuestion; another mod the

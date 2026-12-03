@@ -155,7 +155,8 @@ const STEPS: readonly Step[] = [
     args: { scenario: 'checkout', environment: 'qa' },
     expect: '08-data_check_readiness-plan-qa',
   },
-  // The accounts are created on a protected environment: nothing is sent until the user agreed.
+  // The accounts are created on a protected environment: the plugin asks the person in the dialog of the
+  // client first (this person says yes), and sends the confirmation only after it.
   {
     tool: 'data_create_accounts',
     args: {
@@ -163,18 +164,6 @@ const STEPS: readonly Step[] = [
       environment: 'qa',
       slot: 'accounts',
       count: 2000,
-    },
-    expect: '08a-data_create_accounts-qa',
-    contains: 'confirm_protected: true',
-  },
-  {
-    tool: 'data_create_accounts',
-    args: {
-      scenario: 'checkout',
-      environment: 'qa',
-      slot: 'accounts',
-      count: 2000,
-      confirm_protected: true,
     },
     expect: '08a-data_create_accounts-qa',
   },
@@ -268,10 +257,9 @@ const WRITES = [
   'POST /projects/:id/gatling/scenarios/generate-async',
   'POST /projects/:id/gatling/compositions',
   // data_check_readiness reads the pre-flight only (the data hub is not asked); the pre-flight of
-  // data_create_accounts right after it is the same call.
-  'POST /projects/:id/gatling/compositions/:id/feeders/preflight',
-  'POST /projects/:id/data-hub/auto-plan',
-  // data_create_accounts reads the plan before it asks for the consent on the protected environment.
+  // data_create_accounts right after it is the same call. data_create_accounts asks the person in the
+  // dialog of the client before it asks the data hub (which may call a model): the hub is asked once,
+  // after the yes, with the pre-flight read again.
   'POST /projects/:id/gatling/compositions/:id/feeders/preflight',
   'POST /projects/:id/data-hub/auto-plan',
   'POST /projects/:id/gatling/feeders',
@@ -291,7 +279,7 @@ describe('run 5 on the fake backend (protected qa)', () => {
     const { rig } = run;
     expect(run.results).toHaveLength(STEPS.length + 1);
 
-    // The refused accounts reached no backend route; the agreed ones were created on qa.
+    // The accounts were created on qa only after the yes in the dialog: every batch carries the confirmation.
     const provisions = rig.fake.calls.filter((call) => call.path.includes('/provision'));
     expect(provisions.length).toBeGreaterThan(0);
     expect(

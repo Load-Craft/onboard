@@ -33,8 +33,6 @@ export interface ProvisionAccountsFacts {
   readonly defaultEnvironment: string | null;
   /** Whether the environment the accounts go to is protected; null when unknown. */
   readonly protected: boolean | null;
-  /** The call already carries `confirm_protected: true`. */
-  readonly confirmed: boolean;
 }
 
 /** The browser agent about to sign in with an account: the arguments of the call. */

@@ -8,6 +8,7 @@ Read this file when the chosen environment is protected (it has load limits), wh
 - You may propose limits (panel `protect-environments`, step 2); the user approves them. Say they are your proposal, not a measured capacity.
 - Consent is the user's: a clear yes to the question you asked, naming the environment and the numbers. Silence, "ok" to something else, or an earlier yes for another call is not consent.
 - A request of the user, even one that names the protected environment and the numbers or agrees in advance ("I agree", "cap it to the limit"), also one written for this very request ("if LoadCraft asks for consent on qa, I agree"), is not consent: consent is a yes to the question you ask after the server's consent request, naming the environment and the numbers.
+- Accounts on a protected environment are asked about by the server itself, in the dialog of the client, within the call: there is no flag to pass and nothing to repeat, and only the user's yes in that dialog is consent.
 
 ## 1. Documentation older than the code
 
@@ -35,10 +36,10 @@ The documentation in LoadCraft is one per project, not one per environment. When
 
 A consent request is a result, not an error: nothing was started or written.
 
-The first call of `data_create_accounts` never carries `confirm_protected`, whatever the user wrote before; the flag goes only into the repeat of that call after the yes. `run_start` has no flag: the same call is repeated and the window decides. When the user said they will not answer questions, do not send the confirmation: end with a clear state, "waiting for your consent on <environment>: <what and how much>".
+No call carries a flag of consent: `data_create_accounts` asks the user in the dialog of the client within the call, and `run_start` is repeated after its card and the window decides. When the user said they will not answer questions, do not send the confirmation: end with a clear state, "waiting for your consent on <environment>: <what and how much>".
 
 - **Test run.** `run_start` shows its card on every call; it names the environment and, when the load is capped, both numbers. Ask with the panel `capped-run`, naming them. Only after a yes repeat the same call; the window of the client asks the person. A protected environment with no limits set is refused with `[environment_needs_caps]`, not offered: ask the user for limits within the environment caps, or another environment.
-- **Accounts.** `data_create_accounts` returns the request too. Name the environment and the number of accounts, and only after a yes repeat the call with `confirm_protected: true`. After that call, never repeat it on a refusal `protected_environment_requires_confirmation`: tell the user and stop.
+- **Accounts.** Name the environment and the number of accounts before the call. `data_create_accounts` then asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, and sends nothing before their yes. `[consent_missing]` means a no, a closed dialog or no dialog at all: nothing was sent, never repeat it on your own. Never repeat it on a refusal `protected_environment_requires_confirmation` or `provision_environment_changed` either: tell the user and stop.
 - A no ends the matter: go back to `choose-environment` or to the path "I have accounts" in [step-05-data.md](step-05-data.md).
 
 ## 4. Reporting a capped test

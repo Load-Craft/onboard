@@ -38,7 +38,6 @@
       "name": "data_create_accounts",
       "title": "Create test accounts",
       "params": [
-        "confirm_protected",
         "count",
         "environment",
         "max_wait_s",

@@ -44,7 +44,8 @@ import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
 import { withStartLock } from '../run/start.js';
-import { selfCheckOperation } from './checkSelf.js';
+import { selfCheckOperation, type CheckWarning } from './checkSelf.js';
+import { renderCheckWarnings } from '../../render/views/selfCheck.js';
 import { getScenario } from './get.js';
 import { scenarioGenerationOperation } from './generate.js';
 import { resolveScenarioId } from './scenarioId.js';
@@ -72,12 +73,16 @@ import { SCENARIO_REGENERATE } from './meta.generated.js';
 const NAME_LIMIT = 120;
 const REASON_LIMIT = 500;
 const ORIGIN_LIMIT = 120;
+/** A sentence of the backend about what the run of the check does not send. */
+const WARNING_LIMIT = 300;
 
 /** POST /projects/{project_id}/gatling/scenarios/{scenario_id}/self-check (REST API v1) */
 function startSelfCheckOf(
   ctx: CallContext,
   path: { readonly project_id: string; readonly scenario_id: string },
-): Promise<unknown> {
+): Promise<
+  OpOutput<'start_self_check_api_v1_projects__project_id__gatling_scenarios__scenario_id__self_check_post'>
+> {
   return callBackend(
     ctx,
     'start_self_check_api_v1_projects__project_id__gatling_scenarios__scenario_id__self_check_post',
@@ -298,6 +303,7 @@ export const scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
         environment: now.environmentName,
         scenarios: [{ id: scenarioId, name: scenario.name }],
       };
+      const warnings: CheckWarning[] = [];
       const checked = await startOperation(
         ctx,
         selfCheckOperation,
@@ -309,7 +315,17 @@ export const scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
             // LoadCraft starts the check of a new version by itself; one is asked for only when none exists
             if (own === null || own === undefined || own.scenario_version !== version) {
               try {
-                await startSelfCheckOf(ctx, { project_id: projectId, scenario_id: scenarioId });
+                const answer = await startSelfCheckOf(ctx, {
+                  project_id: projectId,
+                  scenario_id: scenarioId,
+                });
+                // what the check's run does not send, in the backend's words: masked, one line each
+                for (const text of answer.warnings ?? []) {
+                  warnings.push({
+                    scenario: scenario.name,
+                    text: content(ctx, text, WARNING_LIMIT),
+                  });
+                }
               } catch (error) {
                 // a check that is already running is the one to follow
                 if (!(error instanceof LoadcraftApiError) || error.status !== 409) throw error;
@@ -317,7 +333,7 @@ export const scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
             }
             return {
               id: `regen-${scenarioId.slice(0, 8)}-${String(ctx.clock.now())}`,
-              saved: checkSaved,
+              saved: { ...checkSaved, ...(warnings.length === 0 ? {} : { warnings }) },
             };
           },
         },
@@ -332,13 +348,23 @@ export const scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
         const mine = { log: { values: { ...logValues, version }, undo_args: undoArgs } };
         return {
           ...checked,
-          data: { ...checked.data, message: [head, checked.data.message].join('\n') },
+          data: {
+            ...checked.data,
+            message: [head, ...renderCheckWarnings(warnings, ctx.t), checked.data.message].join(
+              '\n',
+            ),
+          },
           update: mergeUpdates(checked.update, mine) ?? mine,
         };
       }
       const first = checked.data.scenarios[0];
       const check = first === undefined ? null : checkOf(ctx, first);
-      const data: RegenerateData = { ...base, self_check: check };
+      const checkWarnings = checked.data.warnings ?? [];
+      const data: RegenerateData = {
+        ...base,
+        self_check: check,
+        ...(checkWarnings.length === 0 ? {} : { self_check_warnings: checkWarnings }),
+      };
       return {
         status: 'done' as const,
         data,

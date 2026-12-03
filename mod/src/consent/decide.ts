@@ -8,8 +8,8 @@
  * 2. `readFacts`: the facts from that answer and the call; none when the server did not give
  *    them, and then the mod steps aside and the server's own guard holds.
  * 3. `decide`: pass, or ask with the numbers. A consent the user gave for the same facts less than
- *    ten minutes ago lets one repeat through (the model repeats a call with `confirm_capped` or
- *    `confirm_protected` after the server asked for it).
+ *    ten minutes ago lets one repeat through (a call on a protected environment, which the server
+ *    asks the person about in its own dialog, may come again with the answer).
  * 4. `settle`: only the exact yes label is a yes; a closed dialog is a no while someone could
  *    answer, and nothing at all when nobody can (`claude -p`).
  *
@@ -164,7 +164,6 @@ function provisionAccountsFacts(
     environment: named,
     defaultEnvironment: fallback?.name ?? null,
     protected: aimed?.protected ?? null,
-    confirmed: plan.call['confirm_protected'] === true,
   };
 }
 
@@ -245,12 +244,12 @@ export function consentKey(facts: ConsentFacts): string {
   }
 }
 
-/** Whether the server will answer this call with a request for consent, so the call comes again. */
+/** Whether the server will ask the person about this call itself, so the call may come again with the answer. */
 function repeatExpected(facts: ConsentFacts): boolean {
   switch (facts.tool) {
     case 'data_create_accounts':
       // An environment known not to be protected gets its accounts at once.
-      return facts.protected !== false && !facts.confirmed;
+      return facts.protected !== false;
     case 'flows_describe_journeys':
     case 'process_cancel':
       return false;

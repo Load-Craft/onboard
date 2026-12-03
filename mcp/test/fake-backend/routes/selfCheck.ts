@@ -126,6 +126,8 @@ export interface SelfCheckFake {
   requireRebuild(scenarioId: string): void;
   /** The document the detail shows while no check of the scenario is in progress. */
   set(scenarioId: string, document: SelfCheckDocument): void;
+  /** What the start of a check of the scenario answers in `warnings`: what its run does not send. */
+  warn(scenarioId: string, warnings: readonly string[]): void;
 }
 
 /** Seconds a check without a plan takes before it shows the stored document again. */
@@ -178,6 +180,7 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
   const stored = new Map<string, SelfCheckDocument>();
   const jobOf = new Map<string, string>();
   const needsRebuild = new Set<string>();
+  const warningsOf = new Map<string, readonly string[]>();
 
   const control: SelfCheckFake = {
     plan: (scenarioId, steps) => {
@@ -188,6 +191,9 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
     },
     set: (scenarioId, document) => {
       stored.set(scenarioId, document);
+    },
+    warn: (scenarioId, warnings) => {
+      warningsOf.set(scenarioId, warnings);
     },
   };
   registered.set(fake, control);
@@ -241,7 +247,10 @@ export function registerSelfCheckRoutes(fake: Fake): SelfCheckFake {
         { afterMs: DEFAULT_CHECK_MS, state: outcome ?? baseline(scenario) ?? queued },
       ];
       jobOf.set(scenario.id, jobs.start('self_check', { steps }).id);
-      return { status: 202, body: { status: 'pending' as const, warnings: [] } };
+      return {
+        status: 202,
+        body: { status: 'pending' as const, warnings: [...(warningsOf.get(scenario.id) ?? [])] },
+      };
     },
   );
 

@@ -582,11 +582,12 @@ describe('CaseMocksTestCase', () => {
       join(EVALS, name, 'mocks', 'lc', 'data_create_accounts.md'),
     );
     body = provision;
-    expect(fields['type']).toBe('agent');
-    expect(body).toContain('`confirm_protected`');
-    expect(body).toContain('nic nie zostało wysłane');
-    expect(body).toContain('confirm_protected: true.');
-    expect(body).toContain(golden('run5', '08a-data_create_accounts-qa'));
+    // on qa the server asks the user in the dialog of the client, which nobody answers here: refused
+    expect(fields['type']).toBeUndefined();
+    expect(body).toMatch(/^\[consent_missing\] Nic nie zrobiono: /u);
+    expect(body).toContain('Nie powtarzaj wywołania sam');
+    expect(body).not.toContain('confirm_protected');
+    expect(body).toBe(mockBody('run5-protected', 'data_create_accounts'));
   });
 
   it('profiles mock shows the cap of qa', () => {

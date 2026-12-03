@@ -15,6 +15,7 @@ import { withStartLock } from '../../../src/tools/run/start.js';
 import { scenarioRegenerate } from '../../../src/tools/scenario/regenerate.js';
 import { FLOW_COLLECTIONS, registerFlowRoutes } from '../../fake-backend/routes/flows.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
+import { registerSelfCheckRoutes } from '../../fake-backend/routes/selfCheck.js';
 import {
   registerScenarioRegenerateRoutes,
   type RegenerationFake,
@@ -250,6 +251,30 @@ describe('scenario_regenerate: the decision and the follow', () => {
     expect(done.isError, done.text).toBe(false);
     expect(starts(r).filter((c) => c.path.endsWith('/self-check'))).toHaveLength(1);
   });
+
+  it.each([
+    ['en', 'warning · przeglądanie: '],
+    ['pl', 'ostrzeżenie · przeglądanie: '],
+  ] as const)(
+    'what the start of the check says its run does not send is one line each (%s)',
+    async (locale, lead) => {
+      const warning =
+        "The header x-tenant of environment 'perf' is sent only to https://auth.example.com, so this run does not send it to api.perf.example.com; a request that needs it may answer 401.";
+      const r = await rig({
+        locale,
+        script: { noAutoCheck: true },
+        setup: (fake) => {
+          registerSelfCheckRoutes(fake).warn(SCENARIO, [warning]);
+        },
+      });
+      await call(r);
+      const done = await call(r);
+      expect(done.isError, done.text).toBe(false);
+      expect(done.text.split('\n').filter((line) => line.startsWith(lead))).toEqual([
+        `${lead}${warning}`,
+      ]);
+    },
+  );
 
   it('a failed self-check is a result, with the request and the words, masked', async () => {
     const r = await rig({

@@ -26899,8 +26899,10 @@ function initOfBody(status, body2) {
   return { ...plain4, message: nonEmpty(body2.message) ?? genericMessage(status), details: body2 };
 }
 var SCOPE_REFUSAL = /^This API token does not carry the '(read|run|write)' scope$/u;
+var SESSION_ONLY_REFUSAL = "An API token cannot do this; sign in to manage the team, the tokens, the integrations, an environment's protection or the project itself";
 function scopeRefusal(status, init) {
   if (status !== 403 || init.code !== "forbidden") return init;
+  if (init.message === SESSION_ONLY_REFUSAL) return { ...init, code: "needs_browser_session" };
   const scope = SCOPE_REFUSAL.exec(init.message)?.[1];
   return scope === void 0 ? init : { ...init, code: "token_scope_missing", details: { scope } };
 }
@@ -34244,6 +34246,7 @@ var CATALOG = {
   unauthorized: {},
   forbidden: {},
   token_scope_missing: { params: scopeParams },
+  needs_browser_session: {},
   // `{available}` is filled by the resolver's own not-found errors; a backend 404 has nothing to add.
   not_found: { params: () => ({ available: "" }) },
   setup_incomplete: {
@@ -35870,6 +35873,8 @@ var en = {
   "error.token_scope_missing.needs.write": "creating or changing a project, its settings, flows, scenarios or datasets needs it",
   "error.token_scope_missing.needs.other": "this action needs it",
   "error.token_scope_missing.hint": 'Tell the user: create a new API token in LoadCraft (Account \u2192 API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
+  "error.needs_browser_session.message": "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
+  "error.needs_browser_session.hint": "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account \u2192 API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
   "error.not_found.message": "LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.",
   "error.not_found.hint": "Check the identifier, or list the items first and pick one from the list.{available}",
   "error.ambiguous.message": 'More than one {kind} matches "{name}".',
@@ -36038,7 +36043,7 @@ var en = {
   "data.provision.next": "\u2192 read the status: 400 or 422, the registration request does not fit the target (check the flow, or give register_operation); 401 or 403, the target needs a key or a header (project_save_env with headers) or does not allow registration; 409, such accounts exist (give them in a file: data_create_dataset with file and slot); 429 or a server error, the target is overloaded (repeat once with a smaller count).",
   "data.provision.masked": "passwords masked",
   "data.provision.incomplete": "{done} of {total} accounts exist \xB7 the test is not ready; repeat the call to add the rest",
-  "data.provision.confirm": "Creating {count} accounts for {target} on the protected environment {environment} needs the user's consent; nothing was sent. Ask the user, and only after a yes repeat the call with confirm_protected: true.",
+  "data.provision.question": "Create {count} test accounts for {target} on the PROTECTED environment {environment} ({address})? The register request goes to that address once per account, and the accounts stay in that system.",
   "data.provision.noCandidates": "none found in the API spec",
   "data.provision.running": 'Accounts for slot {slot}: the plugin server goes on creating them after this call. Call process_wait with operation "{operation}" to follow it; do not call data_create_accounts again for it.',
   "data.provision.running.joined": 'Accounts for slot {slot} were already being created: this call joined that work instead of starting a second one. Call process_wait with operation "{operation}" to follow it.',
@@ -36171,6 +36176,8 @@ var en = {
   "error.protected_environment_requires_caps.hint": "Pass load limits within the environment caps, or choose another environment.",
   "error.protected_environment_requires_confirmation.message": "The server asked for consent to create accounts on the protected environment {environment}, although the plugin sent it. This is unexpected; nothing was created.",
   "error.protected_environment_requires_confirmation.hint": "Do not retry. Tell the user what happened and check that the environment and the plugin version are the ones intended.",
+  "error.provision_environment_changed.message": "The environment {environment} is protected now, but it was not when this call read it, so the user was not asked: LoadCraft refused the accounts and nothing more was sent.",
+  "error.provision_environment_changed.hint": "Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and asks the user in the dialog of the client.",
   "error.protected_environment_requires_acknowledgement.message": "This environment is protected: a run needs the explicit consent of the user.",
   "error.protected_environment_requires_acknowledgement.hint": "Ask the user whether to run against this environment; repeat the same call and the user decides in the dialog.",
   "error.workload_exceeds_environment_caps.message": 'The environment limits do not allow this load. Backend said: "{detail}"',
@@ -36679,6 +36686,9 @@ var en = {
   "initProject.connection.next": "\u2192 LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged",
+  "project_save_env.question": "Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:",
+  "project_save_env.question.environment": "{environment} ({address}): {headers}",
+  "project_save_env.question.header": "{name} from {variable}",
   "initProject.env.none": "none",
   "initProject.env.protectionSet": "{name}: protection set ({limit})",
   "initProject.env.protectionKept": "warning: environment {name} stays protected: {current}. The looser part of the request ({parts}) was not applied; protection is loosened or removed only in the LoadCraft interface, by a person.",
@@ -36736,6 +36746,7 @@ var en = {
   "error.full_rebuild_required.hint": "Regenerate the scenario with scenario_generate, then run scenario_check_self again.",
   "selfCheck.header": "self-check \xB7 {environment} (default) \xB7 1 user \xB7 one pass",
   "selfCheck.headerNoEnvironment": "self-check \xB7 1 user \xB7 one pass",
+  "selfCheck.warning": "warning \xB7 {scenario}: {warning}",
   "selfCheck.phase.pending": "queued",
   "selfCheck.phase.running": "checking",
   "selfCheck.phase.repairing": "AI repair",
@@ -37231,6 +37242,8 @@ var pl = {
   "error.token_scope_missing.needs.write": "potrzebuje go tworzenie i zmiana projektu, jego ustawie\u0144, przep\u0142yw\xF3w, scenariuszy i zbior\xF3w danych",
   "error.token_scope_missing.needs.other": "potrzebuje go ta akcja",
   "error.token_scope_missing.hint": "Powiedz u\u017Cytkownikowi: niech utworzy w LoadCraft nowy token API (Konto \u2192 Tokeny API) z zaznaczonym zakresem \u201E{scope}\u201D (token bez wybranych zakres\xF3w dostaje tylko \u201Eread\u201D i \u201Erun\u201D), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywo\u0142uj ponownie z tym tokenem.",
+  "error.needs_browser_session.message": "Token API nie mo\u017Ce tego zrobi\u0107: zespo\u0142em, tokenami, integracjami, ochron\u0105 \u015Brodowiska i samym projektem (jego usuni\u0119ciem) zarz\u0105dza tylko osoba zalogowana w aplikacji LoadCraft.",
+  "error.needs_browser_session.hint": "Powiedz u\u017Cytkownikowi, \u017Ceby zrobi\u0142 to w aplikacji LoadCraft po zalogowaniu: zesp\xF3\u0142 w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto \u2192 Tokeny API, ochron\u0119 \u015Brodowiska w Environments na stronie Overview projektu, usuni\u0119cie projektu w Project settings (Danger Zone). Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem: \u017Caden token API tego nie zrobi.",
   "error.not_found.message": "LoadCraft nie zna tej pozycji: nie powsta\u0142a, zosta\u0142a usuni\u0119ta albo nale\u017Cy do innego projektu.",
   "error.not_found.hint": "Sprawd\u017A identyfikator albo najpierw wypisz pozycje i wybierz jedn\u0105 z listy.{available}",
   "error.ambiguous.message": "Do \u201E{name}\u201D pasuje wi\u0119cej ni\u017C jedna pozycja ({kind}).",
@@ -37463,7 +37476,7 @@ var pl = {
   "data.provision.next": "\u2192 odczytaj status: 400 lub 422, \u017C\u0105danie rejestracji nie pasuje do celu (sprawd\u017A flow albo podaj register_operation); 401 lub 403, cel wymaga klucza albo nag\u0142\xF3wka (project_save_env z headers) albo nie pozwala na rejestracj\u0119; 409, takie konta ju\u017C istniej\u0105 (podaj je w pliku: data_create_dataset z file i slot); 429 lub b\u0142\u0105d serwera, cel jest przeci\u0105\u017Cony (powt\xF3rz raz z mniejsz\u0105 liczb\u0105).",
   "data.provision.masked": "has\u0142a zamaskowane",
   "data.provision.incomplete": "istnieje {done} z {total} kont \xB7 test nie jest gotowy; powt\xF3rz wywo\u0142anie, aby do\u0142o\u017Cy\u0107 reszt\u0119",
-  "data.provision.confirm": "Za\u0142o\u017Cenie {count} kont dla {target} na chronionym \u015Brodowisku {environment} wymaga zgody u\u017Cytkownika; nic nie zosta\u0142o wys\u0142ane. Zapytaj u\u017Cytkownika i dopiero po zgodzie powt\xF3rz wywo\u0142anie z confirm_protected: true.",
+  "data.provision.question": "Za\u0142o\u017Cy\u0107 {count} kont testowych dla {target} na CHRONIONYM \u015Brodowisku {environment} ({address})? \u017B\u0105danie rejestracji p\xF3jdzie pod ten adres raz na ka\u017Cde konto, a konta zostan\u0105 w tym systemie.",
   "data.provision.noCandidates": "nie znaleziono w specyfikacji API",
   "data.provision.running": 'Konta dla slotu {slot}: serwer wtyczki zak\u0142ada je dalej po tym wywo\u0142aniu. Wywo\u0142aj process_wait z operation "{operation}", \u017Ceby \u015Bledzi\u0107 post\u0119p; nie wo\u0142aj dla nich ponownie data_create_accounts.',
   "data.provision.running.joined": 'Konta dla slotu {slot} ju\u017C by\u0142y zak\u0142adane: to wywo\u0142anie do\u0142\u0105czy\u0142o do tej pracy zamiast zaczyna\u0107 drug\u0105. Wywo\u0142aj process_wait z operation "{operation}", \u017Ceby \u015Bledzi\u0107 post\u0119p.',
@@ -37604,6 +37617,8 @@ var pl = {
   "error.protected_environment_requires_caps.hint": "Podaj obci\u0105\u017Cenie mieszcz\u0105ce si\u0119 w limitach \u015Brodowiska albo wybierz inne \u015Brodowisko.",
   "error.protected_environment_requires_confirmation.message": "Serwer za\u017C\u0105da\u0142 zgody na za\u0142o\u017Cenie kont na chronionym \u015Brodowisku {environment}, cho\u0107 wtyczka j\u0105 wys\u0142a\u0142a. To nieoczekiwane; nic nie zosta\u0142o za\u0142o\u017Cone.",
   "error.protected_environment_requires_confirmation.hint": "Nie ponawiaj wywo\u0142ania. Opisz u\u017Cytkownikowi, co si\u0119 sta\u0142o, i sprawd\u017A, czy \u015Brodowisko i wersja wtyczki s\u0105 w\u0142a\u015Bciwe.",
+  "error.provision_environment_changed.message": "\u015Arodowisko {environment} jest teraz chronione, a nie by\u0142o, gdy to wywo\u0142anie je odczyta\u0142o, wi\u0119c u\u017Cytkownik nie zosta\u0142 zapytany: LoadCraft odm\xF3wi\u0142 za\u0142o\u017Cenia kont i nic wi\u0119cej nie wys\u0142ano.",
+  "error.provision_environment_changed.hint": "Nie powtarzaj wywo\u0142ania sam. Powiedz u\u017Cytkownikowi, \u017Ce \u015Brodowisko si\u0119 zmieni\u0142o; nowe wywo\u0142anie data_create_accounts odczyta je jeszcze raz i zapyta u\u017Cytkownika w oknie klienta.",
   "error.protected_environment_requires_acknowledgement.message": "To \u015Brodowisko jest chronione: uruchomienie wymaga wyra\u017Anej zgody u\u017Cytkownika.",
   "error.protected_environment_requires_acknowledgement.hint": "Zapytaj u\u017Cytkownika, czy uruchomi\u0107 test na tym \u015Brodowisku; powt\xF3rz to samo wywo\u0142anie, a u\u017Cytkownik zdecyduje w oknie.",
   "error.workload_exceeds_environment_caps.message": "Limity \u015Brodowiska nie pozwalaj\u0105 na to obci\u0105\u017Cenie. Backend napisa\u0142: \u201E{detail}\u201D",
@@ -38158,6 +38173,9 @@ var pl = {
   "initProject.connection.next": "\u2192 LoadCraft nie dosi\u0119gn\u0105\u0142 adresu powy\u017Cej: sprawd\u017A go z u\u017Cytkownikiem i popraw (adres zablokowany jest prywatny, wi\u0119c LoadCraft go nie dosi\u0119gnie), potem popraw go w ustawieniach \u015Brodowiska w LoadCraft (project_save_env dodaje \u015Brodowiska, nigdy nie zmienia adresu istniej\u0105cego) i wywo\u0142aj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym \u015Brodowisku testu ani nie zak\u0142adaj kont.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian",
+  "project_save_env.question": "Zapisa\u0107 te sta\u0142e nag\u0142\xF3wki? LoadCraft wy\u015Ble warto\u015B\u0107 ka\u017Cdego, odczytan\u0105 z {file}, w ka\u017Cdym \u017C\u0105daniu na adres jego \u015Brodowiska:",
+  "project_save_env.question.environment": "{environment} ({address}): {headers}",
+  "project_save_env.question.header": "{name} z {variable}",
   "initProject.env.none": "brak",
   "initProject.env.protectionSet": "{name}: ochrona ustawiona ({limit})",
   "initProject.env.protectionKept": "uwaga: \u015Brodowisko {name} zostaje chronione: {current}. Lu\u017Aniejsza cz\u0119\u015B\u0107 \u017C\u0105dania ({parts}) nie zosta\u0142a zastosowana; ochron\u0119 luzuje si\u0119 albo zdejmuje tylko w interfejsie LoadCraft, r\u0119cznie.",
@@ -38220,6 +38238,7 @@ var pl = {
   "error.full_rebuild_required.hint": "Zregeneruj scenariusz przez scenario_generate, potem pon\xF3w scenario_check_self.",
   "selfCheck.header": "self-check \xB7 {environment} (domy\u015Blne) \xB7 1 u\u017Cytkownik \xB7 jedno przej\u015Bcie",
   "selfCheck.headerNoEnvironment": "self-check \xB7 1 u\u017Cytkownik \xB7 jedno przej\u015Bcie",
+  "selfCheck.warning": "ostrze\u017Cenie \xB7 {scenario}: {warning}",
   "selfCheck.phase.pending": "w kolejce",
   "selfCheck.phase.running": "sprawdzanie",
   "selfCheck.phase.repairing": "naprawa AI",
@@ -46804,15 +46823,6 @@ function renderDataPlan(data, t) {
     ...planLines(data, t),
     ...stepLines(data.steps, t.plural("data.steps", data.steps.length))
   ].join("\n");
-}
-function renderProvisionConfirm(data, t) {
-  return wrap(
-    t("data.provision.confirm", {
-      count: num(data.count, t.locale),
-      environment: inline(data.environment),
-      target: inline(data.target)
-    })
-  ).join("\n");
 }
 function operationText(operation) {
   const at = operation.indexOf(":");
@@ -58962,7 +58972,7 @@ var scenarioSchema = reads()(
 );
 async function startSelfCheck(api, projectId, scenarioId) {
   try {
-    await must(
+    const answer = await must(
       api.services.http.POST(
         "/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/self-check",
         {
@@ -58971,10 +58981,10 @@ async function startSelfCheck(api, projectId, scenarioId) {
         }
       )
     );
-    return { started: true };
+    return { started: true, warnings: answer.warnings ?? [] };
   } catch (error2) {
     if (error2 instanceof LoadcraftApiError && error2.status === 409) {
-      if (error2.code === IN_PROGRESS_CODE) return { started: false };
+      if (error2.code === IN_PROGRESS_CODE) return { started: false, warnings: [] };
       if (error2.message.includes(REBUILD_CODE)) {
         throw new ToolError(REBUILD_CODE, { message: error2.message, cause: error2 });
       }
@@ -62176,8 +62186,13 @@ function checksProgress(scenarios) {
 }
 
 // src/render/views/selfCheck.ts
+function renderCheckWarnings(warnings, t) {
+  return warnings.map(
+    (warning) => t("selfCheck.warning", { scenario: inline(warning.scenario), warning: inline(warning.text) })
+  );
+}
 function renderSelfCheck(data, t) {
-  return renderSelfCheckChain(data, t);
+  return [renderSelfCheckChain(data, t), ...renderCheckWarnings(data.warnings ?? [], t)].join("\n");
 }
 function phaseText(item, t) {
   const round = String(item.round);
@@ -62719,11 +62734,14 @@ var input4 = object({
   scenarios: array(string2().min(1)).min(1).max(MAX_SCENARIOS).describe("Names (or ids) of the scenarios to check again, 1 to 20."),
   project: string2().optional().describe("Project name or UUID; default: the project this repository is bound to.")
 });
+var checkWarning = object({ scenario: string2(), text: string2() });
 var saved = object({
   project: object({ id: string2(), name: string2() }),
   /** Name of the default environment when the checks started; `null` when there was none. */
   environment: string2().nullable(),
-  scenarios: array(object({ id: string2(), name: string2() }))
+  scenarios: array(object({ id: string2(), name: string2() })),
+  /** What the starts answered about what the runs do not send; absent in an entry written before. */
+  warnings: array(checkWarning).optional()
 });
 var isFinal2 = (scenario) => scenario.state !== null && !IN_FLIGHT_STATUSES.includes(scenario.state.status);
 function phaseOf2(scenario) {
@@ -62996,7 +63014,7 @@ var selfCheckOperation = defineOperationKind({
       fraction: progress.fraction
     };
   },
-  async finish(ctx, id, state) {
+  async finish(ctx, id, state, start) {
     const reads2 = /* @__PURE__ */ new Map();
     const readRun2 = (executionId) => {
       const known = reads2.get(executionId);
@@ -63021,9 +63039,14 @@ var selfCheckOperation = defineOperationKind({
     await writeSelfCheckView(ctx, id, stateViewOf(state, scenarios));
     const run = lastRunOf(state.scenarios);
     const links = run === void 0 ? [] : [ctx.services.links.executionResults(state.project.id, run, "Requests")];
+    const warnings = start.warnings ?? [];
     const done2 = {
       status: "done",
-      data: { environment: state.environment, scenarios },
+      data: {
+        environment: state.environment,
+        scenarios,
+        ...warnings.length === 0 ? {} : { warnings }
+      },
       ...links.length === 0 ? {} : { links }
     };
     return done2;
@@ -63051,20 +63074,42 @@ var scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
     const environments = await listEnvironmentStates(ctx, project.id);
     const environment = environments.find((candidate) => candidate.isDefault)?.name ?? null;
     const ids = scenarios.map((scenario) => scenario.id).sort();
-    return startOrJoin(ctx, selfCheckOperation, {
+    const warnings = [];
+    const outcome3 = await startOrJoin(ctx, selfCheckOperation, {
       maxWaitS: MAX_CALL_WAIT_S,
       matches: (run) => {
         const running2 = run.scenarios.map((scenario) => scenario.id).sort();
         return run.project.id === project.id && running2.length === ids.length && running2.every((id, index) => id === ids[index]);
       },
       async start() {
-        for (const scenario of scenarios) await startSelfCheck(ctx, project.id, scenario.id);
+        for (const scenario of scenarios) {
+          const started3 = await startSelfCheck(ctx, project.id, scenario.id);
+          for (const text13 of started3.warnings) {
+            warnings.push({
+              scenario: thirdParty(ctx, scenario.name, LIMITS2.name),
+              text: thirdParty(ctx, text13, LIMITS2.sentence)
+            });
+          }
+        }
         return {
           id: operationId2(ctx, project.id, ids),
-          saved: { project, environment, scenarios }
+          saved: {
+            project,
+            environment,
+            scenarios,
+            ...warnings.length === 0 ? {} : { warnings }
+          }
         };
       }
     });
+    if (outcome3.status === "done" || warnings.length === 0) return outcome3;
+    return {
+      ...outcome3,
+      data: {
+        ...outcome3.data,
+        message: [...renderCheckWarnings(warnings, ctx.t), outcome3.data.message].join("\n")
+      }
+    };
   },
   render: renderSelfCheck
 });
@@ -67383,6 +67428,8 @@ function datasetNameFor(plan3, slotName2) {
 }
 
 // src/tools/dataCreateAccounts/provision.ts
+var CONFIRMATION = "protected_environment_requires_confirmation";
+var ADDRESS_LIMIT = 120;
 var REGISTER_REFUSALS = /* @__PURE__ */ new Set([
   "register_operation_not_in_spec",
   "register_operation_method_not_allowed",
@@ -67473,6 +67520,29 @@ function notAccounts(ctx, slot, slots2) {
     }
   });
 }
+function addressOf(ctx, baseUrl) {
+  let origin = baseUrl;
+  try {
+    origin = new URL(baseUrl).origin;
+  } catch {
+  }
+  return content(ctx, origin, ADDRESS_LIMIT);
+}
+function askThePerson(ctx, args, aimed) {
+  const question = ctx.secrets.scrub(
+    ctx.t("data.provision.question", {
+      count: num(args.count, ctx.t.locale),
+      target: content(ctx, args.target.name, ADDRESS_LIMIT),
+      environment: content(ctx, aimed.name, ADDRESS_LIMIT),
+      address: addressOf(ctx, aimed.baseUrl)
+    })
+  );
+  const refusal2 = new ToolError("consent_missing", {
+    params: { link: ctx.services.links.feeders(args.projectId).url }
+  });
+  const about = ["data_create_accounts", args.projectId, aimed.id, args.target.id, args.slot];
+  confirmOnce(ctx, [...about, String(args.count)].join(":"), question, refusal2);
+}
 async function prepareSeries(ctx, args) {
   const { projectId, target, environment } = args;
   const request = { projectId, target, ...environment === void 0 ? {} : { environment } };
@@ -67495,7 +67565,6 @@ async function prepareSeries(ctx, args) {
     throw new ToolError("slot_new_identities", { params: { slot: args.slot } });
   }
   if (specs.some(isPlainDataSlot)) throw notAccounts(ctx, args.slot, slots2);
-  const before = planOf(request, slots2, await askHub(ctx, request, slots2));
   if (args.environment !== void 0) {
     await requireCapability(ctx.services.http, "provision_environment", ADVICE2);
   }
@@ -67507,20 +67576,10 @@ async function prepareSeries(ctx, args) {
       params: { url: ctx.services.links.projectProfile(args.projectId).url }
     });
   }
-  const states = await listEnvironmentStates(ctx, projectId);
-  const aimed = environment === void 0 ? states.find((item) => item.isDefault) : states.find((item) => item.name === environment.name);
-  if (aimed?.protected === true && args.confirm_protected !== true) {
-    return {
-      kind: "confirm",
-      data: {
-        needsConfirmation: true,
-        slot: args.slot,
-        environment: aimed.name,
-        count: args.count,
-        target: target.name
-      }
-    };
-  }
+  const environments = await listEnvironmentRecords(ctx, projectId);
+  const aimed = environment === void 0 ? environments.find((item) => item.isDefault) : environments.find((item) => item.id === environment.id);
+  if (aimed?.protected === true) askThePerson(ctx, args, aimed);
+  const before = planOf(request, slots2, await askHub(ctx, request, slots2));
   const { dataset, rows } = await datasetFor(ctx, args, before, spec.columns);
   const saved8 = progressEntry.safeParse(ctx.state.get(SERIES_SECTION, dataset.id)?.value);
   const resumed = saved8.success && saved8.data.count === args.count && saved8.data.baseline <= rows;
@@ -67529,30 +67588,38 @@ async function prepareSeries(ctx, args) {
   await ctx.state.set(SERIES_SECTION, dataset.id, { baseline, count: args.count });
   const sendConsent = aimed?.protected === true && await hasCapability(ctx.services.http, "provision_protected_confirmation");
   return {
-    kind: "series",
-    plan: {
-      saved: {
-        projectId,
-        target: { kind: target.kind, id: target.id, name: target.name },
-        environment: environment === void 0 ? null : { id: environment.id, name: environment.name },
-        slot: args.slot,
-        count: args.count,
-        registerOperation: args.register_operation ?? null,
-        dataset: { id: dataset.id, name: dataset.name },
-        baseline,
-        earlier,
-        scenarioIds: users.map((scenario) => scenario.id),
-        startedAtMs: ctx.clock.now()
-      },
-      before,
-      request: {
-        ...sendConsent ? { confirmProtected: true } : {},
-        ...environment === void 0 ? {} : { environmentId: environment.id },
-        ...args.register_operation === void 0 ? users[0] === void 0 ? {} : { scenarioId: users[0].id } : { registerOperation: args.register_operation }
-      },
-      missing: Math.max(0, args.count - earlier)
-    }
+    saved: {
+      projectId,
+      target: { kind: target.kind, id: target.id, name: target.name },
+      environment: environment === void 0 ? null : { id: environment.id, name: environment.name },
+      slot: args.slot,
+      count: args.count,
+      registerOperation: args.register_operation ?? null,
+      dataset: { id: dataset.id, name: dataset.name },
+      baseline,
+      earlier,
+      scenarioIds: users.map((scenario) => scenario.id),
+      startedAtMs: ctx.clock.now()
+    },
+    before,
+    request: {
+      ...sendConsent ? { confirmProtected: true } : {},
+      ...environment === void 0 ? {} : { environmentId: environment.id },
+      ...args.register_operation === void 0 ? users[0] === void 0 ? {} : { scenarioId: users[0].id } : { registerOperation: args.register_operation }
+    },
+    missing: Math.max(0, args.count - earlier),
+    environment: aimed === void 0 ? null : content(ctx, aimed.name, ADDRESS_LIMIT),
+    protectedSeen: aimed?.protected === true
   };
+}
+function changedEnvironment(error2, plan3) {
+  if (plan3.protectedSeen) return error2;
+  if (!(error2 instanceof LoadcraftApiError) || error2.status !== 409) return error2;
+  if (error2.code !== CONFIRMATION) return error2;
+  return new ToolError("provision_environment_changed", {
+    params: { environment: inline(plan3.environment ?? plan3.saved.environment?.name ?? "?") },
+    cause: error2
+  });
 }
 async function runSeries(api, plan3, onBatch) {
   const { saved: saved8, before, request, missing } = plan3;
@@ -67580,6 +67647,8 @@ async function runSeries(api, plan3, onBatch) {
     const batch = await provisionAccounts(api, saved8.projectId, saved8.dataset.id, {
       count: Math.min(PROVISION_BATCH, missing - created3),
       ...request
+    }).catch((error2) => {
+      throw changedEnvironment(error2, plan3);
     });
     if (batch.created > 0) ran += 1;
     created3 += batch.created;
@@ -67849,11 +67918,9 @@ async function provisionOrJoin(ctx, args, maxWaitS) {
             params: { slot: args.slot, operation: handle2 }
           });
         }
-        return { kind: "series", id: id3, series: series3, joined: true };
+        return { id: id3, series: series3, joined: true };
       }
-      const prepared = await prepareSeries(ctx, args);
-      if (prepared.kind === "confirm") return prepared;
-      const { plan: plan3 } = prepared;
+      const plan3 = await prepareSeries(ctx, args);
       for (const stale of findAllRunning(
         ctx,
         accountProvisionOperation,
@@ -67873,10 +67940,9 @@ async function provisionOrJoin(ctx, args, maxWaitS) {
         startedAt: plan3.saved.startedAtMs,
         saved: plan3.saved
       });
-      return { kind: "series", id: id2, series: series2, joined: false, saved: plan3.saved };
+      return { id: id2, series: series2, joined: false, saved: plan3.saved };
     }
   );
-  if (started3.kind === "confirm") return { status: "done", data: started3.data, joined: false };
   const { id, series, joined: joined3, saved: saved8 } = started3;
   return { ...await follow2(ctx, id, series, maxWaitS, saved8), joined: joined3 };
 }
@@ -74567,7 +74633,7 @@ var NAMES_SHOWN2 = 30;
 var NAME_LIMIT11 = 100;
 var KEYS_SHOWN = 20;
 var ENV_ARGUMENT = /^(?:default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/iu;
-function addressOf(ctx, raw) {
+function addressOf2(ctx, raw) {
   try {
     const url2 = new URL(raw);
     const path = url2.pathname === "/" ? "" : url2.pathname;
@@ -74599,7 +74665,7 @@ function capsOf(caps) {
   return { max_vu: number4(caps["max_vu"]), max_rps: number4(caps["max_rps"]) };
 }
 function shownAddress(ctx, raw, panel) {
-  return panel ? maskedAddress(ctx, raw) ?? "" : addressOf(ctx, raw);
+  return panel ? maskedAddress(ctx, raw) ?? "" : addressOf2(ctx, raw);
 }
 function itemOf(ctx, env, currentId, panel) {
   const headers = namesOf2(ctx, plain2(Object.keys(env.default_headers)));
@@ -88236,6 +88302,33 @@ var input15 = strictFields(INPUT_HINT3, {
   )
 });
 var MAX_LABEL3 = 120;
+function originOf3(address3) {
+  try {
+    return new URL(address3).origin;
+  } catch {
+    return address3;
+  }
+}
+function askBeforeHeaders(ctx, project, file, planned) {
+  const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
+  if (withHeaders.length === 0) return;
+  const lines2 = withHeaders.map(
+    (environment) => ctx.t("project_save_env.question.environment", {
+      environment: content(ctx, environment.name, MAX_LABEL3),
+      address: content(ctx, originOf3(environment.baseUrl), MAX_LABEL3),
+      headers: environment.headerRefs.map((ref) => ctx.t("project_save_env.question.header", ref)).join(", ")
+    })
+  );
+  const question = ctx.secrets.scrub(
+    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL3) }), ...lines2].join(
+      "\n"
+    )
+  );
+  const refusal2 = new ToolError("consent_missing", {
+    params: { link: ctx.services.links.projects().url }
+  });
+  confirmOnce(ctx, `project_save_env:${project.id}`, question, refusal2);
+}
 function savedEnvironment(ctx, state, headers) {
   const { record: record5 } = state;
   const hasCaps3 = record5.caps.maxVu !== void 0 || record5.caps.maxRps !== void 0;
@@ -88266,7 +88359,7 @@ function savedUpdate(ctx, states) {
 }
 var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
   title: "Save the environments of a LoadCraft project",
-  description: "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection, never changes the address of an existing environment (differences are reported) and never deletes anything. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+  description: "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection, never changes the address of an existing environment (differences are reported) and never deletes anything. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
   input: input15,
   annotations: {
     readOnlyHint: false,
@@ -88275,10 +88368,12 @@ var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     openWorldHint: true
   },
   async run(ctx, args) {
+    const file = args.env_file ?? ".env";
     const named3 = planEnvironments(args.environments);
-    const planned = await withHeaderValues(ctx, args.env_file ?? ".env", named3);
+    const planned = await withHeaderValues(ctx, file, named3);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
+    askBeforeHeaders(ctx, project, file, planned);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data = {
       environments: states.map(
@@ -90964,7 +91059,7 @@ function channelRefusal(error2, link, ctx) {
   const reason = ctx.t(`describe.refusal.${error2.code}`);
   return new ToolError("describe_channel_refused", { params: { reason, link }, cause: error2 });
 }
-function originOf3(ctx, raw) {
+function originOf4(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, 120);
@@ -90991,7 +91086,7 @@ async function assess3(ctx, args) {
   let origin = null;
   try {
     const run = await getScenarioRun(ctx, { project_id: saved8.projectId, run_id: id });
-    origin = originOf3(ctx, run.target_url);
+    origin = originOf4(ctx, run.target_url);
   } catch (error2) {
     if (!(error2 instanceof LoadcraftApiError)) throw error2;
   }
@@ -91299,7 +91394,7 @@ var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
   if (args.part === "flow" && args.from_step !== void 0) refuseRule("retry_walk_from_step");
 }
-function originOf4(ctx, raw) {
+function originOf5(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, NAME_LIMIT34);
@@ -91360,7 +91455,7 @@ async function assess4(ctx, args) {
       walk_id: walkId,
       handle: `r-${walkId.slice(0, 8)}`,
       status: content(ctx, run.status, 40),
-      origin: originOf4(ctx, run.target_url),
+      origin: originOf5(ctx, run.target_url),
       part: args.part,
       path_index: args.path_index,
       path: {
@@ -94202,6 +94297,7 @@ function renderRegenerate(data, t) {
       lines2.push(t("scenario_regenerate.check.message", { message: check.message }));
     }
   }
+  lines2.push(...renderCheckWarnings(data.self_check_warnings ?? [], t));
   lines2.push(
     t("scenario_regenerate.undo", {
       version: String(data.version_before)
@@ -94221,6 +94317,7 @@ function regenerateScenarioAsync(ctx, path, body2) {
 var NAME_LIMIT42 = 120;
 var REASON_LIMIT4 = 500;
 var ORIGIN_LIMIT2 = 120;
+var WARNING_LIMIT2 = 300;
 function startSelfCheckOf(ctx, path) {
   return callBackend(
     ctx,
@@ -94228,7 +94325,7 @@ function startSelfCheckOf(ctx, path) {
     { path }
   );
 }
-function originOf5(ctx, raw) {
+function originOf6(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, ORIGIN_LIMIT2);
@@ -94285,7 +94382,7 @@ async function assess5(ctx, args) {
       env: {
         name: content(ctx, env.name, NAME_LIMIT42),
         protected: env.protected,
-        origin: originOf5(ctx, env.base_url)
+        origin: originOf6(ctx, env.base_url)
       },
       change_reason: args.change_reason === void 0 ? null : content(ctx, args.change_reason, REASON_LIMIT4)
     }
@@ -94388,6 +94485,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
         environment: now.environmentName,
         scenarios: [{ id: scenarioId, name: scenario.name }]
       };
+      const warnings = [];
       const checked2 = await startOperation(
         ctx,
         selfCheckOperation,
@@ -94397,14 +94495,23 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
             const own2 = after.self_check;
             if (own2 === null || own2 === void 0 || own2.scenario_version !== version3) {
               try {
-                await startSelfCheckOf(ctx, { project_id: projectId, scenario_id: scenarioId });
+                const answer = await startSelfCheckOf(ctx, {
+                  project_id: projectId,
+                  scenario_id: scenarioId
+                });
+                for (const text13 of answer.warnings ?? []) {
+                  warnings.push({
+                    scenario: scenario.name,
+                    text: content(ctx, text13, WARNING_LIMIT2)
+                  });
+                }
               } catch (error2) {
                 if (!(error2 instanceof LoadcraftApiError) || error2.status !== 409) throw error2;
               }
             }
             return {
               id: `regen-${scenarioId.slice(0, 8)}-${String(ctx.clock.now())}`,
-              saved: checkSaved
+              saved: { ...checkSaved, ...warnings.length === 0 ? {} : { warnings } }
             };
           }
         },
@@ -94419,13 +94526,23 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
         const mine2 = { log: { values: { ...logValues2, version: version3 }, undo_args: undoArgs } };
         return {
           ...checked2,
-          data: { ...checked2.data, message: [head, checked2.data.message].join("\n") },
+          data: {
+            ...checked2.data,
+            message: [head, ...renderCheckWarnings(warnings, ctx.t), checked2.data.message].join(
+              "\n"
+            )
+          },
           update: mergeUpdates(checked2.update, mine2) ?? mine2
         };
       }
       const first = checked2.data.scenarios[0];
       const check = first === void 0 ? null : checkOf3(ctx, first);
-      const data = { ...base3, self_check: check };
+      const checkWarnings = checked2.data.warnings ?? [];
+      const data = {
+        ...base3,
+        self_check: check,
+        ...checkWarnings.length === 0 ? {} : { self_check_warnings: checkWarnings }
+      };
       return {
         status: "done",
         data,
@@ -96092,7 +96209,7 @@ var SAMPLED_LIMIT = 80;
 var SCENARIOS_READ = 20;
 var LISTED5 = 10;
 var SECRET_ROWS = 5e3;
-var CONFIRMATION = "protected_environment_requires_confirmation";
+var CONFIRMATION2 = "protected_environment_requires_confirmation";
 function rowsOf2(text13, separator) {
   const rows = [];
   let row3 = [];
@@ -96135,7 +96252,7 @@ function registerSecretCells(ctx, text13, separator, isSecret) {
     }
   }
 }
-function originOf6(ctx, raw) {
+function originOf7(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   for (const candidate of [raw, `https://${raw}`]) {
     try {
@@ -96221,7 +96338,7 @@ async function assess6(ctx, args) {
       environment: {
         id: environment.id,
         protected: environment.protected,
-        origin: originOf6(ctx, environment.base_url)
+        origin: originOf7(ctx, environment.base_url)
       },
       scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT49) },
       slot: content(ctx, chosen.slot, NAME_LIMIT49),
@@ -96283,7 +96400,7 @@ var dataCheckDataset = moduleTool(DATA_CHECK_DATASET, {
           }
         );
       } catch (error2) {
-        if (error2 instanceof LoadcraftApiError && error2.status === 409 && error2.code === CONFIRMATION) {
+        if (error2 instanceof LoadcraftApiError && error2.status === 409 && error2.code === CONFIRMATION2) {
           throw new ToolError("data_check_env_changed", {
             params: { env: now.facts.env },
             cause: error2
@@ -97185,7 +97302,7 @@ function regenerateSingleFeederColumn(ctx, path, body2) {
 }
 var NAME_LIMIT52 = 120;
 var VALUE_LIMIT3 = 120;
-var WARNING_LIMIT2 = 200;
+var WARNING_LIMIT3 = 200;
 var SAMPLE_SIZE = 10;
 var WARNINGS_SHOWN4 = 5;
 var COLUMNS_SHOWN7 = 30;
@@ -97389,7 +97506,7 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
         kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
         guessed: hint.guessed
       },
-      warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT2)) : []
+      warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT3)) : []
     };
     return {
       status: "done",
@@ -101624,7 +101741,7 @@ var WINDOWS_SHOWN = 10;
 var RUNS_SHOWN4 = 10;
 var TOKENS_SHOWN = 20;
 var CODES_SHOWN = 5;
-function addressOf2(ctx, raw) {
+function addressOf3(ctx, raw) {
   try {
     const url2 = new URL(raw);
     const path = url2.pathname === "/" ? "" : url2.pathname;
@@ -101662,7 +101779,7 @@ function dataOf4(ctx, projectId, recipe, tokens) {
   const all = tokens?.tokens ?? [];
   return {
     project_id: projectId,
-    address: recipe.public_base_url == null ? null : addressOf2(ctx, recipe.public_base_url),
+    address: recipe.public_base_url == null ? null : addressOf3(ctx, recipe.public_base_url),
     warning: text12(ctx, recipe.warning),
     command: text12(ctx, recipe.curl, COMMAND_LIMIT) ?? "",
     scripts: (recipe.scripts ?? []).slice(0, SCRIPTS_SHOWN).map((script) => ({
@@ -101684,7 +101801,7 @@ function dataOf4(ctx, projectId, recipe, tokens) {
       items: runs.slice(0, RUNS_SHOWN4).map((run) => ({
         run: runHandle(run.execution_id),
         start: run.start,
-        target: run.target == null ? null : addressOf2(ctx, run.target)
+        target: run.target == null ? null : addressOf3(ctx, run.target)
       }))
     },
     runs_without_window_note: text12(ctx, recipe.runs_without_window_note),
@@ -106945,7 +107062,7 @@ var NAME_LIMIT70 = 120;
 var URL_LIMIT2 = 200;
 var MESSAGE_LIMIT6 = 200;
 var COMMIT = /^[0-9a-f]{7,40}$/iu;
-function addressOf3(ctx, raw) {
+function addressOf4(ctx, raw) {
   try {
     const url2 = new URL(raw);
     const path = url2.pathname === "/" ? "" : url2.pathname;
@@ -106975,7 +107092,7 @@ function entryOf2(ctx, entry) {
   };
 }
 function dataOf6(ctx, projectId, status, history, wantsHistory) {
-  const repository = textOf4(ctx, status.repo_url, URL_LIMIT2) === null ? null : addressOf3(ctx, status.repo_url ?? "");
+  const repository = textOf4(ctx, status.repo_url, URL_LIMIT2) === null ? null : addressOf4(ctx, status.repo_url ?? "");
   const linked = status.connected && repository !== null && status.sync_status !== "not_configured";
   return {
     project_id: projectId,
@@ -107587,17 +107704,13 @@ var input24 = strictObject({
   register_operation: string2().optional().describe(
     "The operation of the project's API spec that creates an account (`METHOD:/path` or operation id); only when no flow holds a register request and the user chose one."
   ),
-  confirm_protected: boolean2().optional().describe(
-    "Only after the user agreed: create accounts on a PROTECTED environment (same consent as run_start)."
-  ),
   project: string2().optional().describe("Project name or UUID; default: the project this repository is bound to."),
   max_wait_s: maxWaitInput("the accounts")
 });
-var isConfirm = (data) => "needsConfirmation" in data;
 var dataCreateAccounts = defineTool({
   name: "data_create_accounts",
   title: "Create test accounts",
-  description: "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. If the environment is protected nothing is sent until the user agrees and `confirm_protected: true` is passed. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
+  description: "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the server asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, before anything is sent; no argument confirms it. A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
   input: input24,
   annotations: {
     readOnlyHint: false,
@@ -107623,8 +107736,7 @@ var dataCreateAccounts = defineTool({
         ...environment === void 0 ? {} : { environment },
         slot: args.slot,
         count: args.count,
-        register_operation: args.register_operation,
-        confirm_protected: args.confirm_protected
+        register_operation: args.register_operation
       },
       args.max_wait_s
     );
@@ -107641,7 +107753,7 @@ var dataCreateAccounts = defineTool({
       }
     };
   },
-  render: (data, t) => isConfirm(data) ? renderProvisionConfirm(data, t) : accountProvisionOperation.spec.view(data, t)
+  render: (data, t) => accountProvisionOperation.spec.view(data, t)
 });
 
 // src/tools/data/bindings.ts
@@ -107803,10 +107915,10 @@ var INSTRUCTIONS = [
   "(3) Before run_start, ask the user for the environment, the load profile and the thresholds;",
   "before data_create_accounts, for the environment and the number of accounts. Never choose them",
   "yourself.",
-  "(4) Send confirm_protected only when repeating a call after the user answered",
-  "yes to the server's consent request, never in the first call. A request written in advance, even",
-  "one conditional on that request, is not consent; if the user will not answer, stop and say what",
-  "waits for their consent.",
+  "(4) Consent to a call is the user's yes in the dialog the client shows for it (data_create_accounts",
+  "on a protected environment, run_start, a deletion); no argument carries it. A request written in",
+  "advance, even one conditional on that dialog, is not consent; if the user will not answer, stop and",
+  "say what waits for their consent.",
   "(5) If run_start or data_create_accounts comes back saying it requires permission, nothing",
   "started: do not call it again and do not suggest an allow rule.",
   'Paths are relative to the project directory. Long operations return status "running" with a',

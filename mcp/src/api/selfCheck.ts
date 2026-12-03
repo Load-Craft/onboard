@@ -196,15 +196,17 @@ const scenarioSchema = reads<
 /**
  * Starts the check of a scenario: one user, one pass, on the project's default environment. The
  * backend answers at once; `false` means a check of this scenario is already running (409) —
- * the caller waits for that one.
+ * the caller waits for that one. `warnings` are the backend's sentences, as it wrote them, about
+ * what the check's run does not send (a default header or auth pair the default environment
+ * inherits from another origin); the caller masks them before showing them.
  */
 export async function startSelfCheck(
   api: ApiContext,
   projectId: string,
   scenarioId: string,
-): Promise<{ started: boolean }> {
+): Promise<{ started: boolean; warnings: readonly string[] }> {
   try {
-    await must(
+    const answer = await must(
       api.services.http.POST(
         '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/self-check',
         {
@@ -213,11 +215,11 @@ export async function startSelfCheck(
         },
       ),
     );
-    return { started: true };
+    return { started: true, warnings: answer.warnings ?? [] };
   } catch (error) {
     if (error instanceof LoadcraftApiError && error.status === 409) {
       // Only this code means a check is under way; no check was started for any other 409.
-      if (error.code === IN_PROGRESS_CODE) return { started: false };
+      if (error.code === IN_PROGRESS_CODE) return { started: false, warnings: [] };
       if (error.message.includes(REBUILD_CODE)) {
         throw new ToolError(REBUILD_CODE, { message: error.message, cause: error });
       }

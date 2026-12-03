@@ -21,6 +21,7 @@ import { seedShop, SHOP_COLLECTIONS } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { FILE_CANARY } from './helpers/canary.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
+import { answering, person, type Person } from './helpers/consentPerson.js';
 
 interface StoredEnvironment {
   id: string;
@@ -49,12 +50,16 @@ const world =
 const rig = (
   stage: 'empty' | 'project' = 'empty',
   files: Record<string, string> = { '.env': `${VARIABLE}=${VALUE}\nOTHER=not-needed\n` },
+  /** The person behind the client (default: one who says yes); `null`: a client that cannot ask. */
+  who: Person | null = person(),
+  locale: 'en' | 'pl' = 'en',
 ): Promise<ToolRig> =>
   toolRig({
     tools: [projectCreate, projectSaveEnv],
     world: world(stage),
-    env: { LOADCRAFT_LOCALE: 'en' },
+    env: { LOADCRAFT_LOCALE: locale },
     files,
+    ...(who === null ? {} : { elicit: answering(who) }),
   });
 
 const settle = (r: ToolRig, call: Promise<RigCallResult>): Promise<RigCallResult> =>
@@ -319,5 +324,110 @@ describe('project_save_env: fixed headers of an environment', () => {
   it('is told by the tool description when to use headers', () => {
     expect(projectSaveEnv.description).toMatch(/headers[^.]*from_env/);
     expect(projectSaveEnv.description).toMatch(/never (a|the) value/i);
+  });
+});
+
+// The model chooses the address an environment's header goes to and the env-file key its value comes
+// from; the plugin reads the value and LoadCraft then sends it to that address. So the person says yes
+// first, in the dialog of the client: the question lists, per environment, its name, its API address,
+// each header and the key it comes from, never a value. A call without such a header asks nothing.
+describe('project_save_env: the person agrees before a header from the env file is saved', () => {
+  const bound = async (who: Person | null, locale: 'en' | 'pl' = 'en'): Promise<ToolRig> => {
+    const r = await rig('empty', undefined, who, locale);
+    const created = await settle(
+      r,
+      r.call('project_create', {
+        name: 'shop',
+        environment: { name: 'main', api: 'store.example.com' },
+      }),
+    );
+    if (created.isError) throw new Error(created.text);
+    return r;
+  };
+  const writesAfter = (r: ToolRig, before: number) => requestsOf(r).slice(before);
+
+  it.each(['en', 'pl'] as const)(
+    'asks once, naming each environment, its address, the header and the key, never the value (%s)',
+    async (locale) => {
+      const who = person();
+      const r = await bound(who, locale);
+      const result = await saveOnly(r, {
+        environments: [
+          environment('main', { api: 'https://store.example.com/api/v2?x=1' }),
+          environment('stage', {
+            api: 'stage.example.com',
+            headers: [
+              { name: KEY, from_env: VARIABLE },
+              { name: 'x-tenant', from_env: 'OTHER' },
+            ],
+          }),
+          { name: 'dev', api: 'dev.example.com' },
+        ],
+      });
+      expect(result.isError, result.text).toBe(false);
+      expect(who.asked).toHaveLength(1);
+      const [question = ''] = who.asked;
+      for (const needle of [
+        'main',
+        'https://store.example.com',
+        'stage',
+        'https://stage.example.com',
+        KEY,
+        VARIABLE,
+        'x-tenant',
+        'OTHER',
+        '.env',
+      ]) {
+        expect(question).toContain(needle);
+      }
+      // the origin only, and only the environments that get a header from the file
+      expect(question).not.toContain('/api/v2');
+      expect(question).not.toContain('dev.example.com');
+      expect(question).not.toContain(FILE_CANARY);
+      expect(question).not.toContain('not-needed');
+      r.assertClean();
+    },
+  );
+
+  it.each(['unticked', 'declined', 'cancelled'] as const)(
+    'a person who does not say yes (%s): nothing is saved, not even the environments without a header',
+    async (answer) => {
+      const who = person(answer);
+      const r = await bound(who);
+      const before = requestsOf(r).length;
+      const result = await saveOnly(r, {
+        environments: [{ name: 'extra', api: 'extra.example.com' }, environment('main')],
+      });
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('[consent_missing]');
+      expect(who.asked).toHaveLength(1);
+      expect(writesAfter(r, before)).toEqual([]);
+      expect(stored(r).map((item) => item.name)).not.toContain('extra');
+    },
+  );
+
+  it('a client that cannot ask anyone gets the refusal, and nothing is saved', async () => {
+    const r = await bound(null);
+    const before = requestsOf(r).length;
+    const result = await saveOnly(r, call());
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('[consent_missing]');
+    expect(writesAfter(r, before)).toEqual([]);
+  });
+
+  it('a call that sets no header from the env file asks nothing', async () => {
+    const who = person();
+    const r = await bound(null);
+    const asking = await bound(who);
+    for (const rigged of [r, asking]) {
+      const result = await saveOnly(rigged, {
+        environments: [
+          { name: 'main', api: 'store.example.com' },
+          { name: 'qa', api: 'qa.example.com', limit: [10, 5] },
+        ],
+      });
+      expect(result.isError, result.text).toBe(false);
+    }
+    expect(who.asked).toEqual([]);
   });
 });

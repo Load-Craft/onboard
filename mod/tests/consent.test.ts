@@ -234,7 +234,7 @@ test('a consent older than ten minutes is asked again', CONFIGURED, async ($, on
 
   await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
   await clock.advance(10 * 60 * 1000);
-  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS, confirm_protected: true });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
   expect(seen.questions).toHaveLength(2);
 });
@@ -249,7 +249,7 @@ test('a no leaves no consent behind', CONFIGURED, async ($, on) => {
 
   await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
   answer = 'Yes';
-  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS, confirm_protected: true });
+  await $.tool.call({ tool: PROVISION_ACCOUNTS, ...ACCOUNTS_ARGS });
 
   expect(seen.questions).toHaveLength(2);
   expect(seen.calls).toHaveLength(1);
@@ -315,7 +315,7 @@ test(
 );
 
 test(
-  'the repeat of data_create_accounts with confirm_protected after a yes is not asked again',
+  'the repeat of data_create_accounts with the same numbers after a yes is not asked again',
   CONFIGURED,
   async ($, on) => {
     const seen = world(on, {
@@ -332,7 +332,7 @@ test(
     };
 
     await $.tool.call(call);
-    await $.tool.call({ ...call, confirm_protected: true });
+    await $.tool.call(call);
 
     expect(seen.questions).toHaveLength(1);
     expect(seen.calls).toHaveLength(2);

@@ -313,26 +313,6 @@ export interface ProvisionView {
   readonly plan: DataPlanView;
 }
 
-/** Accounts that would be created on a protected environment; nothing was sent, the user must agree first. */
-export interface ProvisionConfirmView {
-  readonly needsConfirmation: true;
-  readonly slot: string;
-  readonly environment: string;
-  readonly count: number;
-  /** The scenario or composition the accounts are for. */
-  readonly target: string;
-}
-
-export function renderProvisionConfirm(data: ProvisionConfirmView, t: Translator): string {
-  return wrap(
-    t('data.provision.confirm', {
-      count: num(data.count, t.locale),
-      environment: inline(data.environment),
-      target: inline(data.target),
-    }),
-  ).join('\n');
-}
-
 /** `POST:/auth/register` as `POST /auth/register`. */
 function operationText(operation: string): string {
   const at = operation.indexOf(':');

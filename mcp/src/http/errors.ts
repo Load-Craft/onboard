@@ -135,6 +135,7 @@ const CATALOG: Readonly<Record<string, Entry>> = {
   unauthorized: {},
   forbidden: {},
   token_scope_missing: { params: scopeParams },
+  needs_browser_session: {},
   // `{available}` is filled by the resolver's own not-found errors; a backend 404 has nothing to add.
   not_found: { params: () => ({ available: '' }) },
   setup_incomplete: {

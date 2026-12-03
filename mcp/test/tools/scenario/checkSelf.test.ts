@@ -1923,3 +1923,67 @@ describe('scenario_check_self: the transitional consent mode', () => {
     expect(entry?.result).toMatch(/passed/u);
   });
 });
+
+// The backend answers the start of a check with what the check's run will not send: each default header
+// or auth pair the default environment inherits from another origin (`SelfCheckStarted.warnings`).
+describe('scenario_check_self: what the run of the check does not send', () => {
+  const WARNING =
+    "The header x-tenant inherited from environment 'base' is sent only to https://auth.example.com, so this run does not send it to api.perf.example.com; a request that needs it may answer 401.";
+
+  it.each([
+    ['en', 'warning · zakupy: '],
+    ['pl', 'ostrzeżenie · zakupy: '],
+  ] as const)('each warning of the start is one line of the answer (%s)', async (locale, lead) => {
+    const r = await rig('data', { locale });
+    nameSteps(r);
+    planTwoPasses(r);
+    r.checks.warn(IDS.scenarios.zakupy, [WARNING, `${WARNING} (2)`]);
+    const result = await run(r);
+    expect(result.isError, result.text).toBe(false);
+    expect(result.outcome.status).toBe('done');
+    const lines = result.text.split('\n').filter((line) => line.startsWith(lead));
+    expect(lines).toEqual([`${lead}${WARNING}`, `${lead}${WARNING} (2)`]);
+    expect(result.text).not.toContain('konto: The header');
+  });
+
+  it('a warning is masked like any text of the backend: a secret in it never reaches the answer', async () => {
+    const r = await rig('data', { locale: 'en' });
+    nameSteps(r);
+    planTwoPasses(r);
+    r.checks.warn(IDS.scenarios.zakupy, [
+      `The header x-tenant of environment '${CANARY}' is sent only to https://auth.example.com, so this run does not send it to api.perf.example.com.`,
+    ]);
+    const result = await run(r);
+    expect(result.text).toContain('warning · zakupy: The header x-tenant of environment');
+    expect(result.text).not.toContain(CANARY);
+  });
+
+  it('a start without warnings adds no line', async () => {
+    const r = await rig('data', { locale: 'en' });
+    nameSteps(r);
+    planTwoPasses(r);
+    const result = await run(r);
+    expect(result.text).not.toContain('warning ·');
+  });
+
+  it('the warnings stay with the operation: a wait that ends it shows them', async () => {
+    const r = await rig('data', { locale: 'en' });
+    nameSteps(r);
+    r.checks.plan(IDS.scenarios.zakupy, [
+      step(0, doc({})),
+      step(2000, doc({ status: 'running', execution_ids: [IDS.selfCheckZakupy] })),
+      step(900_000, passed(IDS.selfCheckZakupy, ZAKUPY_DONE)),
+    ]);
+    r.checks.warn(IDS.scenarios.zakupy, [WARNING]);
+    const first = await run(r, { scenarios: ['zakupy'] });
+    expect(first.outcome.status).toBe('running');
+    expect(first.text).toContain(`warning · zakupy: ${WARNING}`);
+    const handle = first.outcome.operation ?? '';
+    let ended = first;
+    for (let wait = 0; wait < 30 && ended.outcome.status !== 'done'; wait += 1) {
+      ended = (await settle(r, r.call('process_wait', { operation: handle }))) as unknown as Called;
+    }
+    expect(ended.outcome.status).toBe('done');
+    expect(ended.text).toContain(`warning · zakupy: ${WARNING}`);
+  });
+});

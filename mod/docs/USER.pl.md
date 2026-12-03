@@ -80,8 +80,9 @@ Przed wywołaniem ze skutkiem poza edytorem mod czyta fakty z serwera i pyta:
 
 Tylko pierwsza opcja oznacza „tak”. „Nie”, zamknięcie okna albo własny tekst odrzucają wywołanie:
 narzędzie nie rusza, a model czyta, że odmówiłeś, i dostaje polecenie, żeby nie ponawiać. „Tak”
-przepuszcza wywołanie bez zmian. Gdy serwer poprosi potem o jawne potwierdzenie (`confirm_protected`) i model powtórzy wywołanie z nim, mod nie pyta drugi raz: jedno „tak” obejmuje
-jedno powtórzenie z tymi samymi liczbami, przez dziesięć minut.
+przepuszcza wywołanie bez zmian. Na chronionym środowisku serwer pyta Cię potem sam, we własnym oknie,
+zanim założy jakiekolwiek konto; gdy wywołanie wróci z Twoją odpowiedzią, mod nie pyta drugi raz: jedno
+„tak” obejmuje jedno powtórzenie z tymi samymi liczbami, przez dziesięć minut.
 
 `run_start` nie ma na tej liście. Jego własna karta (cel, środowisko, obciążenie, które naprawdę
 pójdzie, progi, sprawdzenie danych) pyta Cię w oknie Claude Code przy każdym wywołaniu, więc okno

@@ -494,15 +494,15 @@ const OWN_CASES: readonly Case[] = [
   // test whose load the plugin clamps after the consent of the user.
   {
     tool: 'data_create_accounts',
-    label: 'provision on a protected environment, confirmed',
+    label: 'provision on a protected environment, after the yes of the person',
     stage: 'scenario',
     capabilities: PROVISION_CAPABILITIES,
+    personSaysYes: true,
     args: () => ({
       scenario: 'checkout',
       environment: 'qa',
       slot: 'accounts',
       count: 2,
-      confirm_protected: true,
     }),
   },
   {

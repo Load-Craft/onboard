@@ -38,6 +38,7 @@ import {
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { connect, type McpSession } from './helpers/mcp.js';
 import { CANARY, toolRig, type ToolRig } from './helpers/rig.js';
+import { answering, person, type Person } from './helpers/consentPerson.js';
 import { opPayloadsOf } from './helpers/opPayloads.js';
 
 const NOW = Date.parse('2026-11-22T10:30:00Z');
@@ -65,10 +66,14 @@ async function rig(
     config?: Partial<Omit<FakeProvisionConfig, 'id'>>;
     /** One set of services for every call, as the real process has: work goes on between calls. */
     processServices?: boolean;
+    /** The person behind the client (default: one who says yes); `null`: a client that cannot ask. */
+    who?: Person | null;
   } = {},
 ): Promise<ToolRig> {
+  const who = options.who === undefined ? person() : options.who;
   const r = await toolRig({
     tools: TOOLS,
+    ...(who === null ? {} : { elicit: answering(who) }),
     ...(options.processServices === true ? { processServices: true } : {}),
     world: (fake: Fake) => {
       registerLookupRoutes(fake);
@@ -198,69 +203,146 @@ describe('data_create_accounts', () => {
     expect(datasetNamed(r, 'konta').record_count).toBe(130);
   });
 
-  it('asks before creating accounts on a protected environment and sends nothing', async () => {
-    const r = await rig({ locale: 'pl' });
-    const asked = await provision(r, 100, {}, { environment: 'qa' });
-    expect(asked.isError).toBe(false);
-    expect(asked.text).toContain('chronionym środowisku qa');
-    expect(asked.text).toContain('confirm_protected: true');
-    expect(provisionCalls(r)).toBe(0);
-    expect(writes(r)).toEqual([]);
-
-    const agreed = await provision(r, 100, {}, { environment: 'qa', confirm_protected: true });
-    expect(agreed.isError).toBe(false);
+  // The decision is the person's alone, in the dialog of the client: the model has no argument that carries it.
+  it('asks the person in the dialog of the client before creating accounts on a protected environment', async () => {
+    const who = person();
+    const r = await rig({ locale: 'pl', who });
+    const done = await provision(r, 100, {}, { environment: 'qa' });
+    expect(done.isError, done.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    const [question] = who.asked;
+    expect(question).toContain('qa');
+    expect(question).toContain('https://api.qa.example.com');
+    expect(question).toContain('100');
+    expect(question).not.toContain(CANARY);
     expect(provisionCalls(r)).toBe(2);
-    expect(agreed.data?.created).toBe(100);
-  });
-
-  it('sends confirm_protected: true after the user agreed, and only then', async () => {
-    const r = await rig();
-    await provision(r, 100, {}, { environment: 'qa' });
-    expect(batches(r)).toHaveLength(0);
-    await provision(r, 100, {}, { environment: 'qa', confirm_protected: true });
-    expect(batches(r)).toHaveLength(2);
+    expect(done.data?.created).toBe(100);
+    // the confirmation goes to LoadCraft only after the yes, from the fact that the environment is protected
     expect(batches(r).every((batch) => batch.confirm_protected === true)).toBe(true);
   });
 
-  it('does not consent for an unprotected environment', async () => {
-    const r = await rig();
-    await provision(r, 50, {}, { environment: 'dev', confirm_protected: true });
+  it('names the environment, its address and the number of accounts in English too', async () => {
+    const who = person();
+    const r = await rig({ locale: 'en', who });
+    await provision(r, 2000, {}, { environment: 'qa' });
+    const [question] = who.asked;
+    expect(question).toMatch(/2,000|2 000|2000/u);
+    expect(question).toContain('PROTECTED');
+    expect(question).toContain('https://api.qa.example.com');
+  });
+
+  it.each(['unticked', 'declined', 'cancelled'] as const)(
+    'a person who does not say yes (%s): nothing is sent, the consent is missing',
+    async (answer) => {
+      const who = person(answer);
+      const r = await rig({ who });
+      const result = await provision(r, 100, {}, { environment: 'qa' });
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('[consent_missing]');
+      expect(who.asked).toHaveLength(1);
+      expect(provisionCalls(r)).toBe(0);
+      expect(writes(r)).toEqual([]);
+    },
+  );
+
+  it('a client that cannot ask anyone gets the refusal, and nothing is sent', async () => {
+    const r = await rig({ who: null });
+    const result = await provision(r, 100, {}, { environment: 'qa' });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('[consent_missing]');
+    expect(result.text).not.toContain('confirm_protected');
+    expect(provisionCalls(r)).toBe(0);
+    expect(writes(r)).toEqual([]);
+  });
+
+  it('the model has no argument that confirms: confirm_protected is refused as unknown', async () => {
+    const who = person();
+    const r = await rig({ who });
+    const result = await provision(r, 100, {}, { environment: 'qa', confirm_protected: true });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('confirm_protected');
+    expect(who.asked).toEqual([]);
+    expect(provisionCalls(r)).toBe(0);
+  });
+
+  it('a yes covers one call: the next call asks again', async () => {
+    const who = person();
+    const r = await rig({ who });
+    await provision(r, 50, {}, { environment: 'qa' });
+    await provision(r, 100, {}, { environment: 'qa' });
+    expect(who.asked).toHaveLength(2);
+  });
+
+  it('asks nothing and does not consent for an unprotected environment', async () => {
+    const who = person();
+    const r = await rig({ who });
+    const done = await provision(r, 50, {}, { environment: 'dev' });
+    expect(done.data?.created).toBe(50);
+    expect(who.asked).toEqual([]);
     expect(batches(r).every((batch) => batch.confirm_protected === false)).toBe(true);
   });
 
-  it('does not consent to a backend without the capability', async () => {
+  it('asks the person but sends no confirmation to a backend without the capability', async () => {
+    const who = person();
     const r = await rig({
+      who,
       capabilities: ['meta', 'provision_environment'],
       config: { protectedConfirmation: false },
     });
-    const done = await provision(r, 50, {}, { environment: 'qa', confirm_protected: true });
+    const done = await provision(r, 50, {}, { environment: 'qa' });
     expect(done.data?.created).toBe(50);
+    expect(who.asked).toHaveLength(1);
     expect(batches(r).every((batch) => batch.confirm_protected === false)).toBe(true);
   });
+
+  const askedAnyway = (r: ToolRig): void => {
+    r.fake.faults.next(
+      'POST',
+      `/api/v1/projects/${SHOP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
+      {
+        status: 409,
+        body: {
+          detail: {
+            code: 'protected_environment_requires_confirmation',
+            message: 'The environment is protected.',
+            environment_name: 'qa',
+          },
+        },
+      },
+    );
+  };
 
   it.each(['en', 'pl'] as const)(
     'a 409 that comes although the field was sent is unexpected and does not ask for a repeat (%s)',
     async (locale) => {
       const r = await rig({ locale });
-      r.fake.faults.next(
-        'POST',
-        `/api/v1/projects/${SHOP_IDS.project}/gatling/feeders/created-feeder-3/provision`,
-        {
-          status: 409,
-          body: {
-            detail: {
-              code: 'protected_environment_requires_confirmation',
-              message: 'The environment is protected.',
-              environment_name: 'qa',
-            },
-          },
-        },
-      );
-      const result = await provision(r, 50, {}, { environment: 'qa', confirm_protected: true });
+      askedAnyway(r);
+      const result = await provision(r, 50, {}, { environment: 'qa' });
       expect(result.isError).toBe(true);
       expect(result.text).toContain(locale === 'en' ? 'unexpected' : 'nieoczekiwan');
       expect(result.text).not.toContain('repeat');
       expect(result.text).not.toContain('powtórz');
+    },
+  );
+
+  it.each([
+    ['en', /changed|became protected/u],
+    ['pl', /zmieni|stało się chronione/u],
+  ] as const)(
+    'a 409 for an environment the tool saw unprotected: the environment changed, no retry (%s)',
+    async (locale, words) => {
+      const who = person();
+      const r = await rig({ locale, who });
+      askedAnyway(r);
+      const result = await provision(r, 50, {}, { environment: 'dev' });
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('[provision_environment_changed]');
+      expect(result.text).toMatch(words);
+      expect(result.text).not.toContain('confirm_protected');
+      // the confirmation is never sent on a refusal: one request, then nothing
+      expect(provisionCalls(r)).toBe(1);
+      expect(batches(r)).toEqual([]);
+      expect(who.asked).toEqual([]);
     },
   );
 
@@ -347,7 +429,7 @@ describe('data_create_accounts', () => {
 
   it('creates the accounts on the chosen environment and says so', async () => {
     const r = await rig({ locale: 'pl' });
-    const result = await provision(r, 100, {}, { environment: 'qa', confirm_protected: true });
+    const result = await provision(r, 100, {}, { environment: 'qa' });
     expect(result.isError).toBe(false);
     expect(batches(r)).toHaveLength(2);
     expect(
@@ -364,7 +446,7 @@ describe('data_create_accounts', () => {
       r,
       100,
       { register_operation: 'POST:/auth/register' },
-      { environment: 'qa', confirm_protected: true },
+      { environment: 'qa' },
     );
     expect(done.isError).toBe(false);
     expect(done.text.split('\n')[0]).toContain(
@@ -650,16 +732,12 @@ describe('data_create_accounts', () => {
     });
 
     it('refuses before the question about a protected environment and before the probe consent', async () => {
-      const r = await rig({ config: { probes: false } });
-      const result = await provision(
-        r,
-        50,
-        { slot: 'order_details' },
-        { environment: 'qa', confirm_protected: false },
-      );
+      const who = person();
+      const r = await rig({ config: { probes: false }, who });
+      const result = await provision(r, 50, { slot: 'order_details' }, { environment: 'qa' });
       expect(result.isError).toBe(true);
       expect(result.text).toContain('[slot_not_accounts]');
-      expect(result.text).not.toContain('confirm_protected: true');
+      expect(who.asked).toEqual([]);
       expect(provisionCalls(r)).toBe(0);
       expect(writes(r)).toEqual([]);
     });

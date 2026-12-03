@@ -132,9 +132,12 @@ describe('consentPlan: what the mod reads before it decides', () => {
       count: 2000,
       environment: 'qa',
       project: 'shop',
-      confirm_protected: true,
     };
     expect(dataCreateAccounts.input.safeParse(call).success).toBe(true);
+    // no argument carries the consent: the server asks the person itself on a protected environment
+    expect(dataCreateAccounts.input.safeParse({ ...call, confirm_protected: true }).success).toBe(
+      false,
+    );
     const plan = consentPlan('data_create_accounts', call);
     // another project than the bound one: the status cannot be read for it, so there is no read
     expect(plan).toMatchObject({ tool: 'data_create_accounts' });
@@ -145,7 +148,6 @@ describe('consentPlan: what the mod reads before it decides', () => {
       count: 2000,
       environment: 'qa',
       protected: null,
-      confirmed: true,
     });
     const bound = consentPlan('data_create_accounts', { ...call, project: undefined });
     expect(bound).toMatchObject({ read: { format: 'data' } });
@@ -249,16 +251,10 @@ describe('ledger: one consent, one use, ten minutes', () => {
   it('lets the same facts through once without a question, then asks again', () => {
     const facts = accountFacts(2000);
     let ledger = agreed(facts, NOW);
-    // The model repeats the call with confirm_protected: true, as the server told it.
+    // The call comes again with the answer to the server's own dialog: the same facts.
     const repeat = factsOf(
       'data_create_accounts',
-      {
-        scenario: 'checkout',
-        environment: 'qa',
-        slot: 'konta',
-        count: 2000,
-        confirm_protected: true,
-      },
+      { scenario: 'checkout', environment: 'qa', slot: 'konta', count: 2000 },
       STATUS,
     );
     const first = ask(repeat, ledger, NOW + 1_000);
@@ -377,12 +373,11 @@ describe('decide: data_create_accounts, flows_describe_journeys and process_canc
           'en',
         ),
       ).remember;
-    // A protected environment answers with a request for consent: the call comes again.
+    // On a protected environment the server asks the person in its own dialog: the call may come again.
     expect(on('qa')).toBe(true);
-    // An unprotected one creates the accounts at once, and so does a call that carries the consent.
+    // An unprotected one creates the accounts at once.
     expect(on('perf')).toBe(false);
     expect(on(undefined)).toBe(false);
-    expect(on('qa', { confirm_protected: true })).toBe(false);
   });
 
   it('asks before the browser agent signs in with an account', () => {
@@ -513,7 +508,6 @@ describe('property: a yes to the facts is never a refusal', () => {
             ...(next() < 0.3 ? {} : { environment: pick(NAMES) }),
             slot: named(),
             count: count(),
-            confirm_protected: next() < 0.5,
           },
           next() < 0.5 ? STATUS : undefined,
         );

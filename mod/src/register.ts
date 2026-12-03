@@ -2596,7 +2596,7 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   // the result) or passes it on as it came. It changes no argument and approves nothing for Claude
   // Code, whose own permission check still runs inside `next`. Whenever the facts are missing, or
   // nobody can answer, or the hook itself fails before `next` (`.catch`), the call goes on and the
-  // server's own guard (`confirm_protected`) holds. `run_start` is not guarded here: its own question asks the
+  // server's own guard (its dialog for accounts on a protected environment) holds. `run_start` is not guarded here: its own question asks the
   // person in the window of the client (a second question would be a double dialog).
   on(
     'tool.call',

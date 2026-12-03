@@ -9,9 +9,17 @@ import {
   type SelfCheckChainView,
 } from './selfCheckChain.js';
 
+/** A sentence of the backend about what the run of a check does not send (masked), and its scenario. */
+export interface SelfCheckWarning {
+  readonly scenario: string;
+  readonly text: string;
+}
+
 export interface SelfCheckData extends SelfCheckChainView {
   /** The default environment the requests went to; `null` when the project has none. */
   readonly environment: string | null;
+  /** What the starts of the checks said their runs do not send; absent when they said nothing. */
+  readonly warnings?: readonly SelfCheckWarning[];
 }
 
 /** Where a check that has not ended stands. */
@@ -35,8 +43,18 @@ export interface SelfCheckProgress {
   readonly active: readonly ActiveCheck[];
 }
 
+/** One line per warning of the start of a check: the scenario and the backend's sentence. */
+export function renderCheckWarnings(
+  warnings: readonly SelfCheckWarning[],
+  t: Translator,
+): string[] {
+  return warnings.map((warning) =>
+    t('selfCheck.warning', { scenario: inline(warning.scenario), warning: inline(warning.text) }),
+  );
+}
+
 export function renderSelfCheck(data: SelfCheckData, t: Translator): string {
-  return renderSelfCheckChain(data, t);
+  return [renderSelfCheckChain(data, t), ...renderCheckWarnings(data.warnings ?? [], t)].join('\n');
 }
 
 function phaseText(item: ActiveCheck, t: Translator): string {

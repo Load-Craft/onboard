@@ -1,8 +1,8 @@
 /**
  * The record of what the user agreed to, kept in `$.state` so that one consent is not asked for
- * twice: the server answers a first call with a request for consent (`confirm_capped`,
- * `confirm_protected`), the model repeats the call with it, and the repeat carries the very facts
- * the user just agreed to. Pure functions of the ledger and the time; no `$`.
+ * twice: a call the server answers by asking the person in its own dialog (accounts on a protected
+ * environment) may come again with the answer, and the repeat carries the very facts the user just
+ * agreed to. Pure functions of the ledger and the time; no `$`.
  *
  * An entry is good for one use and for ten minutes. A refusal leaves no entry.
  */

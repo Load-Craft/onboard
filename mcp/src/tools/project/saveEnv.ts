@@ -8,6 +8,8 @@ import type { ToolContext } from '../../context.js';
 import * as z from 'zod';
 
 import { getCompat } from '../../api/status.js';
+import { confirmOnce } from '../../consent/ask.js';
+import { ToolError } from '../../errors.js';
 import { needsInputCleared } from '../../flow/needsInput.js';
 import { mergeUpdates } from '../../outcome.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
@@ -55,6 +57,50 @@ const input = strictFields(INPUT_HINT, {
 
 /** Longest name of an object the process keeps for display. */
 const MAX_LABEL = 120;
+
+/** The origin of an address the plan normalized; the address as it is when it is no URL. */
+function originOf(address: string): string {
+  try {
+    return new URL(address).origin;
+  } catch {
+    return address;
+  }
+}
+
+/**
+ * A fixed header whose value comes from the env file is sent by LoadCraft to the address the call gives
+ * its environment, in every request: the model chose both, so the person says yes first, in the dialog of
+ * the client. The question lists each environment that gets such a header (its name and the origin of its
+ * API address) with each header and the key of the env file it comes from, never a value. It is asked
+ * before anything is written: a no, a closed dialog or a client that cannot ask saves nothing at all.
+ */
+function askBeforeHeaders(
+  ctx: ToolContext,
+  project: { readonly id: string },
+  file: string,
+  planned: readonly PlannedEnvironment[],
+): void {
+  const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
+  if (withHeaders.length === 0) return;
+  const lines = withHeaders.map((environment) =>
+    ctx.t('project_save_env.question.environment', {
+      environment: content(ctx, environment.name, MAX_LABEL),
+      address: content(ctx, originOf(environment.baseUrl), MAX_LABEL),
+      headers: environment.headerRefs
+        .map((ref) => ctx.t('project_save_env.question.header', ref))
+        .join(', '),
+    }),
+  );
+  const question = ctx.secrets.scrub(
+    [ctx.t('project_save_env.question', { file: content(ctx, file, MAX_LABEL) }), ...lines].join(
+      '\n',
+    ),
+  );
+  const refusal = new ToolError('consent_missing', {
+    params: { link: ctx.services.links.projects().url },
+  });
+  confirmOnce(ctx, `project_save_env:${project.id}`, question, refusal);
+}
 
 function savedEnvironment(
   ctx: ToolContext,
@@ -104,9 +150,11 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     'environment takes headers: [{ name, from_env }]: the name of the header and the name of ' +
     'the variable in the env file (env_file, default .env) that holds its value. Ask the user ' +
     'for the variable name, never a value: the value is read from the file, sent to LoadCraft ' +
-    'and shown nowhere. The headers of an environment are set to the ones listed (an ' +
-    'environment without headers in the call keeps its own). Then test them with ' +
-    'project_check_env.',
+    'and shown nowhere. Before such a header is saved the server asks the user in the dialog ' +
+    'of the client (each environment, its API address, each header and its variable, never a ' +
+    'value); a no saves nothing (consent_missing): do not repeat the call on your own. The ' +
+    'headers of an environment are set to the ones listed (an environment without headers in ' +
+    'the call keeps its own). Then test them with project_check_env.',
   input,
   annotations: {
     readOnlyHint: false,
@@ -115,10 +163,12 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     openWorldHint: true,
   },
   async run(ctx, args) {
+    const file = args.env_file ?? '.env';
     const named = planEnvironments(args.environments);
-    const planned = await withHeaderValues(ctx, args.env_file ?? '.env', named);
+    const planned = await withHeaderValues(ctx, file, named);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
+    askBeforeHeaders(ctx, project, file, planned);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data: SaveEnvData = {
       environments: states.map((state, index) =>

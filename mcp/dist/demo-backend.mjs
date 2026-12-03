@@ -20246,6 +20246,7 @@ function registerSelfCheckRoutes(fake) {
   const stored = /* @__PURE__ */ new Map();
   const jobOf = /* @__PURE__ */ new Map();
   const needsRebuild = /* @__PURE__ */ new Set();
+  const warningsOf = /* @__PURE__ */ new Map();
   const control = {
     plan: (scenarioId, steps) => {
       plans.set(scenarioId, steps);
@@ -20255,6 +20256,9 @@ function registerSelfCheckRoutes(fake) {
     },
     set: (scenarioId, document) => {
       stored.set(scenarioId, document);
+    },
+    warn: (scenarioId, warnings) => {
+      warningsOf.set(scenarioId, warnings);
     }
   };
   registered13.set(fake, control);
@@ -20296,7 +20300,10 @@ function registerSelfCheckRoutes(fake) {
         { afterMs: DEFAULT_CHECK_MS, state: outcome ?? baseline(scenario) ?? queued }
       ];
       jobOf.set(scenario.id, jobs.start("self_check", { steps }).id);
-      return { status: 202, body: { status: "pending", warnings: [] } };
+      return {
+        status: 202,
+        body: { status: "pending", warnings: [...warningsOf.get(scenario.id) ?? []] }
+      };
     }
   );
   fake.route(

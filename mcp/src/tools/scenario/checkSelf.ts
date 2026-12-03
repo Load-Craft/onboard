@@ -32,6 +32,7 @@ import { transitionalModuleTool } from '../kit/transitionalConsent.js';
 import { SCENARIO_CHECK_SELF } from './meta.generated.js';
 import { checksProgress } from './selfCheckSteps.js';
 import {
+  renderCheckWarnings,
   renderSelfCheck,
   renderSelfCheckProgress,
   type CheckPhase,
@@ -71,11 +72,17 @@ const input = z.object({
 
 // ---- the operation ----------------------------------------------------------------------
 
+/** A sentence of the backend about what the run of a check does not send, masked, and the scenario it is about. */
+export const checkWarning = z.object({ scenario: z.string(), text: z.string() });
+export type CheckWarning = z.infer<typeof checkWarning>;
+
 const saved = z.object({
   project: z.object({ id: z.string(), name: z.string() }),
   /** Name of the default environment when the checks started; `null` when there was none. */
   environment: z.string().nullable(),
   scenarios: z.array(z.object({ id: z.string(), name: z.string() })),
+  /** What the starts answered about what the runs do not send; absent in an entry written before. */
+  warnings: z.array(checkWarning).optional(),
 });
 type Saved = z.infer<typeof saved>;
 
@@ -449,7 +456,7 @@ export const selfCheckOperation = defineOperationKind<ChecksState, SelfCheckData
       fraction: progress.fraction,
     };
   },
-  async finish(ctx, id, state) {
+  async finish(ctx, id, state, start) {
     // One read per run, however many scenarios or rounds ask for it.
     const reads = new Map<string, Promise<readonly CheckRequest[]>>();
     const readRun: RunReader = (executionId) => {
@@ -479,9 +486,14 @@ export const selfCheckOperation = defineOperationKind<ChecksState, SelfCheckData
       run === undefined
         ? []
         : [ctx.services.links.executionResults(state.project.id, run, 'Requests')];
+    const warnings = start.warnings ?? [];
     const done: DoneOutcome<SelfCheckData> = {
       status: 'done',
-      data: { environment: state.environment, scenarios },
+      data: {
+        environment: state.environment,
+        scenarios,
+        ...(warnings.length === 0 ? {} : { warnings }),
+      },
       ...(links.length === 0 ? {} : { links }),
     };
     return done;
@@ -524,9 +536,10 @@ export const scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
     const environments = await listEnvironmentStates(ctx, project.id);
     const environment = environments.find((candidate) => candidate.isDefault)?.name ?? null;
     const ids = scenarios.map((scenario) => scenario.id).sort();
+    const warnings: CheckWarning[] = [];
     // The same scenarios checked again while their check runs go on with that operation; a check
     // already running in LoadCraft (409) is joined too, not an error.
-    return startOrJoin(ctx, selfCheckOperation, {
+    const outcome = await startOrJoin(ctx, selfCheckOperation, {
       maxWaitS: MAX_CALL_WAIT_S,
       matches: (run) => {
         const running = run.scenarios.map((scenario) => scenario.id).sort();
@@ -537,13 +550,36 @@ export const scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
         );
       },
       async start() {
-        for (const scenario of scenarios) await startSelfCheck(ctx, project.id, scenario.id);
+        for (const scenario of scenarios) {
+          const started = await startSelfCheck(ctx, project.id, scenario.id);
+          // what the backend wrote names hosts and headers of the environment: masked, one line each
+          for (const text of started.warnings) {
+            warnings.push({
+              scenario: thirdParty(ctx, scenario.name, LIMITS.name),
+              text: thirdParty(ctx, text, LIMITS.sentence),
+            });
+          }
+        }
         return {
           id: operationId(ctx, project.id, ids),
-          saved: { project, environment, scenarios },
+          saved: {
+            project,
+            environment,
+            scenarios,
+            ...(warnings.length === 0 ? {} : { warnings }),
+          },
         };
       },
     });
+    // A check that outlives the call: the model reads the text only, so the warnings go in front of the progress.
+    if (outcome.status === 'done' || warnings.length === 0) return outcome;
+    return {
+      ...outcome,
+      data: {
+        ...outcome.data,
+        message: [...renderCheckWarnings(warnings, ctx.t), outcome.data.message].join('\n'),
+      },
+    };
   },
   render: renderSelfCheck,
 });
