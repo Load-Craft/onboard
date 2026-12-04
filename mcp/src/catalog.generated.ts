@@ -14313,131 +14313,45 @@ export const CATALOG: Readonly<Record<ToolName, CatalogTool>> = {
     "audience": "model",
     "always_load": false,
     "kind": "atomic",
-    "class": "write",
-    "safety": "write",
+    "class": "read",
+    "safety": "read",
     "secret": false,
     "consent": {
-      "level": 3,
-      "level3_reason": "secret",
+      "level": 1,
+      "level3_reason": null,
       "by_argument": null,
       "escalate_to_3": [],
       "target_traffic": null,
       "scope": null,
       "cost": null,
-      "card": {
-        "title": "Connect the project to {repo}",
-        "fields": [
-          {
-            "label": "Repository",
-            "from": "repo",
-            "source": "args"
-          },
-          {
-            "label": "Branch",
-            "from": "branch",
-            "source": "args"
-          },
-          {
-            "label": "Token from",
-            "from": "env_file",
-            "source": "args"
-          },
-          {
-            "label": "Env file content",
-            "from": "(sha256 of the file; values are never shown)",
-            "source": "resolve"
-          }
-        ]
-      },
-      "resolve": [
-        {
-          "card": "main",
-          "via": "file",
-          "argument": "env_file",
-          "provides": "sha256 of the env file with the token",
-          "protected": false,
-          "hash": [
-            "size",
-            "sha256"
-          ],
-          "volatile": []
-        }
-      ],
-      "snapshot": true,
+      "card": null,
+      "resolve": [],
+      "snapshot": false,
       "follow_ups": [],
-      "freeze": [
-        {
-          "path": "ids.project_id",
-          "arg": "project_id",
-          "explicit": true
-        }
-      ],
+      "freeze": [],
       "max_items": null
     },
     "undo": {
-      "reversible": "yes",
-      "ways": [
-        {
-          "tool": "github_disconnect",
-          "how": "",
-          "for": "inverse"
-        }
-      ],
+      "reversible": null,
+      "ways": [],
       "reason": null
     },
     "log": {
-      "args": "Connect the project to {repo}",
-      "result": "linked to {repo}"
+      "args": "",
+      "result": "needs the web app"
     },
     "route": null,
-    "description": "Connect the project to a GitHub repository with a personal access token read from an env file.",
+    "description": "Say where the project is connected to GitHub: only a person signed in to the LoadCraft web app may connect a repository, no API token may; answers needs_browser_session with the GitHub Sync page, reads no file and sends nothing.",
     "next_steps": [],
     "pending_operations": null,
     "requires_capability": null,
-    "requires_user_interaction": true,
+    "requires_user_interaction": false,
     "views": null,
-    "arguments": [
-      {
-        "name": "repo",
-        "type": "string",
-        "min_length": 1,
-        "max_length": 300,
-        "required": true,
-        "from_state": null,
-        "doc": "The repository: owner/name or its https URL on github.com."
-      },
-      {
-        "name": "branch",
-        "type": "string",
-        "min_length": 1,
-        "max_length": 200,
-        "default": "main",
-        "from_state": null,
-        "doc": "The branch to sync with; default: main."
-      },
-      {
-        "name": "env_file",
-        "type": "string",
-        "min_length": 1,
-        "max_length": 260,
-        "required": true,
-        "from_state": null,
-        "doc": "An env file of the project directory (relative path) holding the access token; its values are never shown."
-      },
-      {
-        "name": "token_key",
-        "type": "string",
-        "min_length": 1,
-        "max_length": 100,
-        "default": "GITHUB_TOKEN",
-        "from_state": null,
-        "doc": "The name of the key in env_file that holds the token; default: GITHUB_TOKEN."
-      }
-    ],
+    "arguments": [],
     "shows_content": null,
     "install_allow": false,
     "annotations": {
-      "readOnlyHint": false,
+      "readOnlyHint": true,
       "destructiveHint": false,
       "override_reason": null
     },
@@ -17528,20 +17442,13 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
   },
   "github_connect": {
     "module": "github",
-    "level": 3,
-    "class": "write",
+    "level": 1,
+    "class": "read",
     "log": {
-      "args": "Connect the project to {repo}",
-      "result": "linked to {repo}"
+      "args": "",
+      "result": "needs the web app"
     },
-    "undo": [
-      {
-        "tool": "github_disconnect",
-        "how": "",
-        "for": "inverse",
-        "level": 3
-      }
-    ]
+    "undo": []
   },
   "github_plan_push": {
     "module": "github",
@@ -17586,7 +17493,7 @@ export const LOG_META: Readonly<Record<ToolName, LogMeta>> = {
         "tool": "github_connect",
         "how": "connect again (token needed)",
         "for": "inverse",
-        "level": 3
+        "level": 1
       }
     ]
   }

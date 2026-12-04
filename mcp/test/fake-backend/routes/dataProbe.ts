@@ -7,10 +7,13 @@ import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake } from '../server.js';
 import type { Store } from '../store.js';
 import { SHOP_COLLECTIONS, type ShopScenario } from '../worlds/shop.js';
+import {
+  effectiveOfEnvironment,
+  type StoredEnvironment as Environment,
+} from '../environmentView.js';
 
 type ProbeBody = components['schemas']['ProbeFeederBody'];
 type ProbeResult = components['schemas']['ProbeResult'];
-type Environment = components['schemas']['EnvironmentResponse'];
 
 const PLANS = 'data_probe_plans';
 const CALLS = 'data_probe_calls';
@@ -79,7 +82,11 @@ export function registerDataProbeRoutes(fake: Fake): void {
           detail: { code: 'environment_not_found', message: 'no environment' },
         });
       }
-      if (env.protected && body.confirm_protected !== true) {
+      // protected by its own flag or by its parent's, as the backend reads it
+      if (
+        effectiveOfEnvironment(store, env).effective_protected &&
+        body.confirm_protected !== true
+      ) {
         throw new FakeHttpError(409, {
           detail: {
             code: 'protected_environment_requires_confirmation',

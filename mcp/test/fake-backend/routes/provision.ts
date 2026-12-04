@@ -27,6 +27,7 @@ import {
 import { DATA_SENTINEL, registerDataRoutes } from './data.js';
 import { documentIsForeign } from './suggestions.js';
 import { idleWhile } from '../../helpers/clock.js';
+import { effectiveOfEnvironment, type StoredEnvironment } from '../environmentView.js';
 
 export const FAKE_PROVISION = 'fake_provision';
 
@@ -595,14 +596,14 @@ export function registerProvisionRoutes(fake: Fake): void {
       }
       const environment = environmentName(store, body.environment_id);
       const target = store
-        .collection<{ id: string; name: string; protected?: boolean }>(
-          SHOP_COLLECTIONS.environments,
-        )
+        .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
         .list()
         .find((item) => item.name === environment);
+      // protected by its own flag or by its parent's, as the backend reads it
       if (
         config.protectedConfirmation &&
-        target?.protected === true &&
+        target !== undefined &&
+        effectiveOfEnvironment(store, target).effective_protected &&
         body.confirm_protected !== true
       ) {
         throw new FakeHttpError(409, {

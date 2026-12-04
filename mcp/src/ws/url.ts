@@ -14,18 +14,13 @@ export type ChannelId = keyof typeof CHANNELS;
 export type ChannelRequirement = 'none' | 'identity' | 'identity_and_origin';
 
 /**
- * Channels whose backend takes the token in a header although the generated table lists no
- * security for them (the AsyncAPI document does not declare it). The frame contract states the
- * requirement; `test/ws.asyncapi.test.ts` fails when the document starts to declare it, which is
- * the time to drop the entry.
+ * What the connection to a channel must present, read from its security and Origin flag: every
+ * channel that declares `bearerToken` gets the token in the `Authorization` header. Since the backend's
+ * access rule of 3ef608766 every channel the plugin opens declares it (`test/ws.security.contract.test.ts`).
  */
-const IDENTITY_NOT_DECLARED: ReadonlySet<ChannelId> = new Set<ChannelId>(['gatlingExecution']);
-
-/** What the connection to a channel must present, read from its security and Origin flag. */
 export function channelRequirement(channel: ChannelId): ChannelRequirement {
   const { security, requiresOrigin } = CHANNELS[channel];
   if (requiresOrigin) return 'identity_and_origin';
-  if (IDENTITY_NOT_DECLARED.has(channel)) return 'identity';
   return (security as readonly string[]).includes('bearerToken') ? 'identity' : 'none';
 }
 

@@ -46,7 +46,7 @@ sync: idle, last 2026-11-26 10:00 UTC at commit 1a2b3c4; auto-sync on; webhook s
 ```
 
 With history: `recent syncs (2 of 5):` and one line per entry (`2026-11-26 10:00 UTC push ok: 3 files, commit 1a2b3c4 — Update
-scenarios`). Not linked: `GitHub link of the project: not linked; github_connect links a repository.` A record without a
+scenarios`). Not linked: `GitHub link of the project: not linked; a repository is linked in the LoadCraft web app (GitHub Sync of the project), no API token may link one.` A record without a
 repository: `GitHub link of the project: signed in, no repository chosen yet`.
 
 ## UI

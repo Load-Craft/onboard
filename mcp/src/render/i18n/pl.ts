@@ -38,6 +38,7 @@ export const pl: Dictionary = {
   'link.compare': 'Porównanie',
   'link.projects': 'Projekty',
   'link.flows': 'Flowy',
+  'link.githubSync': 'GitHub Sync',
 
   'operation.channelUnavailable': 'Kanał na żywo jest niedostępny; sprawdzam wynik co 5 s.',
   'operation.progressNote': '{message} {note}',
@@ -72,6 +73,8 @@ export const pl: Dictionary = {
     'Token API nie może tego zrobić: zespołem, tokenami, integracjami, ochroną środowiska i samym projektem (jego usunięciem) zarządza tylko osoba zalogowana w aplikacji LoadCraft.',
   'error.needs_browser_session.hint':
     'Powiedz użytkownikowi, żeby zrobił to w aplikacji LoadCraft po zalogowaniu: zespół w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto → Tokeny API, ochronę środowiska w Environments na stronie Overview projektu, usunięcie projektu w Project settings (Danger Zone). Nie ponawiaj, także z innym ani z nowym tokenem: żaden token API tego nie zrobi.',
+  'error.needs_browser_session.hint.github_connect':
+    'Nic nie przeczytano ani nie wysłano. Powiedz użytkownikowi, żeby połączył repozytorium w aplikacji LoadCraft po zalogowaniu: GitHub Sync projektu, {link}. Plik z tokenem nie jest do tego potrzebny. Nie ponawiaj, także z innym ani z nowym tokenem: żaden token API nie połączy GitHuba.',
   'error.not_found.message':
     'LoadCraft nie zna tej pozycji: nie powstała, została usunięta albo należy do innego projektu.',
   'error.not_found.hint':
@@ -771,10 +774,6 @@ export const pl: Dictionary = {
     'config.{key} nie jest ustawieniem źródła {source}; to źródło przyjmuje: {allowed}',
   'error.invalid_arguments.rule.regenerate_column_config_none':
     'config.{key} nie jest ustawieniem źródła {source}; to źródło nie przyjmuje żadnych',
-  'error.invalid_arguments.rule.github_connect_repo':
-    'repo musi być owner/name albo adresem https na github.com (https://github.com/owner/name), bez loginu, zapytania i fragmentu',
-  'error.invalid_arguments.rule.github_connect_branch':
-    'branch nie jest nazwą gałęzi (bez spacji, znaków sterujących i znaków ~ ^ : ? * [ \\)',
   'error.invalid_arguments.rule.flows_delete_one_of': 'podaj flow_ids albo names, nie oba naraz',
   'error.invalid_arguments.rule.flows_delete_none': 'nazwij flowy: flow_ids albo names',
   'error.invalid_arguments.rule.flows_delete_too_many':

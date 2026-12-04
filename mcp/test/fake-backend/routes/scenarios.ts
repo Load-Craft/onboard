@@ -31,10 +31,10 @@ import {
 } from '../worlds/document.js';
 import { registerDataRoutes, scenarioReadHooks } from './data.js';
 import { documentIsForeign } from './suggestions.js';
+import type { StoredEnvironment } from '../environmentView.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
 type TestTypeResponse = components['schemas']['TestTypeResponse'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 
 /** How one generation run behaves; the defaults are a run of six seconds that stores the scenario. */
 export interface GenerationScript {
@@ -293,12 +293,9 @@ function derivedScenario(
 }
 
 /** The project's default environment, else its first one. */
-export function defaultEnvironment(
-  store: Store,
-  projectId: string,
-): EnvironmentResponse | undefined {
+export function defaultEnvironment(store: Store, projectId: string): StoredEnvironment | undefined {
   const environments = store
-    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+    .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
     .list((environment) => environment.project_id === projectId);
   return environments.find((environment) => environment.is_default) ?? environments[0];
 }

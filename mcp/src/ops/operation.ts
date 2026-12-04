@@ -23,7 +23,7 @@ import { ChannelLost, ChannelUnavailable, DEFAULT_RECONNECT, openChannel } from 
 import type { ChannelHandle, ClientMessage, ReconnectPolicy } from '../ws/channel.js';
 import { FrameParseError } from '../ws/frames.js';
 import type { Channel, ParsedFrame } from '../ws/frames.js';
-import type { ChannelParams } from '../ws/url.js';
+import type { ChannelParams, ChannelQuery } from '../ws/url.js';
 import { observeWait } from '../telemetry/seam.js';
 import { abortError } from './clock.js';
 import { pollUntil } from './poll.js';
@@ -926,6 +926,12 @@ export interface StartOrJoin<V> {
    */
   readonly newId?: () => string;
   /**
+   * What the handshake of the connection made before the start names besides the path: the backend has
+   * not recorded a run it has not started, so a run-keyed channel is joined first only under its project
+   * (`?project_id=`, checked like the path project of a project socket).
+   */
+  readonly connectQuery?: ChannelQuery;
+  /**
    * Starts the work in the backend; called only when no matching operation is under way. Gets the id
    * `newId` chose (and must return it), or nothing.
    */
@@ -997,6 +1003,7 @@ export async function startOrJoin<S, D, V, C extends Channel>(
       {
         channel: channel.name,
         params: channel.connectFirst(chosen),
+        ...(plan.connectQuery === undefined ? {} : { query: plan.connectQuery }),
         reconnect: channel.reconnect ?? DEFAULT_RECONNECT,
         clock: ctx.clock,
         ...(channel.silenceMs === undefined ? {} : { silenceMs: channel.silenceMs }),

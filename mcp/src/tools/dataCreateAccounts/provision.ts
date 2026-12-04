@@ -311,7 +311,7 @@ export async function prepareSeries(ctx: ToolContext, args: ProvisionArgs): Prom
     environment === undefined
       ? environments.find((item) => item.isDefault)
       : environments.find((item) => item.id === environment.id);
-  if (aimed?.protected === true) askThePerson(ctx, args, aimed);
+  if (aimed?.effectiveProtected === true) askThePerson(ctx, args, aimed);
   const before = planOf(request, slots, await askHub(ctx, request, slots));
 
   const { dataset, rows } = await datasetFor(ctx, args, before, spec.columns);
@@ -324,7 +324,7 @@ export async function prepareSeries(ctx: ToolContext, args: ProvisionArgs): Prom
   // The confirmation goes to the server only after the person's yes for a protected environment,
   // and only to a server that takes it: it comes from the fact, never from an argument.
   const sendConsent =
-    aimed?.protected === true &&
+    aimed?.effectiveProtected === true &&
     (await hasCapability(ctx.services.http, 'provision_protected_confirmation'));
   return {
     saved: {
@@ -353,7 +353,7 @@ export async function prepareSeries(ctx: ToolContext, args: ProvisionArgs): Prom
     },
     missing: Math.max(0, args.count - earlier),
     environment: aimed === undefined ? null : content(ctx, aimed.name, ADDRESS_LIMIT),
-    protectedSeen: aimed?.protected === true,
+    protectedSeen: aimed?.effectiveProtected === true,
   };
 }
 

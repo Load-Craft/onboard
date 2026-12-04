@@ -13,9 +13,9 @@ import {
   type ShopExecution,
   type ShopScenario,
 } from '../worlds/shop.js';
+import { environmentView, type StoredEnvironment } from '../environmentView.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 
 const LIST_DEFAULT_LIMIT = 50;
 
@@ -99,8 +99,9 @@ export function registerLookupRoutes(fake: Fake): void {
   fake.route('GET', '/api/v1/projects/{project_id}/environments', (req, store) => {
     requireProject(store, req.params.project_id);
     const items = store
-      .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
-      .list((e) => e.project_id === req.params.project_id);
+      .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
+      .list((e) => e.project_id === req.params.project_id)
+      .map((env) => environmentView(store, env));
     return { status: 200, body: { items, total: items.length } };
   });
 

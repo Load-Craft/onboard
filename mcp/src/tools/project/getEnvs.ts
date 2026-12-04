@@ -10,6 +10,7 @@
 
 import * as z from 'zod';
 
+import { inheritedOf } from '../../contract/environmentInheritance.js';
 import { ToolError } from '../../errors.js';
 import { REDACTED } from '../../secret.js';
 import type { OpOutput } from '../../http/operation.js';
@@ -151,6 +152,28 @@ function capsOf(caps: EnvironmentRecord['workload_caps']): EnvItem['caps'] {
   return { max_vu: number(caps['max_vu']), max_rps: number(caps['max_rps']) };
 }
 
+const setsALimit = (caps: EnvItem['caps']): boolean =>
+  caps !== null && (caps.max_vu !== null || caps.max_rps !== null);
+
+/**
+ * What runs on the environment are held to (`effective_protected`, `effective_workload_caps`): its own
+ * protection and limits, or those its parent passes on. `inherited` names the ones taken from the parent.
+ */
+function heldTo(env: EnvironmentRecord): Pick<EnvItem, 'protected' | 'caps'> & {
+  readonly inherited: string[];
+} {
+  const held = inheritedOf(env);
+  const caps = capsOf(held.effective_workload_caps);
+  return {
+    protected: held.effective_protected,
+    caps,
+    inherited: [
+      ...(held.effective_protected && !env.protected ? ['protected'] : []),
+      ...(setsALimit(caps) && !setsALimit(capsOf(env.workload_caps)) ? ['workload_caps'] : []),
+    ],
+  };
+}
+
 /** An address of an environment: as the project's own text, or (the panel) the masked address only. */
 function shownAddress(ctx: CallContext, raw: string, panel: boolean): string {
   return panel ? (maskedAddress(ctx, raw) ?? '') : addressOf(ctx, raw);
@@ -164,6 +187,7 @@ function itemOf(
 ): EnvItem {
   const headers = namesOf(ctx, plain(Object.keys(env.default_headers)));
   const variables = namesOf(ctx, plain(Object.keys(env.variables)));
+  const held = heldTo(env);
   return {
     id: env.id,
     name: thirdParty(ctx, env.name, NAME_LIMIT),
@@ -175,8 +199,8 @@ function itemOf(
     proxy: env.proxy_url !== null && env.proxy_url !== undefined && env.proxy_url !== '',
     is_default: env.is_default,
     is_active: env.is_active,
-    protected: env.protected,
-    caps: capsOf(env.workload_caps),
+    protected: held.protected,
+    caps: held.caps,
     current: env.id === currentId,
     parent_environment_id: env.parent_environment_id ?? null,
     auth: panel
@@ -190,6 +214,7 @@ function itemOf(
     header_count: headers.count,
     variables: variables.list,
     variable_count: variables.count,
+    ...(held.inherited.length === 0 ? {} : { inherited: held.inherited }),
   };
 }
 
@@ -203,6 +228,7 @@ function effectiveItemOf(
   const headers = namesOf(ctx, env.headers);
   const variables = namesOf(ctx, env.variables);
   const inheritance = env.inheritance;
+  const held = inheritedOf(env);
   const inherited =
     inheritance === undefined
       ? []
@@ -219,11 +245,12 @@ function effectiveItemOf(
         : shownAddress(ctx, env.targets.ui, panel),
     proxy:
       env.targets.proxy !== null && env.targets.proxy !== undefined && env.targets.proxy !== '',
-    // the effective answer carries no flags; the default is known when it was read as `default`
+    // the effective answer carries no own flags; the default is known when it was read as `default`
     is_default: isDefault,
     is_active: null,
-    protected: null,
-    caps: null,
+    // what runs on it are held to: its own protection and limits, or those its parent passes on
+    protected: held.effective_protected,
+    caps: capsOf(held.effective_workload_caps),
     current: env.environment_id === currentId,
     parent_environment_id: inheritance?.parent_environment_id ?? null,
     auth: panel

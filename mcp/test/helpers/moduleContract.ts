@@ -180,15 +180,6 @@ export function cardCovers(entry: RawEntry): boolean {
     entry.requires_user_interaction === true &&
     entry.secret === true &&
     entry.class.includes('secret');
-  // a tool that takes a secret IN (reads it from a file, sends it on): level 3, reason secret, not a tool that issues one,
-  // the marker set (`takesSecretIn`)
-  const forSecretIn =
-    consent.level === 3 &&
-    consent.level3_reason === 'secret' &&
-    consent.target_traffic === null &&
-    consent.by_argument === null &&
-    consent.escalate_to_3.length === 0 &&
-    entry.requires_user_interaction === true;
   // a tool that probes the target with a credential: level 2, level 3 on a protected environment (`asksForProbe`)
   const forProbe =
     consent.level === 2 &&
@@ -202,7 +193,7 @@ export function cardCovers(entry: RawEntry): boolean {
     entry.class.includes('secret');
   return (
     ((forSecret || forProbe) && entry.install_allow !== true) ||
-    ((fixed || conditional || lowered || forRun || forSecretIn) &&
+    ((fixed || conditional || lowered || forRun) &&
       entry.secret !== true &&
       !entry.class.includes('secret') &&
       entry.install_allow !== true)

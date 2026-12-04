@@ -3,8 +3,8 @@
   "generated": "2026-12-02",
   "numbers": {
     "operations_total": 400,
-    "operations_in_tools": 328,
-    "operations_excluded": 72,
+    "operations_in_tools": 326,
+    "operations_excluded": 74,
     "operations_undecided": 0,
     "coverage_percent": 82,
     "channels_total": 17,
@@ -24,33 +24,33 @@
       "atomic": 112
     },
     "tools_by_class": {
-      "read": 64,
-      "write": 47,
+      "read": 65,
+      "write": 46,
       "destructive": 10,
       "costly": 33
     },
     "tools_by_level": {
-      "1": 90,
+      "1": 91,
       "2": 40,
-      "3": 24
+      "3": 23
     },
-    "level1_reads": 64,
+    "level1_reads": 65,
     "level1_writes": 26,
     "tools_level_by_argument": 9,
     "tools_secret": 14,
-    "tools_with_card": 66,
-    "writes_total": 90,
-    "writes_reversible": 60,
+    "tools_with_card": 65,
+    "writes_total": 89,
+    "writes_reversible": 59,
     "writes_irreversible": 14,
     "writes_reversible_no_level3": 43,
     "writes_nothing_to_undo": 16,
     "tools_target_traffic": 13,
-    "card_fields_non_argument": 46,
-    "card_fields_resolve": 31,
+    "card_fields_non_argument": 45,
+    "card_fields_resolve": 30,
     "card_fields_labels": 7,
     "card_fields_derived": 4,
     "profile_confidence_min": 0.7,
-    "tools_with_resolve": 26,
+    "tools_with_resolve": 25,
     "tools_copilot": 9,
     "tools_direct_fallback": 3,
     "tools_renamed": 18,
@@ -75,8 +75,8 @@
       1378,
       1837
     ],
-    "descriptions_chars": 14287,
-    "description_avg": 93,
+    "descriptions_chars": 14421,
+    "description_avg": 94,
     "state_fields": 81,
     "state_checks": 33,
     "state_checks_required": 18,
@@ -19241,153 +19241,52 @@
           "audience": "model",
           "always_load": false,
           "kind": "atomic",
-          "class": "write",
-          "safety": "write",
+          "class": "read",
+          "safety": "read",
           "secret": false,
           "consent": {
-            "level": 3,
-            "level3_reason": "secret",
+            "level": 1,
+            "level3_reason": null,
             "by_argument": null,
             "escalate_to_3": [],
             "target_traffic": null,
             "scope": null,
             "cost": null,
-            "card": {
-              "title": "Connect the project to {repo}",
-              "fields": [
-                {
-                  "label": "Repository",
-                  "from": "repo",
-                  "source": "args"
-                },
-                {
-                  "label": "Branch",
-                  "from": "branch",
-                  "source": "args"
-                },
-                {
-                  "label": "Token from",
-                  "from": "env_file",
-                  "source": "args"
-                },
-                {
-                  "label": "Env file content",
-                  "from": "(sha256 of the file; values are never shown)",
-                  "source": "resolve"
-                }
-              ]
-            },
-            "resolve": [
-              {
-                "card": "main",
-                "via": "file",
-                "argument": "env_file",
-                "provides": "sha256 of the env file with the token",
-                "protected": false,
-                "hash": [
-                  "size",
-                  "sha256"
-                ],
-                "volatile": []
-              }
-            ],
-            "snapshot": true,
+            "card": null,
+            "resolve": [],
+            "snapshot": false,
             "follow_ups": [],
-            "freeze": [
-              {
-                "path": "ids.project_id",
-                "arg": "project_id",
-                "explicit": true
-              }
-            ],
+            "freeze": [],
             "max_items": null
           },
           "undo": {
-            "reversible": "yes",
-            "ways": [
-              {
-                "tool": "github_disconnect",
-                "how": "",
-                "for": "inverse"
-              }
-            ],
+            "reversible": null,
+            "ways": [],
             "reason": null
           },
           "log": {
-            "args": "Connect the project to {repo}",
-            "result": "linked to {repo}"
+            "args": "",
+            "result": "needs the web app"
           },
           "route": null,
-          "description": "Connect the project to a GitHub repository with a personal access token read from an env file.",
-          "operations": [
-            {
-              "operationId": "connect_github_api_v1_projects__project_id__github_connect_post",
-              "method": "POST",
-              "path": "/api/v1/projects/{project_id}/github/connect",
-              "tag": "GitHub Integration"
-            },
-            {
-              "operationId": "connect_with_token_api_v1_projects__project_id__github_connect_token_post",
-              "method": "POST",
-              "path": "/api/v1/projects/{project_id}/github/connect/token",
-              "tag": "GitHub Integration"
-            }
-          ],
+          "description": "Say where the project is connected to GitHub: only a person signed in to the LoadCraft web app may connect a repository, no API token may; answers needs_browser_session with the GitHub Sync page, reads no file and sends nothing.",
+          "operations": [],
           "also_calls": [],
           "channels": [],
           "state_reads": [
             "ids.project_id"
           ],
-          "state_writes": [
-            "steps.github.connected"
-          ],
+          "state_writes": [],
           "next_steps": [],
           "pending_operations": null,
           "requires_capability": null,
-          "requires_user_interaction": true,
+          "requires_user_interaction": false,
           "views": null,
-          "arguments": [
-            {
-              "name": "repo",
-              "type": "string",
-              "min_length": 1,
-              "max_length": 300,
-              "required": true,
-              "from_state": null,
-              "doc": "The repository: owner/name or its https URL on github.com."
-            },
-            {
-              "name": "branch",
-              "type": "string",
-              "min_length": 1,
-              "max_length": 200,
-              "default": "main",
-              "from_state": null,
-              "doc": "The branch to sync with; default: main."
-            },
-            {
-              "name": "env_file",
-              "type": "string",
-              "min_length": 1,
-              "max_length": 260,
-              "required": true,
-              "from_state": null,
-              "doc": "An env file of the project directory (relative path) holding the access token; its values are never shown."
-            },
-            {
-              "name": "token_key",
-              "type": "string",
-              "min_length": 1,
-              "max_length": 100,
-              "default": "GITHUB_TOKEN",
-              "from_state": null,
-              "doc": "The name of the key in env_file that holds the token; default: GITHUB_TOKEN."
-            }
-          ],
+          "arguments": [],
           "shows_content": null,
           "install_allow": false,
           "annotations": {
-            "readOnlyHint": false,
+            "readOnlyHint": true,
             "destructiveHint": false,
             "override_reason": null
           },
@@ -22473,6 +22372,20 @@
         "path": "/api/v1/auth/api-tokens/revoke-all",
         "tag": "Auth",
         "reason": "Tylko dla sesji przeglądarki (token API dostaje 403); odwołanie wszystkich tokenów to decyzja użytkownika w aplikacji."
+      },
+      {
+        "operationId": "connect_github_api_v1_projects__project_id__github_connect_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/github/connect",
+        "tag": "GitHub Integration",
+        "reason": "Tylko dla sesji przeglądarki: od 3ef608766 backend odmawia każdemu tokenowi API połączenia z GitHubem (403, integracjami zarządza osoba zalogowana w aplikacji). github_connect od razu odsyła do strony GitHub Sync projektu, bez karty, pliku i żądania."
+      },
+      {
+        "operationId": "connect_with_token_api_v1_projects__project_id__github_connect_token_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/github/connect/token",
+        "tag": "GitHub Integration",
+        "reason": "Tylko dla sesji przeglądarki: od 3ef608766 backend odmawia każdemu tokenowi API połączenia z GitHubem (403, integracjami zarządza osoba zalogowana w aplikacji). github_connect od razu odsyła do strony GitHub Sync projektu, bez karty, pliku i żądania."
       }
     ],
     "channels": [

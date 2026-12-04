@@ -213,7 +213,7 @@ describe('github_get_status', () => {
     const r = await rig({ seed: () => undefined });
     const result = await r.call('github_get_status', {});
     expect(result.text).toBe(
-      'GitHub link of the project: not linked; github_connect links a repository (with a token from an env file), or it is linked in the LoadCraft application.',
+      'GitHub link of the project: not linked; a repository is linked in the LoadCraft web app (GitHub Sync of the project), no API token may link one.',
     );
     expect(processOf(r)?.reads.at(-1)?.result).toBe('linked: false');
     expect(processOf(r)?.steps['github']?.checks['connected']?.ok).toBe(false);

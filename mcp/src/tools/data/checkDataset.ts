@@ -37,6 +37,7 @@ import { fromState, projectIdOf } from '../moduleState.js';
 import { moduleTool, uuidArgument } from '../moduleTool.js';
 import { withStartLock } from '../run/start.js';
 import { getEnvironment } from '../project/getEnvs.js';
+import { inheritedOf } from '../../contract/environmentInheritance.js';
 import { getScenario } from '../scenario/get.js';
 import { datasetIdOf } from './datasetId.js';
 import { getFeeder, getFeederUsedIn } from './getDataset.js';
@@ -269,7 +270,8 @@ async function assess(ctx: ToolContext, args: Args): Promise<Assessed> {
       },
       environment: {
         id: environment.id,
-        protected: environment.protected,
+        // its own flag or the one its parent passes on: what the backend asks the confirmation for
+        protected: inheritedOf(environment).effective_protected,
         origin: originOf(ctx, environment.base_url),
       },
       scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT) },

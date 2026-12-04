@@ -27,9 +27,9 @@ import {
   type ShopSlot,
   type ShopTimePoint,
 } from './shop.js';
+import type { StoredEnvironment } from '../environmentView.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 
 // ---- which world ---------------------------------------------------------------------------
 
@@ -659,7 +659,7 @@ export interface SelfCheckRunInput {
   readonly id: string;
   readonly scenario: ShopScenario;
   readonly requests: readonly FlowRequest[];
-  readonly environment: EnvironmentResponse | undefined;
+  readonly environment: StoredEnvironment | undefined;
   /** Clock time the check started. */
   readonly startMs: number;
 }
@@ -732,7 +732,7 @@ export interface LoadRunInput {
     readonly share: number;
     readonly requests: readonly FlowRequest[];
   }[];
-  readonly environment: EnvironmentResponse | undefined;
+  readonly environment: StoredEnvironment | undefined;
   readonly workload: Record<string, unknown> | null;
   /** Clock times of the start of the load and of its end. */
   readonly startMs: number;

@@ -2,8 +2,9 @@
 // (HAR or API docs); returns a staleness score and a drift report.
 // The first tool written on the block of a long operation (docs/long-operation.md). A tool of level 2: the
 // first call reads what the check would compare and makes the card, nothing starts; after the person's yes
-// `run` joins the channel `healthCheck` under a session id derived from the operation id, starts the check with it (the backend
-// does not replay frames, so the connection comes first) and follows it for the time of one call; what is
+// `run` joins the channel `healthCheck` under a session id derived from the operation id and the project in the query
+// (the backend has not recorded the session yet), starts the check with it (the backend does not replay frames, so the
+// connection comes first) and follows it for the time of one call; what is
 // unfinished is `drift_check:<session>` for `process_wait`. The report comes only in the `complete` frame;
 // when the channel is lost or the operation is resumed later the score of the check is read from the cache of
 // the backend (`GET …/staleness`) and the result says the report was not received.
@@ -320,6 +321,8 @@ export const scenarioCheckDrift = moduleTool(SCENARIO_CHECK_DRIFT, {
         run.referenceId === facts.reference_id,
       newId: () =>
         operationId(ctx, 'dc', facts.scenario_id, facts.reference_source, facts.reference_id),
+      // the session is not recorded before the check starts: the handshake names its project
+      connectQuery: { project_id: projectIdOf(ctx, undefined) },
       async start(chosen) {
         const id =
           chosen ??

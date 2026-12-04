@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { projectGetEnvs } from '../../../src/tools/project/getEnvs.js';
+import { answerListWithoutInheritance } from '../../fake-backend/environmentView.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import { registerProjectModuleRoutes, seedEnvironment } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
@@ -180,6 +181,60 @@ describe('project_get_envs', () => {
     expectNoValues(result.text);
     expect(paths(r)).toEqual([`${BASE}/${ENVS.dev}/effective`]);
     expect(stateEnvId(r)).toBeUndefined();
+  });
+
+  // qa-child sets no protection and no limit itself: runs on it are held to those of qa, and the read
+  // says so (effective_protected, effective_workload_caps), naming them inherited.
+  const QA_CHILD = 'c0ffee00-0000-4000-8000-0000000000c1';
+  const seedQaChild = (fake: Fake): void => {
+    seedEnvironment(fake.store, PROJECT, {
+      id: QA_CHILD,
+      name: 'qa-child',
+      base_url: 'https://api.qa.example.com',
+      parent_environment_id: ENVS.qa,
+    });
+  };
+
+  it('a child of a protected environment is listed protected, held to the limit of its parent, both named inherited', async () => {
+    const r = await rig({ seed: seedQaChild });
+    const result = await r.call('project_get_envs', {});
+    expect(result.isError, result.text).toBe(false);
+    const lines = result.text.split('\n');
+    const at = lines.findIndex((line) => line.includes('qa-child'));
+    expect(lines[at]).toBe(
+      '5. qa-child (protected: 100 users, 20 req/s) https://api.qa.example.com',
+    );
+    expect(lines.slice(at + 1)).toContain('   inherited: protected, workload_caps');
+    expect(lines.slice(at + 1)).toContain(`   inherits from ${ENVS.qa}`);
+    const data = JSON.parse(
+      (await r.call('project_get_envs', { env: QA_CHILD, format: 'data' })).text,
+    ) as { environments: Record<string, unknown>[] };
+    expect(data.environments[0]).toMatchObject({
+      protected: true,
+      caps: { max_vu: 100, max_rps: 20 },
+      inherited: ['protected', 'workload_caps'],
+    });
+  });
+
+  it('the effective view of a child of a protected environment is protected with the limit of its parent', async () => {
+    const r = await rig({ seed: seedQaChild });
+    const result = await r.call('project_get_envs', { env: QA_CHILD, effective: true });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text.split('\n')[1]).toBe(
+      'qa-child (protected: 100 users, 20 req/s) https://api.qa.example.com',
+    );
+  });
+
+  it('a server that does not send the protection an environment inherits: backend_too_old', async () => {
+    const r = await rig({
+      seed: (fake) => {
+        answerListWithoutInheritance(fake, PROJECT);
+      },
+    });
+    const result = await r.call('project_get_envs', {});
+    expect(result.isError, result.text).toBe(true);
+    expect(result.text).toMatch(/^\[backend_too_old\]/u);
+    expect(result.text).toContain('effective_protected');
   });
 
   it('effective shows the kind of authentication, its settings by name only', async () => {

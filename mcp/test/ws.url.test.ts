@@ -45,12 +45,10 @@ describe('channelRequirement', () => {
   });
 
   it('follows the security and the Origin flag of the generated table', () => {
-    expect(channelRequirement('scenario')).toBe('none');
+    expect(channelRequirement('scenario')).toBe('identity');
     expect(channelRequirement('har')).toBe('identity');
     expect(channelRequirement('describe')).toBe('identity_and_origin');
     for (const id of ids) {
-      // The execution socket takes the token in a header although the AsyncAPI document lists no security for it.
-      if (id === 'gatlingExecution') continue;
       const { security, requiresOrigin } = CHANNELS[id];
       const expected = requiresOrigin
         ? 'identity_and_origin'
@@ -63,8 +61,8 @@ describe('channelRequirement', () => {
 });
 
 describe('the execution socket', () => {
-  it('presents the token (a header: see openChannel), though the generated table lists no security for it', () => {
-    expect(CHANNELS.gatlingExecution.security).toEqual([]);
+  it('presents the token (a header: see openChannel), as its declared security says', () => {
+    expect(CHANNELS.gatlingExecution.security).toContain('bearerToken');
     expect(channelRequirement('gatlingExecution')).toBe('identity');
   });
 });

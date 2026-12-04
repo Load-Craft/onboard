@@ -1,11 +1,11 @@
 {
-  "$comment": "WebSocket frames the LoadCraft plugin reads and sends. Only keys the plugin reads are listed; other keys may be present and are ignored. Key types: string, integer, boolean, object, array. required=false means the key may be absent; nullable=true means null is accepted.",
+  "$comment": "WebSocket frames the LoadCraft plugin reads and sends. Only keys the plugin reads are listed; other keys may be present and are ignored. Key types: string, integer, boolean, object, array. required=false means the key may be absent; nullable=true means null is accepted. requires: since the backend's access rule of 3ef608766 every channel admits only an authenticated watcher (authenticate_watcher): the token goes in the Authorization header, never in the address.",
   "version": 1,
   "channels": {
     "refine": {
       "path": "/ws/flow-suggestions-refine/{job_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {
         "4404": "unknown job; an error frame with reason job_not_found precedes the close"
       },
@@ -75,7 +75,7 @@
     "batch": {
       "path": "/ws/batch-generation/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {
         "4404": "unknown run; an error frame with reason run_not_found precedes the close"
       },
@@ -149,7 +149,7 @@
     "scenario": {
       "path": "/ws/gatling-scenario/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {},
       "notes": "Only the last terminal frame of a run is replayed to a socket opened after the run ended; progress frames are not replayed. Client messages are ignored.",
       "server": [
@@ -192,7 +192,7 @@
     "analysis": {
       "path": "/ws/gatling-analysis/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {},
       "notes": "Frames are not replayed after the run ended; the stored analysis is read over REST. Client messages are ignored.",
       "server": [
@@ -729,9 +729,14 @@
     "healthCheck": {
       "path": "/ws/health-check/{session_id}",
       "envelope": "flat",
-      "requires": "none",
-      "close_codes": {},
-      "notes": "Streams a health check started by POST /api/scenarios/{scenario_id}/health-check with the session_id the caller chose. Nothing is sent on connect and earlier frames are not replayed: connect first. A check already running is not stopped by cancel.",
+      "requires": "identity",
+      "query": ["project_id"],
+      "close_codes": {
+        "4001": "no or invalid credentials",
+        "4003": "not a viewer of the project, or the token may not read it",
+        "4404": "session not recorded yet and no project_id in the query"
+      },
+      "notes": "Streams a health check started by POST /api/scenarios/{scenario_id}/health-check with the session_id the caller chose. Nothing is sent on connect and earlier frames are not replayed: connect first. The backend has not recorded a session the caller chose before the start, so a connection made first names the project in the query (project_id); the token goes in the Authorization header only. A check already running is not stopped by cancel.",
       "server": [
         {
           "type": "progress",
@@ -779,7 +784,7 @@
     "testTypes": {
       "path": "/ws/test-types/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {},
       "notes": "Streams an AI test type run started by POST /api/v1/projects/{project_id}/test-types/suggest-async or generate-async. Nothing is sent on connect and earlier frames are not replayed: frames sent before the socket joined are lost, and GET .../test-types/suggest/{run_id} holds the outcome of both modes. Client messages are not read.",
       "server": [
@@ -834,7 +839,7 @@
     "payloadGen": {
       "path": "/ws/payload-gen/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {},
       "notes": "Streams payload generation started by POST /api/v1/projects/{project_id}/generate-payloads-async; after complete the ZIP is fetched once from GET .../generate-payloads/{run_id}/download. Nothing is sent on connect and earlier frames are not replayed. Client messages are not read.",
       "server": [
@@ -867,7 +872,7 @@
     "gatlingFeeder": {
       "path": "/ws/gatling-feeder/{run_id}",
       "envelope": "payload",
-      "requires": "none",
+      "requires": "identity",
       "close_codes": {},
       "notes": "Progress of AI dataset generation started by POST /feeders/generate-async; run_id is the one that request returns. Accepted immediately; frames sent before the connect are lost and not replayed. Client messages are ignored.",
       "server": [
@@ -902,8 +907,8 @@
       "requires": "identity",
       "query": ["project_id"],
       "close_codes": {
-        "4001": "token missing or too short",
-        "4003": "project_id missing, or the execution is not in that project",
+        "4001": "no or invalid credentials",
+        "4003": "not a viewer of the project, project_id missing, or the execution is not in that project",
         "4404": "execution not found"
       },
       "notes": "Live numbers of a running test. The token goes in the Authorization header only, never in the address; project_id is a query parameter. Nothing is replayed on connect. The plugin reads live_metrics (about one a second while the run has counted requests); other frames of the channel are skipped.",

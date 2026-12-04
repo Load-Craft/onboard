@@ -46,6 +46,7 @@ import { startOperation } from '../kit/operation.js';
 import { isUuid, projectIdOf, refIdOrNone, refuseRule, thirdParty } from '../kit/transitional.js';
 import { moduleTool, uuidArgument } from '../moduleTool.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
+import { inheritedOf } from '../../contract/environmentInheritance.js';
 import { withStartLock } from '../run/start.js';
 import { getExecution } from './getRuns.js';
 import { getTestFlow } from './getFlows.js';
@@ -369,7 +370,8 @@ async function assess(ctx: ToolContext, wanted: Wanted): Promise<Assessment> {
     environment: {
       id: environment.id,
       name: envName,
-      protected: environment.protected,
+      // its own flag or the one its parent passes on: what the backend runs it as
+      protected: inheritedOf(environment).effective_protected,
       origin,
       address: digest(environment.base_url),
     },

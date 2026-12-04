@@ -46,6 +46,7 @@ describe('createLinks', () => {
     ],
     ['projects', links.projects(), 'https://app.loadcraft.io/projects'],
     ['flows', links.flows('p1'), 'https://app.loadcraft.io/projects/p1/flows'],
+    ['githubSync', links.githubSync('p1'), 'https://app.loadcraft.io/projects/p1/gatling/github'],
   ])('%s returns the exact address and a label key', (_name, link, url) => {
     expect(link.url).toBe(url);
     expect(LINK_KEYS).toContain(link.labelKey);
@@ -70,6 +71,7 @@ describe('createLinks', () => {
       links.compare('p', 'a', 'b'),
       links.projects(),
       links.flows('p'),
+      links.githubSync('p'),
     ].map((l) => l.labelKey);
     expect(new Set(keys)).toEqual(new Set(LINK_KEYS));
   });

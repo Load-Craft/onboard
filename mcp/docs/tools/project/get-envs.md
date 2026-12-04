@@ -27,10 +27,13 @@ No auxiliary reads. A 404 is `not_found`. Every read goes through `callBackend`,
 
 `mode` (`list` | `one` | `effective`), `project_id`, `count` (environments the project has, or 1), `shown`, `environments[]` (at most 50).
 Per environment: `id`, `name`, `base_url` (userinfo, query and fragment removed), `frontend_url`, `proxy` (whether one is set),
-`is_default`, `is_active`, `protected`, `caps` (`max_vu`, `max_rps`) — `null` where the answer does not say (the effective view
-carries no flags; `is_default` is true there when the environment was read as `default`) —, `current` (it is `ids.env_id`), `parent_environment_id`, `auth` (`type`, key names only), `headers` and
-`variables` (names only, at most 30 each, with `header_count`, `variable_count`), and for `effective` the names `inherited` (fields
-taken from the parent) and `inherited` on each header or variable.
+`is_default`, `is_active` — `null` where the answer does not say (the effective view carries no own flags; `is_default` is true
+there when the environment was read as `default`) —, `protected`, `caps` (`max_vu`, `max_rps`) — what runs on the environment are
+held to: its own protection and limits, or those its parent passes on (`effective_protected`, `effective_workload_caps`) —,
+`current` (it is `ids.env_id`), `parent_environment_id`, `auth` (`type`, key names only), `headers` and
+`variables` (names only, at most 30 each, with `header_count`, `variable_count`), and `inherited`: for `effective` the fields taken
+from the parent (and `inherited` on each header or variable), in the list and the read of one `protected` and `workload_caps` when
+the parent passes them on (absent when it passes none). A server that does not send the inherited protection is `backend_too_old`.
 
 **Secrets / third party:** the values of headers, variables and authentication are never read into the data, the view, the log or
 the state: only names and presence. Every name, URL and type comes from the project's configuration and passes `content()`.
@@ -49,7 +52,8 @@ Values of headers, variables and authentication are never shown, only their name
 ```
 
 An empty project says so in one line. A single environment is the same lines under `Environment qa:`; with `effective` the
-header says inherited values are resolved and a line `inherited: auth, base_url` follows. A single environment without
+header says inherited values are resolved and a line `inherited: auth, base_url` follows. A child of a protected environment that
+sets nothing itself is listed `(protected: …)` with the limits of its parent and the line `inherited: protected, workload_caps`. A single environment without
 authentication says `auth: none` (the list leaves the line out).
 
 ## State

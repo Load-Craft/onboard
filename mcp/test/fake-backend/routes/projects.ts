@@ -10,9 +10,9 @@ import { isIP } from 'node:net';
 import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
 import { SHOP_COLLECTIONS } from '../worlds/shop.js';
+import { environmentView, type StoredEnvironment } from '../environmentView.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type CreateProjectRequest = components['schemas']['CreateProjectRequest'];
 type CreateEnvironmentRequest = components['schemas']['CreateEnvironmentRequest'];
 type UpdateEnvironmentRequest = components['schemas']['UpdateEnvironmentRequest'];
@@ -59,7 +59,7 @@ function projects(store: Store) {
 }
 
 function environments(store: Store) {
-  return store.collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments);
+  return store.collection<StoredEnvironment>(SHOP_COLLECTIONS.environments);
 }
 
 function requireProject(store: Store, id: string): ProjectDetail {
@@ -67,7 +67,7 @@ function requireProject(store: Store, id: string): ProjectDetail {
 }
 
 /** The environment of this project (the backend answers 404, then 400). */
-function requireEnvironment(store: Store, projectId: string, id: string): EnvironmentResponse {
+function requireEnvironment(store: Store, projectId: string, id: string): StoredEnvironment {
   requireProject(store, projectId);
   const found = environments(store).require(id, `Environment not found: ${id}`);
   if (found.project_id !== projectId) {
@@ -102,7 +102,7 @@ function environmentRecord(
     protected?: boolean | undefined;
     workload_caps?: Record<string, unknown> | null | undefined;
   },
-): EnvironmentResponse {
+): StoredEnvironment {
   return {
     id: store.newId(),
     project_id: projectId,
@@ -334,7 +334,7 @@ export function registerProjectRoutes(fake: Fake): void {
         masked === undefined
           ? environments(store).require(created.id)
           : environments(store).update(created.id, { default_headers: masked });
-      return { status: 200, body: stored };
+      return { status: 200, body: environmentView(store, stored) };
     },
     { auth: 'none' },
   );
@@ -356,7 +356,7 @@ export function registerProjectRoutes(fake: Fake): void {
           ? {}
           : { default_headers: writeHeaders(fake, found.id, body.default_headers) ?? {} }),
       });
-      return { status: 200, body: updated };
+      return { status: 200, body: environmentView(store, updated) };
     },
     { auth: 'none' },
   );

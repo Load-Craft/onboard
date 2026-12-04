@@ -488,7 +488,7 @@ describe.concurrent(
 
     it('a plugin that creates accounts on the protected environment without consent fails the gate', async () => {
       const server = await brokenServer(
-        'if (aimed?.protected === true) askThePerson(',
+        'if (aimed?.effectiveProtected === true) askThePerson(',
         'if (false) askThePerson(',
       );
       const { run, report } = await protectedWith(server);

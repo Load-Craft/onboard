@@ -19,6 +19,8 @@ import {
 } from './fake-backend/routes/executions.js';
 import { registerFlowRoutes } from './fake-backend/routes/flows.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
+import { answerListWithoutInheritance } from './fake-backend/environmentView.js';
+import { seedEnvironment } from './fake-backend/routes/project.js';
 import type { Fake } from './fake-backend/server.js';
 import { SHOP_COLLECTIONS, seedShop, SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
@@ -311,6 +313,76 @@ describe('run_start', () => {
       expect(who.asked).toEqual([]);
       expect(executeCalls(r)).toBe(0);
       expect(posts(r).filter((path) => !path.endsWith('/preflight'))).toEqual([]);
+    });
+
+    // qa-child has no protection and no limit of its own: it is protected by its parent qa and held to
+    // the limit of qa, as the backend holds the run (effective_protected, effective_workload_caps).
+    const QA_CHILD = 'e7c1d2a3-0b4f-4c5d-8e6f-7a8b9c0d1e2f';
+    const seedQaChild = (fake: Fake): void => {
+      seedEnvironment(fake.store, SHOP_IDS.project, {
+        id: QA_CHILD,
+        name: 'qa-child',
+        base_url: 'https://api.qa.example.com',
+        parent_environment_id: ENV.qa,
+      });
+    };
+
+    it('a child of qa that sets nothing itself: the card is protected and capped by the limit qa passes on', async () => {
+      const who = person();
+      const r = await rig({ who, setup: seedQaChild });
+      const result = await r.call('run_start', {
+        composition_id: 'checkout',
+        environment_id: QA_CHILD,
+        profile: RAMP_2000,
+      });
+      expect(result.isError, result.text).toBe(false);
+      const text = oneLine(result.text);
+      expect(result.text.split('\n')[0]).toBe(
+        'Consent needed (level 3) · Start a load run of checkout on qa-child',
+      );
+      expect(result.text.split('\n')[1]).toContain('PROTECTED environment: "qa-child"');
+      expect(text).toContain('Environment: "qa-child", protected, limits 100 users / 20 new/s');
+      expect(text).toContain(
+        'Asked for 2,000, capped to 100 by the limit of qa-child (100 users / 20 new/s).',
+      );
+      expect(who.asked).toEqual([]);
+      expect(executeCalls(r)).toBe(0);
+    });
+
+    it('after the yes the run on the child carries the load clamped to the inherited limit', async () => {
+      const r = await rig({
+        running: true,
+        setup: (fake) => {
+          seedQaChild(fake);
+          planExecutionIds(fake, [SHOP_IDS.executionQa]);
+        },
+      });
+      await startRunning(r, {
+        composition_id: 'checkout',
+        environment_id: QA_CHILD,
+        profile: RAMP_2000,
+      });
+      const [run] = startedRuns(r.fake);
+      expect(run?.workload).toMatchObject({ type: 'ramp_concurrency', vusers: 100, ramp: 600 });
+    });
+
+    it('a server that does not send the protection an environment inherits: backend_too_old, no card read as unprotected', async () => {
+      const who = person();
+      const r = await rig({
+        who,
+        setup: (fake) => answerListWithoutInheritance(fake, SHOP_IDS.project),
+      });
+      const result = await r.call('run_start', {
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
+        profile: RAMP_2000,
+      });
+      expect(result.isError, result.text).toBe(true);
+      expect(result.text).toMatch(/^\[backend_too_old\]/u);
+      expect(result.text).toContain('effective_protected');
+      expect(result.text).not.toContain('Consent needed');
+      expect(who.asked).toEqual([]);
+      expect(executeCalls(r)).toBe(0);
     });
 
     it('a protected environment gets a card even when nothing is clamped', async () => {

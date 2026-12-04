@@ -180,6 +180,8 @@ describe('project_save_env: environment created together with the project', () =
       is_default: true,
       protected: false,
       workload_caps: null,
+      effective_protected: false,
+      effective_workload_caps: null,
       parent_environment_id: null,
       last_probe: null,
       last_conformance: null,

@@ -11,6 +11,7 @@ import { callOperation } from '../http/operation.js';
 import type { ToolContext } from '../context.js';
 import { runVerdict, type ExecutionStatus, type VerdictState } from '../report/verdict.js';
 import { must, type ApiContext } from './context.js';
+import { inheritedOf } from '../contract/environmentInheritance.js';
 import { LIST_LIMIT } from './lookup.js';
 import { reads, type ResponseOf } from '../contract/reads.js';
 import { unmetSteps, type SetupStep } from '../contract/setupGate.js';
@@ -261,15 +262,19 @@ export async function listEnvironmentFacts(
     { signal: api.signal, secrets: api.secrets },
   );
   return {
-    states: data.items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      isDefault: item.is_default,
-      protected: item.protected,
-      active: item.is_active,
-      caps: capsSchema.parse(item.workload_caps),
-      probe: probeOf(item.last_probe),
-    })),
+    states: data.items.map((item) => {
+      const inherited = inheritedOf(item);
+      return {
+        id: item.id,
+        name: item.name,
+        isDefault: item.is_default,
+        // what runs on it are held to: its own protection and limits, or those its parent passes on
+        protected: inherited.effective_protected,
+        active: item.is_active,
+        caps: capsSchema.parse(inherited.effective_workload_caps),
+        probe: probeOf(item.last_probe),
+      };
+    }),
     frontend: data.items.some((item) => (item.frontend_url?.trim() ?? '') !== ''),
   };
 }

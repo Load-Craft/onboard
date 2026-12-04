@@ -222,22 +222,6 @@ export type ConsentMeta = ToolMeta & {
 };
 
 /**
- * The type of a catalog entry of a tool that takes a secret IN: level 3, the reason `secret`, not a tool that issues one
- * (`secret: false`), the marker of a person's approval set (`takesSecretIn` in the kit).
- */
-export type SecretInMeta = ToolMeta & {
-  readonly secret: false;
-  readonly install_allow: false | null;
-  readonly requires_user_interaction: true;
-  readonly consent: {
-    readonly level: 3;
-    readonly by_argument: null;
-    readonly target_traffic: null;
-    readonly level3_reason: 'secret';
-  };
-};
-
-/**
  * The type of a catalog entry of a tool of level 1 that asks only when a call meets an escalation
  * (`asksConditionally`): another level by argument (3), no secret, no traffic to the target.
  */
@@ -470,11 +454,6 @@ export function moduleTool<S extends Shape, D>(
 /** A tool that asks, written on the consent card: `card`, `cardView`, `run` and `render`. */
 export function moduleTool<S extends Shape, C, D>(
   meta: ConsentMeta,
-  spec: ConsentToolSpec<S, C, D>,
-): ModuleTool;
-/** A tool that reads a secret from a file and sends it on: the card of a level 3 for the reason `secret` with `secret: false`. */
-export function moduleTool<S extends Shape, C, D>(
-  meta: SecretInMeta,
   spec: ConsentToolSpec<S, C, D>,
 ): ModuleTool;
 /** A tool that probes the target with a credential and escalates on a protected environment, see `asksForProbe`. */

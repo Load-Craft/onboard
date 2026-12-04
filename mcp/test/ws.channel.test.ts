@@ -301,7 +301,7 @@ describe('openChannel: frames', () => {
 });
 
 describe('openChannel: address and headers', () => {
-  it("a channel that requires 'none' gets no Authorization header and no token in the address", async () => {
+  it('a run-keyed channel (batch) gets the bearer token in a header, never in the address', async () => {
     const server = await startServer();
     const { ctx } = harness(server.apiUrl);
     const channel = await openChannel(ctx, {
@@ -310,9 +310,9 @@ describe('openChannel: address and headers', () => {
     });
     const [seen] = server.seen;
     expect(seen?.url).toBe('/ws/batch-generation/run-7');
-    expect(seen?.headers.authorization).toBeUndefined();
+    expect(seen?.headers.authorization).toBe(`Bearer ${CANARY}`);
     expect(seen?.headers.origin).toBeUndefined();
-    assertNoCanary(server.seen);
+    expect(seen?.url).not.toContain(CANARY);
     channel.close();
   });
 

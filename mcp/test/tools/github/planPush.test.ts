@@ -176,7 +176,7 @@ describe('github_plan_push', () => {
       expect(result.text, JSON.stringify(args)).toMatch(/^\[github_not_linked\] /u);
       expect(result.text).toContain('is not linked to a GitHub repository');
       expect(result.text).toContain('there is nothing to push to');
-      expect(result.text).toContain('in the LoadCraft application');
+      expect(result.text).toContain('in the LoadCraft web app');
     }
     expect(githubCalls(r).every((call) => call.path.endsWith('/status'))).toBe(true);
     const pl = await rig({ status: NOT_LINKED, locale: 'pl' });

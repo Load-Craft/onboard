@@ -130,13 +130,6 @@ describe('ws-frames.json agrees with the AsyncAPI document', () => {
     'channel %s: a connection that presents an identity is declared as such',
     (id, spec) => {
       const security = channelOf(id).security;
-      // The backend takes a header token on this socket and its document does not list it yet: the
-      // plugin presents the identity, the document says nothing. Drop this case when it does.
-      if (id === 'gatlingExecution') {
-        expect(spec.requires).toBe('identity');
-        expect(security).toEqual([]);
-        return;
-      }
       if (spec.requires === 'none') expect(security).toEqual([]);
       else expect(security).toContain('bearerToken');
     },

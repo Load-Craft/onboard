@@ -152,13 +152,15 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       const check = checks[index];
       if (check === undefined) throw new Error(`no connection test for ${record.name}`);
       fresh.set(record.id, check);
-      const hasCaps = record.caps.maxVu !== undefined || record.caps.maxRps !== undefined;
+      // what runs on it are held to: its own protection and limits, or those its parent passes on
+      const caps = record.effectiveCaps;
+      const hasCaps = caps.maxVu !== undefined || caps.maxRps !== undefined;
       return {
         // the name is shown masked, its secrets registered (FIX-76)
         name: content(ctx, record.name, 120),
         default: record.isDefault,
-        protected: record.protected,
-        ...(hasCaps ? { caps: record.caps } : {}),
+        protected: record.effectiveProtected,
+        ...(hasCaps ? { caps } : {}),
         api: check.api,
         ...(check.frontend === undefined ? {} : { frontend: check.frontend }),
         ...(conformance?.environment === record.name ? { conformance: conformance.result } : {}),

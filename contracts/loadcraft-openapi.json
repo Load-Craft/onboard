@@ -9823,6 +9823,24 @@
               }
             ]
           },
+          "effective_protected": {
+            "description": "Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent",
+            "title": "Effective Protected",
+            "type": "boolean"
+          },
+          "effective_workload_caps": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none",
+            "title": "Effective Workload Caps"
+          },
           "environment_id": {
             "format": "uuid",
             "title": "Environment Id",
@@ -9886,7 +9904,9 @@
           "targets",
           "auth",
           "headers",
-          "variables"
+          "variables",
+          "effective_protected",
+          "effective_workload_caps"
         ],
         "title": "EffectiveEnvironmentResponse",
         "type": "object"
@@ -10467,6 +10487,24 @@
             ],
             "title": "Description"
           },
+          "effective_protected": {
+            "description": "Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent",
+            "title": "Effective Protected",
+            "type": "boolean"
+          },
+          "effective_workload_caps": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none",
+            "title": "Effective Workload Caps"
+          },
           "frontend_url": {
             "anyOf": [
               {
@@ -10585,7 +10623,9 @@
           "auth_config",
           "variables",
           "is_active",
-          "is_default"
+          "is_default",
+          "effective_protected",
+          "effective_workload_caps"
         ],
         "title": "EnvironmentResponse",
         "type": "object"

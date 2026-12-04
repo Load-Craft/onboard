@@ -232,6 +232,12 @@ describe('scenario_check_drift: the check', () => {
     // before it could have caught it
     expect(result.text).not.toContain('Only the score was read');
     expect(result.text).toContain('staleness 0.62');
+    // the backend has not recorded the session before the start: the handshake names the project
+    // (`?project_id=`) so the caller is checked there; the session id never travels anywhere else
+    const [address] = r.fake.channel('healthCheck', { session_id: only?.id ?? '' }).addresses;
+    expect(new URL(address ?? '', 'http://fake.invalid').searchParams.get('project_id')).toBe(
+      PROJECT,
+    );
   });
 
   it('draws the report: changed endpoints, parameter drifts, recommendations marked as LoadCraft, what is not called', async () => {

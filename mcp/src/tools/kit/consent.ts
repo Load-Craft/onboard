@@ -79,25 +79,10 @@ export function asksOnACard(meta: CardMeta): boolean {
     consent['by_argument'] === null &&
     Array.isArray(consent['escalate_to_3']) &&
     consent.target_traffic === null &&
-    (CARD_REASONS.includes(consent.level3_reason) || takesSecretIn(meta)) &&
+    CARD_REASONS.includes(consent.level3_reason) &&
     !meta.secret &&
     !meta.class.includes('secret') &&
     meta.install_allow !== true
-  );
-}
-
-/**
- * A secret that goes IN: level 3 for the reason `secret` on a tool that does not issue one (`secret: false`, a class
- * of its own) but reads one the person keeps in a file and sends it on (`github_connect`). It asks every time, with
- * the marker of a person's approval set; the secret is never in the facts of the card (the tool puts the hash of the
- * file there). Fail closed: any other combination of the reason `secret` stays out of the card.
- */
-function takesSecretIn(meta: CardMeta): boolean {
-  return (
-    meta.consent.level === 3 &&
-    meta.consent.level3_reason === 'secret' &&
-    !meta.secret &&
-    meta.requires_user_interaction === true
   );
 }
 

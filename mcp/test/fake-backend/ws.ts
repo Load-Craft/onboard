@@ -491,20 +491,20 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
 
   /**
    * Why the handshake is refused, or undefined. The backend refuses before it accepts, so the
-   * client sees HTTP 403 and no close code. Order as in the backend: Origin, identity, run.
+   * client sees HTTP 403 and no close code. Since the backend's access rule of 3ef608766 every channel admits only
+   * an authenticated watcher (`authenticate_watcher`): the token in the Authorization header, never
+   * `?token=`. Order as in the backend: Origin, identity, run.
    */
   const handshakeRefusal = (
     name: Channel,
     req: IncomingMessage,
     params: Readonly<Record<string, string>>,
   ): string | undefined => {
-    if (name !== 'har' && name !== 'describe' && name !== 'gatlingExecution') return undefined;
-    if (name === 'gatlingExecution') {
-      // Only the Authorization header carries the token (the real socket also reads ?token=, the
-      // plugin must not use it), and the project is a query parameter.
-      const query = new URL(req.url ?? '/', 'http://fake.invalid').searchParams;
-      if (query.has('token')) return 'token_in_address';
-      if ((query.get('project_id') ?? '') === '') return 'project_missing';
+    const query = new URL(req.url ?? '/', 'http://fake.invalid').searchParams;
+    if (query.has('token')) return 'query_token_not_accepted';
+    // the project of the execution is a query parameter
+    if (name === 'gatlingExecution' && (query.get('project_id') ?? '') === '') {
+      return 'project_missing';
     }
     if (name === 'describe') {
       const problem = originProblem(req.headers.origin, req.headers.host);
@@ -512,6 +512,15 @@ export function createWsLayer(options: WsLayerOptions): WsLayer {
     }
     if (bearerOf(req.headers.authorization) !== token) return 'authentication_required';
     if (name === 'describe' && !tasks.has(taskKey(name, params))) return 'run_not_found';
+    // A session nobody recorded yet (the check is not started) is watched only when the handshake
+    // names its project (`admit_run_watcher`).
+    if (
+      name === 'healthCheck' &&
+      !tasks.has(taskKey(name, params)) &&
+      (query.get('project_id') ?? '') === ''
+    ) {
+      return 'run_not_found';
+    }
     return undefined;
   };
 

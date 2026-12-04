@@ -182,7 +182,7 @@ describe('fake backend WebSocket: refine', () => {
   });
 
   it('answers an unknown job with an error frame and the close code 4404', async () => {
-    const result = await rawClient('/ws/flow-suggestions-refine/nope', {});
+    const result = await rawClient('/ws/flow-suggestions-refine/nope', BEARER());
     expect(result.code).toBe(4404);
     expect(JSON.parse(result.messages[0] ?? '{}')).toMatchObject({
       type: 'flow-suggestions-refine:error',
@@ -201,7 +201,7 @@ describe('fake backend WebSocket: refine', () => {
     expect(job.status).toBe('finished');
     await clock.advance(1);
     expect(job.status).toBe('expired');
-    const result = await rawClient('/ws/flow-suggestions-refine/job-1', {});
+    const result = await rawClient('/ws/flow-suggestions-refine/job-1', BEARER());
     expect(result.code).toBe(4404);
   });
 });
@@ -252,7 +252,7 @@ describe('fake backend WebSocket: batch', () => {
     });
     await clock.advance(600_000);
     expect(run.status).toBe('expired');
-    const result = await rawClient('/ws/batch-generation/run-1', {});
+    const result = await rawClient('/ws/batch-generation/run-1', BEARER());
     expect(result.code).toBe(4404);
     expect(JSON.parse(result.messages[0] ?? '{}')).toMatchObject({
       type: 'batch-generation:error',
@@ -296,6 +296,48 @@ describe('fake backend WebSocket: scenario and analysis', () => {
     run.emit({ type: 'gatling-analysis:complete', payload: { run_id: 'run-1', analysis: {} } });
     const channel = await open('analysis', { run_id: 'run-1' });
     expect(await drain(channel)).toEqual([]);
+    channel.close();
+  });
+});
+
+// Since the backend's access rule of 3ef608766 every channel admits only an authenticated watcher
+// (`authenticate_watcher`): no Authorization header, or another token, is HTTP 403 before accept.
+const EVERY_CHANNEL: readonly (readonly [Channel, string])[] = [
+  ['refine', '/ws/flow-suggestions-refine/job-1'],
+  ['batch', '/ws/batch-generation/run-1'],
+  ['scenario', '/ws/gatling-scenario/run-1'],
+  ['analysis', '/ws/gatling-analysis/run-1'],
+  ['har', '/ws/projects/p1/har/s1'],
+  ['healthCheck', '/ws/health-check/s1?project_id=p1'],
+  ['testTypes', '/ws/test-types/run-1'],
+  ['payloadGen', '/ws/payload-gen/run-1'],
+  ['gatlingFeeder', '/ws/gatling-feeder/run-1'],
+  ['gatlingExecution', '/ws/gatling/executions/e1?project_id=p1'],
+];
+
+describe('fake backend WebSocket: every channel needs the token', () => {
+  it.each(EVERY_CHANNEL)('%s refuses a handshake without Authorization', async (_name, path) => {
+    expect(await refusedStatus(path, {})).toBe(403);
+  });
+
+  it.each(EVERY_CHANNEL)('%s refuses a handshake with another token', async (_name, path) => {
+    expect(await refusedStatus(path, { authorization: 'Bearer other' })).toBe(403);
+  });
+});
+
+describe('fake backend WebSocket: healthCheck before its check starts', () => {
+  // A session the backend has not recorded yet is watched only when the handshake names its project
+  // (`?project_id=`, `admit_run_watcher`); otherwise an authenticated caller is refused before accept.
+  it('refuses an unknown session whose handshake names no project', async () => {
+    expect(await refusedStatus('/ws/health-check/s-new', BEARER())).toBe(403);
+  });
+
+  it('admits an unknown session whose handshake names the project', async () => {
+    const channel = await openChannel(ctx(), {
+      channel: 'healthCheck',
+      params: { session_id: 's-new' },
+      query: { project_id: 'p1' },
+    });
     channel.close();
   });
 });
@@ -519,7 +561,7 @@ describe('fake backend WebSocket: faults', () => {
     const job = fake.channel('refine', { job_id: 'job-1' });
     fake.faults.restart();
     expect(job.status).toBe('expired');
-    const result = await rawClient('/ws/flow-suggestions-refine/job-1', {});
+    const result = await rawClient('/ws/flow-suggestions-refine/job-1', BEARER());
     expect(result.code).toBe(4404);
   });
 

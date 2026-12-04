@@ -25,6 +25,8 @@ import {
   setRunStatus,
   type StartPlan,
 } from '../../fake-backend/routes/functionalWrites.js';
+import { answerListWithoutInheritance } from '../../fake-backend/environmentView.js';
+import { seedEnvironment } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
 import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import {
@@ -243,6 +245,36 @@ describe('functional_start_run: the card', () => {
       '  PROTECTED environment "qa": these tests send real requests that may change data.',
     );
     expect(lines[0]).toContain('on qa');
+  });
+
+  it('a child of a protected environment that sets no flag itself is protected by its parent', async () => {
+    const child = 'c0ffee00-0000-4000-8000-0000000000c1';
+    const r = await rig({
+      setup: (fake) => {
+        seedEnvironment(fake.store, PROJECT, {
+          id: child,
+          name: 'qa-child',
+          base_url: 'https://api.qa.example.com',
+          parent_environment_id: QA,
+        });
+      },
+    });
+    const result = await call(r, baseArgs(r, { env: child }));
+    expect(result.isError, result.text).toBe(false);
+    const lines = result.text.split('\n');
+    expect(lines[0]).toContain('on qa-child');
+    expect(lines[1]).toBe(
+      '  PROTECTED environment "qa-child": these tests send real requests that may change data.',
+    );
+  });
+
+  it('a server that does not send the protection an environment inherits: backend_too_old, no card', async () => {
+    const r = await rig({ setup: (fake) => answerListWithoutInheritance(fake, PROJECT) });
+    const result = await call(r, baseArgs(r, { env: QA }));
+    expect(code(result), result.text).toBe('backend_too_old');
+    expect(result.text).toContain('effective_protected');
+    expect(starts(r)).toEqual([]);
+    expect(kept(r)).toEqual([]);
   });
 
   it('the ids default from the choices of the workspace (the lists are joined), the environment from its choice', async () => {

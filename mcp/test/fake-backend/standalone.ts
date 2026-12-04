@@ -56,9 +56,9 @@ import {
   type ShopStage,
   type ShopTelemetrySource,
 } from './worlds/shop.js';
+import type { StoredEnvironment } from './environmentView.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type Handler = (req: FakeRequest, store: Store, jobs: Jobs) => FakeResponse | Promise<FakeResponse>;
 type StandaloneClock = Pick<Clock, 'now'> & {
   sleep(ms: number, signal?: AbortSignal): Promise<void>;
@@ -173,7 +173,7 @@ function registerRunRoutes(fake: Fake, clock: StandaloneClock, mode: RunMode): v
       run.environment_id === null
         ? undefined
         : store
-            .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+            .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
             .get(run.environment_id);
     const telemetry = store
       .collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry)

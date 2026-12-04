@@ -87,6 +87,14 @@ export async function hasCapability(http: HttpClient, name: string): Promise<boo
   return (meta.capabilities ?? []).includes(name);
 }
 
+/**
+ * `backend_too_old` for an answer without a field the plugin decides by (`name`): the server is older
+ * than the plugin, and the field is never taken as false or empty.
+ */
+export function lacksField(name: string): ToolError {
+  return tooOld('capability', `the server does not send "${name}"`, { capability: name });
+}
+
 /** Throws `backend_too_old` naming `name` when the backend does not list it; `advice` is the caller's next step. */
 export async function requireCapability(
   http: HttpClient,

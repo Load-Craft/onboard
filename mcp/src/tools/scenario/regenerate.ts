@@ -43,6 +43,7 @@ import { createResolver } from '../../resolve/handles.js';
 import { projectIdOf } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
+import { inheritedOf } from '../../contract/environmentInheritance.js';
 import { withStartLock } from '../run/start.js';
 import { selfCheckOperation, type CheckWarning } from './checkSelf.js';
 import { renderCheckWarnings } from '../../render/views/selfCheck.js';
@@ -161,7 +162,7 @@ async function assess(ctx: ToolContext, args: Args): Promise<Assessed> {
       },
       env: {
         name: content(ctx, env.name, NAME_LIMIT),
-        protected: env.protected,
+        protected: inheritedOf(env).effective_protected,
         origin: originOf(ctx, env.base_url),
       },
       change_reason:
