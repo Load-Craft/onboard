@@ -749,3 +749,100 @@ describe('functional_start_run: the backend and secrets', () => {
     expect(card.text).toContain('Test types (3): ');
   });
 });
+
+// The start answers `warnings`: sentences of the backend about the run (a flow generated against
+// another environment, a default header or auth pair the environment inherits from another origin,
+// which the run does not send). They are shown as the self-check shows its own: one line each, masked,
+// in the final view and in front of the progress of a run that outlives the call.
+describe('functional_start_run: the warnings of the start', () => {
+  const PROVENANCE =
+    "Flow 'checkout' was generated against environment 'qa' but runs against 'perf'";
+  // the sentence the backend writes for a header the run does not send
+  const INHERITED =
+    "The header X-Tenant inherited from environment 'qa' is sent only to api.qa.example.com, so this run does not send it to api.perf.example.com; a request that needs it may answer 401.";
+
+  it('a finished run shows each warning on its own line after the started line, and in format=data', async () => {
+    const r = await rig({ plan: { warnings: [PROVENANCE, INHERITED] } });
+    const args = baseArgs(r);
+    await call(r, args);
+    const done = await call(r, args);
+    expect(done.isError, done.text).toBe(false);
+    const lines = done.text.split('\n');
+    expect(lines[0]).toMatch(/^Functional run \[[0-9a-f-]{36}\] started on perf/u);
+    expect(lines[1]).toBe(`Warning: ${PROVENANCE}`);
+    expect(lines[2]).toBe(`Warning: ${INHERITED}`);
+    expect(lines[3]).toMatch(/^Finished: completed\./u);
+    const r2 = await rig({ plan: { warnings: [PROVENANCE] } });
+    const dataArgs = baseArgs(r2, { format: 'data' });
+    await call(r2, dataArgs);
+    expect(dataOf<{ warnings?: string[] }>(await call(r2, dataArgs))?.warnings).toEqual([
+      PROVENANCE,
+    ]);
+  });
+
+  it('a start without warnings has no warning line and no warnings in the data', async () => {
+    const r = await rig();
+    const args = baseArgs(r, { format: 'data' });
+    await call(r, args);
+    const done = await call(r, args);
+    expect(done.text).not.toMatch(/Warning/u);
+    expect(dataOf<{ warnings?: string[] }>(done)).not.toHaveProperty('warnings');
+  });
+
+  it('a run still going: the warnings follow the started line, before the progress; the wait shows them again', async () => {
+    const r = await rig({ plan: { status: 'running', warnings: [INHERITED] } });
+    const args = baseArgs(r);
+    await call(r, args);
+    const first = await call(r, args);
+    expect(first.isError, first.text).toBe(false);
+    const lines = first.text.split('\n');
+    expect(lines[0]).toMatch(/started on perf: 2 flows × 3 test types\.$/u);
+    expect(lines[1]).toBe(`Warning: ${INHERITED}`);
+    expect(lines.slice(2).join('\n')).toMatch(/Functional run (pending|running)/u);
+    const pending = first.outcome as { operation: string };
+    setRunStatus(r.fake.store, pending.operation.slice('functional_run:'.length), 'completed');
+    const waited = await settleClock(r, r.call('process_wait', { operation: pending.operation }));
+    expect(waited.text.split('\n')).toContain(`Warning: ${INHERITED}`);
+  });
+
+  it('a retry shows the warnings of its start too', async () => {
+    const r = await rig({ plan: { warnings: [PROVENANCE] } });
+    const args = { retry_of: OLD_RUN };
+    await call(r, args);
+    const done = await call(r, args);
+    expect(done.isError, done.text).toBe(false);
+    expect(done.text.split('\n')).toContain(`Warning: ${PROVENANCE}`);
+  });
+
+  it('in Polish', async () => {
+    const r = await rig({ locale: 'pl', plan: { warnings: [PROVENANCE] } });
+    const args = baseArgs(r);
+    await call(r, args);
+    const done = await call(r, args);
+    expect(done.text.split('\n')[1]).toBe(`Ostrzeżenie: ${PROVENANCE}`);
+  });
+
+  it('a warning quoting a secret is masked in the text, the data and the state, and made one line', async () => {
+    const r = await rig({
+      plan: {
+        status: 'running',
+        warnings: [`header Authorization: Bearer ${BACKEND_CANARY}\nnot sent`],
+      },
+    });
+    const args = baseArgs(r);
+    await call(r, args);
+    const first = await call(r, args);
+    const pending = first.outcome as { operation: string };
+    setRunStatus(r.fake.store, pending.operation.slice('functional_run:'.length), 'completed');
+    const waited = await settleClock(
+      r,
+      r.call('process_wait', { operation: pending.operation, format: 'data' }),
+    );
+    for (const text of [first.text, waited.text]) {
+      expect(text).not.toContain(BACKEND_CANARY.slice(0, CANARY_PREFIX_LENGTH));
+    }
+    expect(first.text.split('\n').filter((line) => line.startsWith('Warning: '))).toHaveLength(1);
+    expect(readFileSync(stateFile(r), 'utf8')).not.toContain(BACKEND_CANARY);
+    expect(JSON.stringify(r.logRecords())).not.toContain(BACKEND_CANARY);
+  });
+});

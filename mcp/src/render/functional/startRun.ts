@@ -5,6 +5,7 @@
 
 import type { Translator } from '../../context.js';
 import type { CardView } from '../consentCard.js';
+import { inline } from '../primitives.js';
 
 /** How many names a card lists before it counts the rest. */
 export const NAMES_SHOWN = 10;
@@ -58,6 +59,12 @@ export interface StartRunData {
   readonly summary: RunSummary;
   /** Why the run failed, masked; null otherwise. */
   readonly error: string | null;
+  /**
+   * What the start answered about the run (a flow generated against another environment, a header or
+   * auth pair the environment inherits from another origin, which the run does not send): the
+   * backend's sentences, masked; absent when it said nothing.
+   */
+  readonly warnings?: readonly string[];
 }
 
 const listed = (names: readonly string[], total: number, t: Translator): string =>
@@ -125,10 +132,16 @@ export function startedLine(
   );
 }
 
+/** One line per warning of the start of the run. */
+export function startWarningLines(warnings: readonly string[], t: Translator): string[] {
+  return warnings.map((warning) => t('functional_start_run.warning', { warning: inline(warning) }));
+}
+
 export function renderStartRun(data: StartRunData, t: Translator): string {
   const { summary } = data;
   return [
     startedLine(data, t),
+    ...startWarningLines(data.warnings ?? [], t),
     t('functional_start_run.finished', {
       status: data.status,
       passed: summary.passed_flows,

@@ -364,7 +364,15 @@ async function tighten(
   try {
     record = await protectEnvironment(ctx, projectId, state.record.id, target);
   } catch (error) {
-    if (ctx.signal.aborted || !(error instanceof ToolError)) throw error;
+    // An API token may not set a protection at all (only the owner signed in to the web app): that
+    // 403 is the needs_browser_session of every tool, not a write the backend failed to keep.
+    if (
+      ctx.signal.aborted ||
+      !(error instanceof ToolError) ||
+      error.code === 'needs_browser_session'
+    ) {
+      throw error;
+    }
     throw notProtected();
   }
   if (!sameLimit(storedLimit(record), target)) throw notProtected();

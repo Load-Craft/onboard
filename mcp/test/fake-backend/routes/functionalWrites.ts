@@ -35,6 +35,8 @@ export interface StartPlan {
   readonly error_message?: string | null;
   /** A failure instead of a start: a status and the `detail` text. */
   readonly failure?: { readonly status: number; readonly detail: unknown };
+  /** The sentences the start answers in `warnings` (default: none). */
+  readonly warnings?: readonly string[];
 }
 
 /** The runs the project starts answer as planned (default: the run ends at once, every flow passed). */
@@ -287,7 +289,7 @@ export function registerFunctionalWriteRoutes(fake: Fake): void {
         execution_id: run.id,
         message: 'Execution started',
         status: run.status,
-        warnings: [],
+        warnings: [...(planOf(store).warnings ?? [])],
       },
     };
   });
@@ -319,7 +321,7 @@ export function registerFunctionalWriteRoutes(fake: Fake): void {
           execution_id: run.id,
           message: 'Execution started',
           status: run.status,
-          warnings: [],
+          warnings: [...(planOf(store).warnings ?? [])],
         },
       };
     },

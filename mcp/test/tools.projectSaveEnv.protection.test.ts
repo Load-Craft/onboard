@@ -418,6 +418,26 @@ describe('project_save_env: protection after a failed write and on existing envi
     expect(qaStored(r)?.protected).toBe(false);
   });
 
+  // Since the backend's access rule of 3ef608766 only the owner signed in to the web app sets an
+  // environment's protection: the API token's 403 is the same needs_browser_session every tool gives,
+  // not the error of a write the backend did not keep.
+  it('a token refused the protection (a signed-in action) is needs_browser_session, as in every tool', async () => {
+    const r = await fullRig(false, unprotectQa);
+    r.fake.faults.next('PUT', PUT, {
+      status: 403,
+      body: {
+        detail:
+          "An API token cannot do this; sign in to manage the team, the tokens, the integrations, an environment's protection or the project itself",
+      },
+    });
+    const result = await initQa(r, { limit: [100, 20] });
+    expect(result.isError).toBe(true);
+    expect(/^\[([a-z_]+)\]/u.exec(result.text)?.[1], result.text).toBe('needs_browser_session');
+    expect(result.text).not.toContain('init_project_environment_not_protected');
+    expect(result.text).toContain('Environments');
+    expect(qaStored(r)?.protected).toBe(false);
+  });
+
   it('never loosens: a protected environment and a request without a limit stay as they are', async () => {
     const r = await fullRig(false);
     const result = await initQa(r, {});

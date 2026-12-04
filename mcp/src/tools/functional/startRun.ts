@@ -34,6 +34,7 @@ import {
   cardViewStartRun,
   renderStartRun,
   startedLine,
+  startWarningLines,
   type RunSummary,
   type StartRunData,
   type StartRunFacts,
@@ -96,6 +97,8 @@ export function cancelExecution(
 const MAX_IDS = 50;
 const NAME_LIMIT = 120;
 const ERROR_LIMIT = 300;
+/** A sentence of the backend about the run, in the answer of its start. */
+const WARNING_LIMIT = 300;
 const ITEMS_SHOWN = 20;
 const FINISHED = ['completed', 'failed', 'cancelled'] as const;
 
@@ -113,6 +116,8 @@ const runSaved = z.object({
   retryOf: z.string().nullable(),
   stopOnFirstFailure: z.boolean(),
   startedAt: z.number(),
+  /** What the start answered about the run, masked; absent when it said nothing (and in an entry written before). */
+  warnings: z.array(z.string()).optional(),
 });
 type RunSaved = z.infer<typeof runSaved>;
 
@@ -194,6 +199,9 @@ function dataOf(id: string, state: RunState, saved: RunSaved): StartRunData {
     stop_on_first_failure: saved.stopOnFirstFailure,
     summary: state.summary,
     error: state.error,
+    ...(saved.warnings === undefined || saved.warnings.length === 0
+      ? {}
+      : { warnings: saved.warnings }),
   };
 }
 
@@ -462,7 +470,15 @@ export const functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
                   stop_on_first_failure: args.stop_on_first_failure,
                 } as BodyOf<'execute_adhoc_api_v1_projects__project_id__execute_post'>)
               : await retryExecution(ctx, { ...path, execution_id: now.retryOf }, {});
-          const saved: RunSaved = { ...record(), startedAt: ctx.clock.now() };
+          // what the backend says about the run names hosts, headers and flows: masked, one line each
+          const warnings = (answer.warnings ?? []).map((text) =>
+            thirdParty(ctx, text, WARNING_LIMIT),
+          );
+          const saved: RunSaved = {
+            ...record(),
+            startedAt: ctx.clock.now(),
+            ...(warnings.length === 0 ? {} : { warnings }),
+          };
           started = dataOf(
             answer.execution_id,
             {
@@ -499,7 +515,7 @@ export const functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
         return { ...outcome, update: mergeUpdates(outcome.update, mine) ?? mine };
       }
       // The wait ended before the run did: the model sees the text only, so the line of the start
-      // goes in front of the progress, as it is in the final view.
+      // and the warnings of the start go in front of the progress, as they are in the final view.
       const line = startedLine(
         started ?? {
           run_id: runId,
@@ -512,7 +528,14 @@ export const functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
       );
       return {
         ...outcome,
-        data: { ...outcome.data, message: [line, outcome.data.message].join('\n') },
+        data: {
+          ...outcome.data,
+          message: [
+            line,
+            ...startWarningLines(started?.warnings ?? [], ctx.t),
+            outcome.data.message,
+          ].join('\n'),
+        },
         update: mergeUpdates(outcome.update, mine) ?? mine,
       };
     });

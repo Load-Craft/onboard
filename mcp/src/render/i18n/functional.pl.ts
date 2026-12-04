@@ -628,6 +628,7 @@ export const functionalPl: { readonly [K in keyof typeof functionalEn]: Entry } 
   'functional_start_run.finished':
     'Zakończony: {status}. Flow: {passed} zaliczone, {failed} niezaliczone z {total}. Sprawdzenia: {vpassed} zaliczone, {vfailed} niezaliczone z {vtotal}.',
   'functional_start_run.reason': 'Powód: {error}',
+  'functional_start_run.warning': 'Ostrzeżenie: {warning}',
   'functional_start_run.progress': 'Przebieg funkcjonalny {status}: {done} z {total} flow.',
   'error.functional_run_unknown.message':
     'LoadCraft nie ma w tym projekcie obiektu ({kind}) o id {ids}, więc nic nie wystartowało.',

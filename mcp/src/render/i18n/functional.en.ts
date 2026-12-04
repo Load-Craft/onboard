@@ -561,6 +561,7 @@ export const functionalEn = {
   'functional_start_run.finished':
     'Finished: {status}. Flows: {passed} passed, {failed} failed of {total}. Checks: {vpassed} passed, {vfailed} failed of {vtotal}.',
   'functional_start_run.reason': 'Reason: {error}',
+  'functional_start_run.warning': 'Warning: {warning}',
   'functional_start_run.progress': 'Functional run {status}: {done} of {total} flows.',
   'error.functional_run_unknown.message':
     'LoadCraft has no {kind} with the id {ids} in this project, so nothing was started.',

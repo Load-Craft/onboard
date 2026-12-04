@@ -42896,6 +42896,7 @@ var functionalEn = {
   "functional_start_run.started.retry": "Functional run [{id}] started on {env}, a rerun of [{old}]: {flows} flows \xD7 {types} test types.",
   "functional_start_run.finished": "Finished: {status}. Flows: {passed} passed, {failed} failed of {total}. Checks: {vpassed} passed, {vfailed} failed of {vtotal}.",
   "functional_start_run.reason": "Reason: {error}",
+  "functional_start_run.warning": "Warning: {warning}",
   "functional_start_run.progress": "Functional run {status}: {done} of {total} flows.",
   "error.functional_run_unknown.message": "LoadCraft has no {kind} with the id {ids} in this project, so nothing was started.",
   "error.functional_run_unknown.hint": "Nothing was started. Read the ids again (functional_get_flows, functional_get_test_types, functional_get_runs) and call again.",
@@ -43455,6 +43456,7 @@ var functionalPl = {
   "functional_start_run.started.retry": "Przebieg funkcjonalny [{id}] wystartowa\u0142 na {env} jako powt\xF3rzenie [{old}]: {flows} flow \xD7 {types} typy test\xF3w.",
   "functional_start_run.finished": "Zako\u0144czony: {status}. Flow: {passed} zaliczone, {failed} niezaliczone z {total}. Sprawdzenia: {vpassed} zaliczone, {vfailed} niezaliczone z {vtotal}.",
   "functional_start_run.reason": "Pow\xF3d: {error}",
+  "functional_start_run.warning": "Ostrze\u017Cenie: {warning}",
   "functional_start_run.progress": "Przebieg funkcjonalny {status}: {done} z {total} flow.",
   "error.functional_run_unknown.message": "LoadCraft nie ma w tym projekcie obiektu ({kind}) o id {ids}, wi\u0119c nic nie wystartowa\u0142o.",
   "error.functional_run_unknown.hint": "Nic nie wystartowa\u0142o. Odczytaj id jeszcze raz (functional_get_flows, functional_get_test_types, functional_get_runs) i wywo\u0142aj ponownie.",
@@ -71632,10 +71634,14 @@ function startedLine(data, t) {
     params
   );
 }
+function startWarningLines(warnings, t) {
+  return warnings.map((warning) => t("functional_start_run.warning", { warning: inline(warning) }));
+}
 function renderStartRun(data, t) {
   const { summary: summary2 } = data;
   return [
     startedLine(data, t),
+    ...startWarningLines(data.warnings ?? [], t),
     t("functional_start_run.finished", {
       status: data.status,
       passed: summary2.passed_flows,
@@ -75209,6 +75215,7 @@ function cancelExecution(ctx, path, body2) {
 var MAX_IDS = 50;
 var NAME_LIMIT12 = 120;
 var ERROR_LIMIT = 300;
+var WARNING_LIMIT = 300;
 var ITEMS_SHOWN4 = 20;
 var FINISHED2 = ["completed", "failed", "cancelled"];
 var runSaved = object({
@@ -75222,7 +75229,9 @@ var runSaved = object({
   testTypes: number2(),
   retryOf: string2().nullable(),
   stopOnFirstFailure: boolean2(),
-  startedAt: number2()
+  startedAt: number2(),
+  /** What the start answered about the run, masked; absent when it said nothing (and in an entry written before). */
+  warnings: array(string2()).optional()
 });
 var isFinished = (status) => FINISHED2.includes(status);
 var functionalRunOperation = defineOperationKind({
@@ -75288,7 +75297,8 @@ function dataOf(id, state, saved8) {
     retry_of: saved8.retryOf,
     stop_on_first_failure: saved8.stopOnFirstFailure,
     summary: state.summary,
-    error: state.error
+    error: state.error,
+    ...saved8.warnings === void 0 || saved8.warnings.length === 0 ? {} : { warnings: saved8.warnings }
   };
 }
 function idsOf3(text13, name2) {
@@ -75480,7 +75490,14 @@ var functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
             environment_id: now.envId,
             stop_on_first_failure: args.stop_on_first_failure
           }) : await retryExecution(ctx, { ...path, execution_id: now.retryOf }, {});
-          const saved8 = { ...record5(), startedAt: ctx.clock.now() };
+          const warnings = (answer.warnings ?? []).map(
+            (text13) => thirdParty(ctx, text13, WARNING_LIMIT)
+          );
+          const saved8 = {
+            ...record5(),
+            startedAt: ctx.clock.now(),
+            ...warnings.length === 0 ? {} : { warnings }
+          };
           started3 = dataOf(
             answer.execution_id,
             {
@@ -75523,7 +75540,14 @@ var functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
       );
       return {
         ...outcome3,
-        data: { ...outcome3.data, message: [line2, outcome3.data.message].join("\n") },
+        data: {
+          ...outcome3.data,
+          message: [
+            line2,
+            ...startWarningLines(started3?.warnings ?? [], ctx.t),
+            outcome3.data.message
+          ].join("\n")
+        },
         update: mergeUpdates(outcome3.update, mine2) ?? mine2
       };
     });
@@ -84828,7 +84852,9 @@ async function tighten(ctx, projectId, planned, state) {
   try {
     record5 = await protectEnvironment(ctx, projectId, state.record.id, target);
   } catch (error2) {
-    if (ctx.signal.aborted || !(error2 instanceof ToolError)) throw error2;
+    if (ctx.signal.aborted || !(error2 instanceof ToolError) || error2.code === "needs_browser_session") {
+      throw error2;
+    }
     throw notProtected();
   }
   if (!sameLimit(storedLimit(record5), target)) throw notProtected();
@@ -90142,7 +90168,7 @@ function mergeFlowsRoute(ctx, path, body2) {
   });
 }
 var NAME_LIMIT30 = 100;
-var WARNING_LIMIT = 200;
+var WARNING_LIMIT2 = 200;
 var WARNINGS_SHOWN3 = 10;
 var MIN_FLOWS = 2;
 var MAX_FLOWS3 = 20;
@@ -90180,7 +90206,7 @@ var flowsMerge = moduleTool(FLOWS_MERGE, {
       count: sources.length,
       version: flow.current_version,
       sources,
-      warnings: (merged.warnings ?? []).slice(0, WARNINGS_SHOWN3).map((warning) => content(ctx, warning, WARNING_LIMIT))
+      warnings: (merged.warnings ?? []).slice(0, WARNINGS_SHOWN3).map((warning) => content(ctx, warning, WARNING_LIMIT2))
     };
     return {
       status: "done",
@@ -94324,7 +94350,7 @@ function regenerateScenarioAsync(ctx, path, body2) {
 var NAME_LIMIT42 = 120;
 var REASON_LIMIT4 = 500;
 var ORIGIN_LIMIT2 = 120;
-var WARNING_LIMIT2 = 300;
+var WARNING_LIMIT3 = 300;
 function startSelfCheckOf(ctx, path) {
   return callBackend(
     ctx,
@@ -94509,7 +94535,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
                 for (const text13 of answer.warnings ?? []) {
                   warnings.push({
                     scenario: scenario.name,
-                    text: content(ctx, text13, WARNING_LIMIT2)
+                    text: content(ctx, text13, WARNING_LIMIT3)
                   });
                 }
               } catch (error2) {
@@ -97309,7 +97335,7 @@ function regenerateSingleFeederColumn(ctx, path, body2) {
 }
 var NAME_LIMIT52 = 120;
 var VALUE_LIMIT3 = 120;
-var WARNING_LIMIT3 = 200;
+var WARNING_LIMIT4 = 200;
 var SAMPLE_SIZE = 10;
 var WARNINGS_SHOWN4 = 5;
 var COLUMNS_SHOWN7 = 30;
@@ -97513,7 +97539,7 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
         kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
         guessed: hint.guessed
       },
-      warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT3)) : []
+      warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT4)) : []
     };
     return {
       status: "done",
