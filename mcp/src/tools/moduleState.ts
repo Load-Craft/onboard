@@ -34,12 +34,17 @@ export function fromState(ctx: StateContext, path: string): string | number | bo
  * bound to (`loadcraft/project.json`), else `ids.project_id` of the process. None: `no_project`.
  */
 export function projectIdOf(ctx: StateContext, given: string | undefined): string {
-  if (given !== undefined) return given;
+  const known = given ?? knownProjectId(ctx);
+  if (known !== undefined) return known;
+  throw new ToolError('no_project');
+}
+
+/** The project this workspace is bound to, else `ids.project_id` of the process; undefined when neither. */
+export function knownProjectId(ctx: StateContext): string | undefined {
   const bound = readProjectBinding(ctx);
   if (bound !== null) return bound.project.id;
   const kept = fromState(ctx, 'ids.project_id');
-  if (typeof kept === 'string') return kept;
-  throw new ToolError('no_project');
+  return typeof kept === 'string' ? kept : undefined;
 }
 
 /**

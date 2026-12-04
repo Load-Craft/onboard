@@ -20,9 +20,9 @@ import {
   type ShopTelemetrySource,
 } from './shop.js';
 import type { components } from '../../../src/http/generated/api.js';
+import { environmentView, type StoredEnvironment } from '../environmentView.js';
 
 type FlowDetail = components['schemas']['FlowDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type ValidatorResponse = components['schemas']['ValidatorResponse'];
 type TestTypeResponse = components['schemas']['TestTypeResponse'];
 type ProjectDetail = components['schemas']['ProjectDetail'];
@@ -163,7 +163,7 @@ describe('shop world', () => {
     });
 
     it('has four environments with perf as the default', () => {
-      const envs = all<EnvironmentResponse>(store, NAMES.environments);
+      const envs = all<StoredEnvironment>(store, NAMES.environments);
       const byName = new Map(envs.map((env) => [env.name, env]));
       expect([...byName.keys()]).toEqual(['perf', 'qa', 'dev', 'prod']);
       expect(envs.filter((env) => env.is_default).map((env) => env.name)).toEqual(['perf']);
@@ -178,8 +178,8 @@ describe('shop world', () => {
     });
 
     it('protects qa and prod with their workload caps', () => {
-      const env = (name: string): EnvironmentResponse | undefined =>
-        all<EnvironmentResponse>(store, NAMES.environments).find((e) => e.name === name);
+      const env = (name: string): StoredEnvironment | undefined =>
+        all<StoredEnvironment>(store, NAMES.environments).find((e) => e.name === name);
       expect(env('qa')?.protected).toBe(true);
       expect(env('qa')?.workload_caps).toEqual({ max_vu: 100, max_rps: 20 });
       expect(env('prod')?.protected).toBe(true);
@@ -191,9 +191,7 @@ describe('shop world', () => {
     });
 
     it('records the conformance of perf: 18 GET checked, 24 non-GET left unchecked', () => {
-      const perf = all<EnvironmentResponse>(store, NAMES.environments).find(
-        (e) => e.name === 'perf',
-      );
+      const perf = all<StoredEnvironment>(store, NAMES.environments).find((e) => e.name === 'perf');
       expect(perf?.last_conformance).toMatchObject({ checked_get: 18, ok: 18, unchecked: 24 });
       const endpoints = all<ShopEndpoint>(store, NAMES.endpoints);
       expect(endpoints.filter((e) => e.method === 'GET')).toHaveLength(18);
@@ -748,7 +746,10 @@ describe('shop world', () => {
 
     it('project, environments, spec, telemetry and flows pass the contract check', () => {
       const project = all<ProjectDetail>(store, NAMES.projects)[0];
-      const envs = all<EnvironmentResponse>(store, NAMES.environments);
+      // as the fake answers them: with what each inherits (`environmentView`)
+      const envs = all<StoredEnvironment>(store, NAMES.environments).map((env) =>
+        environmentView(store, env),
+      );
       const flows = all<FlowDetail>(store, NAMES.flows);
       const specs = all<OpenAPISpecSummary>(store, NAMES.specs);
       const endpoints = all<ShopEndpoint>(store, NAMES.endpoints);

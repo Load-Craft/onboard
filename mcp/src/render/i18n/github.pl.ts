@@ -9,7 +9,7 @@ export const githubPl: { readonly [K in keyof typeof githubEn]: Entry } = {
   'github_get_status.signed_in':
     'Połączenie projektu z GitHubem: zalogowany, repozytorium jeszcze nie wybrane',
   'github_get_status.not_linked':
-    'Połączenie projektu z GitHubem: brak; github_connect łączy repozytorium (tokenem z pliku env) albo robi się to w aplikacji LoadCraft.',
+    'Połączenie projektu z GitHubem: brak; repozytorium łączy się w aplikacji LoadCraft (GitHub Sync projektu), żaden token API go nie połączy.',
   'github_get_status.repository': 'repozytorium: {url}{where}',
   'github_get_status.branch_host': ' (gałąź {branch} na {host})',
   'github_get_status.branch': ' (gałąź {branch})',
@@ -49,7 +49,7 @@ export const githubPl: { readonly [K in keyof typeof githubEn]: Entry } = {
   'error.github_not_linked.rule.push': 'nie ma dokąd wysyłać',
   'error.github_not_linked.rule.read': 'nie ma skąd czytać zmian',
   'error.github_not_linked.hint':
-    'Powiedz użytkownikowi: repozytorium łączy się przez github_connect (token z pliku env; pyta użytkownika) albo w aplikacji LoadCraft (ustawienia GitHub projektu). github_get_status pokazuje połączenie. Nie ponawiaj, dopóki nie zostanie połączone.',
+    'Powiedz użytkownikowi: repozytorium łączy się w aplikacji LoadCraft po zalogowaniu (GitHub Sync projektu); żaden token API go nie połączy. github_get_status pokazuje połączenie. Nie ponawiaj, dopóki nie zostanie połączone.',
   // github_get_changes
   'github_get_changes.header': {
     one: '{count} plik zmieniony od ostatniej synchronizacji:',
@@ -66,37 +66,6 @@ export const githubPl: { readonly [K in keyof typeof githubEn]: Entry } = {
   'github_get_changes.change.modified': 'zmieniony',
   'github_get_changes.change.deleted': 'usunięty',
   'github_get_changes.change.other': 'zmiana',
-  // github_connect
-  'github_connect.card.title': 'Połączenie projektu z {repo}',
-  'github_connect.card.repository': 'Repozytorium: {repo}',
-  'github_connect.card.branch': 'Gałąź: {branch}',
-  'github_connect.card.token_from': 'Token z: {file} (klucz {key})',
-  'github_connect.card.content': 'Zawartość pliku: {size} bajtów, sha256 {sha}…',
-  'github_connect.card.replaces':
-    'Zastępuje token, który LoadCraft ma dla tego projektu, jeśli jakiś jest.',
-  'github_connect.card.once':
-    'Token jest czytany z pliku; trafia do LoadCraft raz i nigdzie nie jest pokazywany.',
-  'github_connect.card.undo': 'github_disconnect usuwa połączenie; zastąpiony token nie wraca',
-  'github_connect.done': 'Połączono z {repo} (gałąź {branch}).',
-  'github_connect.done_as': 'Połączono z {repo} (gałąź {branch}) jako {login}.',
-  'github_connect.scopes': 'Zakresy: {scopes}.',
-  'github_connect.undo': 'Cofnięcie: github_disconnect.',
-  'github_connect.already':
-    'Projekt jest już połączony z {repo} (gałąź {branch}), nic nie wysłano.',
-  'error.github_already_linked.message':
-    'Projekt jest już połączony z innym repozytorium GitHub (albo inną gałęzią), więc nic nie wysłano.',
-  'error.github_already_linked.hint':
-    'Powiedz użytkownikowi. github_get_status pokazuje połączenie; żeby je zmienić, najpierw github_disconnect (pyta użytkownika), potem github_connect.',
-  'error.github_token_rejected.message':
-    'LoadCraft albo GitHub nie przyjął tokenu dla {repo}: {reason} {undone}',
-  'error.github_token_rejected.hint':
-    'To wywołanie nie zostawiło połączenia, chyba że napisano inaczej wyżej. Poproś użytkownika o token z dostępem do repozytorium (zakres repo) w pliku env i wywołaj github_connect ponownie; nigdy nie proś o token w czacie.',
-  'error.github_token_rejected.undone.undone':
-    'Półpołączenie utworzone tym wywołaniem zostało usunięte.',
-  'error.github_token_rejected.undone.failed':
-    'Nie udało się usunąć półpołączenia utworzonego tym wywołaniem: uruchom github_disconnect.',
-  'error.github_token_rejected.undone.kept':
-    'Wcześniejsze połączenie i jego token zostały bez zmian.',
   // github_disconnect
   'github_disconnect.card.title': 'Rozłączenie projektu z {repo}',
   'github_disconnect.card.link': 'usuwa połączenie projektu z repozytorium {repo}',

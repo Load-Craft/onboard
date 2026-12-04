@@ -94,11 +94,11 @@ describe('catalog.operations: katalog ⊆ migawka kontraktu', () => {
     expect([...fromCatalog].filter((id) => !fromSnapshot.has(id))).toEqual([]);
   });
 
-  it('katalog liczy 400 operacji: 328 w narzędziach i 72 wykluczone, bez powtórzeń między nimi', () => {
+  it('katalog liczy 400 operacji: 326 w narzędziach i 74 wykluczone (połączenie z GitHubem tylko dla sesji przeglądarki), bez powtórzeń między nimi', () => {
     const toolIds = new Set(inTools.map((o) => o.operationId));
     const excludedIds = new Set(excluded.map((o) => o.operationId));
-    expect(toolIds.size).toBe(328);
-    expect(excludedIds.size).toBe(72);
+    expect(toolIds.size).toBe(326);
+    expect(excludedIds.size).toBe(74);
     expect([...toolIds].filter((id) => excludedIds.has(id))).toEqual([]);
   });
 });

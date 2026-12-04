@@ -90,7 +90,7 @@ export type GatlingAnalysisError = {
 };
 export type GatlingAnalysisErrorBody = GatlingAnalysisError["payload"];
 
-/** Progress and result of an AI analysis of one execution. Nothing is sent on connect and nothing is replayed: frames go only to sockets connected when emitted (the run waits up to 2 s for a first socket). The server never closes the socket. No credentials are presented. */
+/** Progress and result of an AI analysis of one execution. Nothing is sent on connect and nothing is replayed: frames go only to sockets connected when emitted (the run waits up to 2 s for a first socket). The server never closes the socket. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. */
 export type AnalysisServerFrame = GatlingAnalysisProgress | GatlingAnalysisComplete | GatlingAnalysisError;
 
 export type AnalysisClientFrame = never;
@@ -181,7 +181,7 @@ export type BatchError = {
 };
 export type BatchErrorBody = BatchError["payload"];
 
-/** Progress of a batch generation started by POST /api/v1/projects/{project_id}/flow-suggestions/batch-generate: per-journey events, then the run's end. On connect the server replays the last event of every journey that reported (request order), then the end frame if the run has ended; the socket stays open. No credentials are presented. */
+/** Progress of a batch generation started by POST /api/v1/projects/{project_id}/flow-suggestions/batch-generate: per-journey events, then the run's end. On connect the server replays the last event of every journey that reported (request order), then the end frame if the run has ended; the socket stays open. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. */
 export type BatchServerFrame = BatchBasketProgress | BatchBasketComplete | BatchBasketError | BatchComplete | BatchError;
 
 export type BatchClientFrame = never;
@@ -937,7 +937,7 @@ export type ExecutionPong = "pong";
 /** Client keep-alive; any other text frame is ignored. */
 export type ExecutionPing = "ping";
 
-/** Live HTTP requests and responses of one project execution. No credentials are presented. Accepted for any `run_id`; nothing is replayed, and every event is sent twice: `execution:<event>`, then legacy `<event>`. */
+/** Live HTTP requests and responses of one project execution. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run that is not a functional run of a project is closed before accept; nothing is replayed, and every event is sent twice: `execution:<event>`, then legacy `<event>`. */
 export type ExecutionServerFrame = ExecutionApiRequest | ExecutionApiRequestLegacy | ExecutionApiResponse | ExecutionApiResponseLegacy | ExecutionComplete | ExecutionCompleteLegacy | ExecutionHeartbeat;
 
 export type ExecutionClientFrame = never;
@@ -1000,7 +1000,7 @@ export type FlowGenerationCancel = {
 };
 export type FlowGenerationCancelBody = Omit<FlowGenerationCancel, "type">;
 
-/** Progress of one flow generation (POST /api/v1/projects/{project_id}/flows/generate-async) or regeneration (POST .../flows/{flow_id}/regenerate). On connect the server sends one frame of the stored run state: progress if running, complete/error/cancelled if ended, nothing if pending or unknown; the socket is never closed by the server. No credentials are presented. */
+/** Progress of one flow generation (POST /api/v1/projects/{project_id}/flows/generate-async) or regeneration (POST .../flows/{flow_id}/regenerate). On connect the server sends one frame of the stored run state: progress if running, complete/error/cancelled if ended, nothing if pending; the socket is never closed by the server. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run unknown to the database is closed before accept. */
 export type FlowGenerationServerFrame = FlowGenerationProgress | FlowGenerationComplete | FlowGenerationError | FlowGenerationCancelled;
 
 export type FlowGenerationClientFrame = FlowGenerationCancel;
@@ -1192,14 +1192,14 @@ export type GatlingExecutionPong = "pong";
 /** Client keepalive; server answers "pong". Any other text is ignored. */
 export type GatlingExecutionPing = "ping";
 
-/** Live updates of one Gatling execution: phase, run log, terminal status, and Prometheus-derived live metrics. Handshake requires query project_id (owning the execution) and token (>=16 chars); denial closes before accept. No state replay on connect; status/log/complete frames are sent twice (gatling:-prefixed, then unprefixed). Server never closes after completion. */
+/** Live updates of one Gatling execution: phase, run log, terminal status, and Prometheus-derived live metrics. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. The query project_id names the project that must own the execution. No state replay on connect; status/log/complete frames are sent twice (gatling:-prefixed, then unprefixed). Server never closes after completion. */
 export type GatlingExecutionServerFrame = GatlingExecutionStatusUpdate | GatlingExecutionLegacyStatusUpdate | GatlingExecutionLog | GatlingExecutionLegacyLog | GatlingExecutionComplete | GatlingExecutionLegacyComplete | GatlingExecutionHeartbeat | GatlingLiveMetrics | GatlingLivePerRequest | GatlingLiveError;
 
 export type GatlingExecutionClientFrame = never;
 
 // ---- gatlingExecutionLive: /ws/gatling/executions/{execution_id}/live
 
-/** Alias of /ws/gatling/executions/{execution_id}: same handler, checks and frames. Handshake requires query project_id (owning the execution) and token (>=16 chars); denial closes before accept. No state replay on connect; status/log/complete frames are sent twice (gatling:-prefixed, then unprefixed). Server never closes after completion. */
+/** Alias of /ws/gatling/executions/{execution_id}: same handler, checks and frames. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. The query project_id names the project that must own the execution. No state replay on connect; status/log/complete frames are sent twice (gatling:-prefixed, then unprefixed). Server never closes after completion. */
 export type GatlingExecutionLiveServerFrame = GatlingExecutionStatusUpdate | GatlingExecutionLegacyStatusUpdate | GatlingExecutionLog | GatlingExecutionLegacyLog | GatlingExecutionComplete | GatlingExecutionLegacyComplete | GatlingExecutionHeartbeat | GatlingLiveMetrics | GatlingLivePerRequest | GatlingLiveError;
 
 export type GatlingExecutionLiveClientFrame = never;
@@ -1293,7 +1293,7 @@ export type GatlingFeederValidationFailed = {
 };
 export type GatlingFeederValidationFailedBody = GatlingFeederValidationFailed["payload"];
 
-/** Progress of AI feeder generation (run_id from POST /api/v1/projects/{project_id}/gatling/feeders/generate-async) and column-regeneration events (run_id chosen by the client in POST .../feeders/{feeder_id}/regenerate-column). Accepted immediately; frames sent before connect are lost. No credentials are presented. */
+/** Progress of AI feeder generation (run_id from POST /api/v1/projects/{project_id}/gatling/feeders/generate-async) and column-regeneration events (run_id chosen by the client in POST .../feeders/{feeder_id}/regenerate-column). Accepted right after the handshake; frames sent before connect are lost. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. */
 export type GatlingFeederServerFrame = GatlingFeederProgress | GatlingFeederComplete | GatlingFeederError | GatlingFeederSourceDecided | GatlingFeederRecipeReceived | GatlingFeederBudgetFallback | GatlingFeederValidationFailed;
 
 export type GatlingFeederClientFrame = never;
@@ -1616,7 +1616,7 @@ export type HealthCheckCancel = {
 };
 export type HealthCheckCancelBody = Omit<HealthCheckCancel, "type">;
 
-/** Streams a health check started by POST /api/scenarios/{scenario_id}/health-check. No credentials are presented. Nothing is sent on connect and earlier frames are not replayed. */
+/** Streams a health check started by POST /api/scenarios/{scenario_id}/health-check. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. Nothing is sent on connect and earlier frames are not replayed. */
 export type HealthCheckServerFrame = HealthCheckProgress | HealthCheckComplete | HealthCheckError | HealthCheckCancelled;
 
 export type HealthCheckClientFrame = HealthCheckCancel;
@@ -2013,7 +2013,7 @@ export type PayloadGenError = {
 };
 export type PayloadGenErrorBody = PayloadGenError["payload"];
 
-/** Streams payload generation started by POST /api/v1/projects/{project_id}/generate-payloads-async; after complete the ZIP is fetched from GET /api/v1/projects/{project_id}/generate-payloads/{run_id}/download. No credentials are presented. Nothing is sent on connect and earlier frames are not replayed; client frames are read and discarded. */
+/** Streams payload generation started by POST /api/v1/projects/{project_id}/generate-payloads-async; after complete the ZIP is fetched from GET /api/v1/projects/{project_id}/generate-payloads/{run_id}/download. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. Nothing is sent on connect and earlier frames are not replayed; client frames are read and discarded. */
 export type PayloadGenServerFrame = PayloadGenProgress | PayloadGenComplete | PayloadGenError;
 
 export type PayloadGenClientFrame = never;
@@ -2034,7 +2034,7 @@ export type ProjectExecutionPong = "pong";
 /** Client keep-alive; any other text frame is ignored. */
 export type ProjectExecutionPing = "ping";
 
-/** Keep-alive socket for one execution run. Before accept it requires a `token` query parameter of at least 16 characters and an execution run `execution_id` whose flow's spec belongs to `project_id`; then sends only heartbeats and pong replies, no run events. */
+/** Keep-alive socket for one execution run. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. The execution run `execution_id` must be a functional run of `project_id`; then sends only heartbeats and pong replies, no run events. */
 export type ProjectExecutionServerFrame = ProjectExecutionHeartbeat;
 
 export type ProjectExecutionClientFrame = never;
@@ -2282,7 +2282,7 @@ export type ProjectSetupPing = {
 };
 export type ProjectSetupPingBody = Omit<ProjectSetupPing, "type">;
 
-/** Progress of one project setup run: analysis, then project creation. No credentials are presented. On connect sends `project-setup:connected`, then `project-setup:snapshot` when the run exists; every frame is `{type, payload}`. */
+/** Progress of one project setup run: analysis, then project creation. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A setup run the caller may not read is closed before accept. On connect sends `project-setup:connected`, then `project-setup:snapshot` when the run exists; every frame is `{type, payload}`. */
 export type ProjectSetupServerFrame = ProjectSetupConnected | ProjectSetupSnapshot | ProjectSetupProgress | ProjectSetupLog | ProjectSetupReadiness | ProjectSetupAnalysisComplete | ProjectSetupProjectCreated | ProjectSetupComplete | ProjectSetupError | ProjectSetupPong;
 
 export type ProjectSetupClientFrame = ProjectSetupPing;
@@ -2412,7 +2412,7 @@ export type RefineCancelled = {
 };
 export type RefineCancelledBody = RefineCancelled["payload"];
 
-/** Progress and outcome of a background refinement started by POST /api/v1/projects/{project_id}/flow-suggestions/refine. The first frame is the job's current state (last progress, or its outcome); an unknown job gets an error frame and close 4404. The server does not close after an outcome frame. No credentials are presented. */
+/** Progress and outcome of a background refinement started by POST /api/v1/projects/{project_id}/flow-suggestions/refine. The first frame is the job's current state (last progress, or its outcome); an unknown job gets an error frame and close 4404. The server does not close after an outcome frame. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. */
 export type RefineServerFrame = RefineProgress | RefineComplete | RefineError | RefineCancelled;
 
 export type RefineClientFrame = never;
@@ -2474,7 +2474,7 @@ export type GatlingScenarioCancelled = {
 };
 export type GatlingScenarioCancelledBody = GatlingScenarioCancelled["payload"];
 
-/** Progress and outcome of an async scenario generation or regeneration. Progress is sent only to sockets connected at the time; a socket connecting after the run ended first receives the cached outcome frame (handed to one connect only). The server never closes the socket. No credentials are presented. */
+/** Progress and outcome of an async scenario generation or regeneration. Progress is sent only to sockets connected at the time; a socket connecting after the run ended first receives the cached outcome frame (handed to one connect only). The server never closes the socket. Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. */
 export type ScenarioServerFrame = GatlingScenarioProgress | GatlingScenarioComplete | GatlingScenarioError | GatlingScenarioCancelled;
 
 export type ScenarioClientFrame = never;
@@ -2588,7 +2588,7 @@ export type TestTypesError = {
 };
 export type TestTypesErrorBody = TestTypesError["payload"];
 
-/** Live progress of an AI test type run started by POST /api/v1/projects/{project_id}/test-types/suggest-async or generate-async. Nothing is replayed on connect; frames sent before the socket joined are lost (GET .../test-types/suggest/{run_id} holds the outcome). No credentials are presented. */
+/** Live progress of an AI test type run started by POST /api/v1/projects/{project_id}/test-types/suggest-async or generate-async. Nothing is replayed on connect; frames sent before the socket joined are lost (GET .../test-types/suggest/{run_id} holds the outcome). Handshake requires a principal (a signed session, or an API token in the Authorization header; ?token= is never read and an API token in it is refused) with at least the viewer role and, for a token, the read scope in the run's project; a refusal closes before accept. A run id this process has not recorded is watched only when the handshake names its project (?project_id=, for a client that connects before the run starts); otherwise the handshake is closed. */
 export type TestTypesServerFrame = TestTypesProgress | TestTypesComplete | TestTypesError;
 
 export type TestTypesClientFrame = never;
@@ -2842,12 +2842,12 @@ export const CHANNELS = {
   analysis: {
     address: "/ws/gatling-analysis/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-analysis:progress", "gatling-analysis:complete", "gatling-analysis:error"],
     clientTypes: [],
     terminalFrames: ["gatling-analysis:complete", "gatling-analysis:error"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"analyze_execution_async_api_v1_projects__project_id__gatling_executions__execution_id__analyze_async_post","parameter":"run_id","source":"response"}],
     envelopes: { "gatling-analysis:progress": "payload", "gatling-analysis:complete": "payload", "gatling-analysis:error": "payload" },
@@ -2857,12 +2857,12 @@ export const CHANNELS = {
   batch: {
     address: "/ws/batch-generation/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["batch-generation:basket-progress", "batch-generation:basket-complete", "batch-generation:basket-error", "batch-generation:complete", "batch-generation:error"],
     clientTypes: [],
     terminalFrames: ["batch-generation:complete", "batch-generation:error"],
     replay: {"mode":"events"},
-    closeCodes: {"4404":"Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found."},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"batch_generate_flows_api_v1_projects__project_id__flow_suggestions_batch_generate_post","parameter":"run_id","source":"response"}],
     envelopes: { "batch-generation:basket-progress": "payload", "batch-generation:basket-complete": "payload", "batch-generation:basket-error": "payload", "batch-generation:complete": "payload", "batch-generation:error": "payload" },
@@ -2887,12 +2887,12 @@ export const CHANNELS = {
   execution: {
     address: "/ws/executions/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["execution:api_request", "api_request", "execution:api_response", "api_response", "execution:execution_complete", "execution_complete", "heartbeat"],
     clientTypes: [],
     terminalFrames: ["execution:execution_complete", "execution_complete"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not found."},
     requiresOrigin: false,
     startedBy: [{"field":"execution_id","operationId":"execute_adhoc_api_v1_projects__project_id__execute_post","parameter":"run_id","source":"response"},{"field":"execution_id","operationId":"retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post","parameter":"run_id","source":"response"}],
     envelopes: { "execution:api_request": "flat", "api_request": "flat", "execution:api_response": "flat", "api_response": "flat", "execution:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat" },
@@ -2902,12 +2902,12 @@ export const CHANNELS = {
   flowGeneration: {
     address: "/ws/flow-generation/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["flow-generation:progress", "flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
     clientTypes: ["flow-generation:cancel"],
     terminalFrames: ["flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
     replay: {"mode":"state"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not found."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"generate_flow_async_api_v1_projects__project_id__flows_generate_async_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post","parameter":"run_id","source":"response"}],
     envelopes: { "flow-generation:progress": "payload", "flow-generation:complete": "payload", "flow-generation:error": "payload", "flow-generation:cancelled": "payload", "flow-generation:cancel": "flat" },
@@ -2917,12 +2917,12 @@ export const CHANNELS = {
   gatlingExecution: {
     address: "/ws/gatling/executions/{execution_id}",
     params: ["execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
     clientTypes: [],
     terminalFrames: ["gatling:execution_complete", "execution_complete"],
     replay: {"mode":"none"},
-    closeCodes: {"4001":"token missing or shorter than 16 characters","4003":"project_id missing, execution not in that project, or check failed","4404":"execution not found"},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the project, an API token without the read scope or pinned to another project, project_id missing, or the execution not in that project.","4404":"execution not found"},
     requiresOrigin: false,
     startedBy: [{"field":"id","operationId":"start_execution_api_v1_projects__project_id__gatling_executions_post","parameter":"execution_id","source":"response"},{"field":"execution_id","operationId":"execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post","parameter":"execution_id","source":"response"},{"field":"execution_id","operationId":"execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post","parameter":"execution_id","source":"response"}],
     envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
@@ -2932,12 +2932,12 @@ export const CHANNELS = {
   gatlingExecutionLive: {
     address: "/ws/gatling/executions/{execution_id}/live",
     params: ["execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
     clientTypes: [],
     terminalFrames: ["gatling:execution_complete", "execution_complete"],
     replay: {"mode":"none"},
-    closeCodes: {"4001":"token missing or shorter than 16 characters","4003":"project_id missing, execution not in that project, or check failed","4404":"execution not found"},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the project, an API token without the read scope or pinned to another project, project_id missing, or the execution not in that project.","4404":"execution not found"},
     requiresOrigin: false,
     startedBy: [{"field":"id","operationId":"start_execution_api_v1_projects__project_id__gatling_executions_post","parameter":"execution_id","source":"response"},{"field":"execution_id","operationId":"execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post","parameter":"execution_id","source":"response"},{"field":"execution_id","operationId":"execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post","parameter":"execution_id","source":"response"}],
     envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
@@ -2947,12 +2947,12 @@ export const CHANNELS = {
   gatlingFeeder: {
     address: "/ws/gatling-feeder/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
     clientTypes: [],
     terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post","parameter":"run_id","source":"request"}],
     envelopes: { "gatling-feeder:progress": "payload", "gatling-feeder:complete": "payload", "gatling-feeder:error": "payload", "feeder.source_decided": "payload", "feeder.recipe_received": "payload", "feeder.budget_fallback": "payload", "feeder.validation_failed": "payload" },
@@ -2977,12 +2977,12 @@ export const CHANNELS = {
   healthCheck: {
     address: "/ws/health-check/{session_id}",
     params: ["session_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["progress", "complete", "error", "cancelled"],
     clientTypes: ["cancel"],
     terminalFrames: ["complete", "error", "cancelled"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"session_id","operationId":"trigger_health_check_api_scenarios__scenario_id__health_check_post","parameter":"session_id","source":"response"}],
     envelopes: { "progress": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "cancel": "flat" },
@@ -3007,12 +3007,12 @@ export const CHANNELS = {
   payloadGen: {
     address: "/ws/payload-gen/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["payload-gen:progress", "payload-gen:complete", "payload-gen:error"],
     clientTypes: [],
     terminalFrames: ["payload-gen:complete", "payload-gen:error"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"generate_payloads_async_api_v1_projects__project_id__generate_payloads_async_post","parameter":"run_id","source":"response"}],
     envelopes: { "payload-gen:progress": "payload", "payload-gen:complete": "payload", "payload-gen:error": "payload" },
@@ -3022,12 +3022,12 @@ export const CHANNELS = {
   projectExecution: {
     address: "/ws/projects/{project_id}/executions/{execution_id}",
     params: ["project_id", "execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["heartbeat"],
     clientTypes: [],
     terminalFrames: [],
     replay: {"mode":"none"},
-    closeCodes: {"1008":"Token missing or under 16 chars, or run not found in project (before accept)","1013":"100 connections server-wide or 10 for this execution (before accept)"},
+    closeCodes: {"1013":"100 connections server-wide or 10 for this execution (before accept)","4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: execution_id is not a functional run of project_id."},
     requiresOrigin: false,
     startedBy: [{"field":"execution_id","operationId":"execute_adhoc_api_v1_projects__project_id__execute_post","parameter":"execution_id","source":"response"},{"field":"execution_id","operationId":"retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post","parameter":"execution_id","source":"response"}],
     envelopes: { "heartbeat": "flat" },
@@ -3037,12 +3037,12 @@ export const CHANNELS = {
   projectSetup: {
     address: "/ws/project-setup/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["project-setup:connected", "project-setup:snapshot", "project-setup:progress", "project-setup:log", "project-setup:readiness", "project-setup:analysis_complete", "project-setup:project_created", "project-setup:complete", "project-setup:error", "project-setup:pong"],
     clientTypes: ["project-setup:ping"],
     terminalFrames: ["project-setup:complete", "project-setup:error"],
     replay: {"mode":"state"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not found."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"analyze_project_setup_api_v1_project_setup_analyze_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"analyze_project_setup_for_project_api_v1_projects__project_id__setup_analyze_post","parameter":"run_id","source":"response"}],
     envelopes: { "project-setup:connected": "payload", "project-setup:snapshot": "payload", "project-setup:progress": "payload", "project-setup:log": "payload", "project-setup:readiness": "payload", "project-setup:analysis_complete": "payload", "project-setup:project_created": "payload", "project-setup:complete": "payload", "project-setup:error": "payload", "project-setup:pong": "payload", "project-setup:ping": "flat" },
@@ -3052,12 +3052,12 @@ export const CHANNELS = {
   refine: {
     address: "/ws/flow-suggestions-refine/{job_id}",
     params: ["job_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["flow-suggestions-refine:progress", "flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
     clientTypes: [],
     terminalFrames: ["flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
     replay: {"mode":"state"},
-    closeCodes: {"4404":"Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found."},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found."},
     requiresOrigin: false,
     startedBy: [{"field":"job_id","operationId":"suggest_refined_api_v1_projects__project_id__flow_suggestions_refine_post","parameter":"job_id","source":"response"}],
     envelopes: { "flow-suggestions-refine:progress": "payload", "flow-suggestions-refine:complete": "payload", "flow-suggestions-refine:error": "payload", "flow-suggestions-refine:cancelled": "payload" },
@@ -3067,12 +3067,12 @@ export const CHANNELS = {
   scenario: {
     address: "/ws/gatling-scenario/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-scenario:progress", "gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
     clientTypes: [],
     terminalFrames: ["gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
     replay: {"mode":"state","once":true},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"generate_scenario_async_api_v1_projects__project_id__gatling_scenarios_generate_async_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"regenerate_scenario_async_api_v1_projects__project_id__gatling_scenarios__scenario_id__regenerate_async_post","parameter":"run_id","source":"response"}],
     envelopes: { "gatling-scenario:progress": "payload", "gatling-scenario:complete": "payload", "gatling-scenario:error": "payload", "gatling-scenario:cancelled": "payload" },
@@ -3082,12 +3082,12 @@ export const CHANNELS = {
   testTypes: {
     address: "/ws/test-types/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["test-types:progress", "test-types:complete", "test-types:error"],
     clientTypes: [],
     terminalFrames: ["test-types:complete", "test-types:error"],
     replay: {"mode":"none"},
-    closeCodes: {},
+    closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"generate_test_types_async_api_v1_projects__project_id__test_types_generate_async_post","parameter":"run_id","source":"response"}],
     envelopes: { "test-types:progress": "payload", "test-types:complete": "payload", "test-types:error": "payload" },

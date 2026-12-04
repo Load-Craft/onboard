@@ -8,10 +8,14 @@ import type { OpOutput } from '../../../src/http/operation.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
 import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { operationsOf, type StoredSpec } from './setup.js';
+import {
+  effectiveOfEnvironment,
+  environmentView,
+  type StoredEnvironment,
+} from '../environmentView.js';
 
 type AgentGuidanceEntry = components['schemas']['AgentGuidanceEntry'];
 type ProjectDetail = components['schemas']['ProjectDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type EffectiveEnvironmentResponse = components['schemas']['EffectiveEnvironmentResponse'];
 type AsyncAPISpecDetailResponse = components['schemas']['AsyncAPISpecDetailResponse'];
 type AsyncAPISpecSummary = components['schemas']['AsyncAPISpecSummary'];
@@ -270,9 +274,9 @@ export function seedProjectNotes(
 export function seedEnvironment(
   store: Store,
   projectId: string,
-  fields: Partial<EnvironmentResponse> & Pick<EnvironmentResponse, 'id' | 'name'>,
-): EnvironmentResponse {
-  const record: EnvironmentResponse = {
+  fields: Partial<StoredEnvironment> & Pick<StoredEnvironment, 'id' | 'name'>,
+): StoredEnvironment {
+  const record: StoredEnvironment = {
     project_id: projectId,
     description: null,
     base_url: 'https://api.example.test',
@@ -291,7 +295,7 @@ export function seedEnvironment(
     last_conformance: null,
     ...fields,
   };
-  return store.collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments).insert(record);
+  return store.collection<StoredEnvironment>(SHOP_COLLECTIONS.environments).insert(record);
 }
 
 function requireStoredProject(store: Store, id: string): void {
@@ -300,12 +304,12 @@ function requireStoredProject(store: Store, id: string): void {
     .require(id, `Project not found: ${id}`);
 }
 
-function environmentOf(store: Store, projectId: string, id: string): EnvironmentResponse {
+function environmentOf(store: Store, projectId: string, id: string): StoredEnvironment {
   store
     .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
     .require(projectId, `Project not found: ${projectId}`);
   const found = store
-    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+    .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
     .require(id, `Environment not found: ${id}`);
   if (found.project_id !== projectId) {
     throw new FakeHttpError(400, { detail: 'Environment does not belong to this project' });
@@ -330,12 +334,12 @@ function maskedItems(
 }
 
 /** `GET …/effective`: the headers and variables of the parent fill in what the child lacks. */
-function effectiveOf(store: Store, env: EnvironmentResponse): EffectiveEnvironmentResponse {
+function effectiveOf(store: Store, env: StoredEnvironment): EffectiveEnvironmentResponse {
   const parent =
     env.parent_environment_id == null
       ? undefined
       : store
-          .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+          .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
           .get(env.parent_environment_id);
   return {
     environment_id: env.id,
@@ -358,6 +362,7 @@ function effectiveOf(store: Store, env: EnvironmentResponse): EffectiveEnvironme
     },
     conformance_summary: null,
     probe: null,
+    ...effectiveOfEnvironment(store, env),
   };
 }
 
@@ -480,12 +485,12 @@ export function registerProjectModuleRoutes(fake: Fake): void {
       .collection<{ id: string }>(SHOP_COLLECTIONS.projects)
       .require(projectId, `Project not found: ${projectId}`);
     const found = store
-      .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+      .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
       .list((env) => env.project_id === projectId && env.is_default)[0];
     if (found === undefined) {
       throw new FakeHttpError(404, { detail: 'No default environment for this project' });
     }
-    return { status: 200, body: found };
+    return { status: 200, body: environmentView(store, found) };
   });
 
   fake.route(
@@ -493,7 +498,10 @@ export function registerProjectModuleRoutes(fake: Fake): void {
     '/api/v1/projects/{project_id}/environments/{environment_id}',
     (req, store) => ({
       status: 200,
-      body: environmentOf(store, req.params.project_id, req.params.environment_id),
+      body: environmentView(
+        store,
+        environmentOf(store, req.params.project_id, req.params.environment_id),
+      ),
     }),
   );
 

@@ -46,6 +46,8 @@ export interface OperationPlan<V> {
    * that starts the work carries it as its session id. `start` gets it.
    */
   readonly newId?: StartOrJoin<V>['newId'];
+  /** With `newId`: what the handshake of the connection made before the start names besides the path. */
+  readonly connectQuery?: StartOrJoin<V>['connectQuery'];
   /** An operation older than this is not joined; default 30 minutes. */
   readonly maxAgeMs?: number;
 }
@@ -72,6 +74,7 @@ export function startOperation<S, D, V, C extends KindChannel>(
     matches: plan.matches,
     start: plan.start,
     ...(plan.newId === undefined ? {} : { newId: plan.newId }),
+    ...(plan.connectQuery === undefined ? {} : { connectQuery: plan.connectQuery }),
     ...(plan.maxAgeMs === undefined ? {} : { maxAgeMs: plan.maxAgeMs }),
   });
 }

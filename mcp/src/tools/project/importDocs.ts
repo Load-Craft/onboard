@@ -118,7 +118,7 @@ async function findTarget(
   return {
     id: handle.id,
     name: handle.name,
-    protected: record?.protected !== false,
+    protected: record?.effectiveProtected !== false,
     headerNames: fixedHeaderNames(records),
   };
 }

@@ -11224,6 +11224,18 @@ export interface components {
             auth: components["schemas"]["EffectiveAuth"];
             conformance_summary?: components["schemas"]["ConformanceSummary"] | null;
             /**
+             * Effective Protected
+             * @description Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent
+             */
+            effective_protected: boolean;
+            /**
+             * Effective Workload Caps
+             * @description The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none
+             */
+            effective_workload_caps: {
+                [key: string]: unknown;
+            } | null;
+            /**
              * Environment Id
              * Format: uuid
              */
@@ -11579,6 +11591,18 @@ export interface components {
             };
             /** Description */
             description?: string | null;
+            /**
+             * Effective Protected
+             * @description Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent
+             */
+            effective_protected: boolean;
+            /**
+             * Effective Workload Caps
+             * @description The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none
+             */
+            effective_workload_caps: {
+                [key: string]: unknown;
+            } | null;
             /** Frontend Url */
             frontend_url?: string | null;
             /**

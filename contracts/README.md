@@ -7,7 +7,9 @@ AsyncAPI 3.0 description of all 17 channels, written from the backend code (prov
 are from the backend's side: `send` is server to client; an operation points at the messages of its channel (`#/channels/<id>/messages/<name>`).
 
 - **Channel.** `address` (with `/ws`, path parameters in braces), `operations` with `security`
-  (`bearerToken`, `sessionCookie`; none when the connection presents nothing), `x-close-codes`.
+  (`bearerToken`, `sessionCookie`; since the backend's access rule of 3ef608766 every channel admits only an
+  authenticated watcher, so every operation declares one; `mcp/test/ws.security.contract.test.ts`
+  fails when a channel the plugin opens does not declare `bearerToken`), `x-close-codes`.
 - **Channel metadata.** Every channel has five extensions, read by the generator into `CHANNELS` and
   checked by `mcp/test/ws.meta.test.ts`: `x-terminal-frames` (wire types of the server frames that end a
   run; a twin pair lists the prefixed frame first), `x-replay` (`mode` `none`, `state` or `events`: what the
@@ -40,10 +42,10 @@ repeat what the document says, a test compares them. Client frames are flat on t
 
 | Channel    | Path                                                         | Envelope | Connection presents   |
 | ---------- | ------------------------------------------------------------ | -------- | --------------------- |
-| `refine`   | `/ws/flow-suggestions-refine/{job_id}`                       | payload  | nothing               |
-| `batch`    | `/ws/batch-generation/{run_id}`                              | payload  | nothing               |
-| `scenario` | `/ws/gatling-scenario/{run_id}`                              | payload  | nothing               |
-| `analysis` | `/ws/gatling-analysis/{run_id}`                              | payload  | nothing               |
+| `refine`   | `/ws/flow-suggestions-refine/{job_id}`                       | payload  | identity              |
+| `batch`    | `/ws/batch-generation/{run_id}`                              | payload  | identity              |
+| `scenario` | `/ws/gatling-scenario/{run_id}`                              | payload  | identity              |
+| `analysis` | `/ws/gatling-analysis/{run_id}`                              | payload  | identity              |
 | `har`      | `/ws/projects/{pid}/har/{sid}`                               | payload  | identity              |
 | `describe` | `/ws/projects/{pid}/scenario-from-description/runs/{run_id}` | flat     | identity and `Origin` |
 

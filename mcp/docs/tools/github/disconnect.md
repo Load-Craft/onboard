@@ -28,7 +28,7 @@ scenarios). No cost line (the catalog names none); the undo line says the user l
 ## Log and undo
 
 args `Disconnect the project from {repo}`, result `disconnected`; the entry of call 1 is `queued`, the one that ran carries
-`consent.via: client_dialog`. No undo is kept: linking again needs a token, which never reaches the log, and `github_connect` is not offered to the model.
+`consent.via: client_dialog`. No undo is kept: only a person signed in to the LoadCraft web app links a repository again (`github_connect` only says so).
 
 ## State
 

@@ -15,11 +15,12 @@ import {
   registerConformanceRoute,
 } from '../../fake-backend/routes/documentation.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
+import { seedEnvironment } from '../../fake-backend/routes/project.js';
 import { registerProjectRoutes } from '../../fake-backend/routes/projects.js';
 import { registerSetupRoutes } from '../../fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from '../../fake-backend/routes/suggestions.js';
 import type { Fake, FakeCall } from '../../fake-backend/server.js';
-import { seedShop } from '../../fake-backend/worlds/shop.js';
+import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
 import { settleClock } from '../../helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 
@@ -158,6 +159,26 @@ describe('project_check_env', () => {
     expect(env(environments, 'perf').api).toEqual({ status: 'ok', ms: 42 });
     expect(env(environments, 'perf').frontend).toEqual({ status: 'ok', ms: 58 });
     expect(text).toContain('connection ok: perf, qa, dev, prod (API and frontend)');
+  });
+
+  it('a child of a protected environment that sets nothing itself is shown protected, held to the limit of its parent', async () => {
+    const r = await rig();
+    const projectId = await withEnvironments(r, SHOP_ENVIRONMENTS);
+    const qa = r.fake.store
+      .collection<{ id: string; name: string; project_id: string }>(SHOP_COLLECTIONS.environments)
+      .list((item) => item.project_id === projectId && item.name === 'qa')[0];
+    if (qa === undefined) throw new Error('no qa');
+    seedEnvironment(r.fake.store, projectId, {
+      id: 'c0ffee00-0000-4000-8000-0000000000c1',
+      name: 'qa-child',
+      base_url: 'https://api.qa.example.com',
+      parent_environment_id: qa.id,
+    });
+    const { environments } = await check(r, { environment: 'qa-child' });
+    expect(env(environments, 'qa-child')).toMatchObject({
+      protected: true,
+      caps: { maxVu: 100, maxRps: 20 },
+    });
   });
 
   it('called again probes again and writes nothing', async () => {

@@ -152,16 +152,16 @@ describe('contract file shape', () => {
   it('declares connection requirements per channel', () => {
     const requires = Object.fromEntries(CHANNELS.map((c) => [c, contract.channels[c]?.requires]));
     expect(requires).toEqual({
-      refine: 'none',
-      batch: 'none',
-      scenario: 'none',
-      analysis: 'none',
+      refine: 'identity',
+      batch: 'identity',
+      scenario: 'identity',
+      analysis: 'identity',
       har: 'identity',
       describe: 'identity_and_origin',
-      healthCheck: 'none',
-      testTypes: 'none',
-      payloadGen: 'none',
-      gatlingFeeder: 'none',
+      healthCheck: 'identity',
+      testTypes: 'identity',
+      payloadGen: 'identity',
+      gatlingFeeder: 'identity',
       gatlingExecution: 'identity',
     });
   });

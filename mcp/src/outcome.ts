@@ -17,6 +17,7 @@ export const LINK_KEYS = [
   'link.compare',
   'link.projects',
   'link.flows',
+  'link.githubSync',
 ] as const;
 
 /** Dictionary key of the user-visible link label (resolved by the i18n layer). */

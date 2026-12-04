@@ -14,6 +14,7 @@ import { withStartLock } from '../../../src/tools/run/start.js';
 import { registerAllRoutes } from '../../fake-backend/routes/index.js';
 import { seedFeederUsers } from '../../fake-backend/routes/dataWrites.js';
 import { planProbe, probeBodies, type ProbePlan } from '../../fake-backend/routes/dataProbe.js';
+import { seedEnvironment } from '../../fake-backend/routes/project.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
   seedShop,
@@ -417,6 +418,75 @@ describe('data_check_dataset: level 2, and level 3 on a protected environment', 
     expect(code(result), result.text).toBe('data_check_env_changed');
     expect(probes(r)).toHaveLength(1);
     expect(probeBodies(r.fake.store).every((body) => body.confirm_protected !== true)).toBe(true);
+  });
+
+  // perf inherits from `base`: perf sets no protection of its own, so only the protection `base` passes
+  // on (effective_protected) says whether the check signs in on a protected environment.
+  const BASE = 'b4a5e6f7-1c2d-4e3f-9a0b-1c2d3e4f5a6b';
+  const underBase =
+    (baseProtected: boolean) =>
+    (fake: Fake): void => {
+      seedEnvironment(fake.store, PROJECT, {
+        id: BASE,
+        name: 'base',
+        protected: baseProtected,
+        workload_caps: baseProtected ? { max_vu: 5 } : null,
+      });
+      fake.store
+        .collection(SHOP_COLLECTIONS.environments)
+        .update(ENV, { parent_environment_id: BASE });
+    };
+  const protectBase = (fake: Fake): void => {
+    fake.store.collection(SHOP_COLLECTIONS.environments).update(BASE, { protected: true });
+  };
+
+  it('a child of a protected environment is a level-3 card, and only its yes sends confirm_protected true', async () => {
+    const who = person();
+    const r = await rig({ who, setup: underBase(true) });
+    const card = await call(r);
+    const lines = card.text.split('\n');
+    expect(lines[0]).toBe('Consent needed (level 3) · Check dataset konta against perf');
+    expect(lines[1]).toBe(
+      '  PROTECTED environment "perf": the check signs in there with a real account of the dataset.',
+    );
+    expect(probes(r)).toEqual([]);
+    const done = await call(r);
+    expect(done.isError, done.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    expect(probeBodies(r.fake.store).map((body) => body.confirm_protected)).toEqual([true]);
+  });
+
+  it('after the backend asks for the confirmation, the next call is the protected card, not the same one again', async () => {
+    const who = person();
+    const r = await rig({
+      who,
+      setup: (fake) => {
+        underBase(false)(fake);
+        fake.faults.next('POST', PROBE, {
+          status: 409,
+          body: {
+            detail: {
+              code: 'protected_environment_requires_confirmation',
+              message: 'confirm',
+              environment_name: 'perf',
+            },
+          },
+        });
+      },
+    });
+    expect((await call(r)).text).toContain('(level 2)');
+    // the parent turned protected after the card: the backend asks for the confirmation
+    const refused = await call(r);
+    expect(code(refused), refused.text).toBe('data_check_env_changed');
+    protectBase(r.fake);
+    const next = await call(r);
+    expect(next.isError, next.text).toBe(false);
+    expect(next.text).toContain('(level 3)');
+    expect(next.text).toContain('PROTECTED environment "perf"');
+    const done = await call(r);
+    expect(done.isError, done.text).toBe(false);
+    expect(probes(r)).toHaveLength(2);
+    expect(probeBodies(r.fake.store).at(-1)?.confirm_protected).toBe(true);
   });
 
   it('confirm_protected, the environment of the request and a password are not arguments', async () => {

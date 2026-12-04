@@ -594,7 +594,8 @@ export async function checkConformance(
   const records = known ?? (await listEnvironmentRecords(ctx, projectId));
   const target = records.find((item) => item.isDefault);
   if (target === undefined) return undefined;
-  if (target.protected !== false) return { environment: target.name, result: { state: 'skipped' } };
+  if (target.effectiveProtected !== false)
+    return { environment: target.name, result: { state: 'skipped' } };
   try {
     const result = conformanceResult(
       await runConformance(ctx, projectId, target.id),

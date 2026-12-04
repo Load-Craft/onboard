@@ -35,6 +35,8 @@ export interface Links {
   projects(): Link;
   /** The flows of a project, where flows are deleted. */
   flows(pid: string): Link;
+  /** GitHub Sync of a project, where only a person signed in connects a repository. */
+  githubSync(pid: string): Link;
 }
 
 const enc = encodeURIComponent;
@@ -70,5 +72,6 @@ export function createLinks(appUrl: string): Links {
       link('link.compare', project(pid, `/gatling/executions/compare?compare=${enc(a)},${enc(b)}`)),
     projects: () => link('link.projects', `${base}/projects`, true),
     flows: (pid) => link('link.flows', project(pid, '/flows'), true),
+    githubSync: (pid) => link('link.githubSync', project(pid, '/gatling/github'), true),
   };
 }

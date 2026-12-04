@@ -50,6 +50,7 @@ export const en = {
   'link.compare': 'Comparison',
   'link.projects': 'Projects',
   'link.flows': 'Flows',
+  'link.githubSync': 'GitHub Sync',
 
   'operation.channelUnavailable': 'The live channel is unavailable; checking the result every 5 s.',
   'operation.progressNote': '{message} {note}',
@@ -84,6 +85,8 @@ export const en = {
     "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
   'error.needs_browser_session.hint':
     "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account → API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
+  'error.needs_browser_session.hint.github_connect':
+    'Nothing was read or sent. Tell the user to connect the repository in the LoadCraft web app, signed in: GitHub Sync of the project, {link}. No token file is needed for it. Do not retry, not with another token or a new token either: no API token may connect GitHub.',
   'error.not_found.message':
     'LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.',
   'error.not_found.hint':
@@ -703,10 +706,6 @@ export const en = {
     'config.{key} is not a setting of source {source}; it takes: {allowed}',
   'error.invalid_arguments.rule.regenerate_column_config_none':
     'config.{key} is not a setting of source {source}; it takes none',
-  'error.invalid_arguments.rule.github_connect_repo':
-    'repo must be owner/name or an https address on github.com (https://github.com/owner/name), without a login, query or fragment',
-  'error.invalid_arguments.rule.github_connect_branch':
-    'branch is not a branch name (no spaces, control characters, or any of ~ ^ : ? * [ \\)',
   'error.invalid_arguments.rule.flows_delete_one_of': 'give flow_ids or names, not both',
   'error.invalid_arguments.rule.flows_delete_none': 'name the flows: flow_ids or names',
   'error.invalid_arguments.rule.flows_delete_too_many': 'one call names at most 100 flows',

@@ -8,6 +8,7 @@
 import type { Secret } from '../secret.js';
 import { callOperation } from '../http/operation.js';
 import { must, type ApiContext, type SecretApiContext } from './context.js';
+import { inheritedOf } from '../contract/environmentInheritance.js';
 import { capsSchema, probeOf, type EnvProbe } from './status.js';
 
 /** Load limits of a protected environment; a limit the environment does not set is absent. */
@@ -22,8 +23,16 @@ export interface EnvironmentRecord {
   readonly baseUrl: string;
   readonly frontendUrl: string | null;
   readonly isDefault: boolean;
+  /** The environment's own protection flag and limits: what a write of its settings compares with. */
   readonly protected: boolean;
   readonly caps: Caps;
+  /**
+   * Whether runs and probes on the environment need the person's confirmation: its own flag or the
+   * one its parent passes on (`effective_protected`). Every consent card reads this, never `protected`.
+   */
+  readonly effectiveProtected: boolean;
+  /** The limits runs on it are held to: its own, or its parent's when it sets none (`effective_workload_caps`). */
+  readonly effectiveCaps: Caps;
   /** How the last connection test of the environment ended (before the call that read it). */
   readonly probe: EnvProbe;
   /**
@@ -81,6 +90,7 @@ type EnvironmentBody = {
 };
 
 function record(item: EnvironmentBody): EnvironmentRecord {
+  const inherited = inheritedOf(item);
   return {
     id: item.id,
     name: item.name,
@@ -89,6 +99,8 @@ function record(item: EnvironmentBody): EnvironmentRecord {
     isDefault: item.is_default,
     protected: item.protected,
     caps: capsSchema.parse(item.workload_caps),
+    effectiveProtected: inherited.effective_protected,
+    effectiveCaps: capsSchema.parse(inherited.effective_workload_caps),
     probe: probeOf(item.last_probe),
     headers: item.default_headers ?? {},
   };

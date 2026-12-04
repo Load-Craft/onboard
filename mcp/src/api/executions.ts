@@ -12,6 +12,7 @@ import { callOperation } from '../http/operation.js';
 import type { ToolContext } from '../context.js';
 import type { ProfileType } from '../profiles/presets.js';
 import { must, stopRequest, type ApiContext } from './context.js';
+import { inheritedOf } from '../contract/environmentInheritance.js';
 import { reads, type ResponseOf } from '../contract/reads.js';
 
 /** Load limits of an environment; a limit the environment does not set is absent. */
@@ -87,11 +88,13 @@ export async function getRunEnvironment(
   );
   const item = data.items.find((candidate) => candidate.id === environmentId);
   if (item === undefined) throw new ToolError('not_found', { params: { available: '' } });
+  const inherited = inheritedOf(item);
   return {
     id: item.id,
     name: item.name,
-    protected: item.protected,
-    caps: strictCaps(item.workload_caps),
+    // the backend holds the run to these: its own protection and limits, or those its parent passes on
+    protected: inherited.effective_protected,
+    caps: strictCaps(inherited.effective_workload_caps),
     baseUrl: typeof item.base_url === 'string' && item.base_url !== '' ? item.base_url : null,
   };
 }

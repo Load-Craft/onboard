@@ -11,10 +11,10 @@ import type { components } from '../../../src/http/generated/api.js';
 import { FakeHttpError, type Fake, type Store } from '../server.js';
 import { SHOP_COLLECTIONS, type ShopEndpoint } from '../worlds/shop.js';
 import { currentSpec, operationsOf, saveSpecification } from './setup.js';
+import type { StoredEnvironment } from '../environmentView.js';
 
 type ApiMapResponse = components['schemas']['ApiMapResponse'];
 type ConformanceReport = components['schemas']['ConformanceReport'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 
 /** Time stamp of the reports (the handlers have no clock). */
 const CHECKED_AT = '2026-11-22T10:00:00Z';
@@ -216,7 +216,7 @@ export function registerConformanceRoute(fake: Fake): void {
         .collection(SHOP_COLLECTIONS.projects)
         .require(projectId, `Project not found: ${projectId}`);
       const environment = store
-        .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+        .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
         .require(id, `Environment not found: ${id}`);
       const spec = currentSpec(store, projectId);
       const all = spec === undefined ? [] : operations(store, spec.id);

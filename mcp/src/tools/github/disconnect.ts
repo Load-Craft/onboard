@@ -10,7 +10,7 @@
 // that is not linked: nothing to ask and nothing sent. Nothing is sent while an operation of this
 // workspace still runs on the project (`delete_busy`). The card names the repository (the address
 // without userinfo, query and fragment) and the branch; no token is read. No undo is kept: linking
-// again needs a token, which the log does not keep (`github_connect`).
+// again is done in the LoadCraft web app, which no API token may do (`github_connect` says so).
 
 import type { OpOutput } from '../../http/operation.js';
 import {

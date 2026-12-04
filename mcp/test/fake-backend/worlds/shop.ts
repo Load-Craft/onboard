@@ -14,9 +14,9 @@ import { createHash } from 'node:crypto';
 import type { components } from '../../../src/http/generated/api.js';
 import { SHOP_IDS } from '../../golden/index.js';
 import { createIdSource, type Store } from '../store.js';
+import type { StoredEnvironment } from '../environmentView.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type EndpointSummary = components['schemas']['EndpointSummary'];
 type OpenAPISpecSummary = components['schemas']['OpenAPISpecSummary'];
 type TelemetrySource = components['schemas']['TelemetrySource'];
@@ -1097,8 +1097,8 @@ function environment(
   id: string,
   api: string,
   frontend: string,
-  extra: Partial<EnvironmentResponse>,
-): EnvironmentResponse {
+  extra: Partial<StoredEnvironment>,
+): StoredEnvironment {
   return {
     id,
     project_id: PROJECT,
@@ -1161,7 +1161,7 @@ function seedProject(store: Store, endpoints: readonly ShopEndpoint[]): void {
   for (const endpoint of endpoints) endpointCollection.insert(endpoint);
 
   const ids = SHOP_WORLD_IDS.environments;
-  const environments = store.collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments);
+  const environments = store.collection<StoredEnvironment>(SHOP_COLLECTIONS.environments);
   environments.insert(
     environment('perf', ids.perf, PERF_API, 'https://perf.example.com', {
       is_default: true,

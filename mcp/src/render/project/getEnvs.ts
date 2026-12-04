@@ -37,9 +37,10 @@ export interface EnvItem {
   readonly frontend_url: string | null;
   /** Whether a proxy is set; its address is not read. */
   readonly proxy: boolean;
-  /** `null` where the answer does not say (the effective view carries no flags). */
+  /** `null` where the answer does not say (the effective view carries no own flags). */
   readonly is_default: boolean | null;
   readonly is_active: boolean | null;
+  /** What runs on it are held to: its own protection and limits, or those its parent passes on. */
   readonly protected: boolean | null;
   readonly caps: EnvCaps | null;
   /** The environment of the state (`ids.env_id`). */
@@ -50,7 +51,10 @@ export interface EnvItem {
   readonly header_count: number;
   readonly variables: readonly EnvName[];
   readonly variable_count: number;
-  /** The settings taken from the parent, in the effective view only. */
+  /**
+   * The settings taken from the parent: in the effective view the resolved ones, in the list and the
+   * read of one `protected` and `workload_caps` when the parent passes them on (absent when none is).
+   */
   readonly inherited?: readonly string[];
 }
 

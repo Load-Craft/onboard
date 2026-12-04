@@ -20,9 +20,9 @@ import {
   type Store,
 } from '../server.js';
 import { SHOP_COLLECTIONS, SHOP_WORLD_IDS, type ShopEndpoint } from '../worlds/shop.js';
+import type { StoredEnvironment } from '../environmentView.js';
 
 type ProjectDetail = components['schemas']['ProjectDetail'];
-type EnvironmentResponse = components['schemas']['EnvironmentResponse'];
 type SetupStatusResponse = components['schemas']['SetupStatusResponse'];
 type ProjectProfile = components['schemas']['ProjectProfile'];
 type FieldSuggestion = components['schemas']['FieldSuggestion'];
@@ -239,7 +239,7 @@ function setupStatus(store: Store, projectId: string): SetupStatusResponse {
   const project = requireProject(store, projectId);
   const row = rowOf(store, projectId);
   const environments = store
-    .collection<EnvironmentResponse>(SHOP_COLLECTIONS.environments)
+    .collection<StoredEnvironment>(SHOP_COLLECTIONS.environments)
     .list((item) => item.project_id === projectId);
   const validators = validatorsOf(store, projectId);
   const testTypes = testTypesOf(store, projectId);

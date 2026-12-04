@@ -28,6 +28,7 @@ import {
 import { moduleTool } from '../moduleTool.js';
 import { FROM_PANEL_INPUT, isPanelCall } from '../panelRead.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
+import { inheritedOf } from '../../contract/environmentInheritance.js';
 import { pickNamed, workloadOf } from './common.js';
 import { RUN_GET_SAVED } from './meta.generated.js';
 
@@ -84,15 +85,16 @@ async function environmentsOf(ctx: CallContext, projectId: string): Promise<Envi
     const byId = new Map<string, SavedEnvironment>();
     let fallback: SavedEnvironment | null = null;
     for (const env of answer.items) {
+      const { effective_protected: isProtected } = inheritedOf(env);
       byId.set(env.id, {
         name: thirdParty(ctx, env.name, TEXT_LIMIT),
-        protected: env.protected,
+        protected: isProtected,
         isDefault: false,
       });
       if (env.is_default && fallback === null) {
         fallback = {
           name: thirdParty(ctx, env.name, TEXT_LIMIT),
-          protected: env.protected,
+          protected: isProtected,
           isDefault: true,
         };
       }

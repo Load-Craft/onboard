@@ -160,7 +160,7 @@ describe('the four channels the process tools wait on', () => {
     ]);
     expect(CHANNELS.flowGeneration.replay).toEqual({ mode: 'state' });
     expect(CHANNELS.flowGeneration.requiresOrigin).toBe(false);
-    expect(CHANNELS.flowGeneration.closeCodes).toEqual({});
+    expect(Object.keys(CHANNELS.flowGeneration.closeCodes)).toEqual(['4001', '4003', '4404']);
     expect(CHANNELS.flowGeneration.startedBy.map((start) => start.operationId)).toEqual([
       'generate_flow_async_api_v1_projects__project_id__flows_generate_async_post',
       'regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post',

@@ -19,6 +19,8 @@ import { SHOP_IDS, goldenText } from './golden/index.js';
 import { DATA_SENTINEL, registerDataRoutes, seedAutoDatasets } from './fake-backend/routes/data.js';
 import { registerCompositionRoutes } from './fake-backend/routes/compositions.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
+import { answerListWithoutInheritance } from './fake-backend/environmentView.js';
+import { seedEnvironment } from './fake-backend/routes/project.js';
 import {
   PROVISION_BATCHES,
   holdProvision,
@@ -68,6 +70,7 @@ async function rig(
     processServices?: boolean;
     /** The person behind the client (default: one who says yes); `null`: a client that cannot ask. */
     who?: Person | null;
+    setup?: (fake: Fake) => void;
   } = {},
 ): Promise<ToolRig> {
   const who = options.who === undefined ? person() : options.who;
@@ -82,6 +85,7 @@ async function rig(
       registerCompositionRoutes(fake);
       seedShop(fake.store, { stage: 'scenario' });
       seedAutoDatasets(fake.store);
+      options.setup?.(fake);
     },
     fake: { meta: { capabilities: options.capabilities ?? CAPABILITIES } },
     clock: createTestClock(NOW),
@@ -345,6 +349,60 @@ describe('data_create_accounts', () => {
       expect(who.asked).toEqual([]);
     },
   );
+
+  // A child sets no protection of its own: the protection of its parent holds (effective_protected).
+  const childOf =
+    (parent: 'qa' | 'dev', name: string) =>
+    (fake: Fake): void => {
+      seedEnvironment(fake.store, SHOP_IDS.project, {
+        id: `c0ffee00-0000-4000-8000-${parent === 'qa' ? '000000000001' : '000000000002'}`,
+        name,
+        base_url: `https://api.${parent}.example.com`,
+        parent_environment_id: SHOP_WORLD_IDS.environments[parent],
+      });
+    };
+
+  it('asks the person on a child of a protected environment and sends the confirmation after the yes', async () => {
+    const who = person();
+    const r = await rig({ who, setup: childOf('qa', 'qa-child') });
+    const done = await provision(r, 50, {}, { environment: 'qa-child' });
+    expect(done.isError, done.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    expect(who.asked[0]).toContain('qa-child');
+    expect(done.data?.created).toBe(50);
+    expect(batches(r).every((batch) => batch.confirm_protected === true)).toBe(true);
+  });
+
+  it('after a 409 for a child seen unprotected, the next call reads the protection again and asks', async () => {
+    const who = person();
+    const r = await rig({ who, setup: childOf('dev', 'dev-child') });
+    askedAnyway(r);
+    const refused = await provision(r, 50, {}, { environment: 'dev-child' });
+    expect(refused.text).toContain('[provision_environment_changed]');
+    expect(who.asked).toEqual([]);
+    // the parent is protected now: the backend's 409 was about it
+    r.fake.store
+      .collection(SHOP_COLLECTIONS.environments)
+      .update(SHOP_WORLD_IDS.environments.dev, { protected: true });
+    const done = await provision(r, 50, {}, { environment: 'dev-child' });
+    expect(done.isError, done.text).toBe(false);
+    expect(who.asked).toHaveLength(1);
+    expect(batches(r).every((batch) => batch.confirm_protected === true)).toBe(true);
+  });
+
+  it('a server that does not send the protection an environment inherits: backend_too_old, nothing created', async () => {
+    const who = person();
+    const r = await rig({
+      who,
+      setup: (fake) => answerListWithoutInheritance(fake, SHOP_IDS.project),
+    });
+    const refused = await provision(r, 50, {}, { environment: 'qa' });
+    expect(refused.isError, refused.text).toBe(true);
+    expect(refused.text).toMatch(/^\[backend_too_old\]/u);
+    expect(refused.text).toContain('effective_protected');
+    expect(who.asked).toEqual([]);
+    expect(batches(r)).toEqual([]);
+  });
 
   it('does not ask for an unprotected environment', async () => {
     const r = await rig();

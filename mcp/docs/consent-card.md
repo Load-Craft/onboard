@@ -219,7 +219,7 @@ conditional, the lowered and the run tools above.
 
 | Tools                                                       | Why not                                                                                               |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| other secret tools (`github_connect`, `+secret`)            | a secret that enters from the model needs a channel of its own; only an issued one has the gate above |
+| other secret tools (`+secret`)                              | a secret that enters from the model needs a channel of its own; only an issued one has the gate above |
 | traffic to the target (`target_traffic`, reason `traffic`)  | need the checks of a run (protected environment, clamped load)                                        |
 | level by argument other than 1 -> 3 (`consent.by_argument`) | the block, not the tool, must decide which arguments ask                                              |
 | reason `stop`                                               | not piloted                                                                                           |

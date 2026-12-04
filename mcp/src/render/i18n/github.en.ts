@@ -7,7 +7,7 @@ export const githubEn = {
   'github_get_status.linked': 'GitHub link of the project: linked',
   'github_get_status.signed_in': 'GitHub link of the project: signed in, no repository chosen yet',
   'github_get_status.not_linked':
-    'GitHub link of the project: not linked; github_connect links a repository (with a token from an env file), or it is linked in the LoadCraft application.',
+    'GitHub link of the project: not linked; a repository is linked in the LoadCraft web app (GitHub Sync of the project), no API token may link one.',
   'github_get_status.repository': 'repository: {url}{where}',
   'github_get_status.branch_host': ' (branch {branch} on {host})',
   'github_get_status.branch': ' (branch {branch})',
@@ -42,7 +42,7 @@ export const githubEn = {
   'error.github_not_linked.rule.push': 'there is nothing to push to',
   'error.github_not_linked.rule.read': 'there is no repository to read changes from',
   'error.github_not_linked.hint':
-    "Tell the user: a repository is linked with github_connect (a token from an env file; it asks the user) or in the LoadCraft application (the project's GitHub settings). github_get_status shows the link. Do not retry until it is linked.",
+    'Tell the user: a repository is linked in the LoadCraft web app, signed in (GitHub Sync of the project); no API token may link one. github_get_status shows the link. Do not retry until it is linked.',
   // github_get_changes
   'github_get_changes.header': {
     one: '{count} file changed since the last sync:',
@@ -56,37 +56,6 @@ export const githubEn = {
   'github_get_changes.change.modified': 'modified',
   'github_get_changes.change.deleted': 'deleted',
   'github_get_changes.change.other': 'changed',
-  // github_connect
-  'github_connect.card.title': 'Connect the project to {repo}',
-  'github_connect.card.repository': 'Repository: {repo}',
-  'github_connect.card.branch': 'Branch: {branch}',
-  'github_connect.card.token_from': 'Token from: {file} (key {key})',
-  'github_connect.card.content': 'File content: {size} bytes, sha256 {sha}…',
-  'github_connect.card.replaces':
-    'It replaces the token LoadCraft has for this project, if there is one.',
-  'github_connect.card.once':
-    'The token is read from the file; it is sent to LoadCraft once and shown nowhere.',
-  'github_connect.card.undo':
-    'github_disconnect removes the link; a token LoadCraft replaced is not restored',
-  'github_connect.done': 'Linked to {repo} (branch {branch}).',
-  'github_connect.done_as': 'Linked to {repo} (branch {branch}) as {login}.',
-  'github_connect.scopes': 'Scopes: {scopes}.',
-  'github_connect.undo': 'To undo: github_disconnect.',
-  'github_connect.already':
-    'The project is linked to {repo} (branch {branch}) already, nothing was sent.',
-  'error.github_already_linked.message':
-    'The project is linked to another GitHub repository (or branch) already, so nothing was sent.',
-  'error.github_already_linked.hint':
-    'Tell the user. github_get_status shows the link; to change it, github_disconnect first (it asks the user), then github_connect.',
-  'error.github_token_rejected.message':
-    'LoadCraft or GitHub did not accept the token for {repo}: {reason} {undone}',
-  'error.github_token_rejected.hint':
-    'Nothing was linked by this call that is left standing unless said otherwise above. Ask the user for a token with access to the repository (the repo scope) in the env file, then call github_connect again; never ask for the token in the chat.',
-  'error.github_token_rejected.undone.undone': 'The half link this call made was removed.',
-  'error.github_token_rejected.undone.failed':
-    'The half link this call made could not be removed: run github_disconnect.',
-  'error.github_token_rejected.undone.kept':
-    'The earlier link and its token were left as they were.',
   // github_disconnect
   'github_disconnect.card.title': 'Disconnect the project from {repo}',
   'github_disconnect.card.link': 'removes the link of the project to the repository {repo}',

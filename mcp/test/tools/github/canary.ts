@@ -14,8 +14,6 @@ import { SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import { SHOP_IDS } from '../../golden/index.js';
 import { BACKEND_CANARY, HEADER_CANARY, SHAPE_CANARY } from '../../helpers/canary.js';
 
-const CONNECT = { repo: 'acme/shop-load', env_file: '.env.github' } as const;
-
 /** A link whose address, branch and history carry credentials only the mask finds. */
 function linkSecrets(fake: Fake): void {
   seedGithubStatus(fake.store, SHOP_IDS.project, {
@@ -158,23 +156,12 @@ export const CANARY_CASES: readonly Case[] = [
     },
   },
   {
+    // no API token may connect GitHub: the answer names the web app, with no request and no file read
     tool: 'github_connect',
-    label: 'the card of a link whose token is read from an env file',
+    label: 'the answer that only the web app connects GitHub',
     stage: 'project',
-    personSaysYes: true,
-    names: true,
-    args: () => CONNECT,
-  },
-  {
-    tool: 'github_connect',
-    label: 'a link made after the yes of the person, the answers of the backend tainted',
-    stage: 'project',
-    personSaysYes: true,
-    names: true,
-    before: async (drive) => {
-      await drive.once('github_connect', CONNECT);
-      return {};
-    },
-    args: () => CONNECT,
+    local: true,
+    refusedAs: 'needs_browser_session',
+    args: () => ({}),
   },
 ];

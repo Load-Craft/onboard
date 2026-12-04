@@ -544,6 +544,16 @@ describe('consent card: which tools it may ask for', () => {
       expect(asksOnACard(meta), meta.name).toBe(false);
     }
     expect(asksOnACard({ ...DATA_UPDATE_DATASET, install_allow: true })).toBe(false);
+    // a tool that would read a secret from a file and send it on (`github_connect` before the backend
+    // took no API token for it) has no card: no tool of the catalog takes a secret in
+    expect(
+      asksOnACard({
+        ...SCENARIO_DELETE,
+        secret: false,
+        requires_user_interaction: true,
+        consent: { ...SCENARIO_DELETE.consent, level: 3, level3_reason: 'secret' },
+      }),
+    ).toBe(false);
   });
 
   it('a tool outside its scope stays a scaffold, even when a cast gives it a card', async () => {
