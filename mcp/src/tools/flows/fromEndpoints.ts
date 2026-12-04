@@ -10,7 +10,7 @@ import { getFlowGenerationStatus, startFlowGeneration } from '../../api/flowGene
 import { listFlowsWithTotal } from '../../api/flows.js';
 import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
-import { withheldJobText } from '../../http/errors.js';
+import { flowJobText, refusedByValidation } from '../../http/errors.js';
 import { LoadcraftApiError } from '../../http/apiError.js';
 import { defineOperationKind, startOrJoin, type OperationOutcome } from '../../ops/operation.js';
 import type { DoneOutcome } from '../../outcome.js';
@@ -176,7 +176,7 @@ async function finishRegeneration(
       : undefined;
   if (built === undefined) {
     const detail =
-      withheldJobText(ctx, REGENERATE_TOOL, state.error) ??
+      flowJobText(ctx, REGENERATE_TOOL, state.error) ??
       ctx.t(
         state.phase === 'completed' ? 'build.flows.reason.unreadable' : 'build.manual.noDetail',
       );
@@ -254,11 +254,15 @@ export const flowGenerationOperation = defineOperationKind({
         : undefined;
     if (built === undefined) {
       const detail =
-        withheldJobText(ctx, TOOL, state.error) ??
+        flowJobText(ctx, TOOL, state.error) ??
         ctx.t(
           state.phase === 'completed' ? 'build.flows.reason.unreadable' : 'build.manual.noDetail',
         );
-      throw new ToolError('flow_generation_failed', { params: { name, detail, tool: TOOL } });
+      // A refusal of the hard validator is deterministic: its own code, whose hint promises no retry.
+      const code = refusedByValidation(state.error)
+        ? 'flow_generation_refused'
+        : 'flow_generation_failed';
+      throw new ToolError(code, { params: { name, detail, tool: TOOL } });
     }
     return {
       status: 'done',

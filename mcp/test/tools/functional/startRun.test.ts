@@ -780,6 +780,18 @@ describe('functional_start_run: the warnings of the start', () => {
     ]);
   });
 
+  // Plugin 5.6: the sentence is LoadCraft's own; the word after a header's name (`X-QA-Key inherited`)
+  // is a word of it, not the header's value.
+  it('a warning about a header whose name ends with a keyword stays readable', async () => {
+    const sentence =
+      "The header X-QA-Key inherited from environment 'qa' is sent only to api.qa.example.com, so this run does not send it to api.perf.example.com; a request that needs it may answer 401.";
+    const r = await rig({ plan: { warnings: [sentence] } });
+    const args = baseArgs(r);
+    await call(r, args);
+    const done = await call(r, args);
+    expect(done.text.split('\n')[1]).toBe(`Warning: ${sentence}`);
+  });
+
   it('a start without warnings has no warning line and no warnings in the data', async () => {
     const r = await rig();
     const args = baseArgs(r, { format: 'data' });

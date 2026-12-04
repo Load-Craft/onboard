@@ -43,7 +43,14 @@ import {
 import type { OpOutput } from '../../http/operation.js';
 import { callBackend, content, type BodyOf, type CallContext } from '../moduleCall.js';
 import { startOperation } from '../kit/operation.js';
-import { isUuid, projectIdOf, refIdOrNone, refuseRule, thirdParty } from '../kit/transitional.js';
+import {
+  isUuid,
+  ownDoc,
+  projectIdOf,
+  refIdOrNone,
+  refuseRule,
+  thirdParty,
+} from '../kit/transitional.js';
 import { moduleTool, uuidArgument } from '../moduleTool.js';
 import { listProjectEnvironments } from '../project/getEnvs.js';
 import { withStartLock } from '../run/start.js';
@@ -470,10 +477,9 @@ export const functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
                   stop_on_first_failure: args.stop_on_first_failure,
                 } as BodyOf<'execute_adhoc_api_v1_projects__project_id__execute_post'>)
               : await retryExecution(ctx, { ...path, execution_id: now.retryOf }, {});
-          // what the backend says about the run names hosts, headers and flows: masked, one line each
-          const warnings = (answer.warnings ?? []).map((text) =>
-            thirdParty(ctx, text, WARNING_LIMIT),
-          );
+          // LoadCraft's own sentences about the run, naming hosts, headers and flows: masked as its own
+          // text (the word after a header's name, `X-QA-Key inherited`, is a word), one line each
+          const warnings = (answer.warnings ?? []).map((text) => ownDoc(ctx, text, WARNING_LIMIT));
           const saved: RunSaved = {
             ...record(),
             startedAt: ctx.clock.now(),

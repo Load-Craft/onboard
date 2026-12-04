@@ -138,7 +138,9 @@ function dataLine(data: RunStartData, t: Translator): string[] {
   const counted = data.dataCheck
     .filter((slot) => slot.have !== null && slot.need !== null)
     .map((slot) =>
-      t('runStart.data.slot', {
+      // the inequality as the numbers have it: a slot the check lets run with fewer rows than the
+      // load reads (rows read again) is not said to have enough (plugin 6.7)
+      t((slot.have ?? 0) >= (slot.need ?? 0) ? 'runStart.data.slot' : 'runStart.data.slotBelow', {
         name: inline(slot.dataset ?? slot.slot, NAME_LIMIT),
         have: num(slot.have ?? 0, t.locale),
         need: num(slot.need ?? 0, t.locale),

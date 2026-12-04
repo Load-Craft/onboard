@@ -55,6 +55,9 @@ export type ProjectListData =
       readonly items: readonly SearchHit[];
     };
 
+/** The most hits the search of LoadCraft (`GET /api/v1/search`) answers with; a larger limit is a 422. */
+export const SEARCH_HITS_MAX = 50;
+
 const day = (at: string): string => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
 
 export function renderProjectList(data: ProjectListData, t: Translator): string {
@@ -70,7 +73,12 @@ export function renderProjectList(data: ProjectListData, t: Translator): string 
         ]),
       ).map((row) => `  ${row}`),
     );
-    if (data.count >= data.limit) lines.push(t('project_list.search.limit', { limit: data.limit }));
+    if (data.count >= data.limit) {
+      // at the search's own most, a larger limit cannot help: only a narrower text can
+      const key =
+        data.limit >= SEARCH_HITS_MAX ? 'project_list.search.max' : 'project_list.search.limit';
+      lines.push(t(key, { limit: data.limit }));
+    }
     return lines.join('\n');
   }
   if (data.count === 0) return t('project_list.none');

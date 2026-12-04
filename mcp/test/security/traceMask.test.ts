@@ -327,3 +327,93 @@ describe('maskText: prose after a keyword', () => {
     expect(maskText(text).text).toBe(shown);
   });
 });
+
+// Words of prose after a keyword were taken for values and registered, so the scope of the call cut
+// them out of every later text (plugin 5.6): the method of an operation (`the token POST /api/…
+// returns` turned every `POST` of the answer into `[redacted]`), the name of a step the same answer
+// shows (`Which token should 'list_admin_orders' (GET …) carry`) and the second half of a compound word
+// (`password-reset`). A value is registered; a word of a sentence is not.
+describe('maskText: words of prose after a keyword are no values (plugin 5.6)', () => {
+  it.each([
+    'the token POST /api/v2/shop/customers/token returns',
+    'Step \'list_admin_orders\' carries {{auth_token}}, the token POST /api/v2/admin/administrators/token issues for "shop".',
+    'issued by POST /api/v2/admin/administrators/token: the token GET /auth/session returns',
+    'Shop: request a password-reset e-mail',
+    'a token-based login',
+    'a password-protected page',
+  ])('keeps %j readable, in both modes, and registers nothing', (text) => {
+    for (const documentation of [false, true]) {
+      const masked = maskText(text, { documentation });
+      expect(masked.text, String(documentation)).toBe(text);
+      expect(masked.secrets, String(documentation)).toEqual([]);
+    }
+  });
+
+  // LoadCraft's own sentence about a header the run does not send names the header: the word after
+  // the header's name is a word of that sentence. Read as LoadCraft's own text it stays; read as a
+  // third party's text (a log line of the target) the stricter rule holds.
+  it("reads the word after a header name as a word only in LoadCraft's own text", () => {
+    const sentence =
+      "The header X-QA-Key inherited from environment 'qa' is sent only to https://shop.example, so this run does not send it to localhost; a request that needs it may answer 401.";
+    const own = maskText(sentence, { documentation: true });
+    expect(own.text).toBe(sentence);
+    expect(own.secrets).toEqual([]);
+    expect(maskText(sentence).text).toContain('X-QA-Key [redacted] from environment');
+  });
+
+  it('keeps a name the same answer shows as a name, and registers nothing', () => {
+    const question =
+      "Which token should 'list_admin_orders' (GET /api/v2/admin/orders), 'show_order' (GET /api/v2/admin/orders/{id}) carry in header Authorization? It carries {{auth_token}} from POST /api/v2/shop/customers/token, and the documentation of security scheme \"admin\" suggests another source.";
+    const masked = maskText(question, {
+      documentation: true,
+      names: ['list_admin_orders', 'show_order'],
+    });
+    expect(masked.text).toBe(question);
+    expect(masked.secrets).toEqual([]);
+  });
+
+  // The rules above read words of prose; a value keeps its mask and its registration.
+  it.each([
+    ['token: POST', 'token: [redacted]', 'POST'],
+    ["password 'summer_rain_2'", "password '[redacted]'", 'summer_rain_2'],
+    ["key 'list_admin_orders'", "key '[redacted]'", 'list_admin_orders'],
+    ['X-QA-Key: Zq9Vk4Lm7Xw2', 'X-QA-Key: [redacted]', 'Zq9Vk4Lm7Xw2'],
+    [
+      'The header X-QA-Key Zq9Vk4Lm7Xw2 is set',
+      'The header X-QA-Key [redacted] is set',
+      'Zq9Vk4Lm7Xw2',
+    ],
+    ['password-hunter2', 'password[redacted]', '-hunter2'],
+    ['token-AbCdEfGhIjKlMn', 'token[redacted]', '-AbCdEfGhIjKlMn'],
+    ['token-AbCdEfGhIjKlMnOpQrStUv', 'token[redacted]', '-AbCdEfGhIjKlMnOpQrStUv'],
+    ['token POSTr4nd0mX', 'token [redacted]', 'POSTr4nd0mX'],
+  ])('still masks and registers the value of %j', (text, shown, secret) => {
+    const masked = maskText(text, { names: ['show_order'] });
+    expect(masked.text).toBe(shown);
+    expect(masked.secrets).toContain(secret);
+  });
+
+  // In the text of a third party a lowercase word after a keyword may be the secret: after the last
+  // part of a header's name (`x-api-key changeme`) and glued to the keyword (`password-letmein`) too.
+  it.each([
+    ['x-auth-token letmein', 'letmein'],
+    ['X-QA-Key letmein', 'letmein'],
+    ['X-QA-Key hunter', 'hunter'],
+    ['x-api-key changeme', 'changeme'],
+    ['refresh-token letmeinplease', 'letmeinplease'],
+    ['csrf-token abcdefgh', 'abcdefgh'],
+    ['Use the Bearer-token abcdefghij', 'abcdefghij'],
+    ['reset-token abcdefgh for user', 'abcdefgh'],
+    ['password-letmein', 'letmein'],
+    ['token-letmeinplease', 'letmeinplease'],
+  ])('masks the plain word of %j in a third party text', (text, value) => {
+    const masked = maskText(text);
+    expect(masked.text).not.toContain(value);
+    expect(masked.text).toContain('[redacted]');
+  });
+
+  it('a name of the answer that a keyword assigns in a third party text stays a name only when given', () => {
+    expect(maskText("key 'show_order'").text).toBe("key '[redacted]'");
+    expect(maskText("key 'show_order'", { names: ['show_order'] }).text).toBe("key 'show_order'");
+  });
+});

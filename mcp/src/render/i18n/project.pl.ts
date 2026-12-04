@@ -261,6 +261,8 @@ export const projectPl: { readonly [K in keyof typeof projectEn]: Entry } = {
   'project_list.search.none': 'Nic nie znaleziono dla „{query}”.',
   'project_list.search.limit':
     '  osiągnięto limit {limit} trafień: może być więcej, zwiększ limit albo zawęź tekst',
+  'project_list.search.max':
+    '  wyszukiwanie zwraca najwyżej {limit} trafień: może być więcej, zawęź tekst',
   'project_list.hit.page': 'strona',
   'project_list.hit.project': 'projekt',
   'project_list.hit.scenario': 'flow lub scenariusz',

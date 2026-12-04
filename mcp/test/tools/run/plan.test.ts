@@ -302,6 +302,26 @@ describe('run_plan', () => {
       expect(smoke?.data?.ready).toBe(true);
     });
 
+    // Plugin 6.7: the need of a slot was the check's `recommended_row_count` (advice sized for the
+    // composition's own load, 200 in the fake as live), so a 1-user smoke read "30 of 200". The
+    // rows a profile needs are the verdict's `required_rows`.
+    it('takes the rows a profile needs from the verdict, not the advice of the check', async () => {
+      const r = await rig();
+      const { text, data } = await list(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.perf,
+        include_data: true,
+      });
+      const accounts = (type: string) =>
+        data.profiles
+          .find((entry) => entry.type === type)
+          ?.data?.slots.find((slot) => slot.slot === 'accounts');
+      // 60% of the users need an account each: 1 for a smoke of one user, 1 200 for 2 000 users
+      expect(accounts('smoke')).toMatchObject({ have: 2000, need: 1 });
+      expect(accounts('ramp')).toMatchObject({ have: 2000, need: 1200 });
+      expect(oneLine(text)).not.toContain('of 200 rows');
+    });
+
     it('checks no data for a profile the environment refuses', async () => {
       const r = await rig('en', setCaps('qa', { max_vu: 1 }));
       const { data } = await list(r, {

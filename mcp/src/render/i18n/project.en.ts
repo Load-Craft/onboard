@@ -208,6 +208,8 @@ export const projectEn = {
   'project_list.search.none': 'Nothing found for "{query}".',
   'project_list.search.limit':
     '  the limit of {limit} hits was reached: more may exist, raise limit or narrow the text',
+  'project_list.search.max':
+    '  the search returns at most {limit} hits: more may exist, narrow the text',
   'project_list.hit.page': 'page',
   'project_list.hit.project': 'project',
   'project_list.hit.scenario': 'flow or scenario',

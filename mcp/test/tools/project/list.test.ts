@@ -147,6 +147,26 @@ describe('project_list', () => {
     expect((await empty.call(TOOL, { query: 'shop' })).text).toBe('Nothing found for "shop".');
   });
 
+  // The search of the backend returns at most 50 hits and refuses a larger limit with a 422; the
+  // tool allows 100 for the list of projects. A search asks for at most 50 and says that is its most.
+  it('asks the search for at most 50 hits, and says the search returns no more', async () => {
+    const r = await rig({
+      hits: Array.from({ length: 60 }, (_, i) => ({
+        type: 'project',
+        title: `shop ${String(i)}`,
+        subtitle: 'api project',
+        id: `p-${String(i)}`,
+        href: `/projects/p-${String(i)}`,
+      })),
+    });
+    const result = await r.call(TOOL, { query: 'shop', limit: 100 });
+    expect(result.isError, result.text).toBe(false);
+    expect(calls(r)).toEqual(['/api/v1/search?q=shop&limit=50']);
+    expect(result.text).toContain('50 hits for "shop"');
+    expect(result.text).toContain('the search returns at most 50 hits');
+    expect(result.text).not.toContain('raise limit');
+  });
+
   it('is_active with a query is refused locally, before a request', async () => {
     const r = await rig();
     const result = await r.call(TOOL, { query: 'shop', is_active: true });
