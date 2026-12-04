@@ -1,0 +1,10 @@
+Potrzebna zgoda (poziom 3) · Uruchomienie testu obciążeniowego checkout na perf
+  Cel: kompozycja „checkout” pod https://api.perf.example.com
+  Środowisko: „perf”, niechronione, limity 500 użytkowników
+  Obciążenie: Ramp load (closed), 0 → 500 jednocześnie. Zamówione 2 000, obcięte do 500 limitem środowiska perf (500 użytkowników).
+  Progi: brak
+  Sprawdzenie danych przeszło: Search terms · Quantity & cardnumber · User accounts: wystarczy: 2 000 wierszy, potrzeba 300
+Koszt: 500 wirtualnych użytkowników przez około 10 min
+Da się cofnąć: process_cancel go zatrzymuje; wysłany ruch zostaje
+Pytane osobno: to wysyła prawdziwe obciążenie na cel. Pytamy za każdym razem.
+Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj run_start jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.

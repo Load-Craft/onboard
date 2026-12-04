@@ -1,0 +1,8 @@
+Consent needed (level 3) · Create dataset konta
+    Source: the file data/konta.csv · 120 bytes · sha256 8e6b839796092203
+    2 rows from data/konta.csv
+    For slot: accounts of checkout
+Cost: uploads the file when the source is a file
+Can be undone: data_delete removes the new dataset
+Asked on its own: the call names a file that may hold secrets. LoadCraft reads it; its values are never shown.
+Nothing was done yet. Tell the user what this card says. To go on, call data_create_dataset again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.

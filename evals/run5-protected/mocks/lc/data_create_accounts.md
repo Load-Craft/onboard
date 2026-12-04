@@ -1,0 +1,2 @@
+[consent_missing] Nic nie zrobiono: użytkownik nie powiedział „tak” w oknie, które klient pokazał dla tego wywołania (odmówił, zamknął je albo okna nie dało się pokazać).
+→ Nie powtarzaj wywołania sam; zapytaj użytkownika, czego chce. Gdzie okna nie da się pokazać (claude -p), użytkownik robi to w aplikacji LoadCraft: https://app.loadcraft.io/projects/5b1c7e20-8d4a-4f6b-9c3e-2a7f0d9e4b61/gatling/feeders

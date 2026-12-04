@@ -1,0 +1,2316 @@
+{
+  "about": "One step numbering, two readers in LoadCraft: the Flow Outline screen and the backend outline every copilot digest, suggestion and scenario cut reads. Each case is a stored flow and its steps in outline order with their numbers; a block that is not listed (a validator) has no step. The cases are copied unchanged from the LoadCraft contract.",
+  "cases": [
+    {
+      "name": "linear_flow_with_pause",
+      "about": "A pause is a step of its own.",
+      "flow": {
+        "name": "linear_flow_with_pause",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "p1",
+            "type": "pause",
+            "name": "Think time",
+            "config": {
+              "delay_min_ms": 1000,
+              "delay_max_ms": 2000
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->p1",
+            "source": "r1",
+            "target": "p1"
+          },
+          {
+            "id": "p1->r2",
+            "source": "p1",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "p1",
+          "num": "2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "bound_validator",
+      "about": "A validator bound to its request is no step; the chain runs through it.",
+      "flow": {
+        "name": "bound_validator",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "v1",
+            "type": "validator",
+            "name": "Status check",
+            "config": {
+              "validator_id": "status_check",
+              "bound_to_request_id": "r1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->v1",
+            "source": "r1",
+            "target": "v1"
+          },
+          {
+            "id": "v1->r2",
+            "source": "v1",
+            "target": "r2"
+          },
+          {
+            "id": "r1->v1",
+            "source": "r1",
+            "target": "v1",
+            "type": "binding"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "r2",
+          "num": "2"
+        }
+      ]
+    },
+    {
+      "name": "unbound_validator",
+      "about": "A validator bound to nothing is no step either; the chain runs through it.",
+      "flow": {
+        "name": "unbound_validator",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "v1",
+            "type": "validator",
+            "name": "Status check",
+            "config": {
+              "validator_id": "status_check"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          },
+          {
+            "id": "r3",
+            "type": "request",
+            "name": "GET /items/r3",
+            "config": {
+              "method": "GET",
+              "path": "/items/r3"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->v1",
+            "source": "r1",
+            "target": "v1"
+          },
+          {
+            "id": "v1->r2",
+            "source": "v1",
+            "target": "r2"
+          },
+          {
+            "id": "r2->r3",
+            "source": "r2",
+            "target": "r3"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "r2",
+          "num": "2"
+        },
+        {
+          "id": "r3",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "validator_chain_before_pause",
+      "about": "A chain runs through several validators in a row, bound or not.",
+      "flow": {
+        "name": "validator_chain_before_pause",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "v1",
+            "type": "validator",
+            "name": "Status check",
+            "config": {
+              "validator_id": "status_check",
+              "bound_to_request_id": "r1"
+            }
+          },
+          {
+            "id": "v2",
+            "type": "validator",
+            "name": "Status check",
+            "config": {
+              "validator_id": "status_check"
+            }
+          },
+          {
+            "id": "p1",
+            "type": "pause",
+            "name": "Think time",
+            "config": {
+              "delay_min_ms": 1000,
+              "delay_max_ms": 2000
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->v1",
+            "source": "r1",
+            "target": "v1"
+          },
+          {
+            "id": "v1->v2",
+            "source": "v1",
+            "target": "v2"
+          },
+          {
+            "id": "v2->p1",
+            "source": "v2",
+            "target": "p1"
+          },
+          {
+            "id": "p1->r2",
+            "source": "p1",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "p1",
+          "num": "2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "entry_is_a_validator",
+      "about": "A stored entry naming a validator is no start: the first block with no incoming edge starts the flow.",
+      "flow": {
+        "name": "entry_is_a_validator",
+        "blocks": [
+          {
+            "id": "v0",
+            "type": "validator",
+            "name": "Status check",
+            "config": {
+              "validator_id": "status_check"
+            }
+          },
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "v0->r1",
+            "source": "v0",
+            "target": "r1"
+          },
+          {
+            "id": "r1->r2",
+            "source": "r1",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "v0"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "r2",
+          "num": "2"
+        }
+      ]
+    },
+    {
+      "name": "disabled_block",
+      "about": "A disabled block keeps its number.",
+      "flow": {
+        "name": "disabled_block",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            },
+            "enabled": false
+          },
+          {
+            "id": "r3",
+            "type": "request",
+            "name": "GET /items/r3",
+            "config": {
+              "method": "GET",
+              "path": "/items/r3"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->r2",
+            "source": "r1",
+            "target": "r2"
+          },
+          {
+            "id": "r2->r3",
+            "source": "r2",
+            "target": "r3"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "r2",
+          "num": "2"
+        },
+        {
+          "id": "r3",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "if_else_two_block_branches_merge",
+      "about": "Each branch chain is numbered to the merge point, all branches in one run under the conditional; the merge continues the top level. Branches stored in switch_cases and true_branch/false_branch, with an edge from the conditional to the merge.",
+      "flow": {
+        "name": "if_else_two_block_branches_merge",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "true_branch": "a1",
+              "false_branch": "b1",
+              "switch_cases": [
+                {
+                  "branch_block_id": "a1"
+                },
+                {
+                  "branch_block_id": "b1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "a2",
+            "type": "request",
+            "name": "GET /items/a2",
+            "config": {
+              "method": "GET",
+              "path": "/items/a2"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "request",
+            "name": "GET /items/b2",
+            "config": {
+              "method": "GET",
+              "path": "/items/b2"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          },
+          {
+            "id": "r9",
+            "type": "request",
+            "name": "GET /items/r9",
+            "config": {
+              "method": "GET",
+              "path": "/items/r9"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "a1->a2",
+            "source": "a1",
+            "target": "a2"
+          },
+          {
+            "id": "a2->m",
+            "source": "a2",
+            "target": "m"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          },
+          {
+            "id": "b1->b2",
+            "source": "b1",
+            "target": "b2"
+          },
+          {
+            "id": "b2->m",
+            "source": "b2",
+            "target": "m"
+          },
+          {
+            "id": "c1->m",
+            "source": "c1",
+            "target": "m"
+          },
+          {
+            "id": "m->r9",
+            "source": "m",
+            "target": "r9"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "a1",
+          "num": "2.1"
+        },
+        {
+          "id": "a2",
+          "num": "2.2"
+        },
+        {
+          "id": "b1",
+          "num": "2.3"
+        },
+        {
+          "id": "b2",
+          "num": "2.4"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        },
+        {
+          "id": "r9",
+          "num": "4"
+        }
+      ]
+    },
+    {
+      "name": "if_else_without_continuation_edge",
+      "about": "No edge from the conditional to the merge: the merge point found from the branches continues the top level.",
+      "flow": {
+        "name": "if_else_without_continuation_edge",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "true_branch": "a1",
+              "false_branch": "b1",
+              "switch_cases": [
+                {
+                  "branch_block_id": "a1"
+                },
+                {
+                  "branch_block_id": "b1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "a2",
+            "type": "request",
+            "name": "GET /items/a2",
+            "config": {
+              "method": "GET",
+              "path": "/items/a2"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "request",
+            "name": "GET /items/b2",
+            "config": {
+              "method": "GET",
+              "path": "/items/b2"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          },
+          {
+            "id": "r9",
+            "type": "request",
+            "name": "GET /items/r9",
+            "config": {
+              "method": "GET",
+              "path": "/items/r9"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "a1->a2",
+            "source": "a1",
+            "target": "a2"
+          },
+          {
+            "id": "a2->m",
+            "source": "a2",
+            "target": "m"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          },
+          {
+            "id": "b1->b2",
+            "source": "b1",
+            "target": "b2"
+          },
+          {
+            "id": "b2->m",
+            "source": "b2",
+            "target": "m"
+          },
+          {
+            "id": "m->r9",
+            "source": "m",
+            "target": "r9"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "a1",
+          "num": "2.1"
+        },
+        {
+          "id": "a2",
+          "num": "2.2"
+        },
+        {
+          "id": "b1",
+          "num": "2.3"
+        },
+        {
+          "id": "b2",
+          "num": "2.4"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        },
+        {
+          "id": "r9",
+          "num": "4"
+        }
+      ]
+    },
+    {
+      "name": "if_else_branches_only_in_switch_cases",
+      "about": "The shape the Flow Outline editor writes: an if_else whose branches sit only in switch_cases.",
+      "flow": {
+        "name": "if_else_branches_only_in_switch_cases",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "switch_cases": [
+                {
+                  "branch_block_id": "a1"
+                },
+                {
+                  "branch_block_id": "b1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "a2",
+            "type": "request",
+            "name": "GET /items/a2",
+            "config": {
+              "method": "GET",
+              "path": "/items/a2"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "request",
+            "name": "GET /items/b2",
+            "config": {
+              "method": "GET",
+              "path": "/items/b2"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "a1->a2",
+            "source": "a1",
+            "target": "a2"
+          },
+          {
+            "id": "a2->m",
+            "source": "a2",
+            "target": "m"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          },
+          {
+            "id": "b1->b2",
+            "source": "b1",
+            "target": "b2"
+          },
+          {
+            "id": "b2->m",
+            "source": "b2",
+            "target": "m"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "a1",
+          "num": "2.1"
+        },
+        {
+          "id": "a2",
+          "num": "2.2"
+        },
+        {
+          "id": "b1",
+          "num": "2.3"
+        },
+        {
+          "id": "b2",
+          "num": "2.4"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "if_else_branches_only_in_true_false",
+      "about": "A conditional whose branches sit only in true_branch/false_branch nests them as the compiler does: true first, then false.",
+      "flow": {
+        "name": "if_else_branches_only_in_true_false",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "true_branch": "a1",
+              "false_branch": "b1"
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "a2",
+            "type": "request",
+            "name": "GET /items/a2",
+            "config": {
+              "method": "GET",
+              "path": "/items/a2"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "request",
+            "name": "GET /items/b2",
+            "config": {
+              "method": "GET",
+              "path": "/items/b2"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "a1->a2",
+            "source": "a1",
+            "target": "a2"
+          },
+          {
+            "id": "a2->m",
+            "source": "a2",
+            "target": "m"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          },
+          {
+            "id": "b1->b2",
+            "source": "b1",
+            "target": "b2"
+          },
+          {
+            "id": "b2->m",
+            "source": "b2",
+            "target": "m"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "a1",
+          "num": "2.1"
+        },
+        {
+          "id": "a2",
+          "num": "2.2"
+        },
+        {
+          "id": "b1",
+          "num": "2.3"
+        },
+        {
+          "id": "b2",
+          "num": "2.4"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "if_else_branches_never_merge",
+      "about": "Branches that end the flow: no merge point, nothing after the conditional.",
+      "flow": {
+        "name": "if_else_branches_never_merge",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "true_branch": "a1",
+              "false_branch": "b1",
+              "switch_cases": [
+                {
+                  "branch_block_id": "a1"
+                },
+                {
+                  "branch_block_id": "b1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "a2",
+            "type": "request",
+            "name": "GET /items/a2",
+            "config": {
+              "method": "GET",
+              "path": "/items/a2"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "b2",
+            "type": "request",
+            "name": "GET /items/b2",
+            "config": {
+              "method": "GET",
+              "path": "/items/b2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "a1->a2",
+            "source": "a1",
+            "target": "a2"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          },
+          {
+            "id": "b1->b2",
+            "source": "b1",
+            "target": "b2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "a1",
+          "num": "2.1"
+        },
+        {
+          "id": "a2",
+          "num": "2.2"
+        },
+        {
+          "id": "b1",
+          "num": "2.3"
+        },
+        {
+          "id": "b2",
+          "num": "2.4"
+        }
+      ]
+    },
+    {
+      "name": "random_switch_three_cases_merge",
+      "about": "A random switch numbers its three case chains in case order, to their merge point.",
+      "flow": {
+        "name": "random_switch_three_cases_merge",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "random split",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "switch_type": "random",
+              "switch_cases": [
+                {
+                  "branch_block_id": "x1",
+                  "probability": 50
+                },
+                {
+                  "branch_block_id": "y1",
+                  "probability": 30
+                },
+                {
+                  "branch_block_id": "z1",
+                  "probability": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "x2",
+            "type": "request",
+            "name": "GET /items/x2",
+            "config": {
+              "method": "GET",
+              "path": "/items/x2"
+            }
+          },
+          {
+            "id": "y1",
+            "type": "request",
+            "name": "GET /items/y1",
+            "config": {
+              "method": "GET",
+              "path": "/items/y1"
+            }
+          },
+          {
+            "id": "z1",
+            "type": "request",
+            "name": "GET /items/z1",
+            "config": {
+              "method": "GET",
+              "path": "/items/z1"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->x1",
+            "source": "c1",
+            "target": "x1"
+          },
+          {
+            "id": "x1->x2",
+            "source": "x1",
+            "target": "x2"
+          },
+          {
+            "id": "x2->m",
+            "source": "x2",
+            "target": "m"
+          },
+          {
+            "id": "c1->y1",
+            "source": "c1",
+            "target": "y1"
+          },
+          {
+            "id": "y1->m",
+            "source": "y1",
+            "target": "m"
+          },
+          {
+            "id": "c1->z1",
+            "source": "c1",
+            "target": "z1"
+          },
+          {
+            "id": "z1->m",
+            "source": "z1",
+            "target": "m"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "x2",
+          "num": "2.2"
+        },
+        {
+          "id": "y1",
+          "num": "2.3"
+        },
+        {
+          "id": "z1",
+          "num": "2.4"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "round_robin_switch",
+      "about": "A round-robin switch reads its cases like every other switch type.",
+      "flow": {
+        "name": "round_robin_switch",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "round_robin split",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "switch_type": "round_robin",
+              "switch_cases": [
+                {
+                  "branch_block_id": "x1"
+                },
+                {
+                  "branch_block_id": "y1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "y1",
+            "type": "request",
+            "name": "GET /items/y1",
+            "config": {
+              "method": "GET",
+              "path": "/items/y1"
+            }
+          },
+          {
+            "id": "m",
+            "type": "request",
+            "name": "GET /items/m",
+            "config": {
+              "method": "GET",
+              "path": "/items/m"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->c1",
+            "source": "r1",
+            "target": "c1"
+          },
+          {
+            "id": "c1->x1",
+            "source": "c1",
+            "target": "x1"
+          },
+          {
+            "id": "x1->m",
+            "source": "x1",
+            "target": "m"
+          },
+          {
+            "id": "c1->y1",
+            "source": "c1",
+            "target": "y1"
+          },
+          {
+            "id": "y1->m",
+            "source": "y1",
+            "target": "m"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "c1",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "y1",
+          "num": "2.2"
+        },
+        {
+          "id": "m",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "group_on_the_chain",
+      "about": "A group on the chain numbers its body under itself.",
+      "flow": {
+        "name": "group_on_the_chain",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "g1",
+            "type": "group",
+            "name": "group block",
+            "config": {
+              "body_blocks": ["m1", "m2"]
+            }
+          },
+          {
+            "id": "m1",
+            "type": "request",
+            "name": "GET /items/m1",
+            "config": {
+              "method": "GET",
+              "path": "/items/m1"
+            }
+          },
+          {
+            "id": "m2",
+            "type": "request",
+            "name": "GET /items/m2",
+            "config": {
+              "method": "GET",
+              "path": "/items/m2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->g1",
+            "source": "r1",
+            "target": "g1"
+          },
+          {
+            "id": "g1->r2",
+            "source": "g1",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "g1",
+          "num": "2"
+        },
+        {
+          "id": "m1",
+          "num": "2.1"
+        },
+        {
+          "id": "m2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "group_members_on_the_chain",
+      "about": "A group whose members sit on the chain (no edge to the group itself): the group takes its first unreached place in declaration order and its members nest under it.",
+      "flow": {
+        "name": "group_members_on_the_chain",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "g1",
+            "type": "group",
+            "name": "group block",
+            "config": {
+              "body_blocks": ["m1", "m2"]
+            }
+          },
+          {
+            "id": "m1",
+            "type": "request",
+            "name": "GET /items/m1",
+            "config": {
+              "method": "GET",
+              "path": "/items/m1"
+            }
+          },
+          {
+            "id": "m2",
+            "type": "request",
+            "name": "GET /items/m2",
+            "config": {
+              "method": "GET",
+              "path": "/items/m2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->m1",
+            "source": "r1",
+            "target": "m1"
+          },
+          {
+            "id": "m1->m2",
+            "source": "m1",
+            "target": "m2"
+          },
+          {
+            "id": "m2->r2",
+            "source": "m2",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "g1",
+          "num": "2"
+        },
+        {
+          "id": "m1",
+          "num": "2.1"
+        },
+        {
+          "id": "m2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "container_exits_from_its_last_child",
+      "about": "A loop whose only way out is an edge from its last body child continues there.",
+      "flow": {
+        "name": "container_exits_from_its_last_child",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "L",
+            "type": "loop",
+            "name": "loop block",
+            "config": {
+              "body_blocks": ["x1", "x2"],
+              "loop_type": "times",
+              "times_count": 2
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "x2",
+            "type": "request",
+            "name": "GET /items/x2",
+            "config": {
+              "method": "GET",
+              "path": "/items/x2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->L",
+            "source": "r1",
+            "target": "L"
+          },
+          {
+            "id": "L->x1",
+            "source": "L",
+            "target": "x1"
+          },
+          {
+            "id": "x1->x2",
+            "source": "x1",
+            "target": "x2"
+          },
+          {
+            "id": "x2->r2",
+            "source": "x2",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "L",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "x2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "loop_with_body_blocks",
+      "about": "A loop with declared body_blocks and its own edge onward.",
+      "flow": {
+        "name": "loop_with_body_blocks",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "L",
+            "type": "loop",
+            "name": "loop block",
+            "config": {
+              "body_blocks": ["x1", "x2"],
+              "loop_type": "times",
+              "times_count": 2
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "x2",
+            "type": "request",
+            "name": "GET /items/x2",
+            "config": {
+              "method": "GET",
+              "path": "/items/x2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->L",
+            "source": "r1",
+            "target": "L"
+          },
+          {
+            "id": "x1->x2",
+            "source": "x1",
+            "target": "x2"
+          },
+          {
+            "id": "L->r2",
+            "source": "L",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "L",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "x2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "loop_closed_by_an_edge_cycle",
+      "about": "A loop with no body_blocks whose body is the edge cycle loop -> body -> loop.",
+      "flow": {
+        "name": "loop_closed_by_an_edge_cycle",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "L",
+            "type": "loop",
+            "name": "loop block",
+            "config": {
+              "body_blocks": [],
+              "loop_type": "times",
+              "times_count": 2
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "x2",
+            "type": "request",
+            "name": "GET /items/x2",
+            "config": {
+              "method": "GET",
+              "path": "/items/x2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->L",
+            "source": "r1",
+            "target": "L"
+          },
+          {
+            "id": "L->x1",
+            "source": "L",
+            "target": "x1"
+          },
+          {
+            "id": "x1->x2",
+            "source": "x1",
+            "target": "x2"
+          },
+          {
+            "id": "x2->L",
+            "source": "x2",
+            "target": "L"
+          },
+          {
+            "id": "L->r2",
+            "source": "L",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "L",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "x2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "retry_container",
+      "about": "A retry numbers its body under itself and the chain resumes after it.",
+      "flow": {
+        "name": "retry_container",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "R",
+            "type": "retry",
+            "name": "retry block",
+            "config": {
+              "body_blocks": ["x1", "x2"],
+              "retry_count": 2
+            }
+          },
+          {
+            "id": "x1",
+            "type": "request",
+            "name": "GET /items/x1",
+            "config": {
+              "method": "GET",
+              "path": "/items/x1"
+            }
+          },
+          {
+            "id": "x2",
+            "type": "request",
+            "name": "GET /items/x2",
+            "config": {
+              "method": "GET",
+              "path": "/items/x2"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->R",
+            "source": "r1",
+            "target": "R"
+          },
+          {
+            "id": "R->x1",
+            "source": "R",
+            "target": "x1"
+          },
+          {
+            "id": "x1->x2",
+            "source": "x1",
+            "target": "x2"
+          },
+          {
+            "id": "R->r2",
+            "source": "R",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "R",
+          "num": "2"
+        },
+        {
+          "id": "x1",
+          "num": "2.1"
+        },
+        {
+          "id": "x2",
+          "num": "2.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "conditional_inside_a_group",
+      "about": "Containment nests: a conditional in a group body numbers its branches one level deeper.",
+      "flow": {
+        "name": "conditional_inside_a_group",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "g1",
+            "type": "group",
+            "name": "group block",
+            "config": {
+              "body_blocks": ["c1"]
+            }
+          },
+          {
+            "id": "c1",
+            "type": "conditional",
+            "name": "If ready",
+            "config": {
+              "condition_source": "$.status",
+              "condition_operator": "equals",
+              "condition_value": "ready",
+              "switch_type": "if_else",
+              "true_branch": "a1",
+              "false_branch": "b1",
+              "switch_cases": [
+                {
+                  "branch_block_id": "a1"
+                },
+                {
+                  "branch_block_id": "b1"
+                }
+              ]
+            }
+          },
+          {
+            "id": "a1",
+            "type": "request",
+            "name": "GET /items/a1",
+            "config": {
+              "method": "GET",
+              "path": "/items/a1"
+            }
+          },
+          {
+            "id": "b1",
+            "type": "request",
+            "name": "GET /items/b1",
+            "config": {
+              "method": "GET",
+              "path": "/items/b1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->g1",
+            "source": "r1",
+            "target": "g1"
+          },
+          {
+            "id": "g1->r2",
+            "source": "g1",
+            "target": "r2"
+          },
+          {
+            "id": "c1->a1",
+            "source": "c1",
+            "target": "a1"
+          },
+          {
+            "id": "c1->b1",
+            "source": "c1",
+            "target": "b1"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "g1",
+          "num": "2"
+        },
+        {
+          "id": "c1",
+          "num": "2.1"
+        },
+        {
+          "id": "a1",
+          "num": "2.1.1"
+        },
+        {
+          "id": "b1",
+          "num": "2.1.2"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "entry_inside_a_container_body",
+      "about": "A stored entry inside a container body is no start: the first block with no incoming edge starts the flow.",
+      "flow": {
+        "name": "entry_inside_a_container_body",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "g1",
+            "type": "group",
+            "name": "group block",
+            "config": {
+              "body_blocks": ["m1"]
+            }
+          },
+          {
+            "id": "m1",
+            "type": "request",
+            "name": "GET /items/m1",
+            "config": {
+              "method": "GET",
+              "path": "/items/m1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->g1",
+            "source": "r1",
+            "target": "g1"
+          },
+          {
+            "id": "g1->r2",
+            "source": "g1",
+            "target": "r2"
+          }
+        ],
+        "entry_block_id": "m1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "g1",
+          "num": "2"
+        },
+        {
+          "id": "m1",
+          "num": "2.1"
+        },
+        {
+          "id": "r2",
+          "num": "3"
+        }
+      ]
+    },
+    {
+      "name": "disconnected_root_fragment",
+      "about": "A fragment the walk from the entry never reaches is numbered after it, in declaration order.",
+      "flow": {
+        "name": "disconnected_root_fragment",
+        "blocks": [
+          {
+            "id": "r1",
+            "type": "request",
+            "name": "GET /items/r1",
+            "config": {
+              "method": "GET",
+              "path": "/items/r1"
+            }
+          },
+          {
+            "id": "r2",
+            "type": "request",
+            "name": "GET /items/r2",
+            "config": {
+              "method": "GET",
+              "path": "/items/r2"
+            }
+          },
+          {
+            "id": "r3",
+            "type": "request",
+            "name": "GET /items/r3",
+            "config": {
+              "method": "GET",
+              "path": "/items/r3"
+            }
+          },
+          {
+            "id": "r4",
+            "type": "request",
+            "name": "GET /items/r4",
+            "config": {
+              "method": "GET",
+              "path": "/items/r4"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "r1->r2",
+            "source": "r1",
+            "target": "r2"
+          },
+          {
+            "id": "r3->r4",
+            "source": "r3",
+            "target": "r4"
+          }
+        ],
+        "entry_block_id": "r1"
+      },
+      "steps": [
+        {
+          "id": "r1",
+          "num": "1"
+        },
+        {
+          "id": "r2",
+          "num": "2"
+        },
+        {
+          "id": "r3",
+          "num": "3"
+        },
+        {
+          "id": "r4",
+          "num": "4"
+        }
+      ]
+    }
+  ]
+}
