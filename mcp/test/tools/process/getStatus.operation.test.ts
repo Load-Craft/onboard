@@ -209,11 +209,14 @@ describe('process_get_status with operation', () => {
   });
 
   it('leaves the numbers out while the project is still being built, and reads no result', async () => {
-    const r = await rig();
-    const from = await runningTest(r, 1);
+    // The build lasts 30 s here and the snapshot is taken 11 s after the start: the start call's own
+    // wait may leave the clock a few seconds on (CI, Node 24), and a build of 5 s with a snapshot at
+    // 2 s had no room for that.
+    const r = await rig('en', { ...PERF, startsAtS: 30 });
+    const from = await runningTest(r, 10);
     const result = await r.call('process_get_status', { operation: HANDLE, format: 'data' });
     const data = JSON.parse(result.text) as Snapshot;
-    expect(data).toMatchObject({ phase: 'building', elapsed_s: 2, planned_s: 600 });
+    expect(data).toMatchObject({ phase: 'building', elapsed_s: 11, planned_s: 600 });
     expect(data.live).toBeUndefined();
     expect(data.load_elapsed_s).toBeUndefined();
     expect(reads(r, '/result', from)).toBe(0);
