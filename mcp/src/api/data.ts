@@ -478,7 +478,8 @@ export async function preflightCompositionFor(
       },
     ),
   );
-  // The check carries no kind of identities and no fixes; the verdicts of the same answer do.
+  // The check carries no kind of identities, no fixes and no rows the profile needs; the verdicts
+  // of the same answer do.
   const verdicts = new Map(
     (data.verdicts ?? []).map((verdict) => [verdict.slot, verdict] as const),
   );
@@ -496,7 +497,9 @@ export async function preflightCompositionFor(
       blocking: check.status !== 'ok' && check.status !== 'auto',
       dataset: check.feeder_name == null ? null : shownName(api, check.feeder_name),
       have: check.rows ?? null,
-      need: check.recommended_row_count ?? null,
+      // what this profile needs is the verdict's; the check's `recommended_row_count` is advice
+      // sized for the composition's own load (a 1-user smoke read "30 of 200", plugin 6.7)
+      need: verdicts.get(check.slot)?.required_rows ?? null,
       message: check.message == null ? null : sentence(api, check.message),
       identityKind: verdicts.get(check.slot)?.identity_kind ?? null,
       regenerate: regenerateOf(api, verdicts.get(check.slot)?.fixes),

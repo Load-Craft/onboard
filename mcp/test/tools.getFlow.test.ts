@@ -125,6 +125,33 @@ describe('flows_get', () => {
     expect(flat).toMatch(/→ [^→]*project_save_env/u);
   });
 
+  // Plugin 5.6: the generator's own sentences ("the token POST /… returns", "Which token should
+  // 'list_admin_orders' (GET …) carry") registered POST and the step name as secrets, so the scope cut
+  // them out of the whole answer: the method column of the outline and the step the question is about.
+  it('keeps the methods of the outline and the steps of a credential question readable', async () => {
+    const r = await rig({ locale: 'en' });
+    const before = (await read(r, { flow_id: 'zakupy' })).text;
+    r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows).update(SHOP_IDS.flowZakupy, {
+      needs_input: [
+        {
+          kind: 'credential_scheme',
+          field: 'list_admin_orders',
+          steps: ['list_admin_orders'],
+          question:
+            'Which token should \'list_admin_orders\' (GET /api/v2/admin/orders) carry in header Authorization? It carries {{auth_token}} from POST /api/v2/shop/customers/token, and the documentation of security scheme "admin" suggests another source.',
+          why: 'Step \'list_admin_orders\' (GET /api/v2/admin/orders) carries {{auth_token}}, the token POST /api/v2/shop/customers/token returns, in header Authorization (security scheme "admin"), and the documentation narrows that token.',
+        },
+      ] as unknown as NonNullable<FlowDetail['needs_input']>,
+    });
+    const { text } = await read(r, { flow_id: 'zakupy' });
+    expect(text).not.toContain('[redacted]');
+    expect(text).toContain('"list_admin_orders"');
+    const outline = (body: string): string[] =>
+      body.split('\n').filter((line) => /^\s+\d+ /u.test(line));
+    expect(outline(text)).toEqual(outline(before));
+    expect(outline(text).some((line) => line.includes('POST'))).toBe(true);
+  });
+
   it('keeps a disabled block under its number, as the Outline screen does, and says it does not run', async () => {
     const r = await rig();
     const flows = r.fake.store.collection<FlowDetail>(FLOW_COLLECTIONS.flows);

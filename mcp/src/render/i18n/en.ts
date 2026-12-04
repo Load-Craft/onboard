@@ -794,6 +794,8 @@ export const en = {
     'LoadCraft refused the request (HTTP {status}, {code}). The backend text is not shown for this status.',
   'error.detail.withheld': 'not shown for this status',
   'error.jobText.withheld': 'the text of LoadCraft is not shown to you',
+  'error.jobText.refused': "LoadCraft's validation refused the flow it built: {checks}{more}",
+  'error.jobText.refusedMore': ' (+{count})',
   'error.unknown.hint':
     'Show the user this message; change the input if it names a problem with it, otherwise do not repeat the call.',
   'error.internal_error.message': 'The step failed for a reason the plugin does not describe.',
@@ -1088,11 +1090,14 @@ export const en = {
   'suggest.unordered':
     'Steps joined by · are a set: the generator sets the order of steps when it builds.',
   'suggest.ladder': {
-    one: 'ladder: {count} rung, {first} ({firstSteps}) to {last} ({lastSteps})',
-    other: 'ladder: {count} rungs, {first} ({firstSteps}) to {last} ({lastSteps})',
+    one: 'ladder: {count} rung, {first} ({firstSteps}) to {last} ({lastSteps}); each rung is the one before it and its own steps (+), in this order:',
+    other:
+      'ladder: {count} rungs, {first} ({firstSteps}) to {last} ({lastSteps}); each rung is the one before it and its own steps (+), in this order:',
   },
   'suggest.ladderSteps': { one: '{count} step', other: '{count} steps' },
-  'suggest.ladderRungs': 'rungs:',
+  'suggest.ladderRung': '{name} ({steps}): {order}',
+  'suggest.ladderMore': '… +{count}',
+  'suggest.ladderNote': 'note: {note}',
   'suggest.more': '… {count} more, saved for the build — say what to look for',
   'suggest.coverage': '{covered} of {total} operations · {outside} outside the journeys',
   'suggest.uncovered': 'outside the journeys: {names}',
@@ -1445,6 +1450,9 @@ export const en = {
   'error.flow_generation_failed.message': 'The flow "{name}" was not built: {detail}',
   'error.flow_generation_failed.hint':
     'Check the arguments of the call, then call {tool} again; a second try can succeed.',
+  'error.flow_generation_refused.message': 'The flow "{name}" was not built: {detail}',
+  'error.flow_generation_refused.hint':
+    'The refusal is how LoadCraft judges the flow these endpoints make, not a passing failure: change what it names (the part after "fix:"), then call {tool} with the changed endpoints.',
   'error.flow_generation_cancelled.message':
     'The generation of the flow "{name}" was cancelled in LoadCraft.',
   'error.flow_generation_cancelled.hint': 'Call {tool} again if the flow is still wanted.',
@@ -1575,6 +1583,7 @@ export const en = {
     'load clamped to {to} (limit of environment {environment} ÷ 2: the second burst is twice the first)',
   'runStart.data.ok': 'data check for the profile ✓',
   'runStart.data.slot': '{name} {have} ≥ needed ~{need}',
+  'runStart.data.slotBelow': '{name} {have} < needed ~{need}',
   'runStart.data.slotShort': '{label}: {have} of {need} rows',
   'runStart.data.slotNone': '{label}: no usable dataset ({status})',
   'runStart.data.notReady': 'the data check did not pass',

@@ -1,6 +1,6 @@
 // View of `flows_suggest_journeys`: the proposed user journeys as one line per proposal (name, kind, then
 // the steps: arrows where the order is the plan, dots where the generator orders them; the rungs of
-// a ladder as one entry), the API coverage line (always), and the lines that appear only when
+// a ladder as one entry, each rung with the order of its steps and the generator's note), the API coverage line (always), and the lines that appear only when
 // something is off: operations no journey covers, refinement units that failed, proposals that were
 // not refined.
 
@@ -71,7 +71,59 @@ function stepsText(suggestion: SuggestionView, t: Translator): string {
     : steps;
 }
 
-/** The rungs of the ladder as one entry: how many, where it starts and ends, and their names. */
+/** Steps of a rung shown, the rest counted; the longest note of a rung shown. */
+const RUNG_STEPS = 5;
+const RUNG_NOTE_LIMIT = 150;
+const RUNG_INDENT = INDENT;
+const NOTE_INDENT = INDENT + INDENT;
+
+/** Whether `prefix` is the start of `steps`, step by step. */
+const startsWith = (steps: readonly string[], prefix: readonly string[]): boolean =>
+  prefix.length < steps.length && prefix.every((step, index) => steps[index] === step);
+
+/**
+ * One rung: its name (whole, the build takes it exactly), its count of steps and their order. A rung
+ * that extends the one before it shows only what it adds (`+ …`): the rungs are prefixes of one
+ * journey. At most RUNG_STEPS steps, then how many more.
+ */
+function rungLines(
+  rung: SuggestionView,
+  before: SuggestionView | undefined,
+  t: Translator,
+): string[] {
+  const adds = before !== undefined && startsWith(rung.steps, before.steps);
+  const own = adds ? rung.steps.slice(before.steps.length) : rung.steps;
+  const shown = own.length === 0 ? '—' : joined(own.slice(0, RUNG_STEPS), ARROW);
+  const rest = own.length - Math.min(own.length, RUNG_STEPS);
+  const steps = `${adds ? '+ ' : ''}${shown}${
+    rest > 0 ? ` ${t('suggest.ladderMore', { count: num(rest, t.locale) })}` : ''
+  }`;
+  const line = t('suggest.ladderRung', {
+    name: `„${inline(rung.name)}”`,
+    steps: t.plural('suggest.ladderSteps', rung.steps.length, {
+      count: num(rung.steps.length, t.locale),
+    }),
+    order: steps,
+  });
+  return wrap(line, VIEW_WIDTH - RUNG_INDENT.length, NOTE_INDENT.length - RUNG_INDENT.length).map(
+    (text) => RUNG_INDENT + text,
+  );
+}
+
+/** The generator's note of a rung (what it leaves out and why), one line cut short, under the rung. */
+function noteLines(note: string, t: Translator): string[] {
+  return wrap(
+    t('suggest.ladderNote', { note: inline(note, RUNG_NOTE_LIMIT) }),
+    VIEW_WIDTH - NOTE_INDENT.length,
+    INDENT.length,
+  ).map((text) => NOTE_INDENT + text);
+}
+
+/**
+ * The rungs of the ladder as one entry: how many, where it starts and ends, then every rung on its
+ * own indented lines (its steps in order, its note), so the reader sees what a rung builds before
+ * choosing it. A note the rung before already showed is not repeated.
+ */
 function ladderLines(rungs: readonly SuggestionView[], t: Translator): string[] {
   const first = rungs[0];
   const last = rungs[rungs.length - 1];
@@ -87,24 +139,17 @@ function ladderLines(rungs: readonly SuggestionView[], t: Translator): string[] 
       count: num(last.steps.length, t.locale),
     }),
   });
-  // Whole names only: the build takes a name exactly, so a name is never split across lines.
-  const label = `${t('suggest.ladderRungs')} `;
-  const lines: string[] = [];
-  let line = '';
-  for (const name of rungs.map((rung) => inline(rung.name))) {
-    const next = line === '' ? name : `${line}${SET_SEPARATOR}${name}`;
-    if (line !== '' && visibleWidth(INDENT + label + next) > VIEW_WIDTH) {
-      lines.push(line);
-      line = name;
-    } else {
-      line = next;
-    }
-  }
-  lines.push(line);
-  const hang = ' '.repeat(visibleWidth(INDENT + label));
   return [
     ...wrap(header, VIEW_WIDTH, INDENT.length),
-    ...lines.map((text, index) => (index === 0 ? INDENT + label : hang) + text),
+    ...rungs.flatMap((rung, index) => {
+      const before = rungs[index - 1];
+      const note = rung.note?.trim() ?? '';
+      const repeated = note === (before?.note?.trim() ?? '');
+      return [
+        ...rungLines(rung, before, t),
+        ...(note === '' || repeated ? [] : noteLines(note, t)),
+      ];
+    }),
   ];
 }
 

@@ -14,6 +14,7 @@ import {
   withheldCopy,
 } from './apiError.js';
 import type { Logger } from '../log.js';
+import type { SecretScope } from '../secret.js';
 import { SchemaError } from '../workspace/processState.js';
 
 /** The backend text quoted for a code the catalog does not know, in characters. */
@@ -258,6 +259,45 @@ interface JobTextContext {
   readonly t: Translator;
 }
 
+/** What `flowJobText` needs besides: the secrets the call knows, masked in a refusal it shows. */
+interface FlowJobTextContext extends JobTextContext {
+  readonly secrets: Pick<SecretScope, 'scrub' | 'incomplete'>;
+}
+
+/**
+ * The refusal of LoadCraft's hard validator of a generated flow, in the shape the validation step
+ * of the flow generator writes it: a header line that counts the checks, then one line per check, `  - [code] its sentence (fix: …)`. The shape, not a list of the
+ * codes, is what is read: a check the backend adds later is shown too, and a code that only stands
+ * somewhere in a text (`the page said "[NON_EMPTY] …"`) is no refusal.
+ */
+const REFUSAL_HEADER = /^Generated flow failed (\d+) hard-validation check\(s\):$/u;
+const REFUSAL_CHECK = /^ {2}- (\[[A-Za-z][A-Za-z0-9_]*\] \S.*)$/u;
+/** Most checks of one refusal shown, and the longest text shown of each. */
+const REFUSAL_CHECKS = 5;
+const REFUSAL_CHECK_LIMIT = 600;
+
+/**
+ * The checks of a refusal of the hard validator, each `[code] its sentence`; empty when the text is
+ * anything else: another first line, a line that is no check (a traceback appended), or a count of
+ * checks the lines do not match.
+ */
+function hardValidationChecks(text: string): string[] {
+  const [header, ...lines] = text.trimEnd().split(/\r?\n/u);
+  const count = REFUSAL_HEADER.exec(header ?? '')?.[1];
+  if (count === undefined || Number(count) !== lines.length) return [];
+  const checks = lines.map((line) => REFUSAL_CHECK.exec(line)?.[1]);
+  return checks.every((check) => check !== undefined) ? checks : [];
+}
+
+/**
+ * Whether the text of a failed job is a refusal of LoadCraft's hard validator: its own deterministic
+ * judgement of the flow it built, which names what to change. The same call is refused the same way,
+ * so no hint of the error promises a second try.
+ */
+export function refusedByValidation(text: string | null | undefined): boolean {
+  return text !== null && text !== undefined && hardValidationChecks(text).length > 0;
+}
+
 /**
  * The text of a failed job of LoadCraft (the planning of the paths, the analysis of a project, the
  * generation of a flow, a test run) that an answer of success carries. It is treated like the text of
@@ -273,6 +313,30 @@ export function withheldJobText(
   if (text === null || text === undefined || text.trim() === '') return undefined;
   ctx.log.warn('backend error text', { source, text: cutForLog(text) });
   return ctx.t('error.jobText.withheld');
+}
+
+/**
+ * `withheldJobText` for a job that generates a flow (from endpoints, or again for a saved flow): a
+ * refusal of the hard validator (`refusedByValidation`) is LoadCraft's own sentence and is shown like
+ * the text of a 4xx: its checks only, the secrets the call knows and every secret of a shape masked,
+ * on one line. Any other text of the job stays withheld.
+ */
+export function flowJobText(
+  ctx: FlowJobTextContext,
+  source: string,
+  text: string | null | undefined,
+): string | undefined {
+  const withheld = withheldJobText(ctx, source, text);
+  const checks = withheld === undefined ? [] : hardValidationChecks(text ?? '');
+  if (checks.length === 0 || ctx.secrets.incomplete) return withheld;
+  const shown = checks
+    .slice(0, REFUSAL_CHECKS)
+    .map((check) => inline(shapeMasked(ctx.secrets.scrub(check)), REFUSAL_CHECK_LIMIT));
+  const more = checks.length - shown.length;
+  return ctx.t('error.jobText.refused', {
+    checks: shown.join(' · '),
+    more: more > 0 ? ctx.t('error.jobText.refusedMore', { count: more }) : '',
+  });
 }
 
 // The text is LoadCraft's own (a validation message, `documentation: true`): a plain word after a keyword

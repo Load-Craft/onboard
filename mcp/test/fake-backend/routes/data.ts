@@ -359,6 +359,8 @@ function compositionBindings(store: Store, composition: ShopComposition): Record
 
 /** The accounts dataset a proposal would create: the shop world names it `konta`. */
 const PROPOSED_NAME = 'konta';
+/** The composition check's advice of rows for a slot consumed row by row, whatever the profile. */
+const ADVISED_ROWS = 200;
 /** The same for a foreign document (`worlds/document.ts`): the slot's own key. */
 const proposedName = (store: Store, slot: string): string =>
   documentIsForeign(store) ? slot : PROPOSED_NAME;
@@ -564,6 +566,8 @@ export function registerDataRoutes(fake: Fake): void {
       const composition = compositionOf(store, req.params.composition_id);
       const bindings = compositionBindings(store, composition);
       const vusers = (req.body as { workload?: { vusers?: number } } | null)?.workload?.vusers;
+      // the rows each slot needs for the profile sent, which the verdicts carry
+      const needs = new Map<string, number>();
       const checks = compositionSlots(store, composition).map((slot) => {
         const status = statusOf(store, slot, bindings);
         const feeder = feederOf(store, bindings[slot.slot]);
@@ -579,6 +583,7 @@ export function registerDataRoutes(fake: Fake): void {
           vusers !== undefined && feeder?.consumption === 'exclusive'
             ? Math.ceil(vusers * share)
             : null;
+        if (need !== null) needs.set(slot.slot, need);
         const short = need !== null && (feeder?.record_count ?? 0) < need;
         // A slot of new identities with no dataset and no pool of its own: without a load the
         // check cannot weigh it, and it is not ready (the plan with a profile says how many).
@@ -601,16 +606,24 @@ export function registerDataRoutes(fake: Fake): void {
           ...(feeder === undefined || vusers === undefined
             ? {}
             : { feeder_name: feeder.name, rows: feeder.record_count }),
-          ...(need === null ? {} : { recommended_row_count: need }),
+          // As the backend: the check's `recommended_row_count` is advice sized for the
+          // composition's own load, not what this profile needs (that is the verdict's
+          // `required_rows`); it decides nothing (plugin 6.7: a 1-user smoke read "30 of 200").
+          ...(need === null ? {} : { recommended_row_count: ADVISED_ROWS }),
           feeder_id: feeder?.id ?? null,
           ...store.collection<FakePreflightSlot>(FAKE_PREFLIGHT).get(slot.slot)?.check,
         };
       });
-      // The verdicts of the same answer carry what a check does not: the kind of identities and
-      // the fixes.
-      const verdicts = compositionSlots(store, composition).map((slot) =>
-        verdict(store, slot, bindings),
-      );
+      // The verdicts of the same answer carry what a check does not: the kind of identities, the
+      // fixes and the rows the profile needs.
+      const verdicts = compositionSlots(store, composition).map((slot) => {
+        const need = needs.get(slot.slot) ?? null;
+        return {
+          ...verdict(store, slot, bindings),
+          ...(need === null ? {} : { required_rows: need }),
+          ...store.collection<FakePreflightSlot>(FAKE_PREFLIGHT).get(slot.slot)?.verdict,
+        };
+      });
       return {
         status: 200,
         body: {

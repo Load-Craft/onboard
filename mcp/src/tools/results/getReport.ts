@@ -286,14 +286,15 @@ function errorPctOf(result: RunResult | null, facts: ExecutionFacts): number | u
 
 /**
  * The measured peak of concurrent users, or why there is none. A backend without the capability
- * does not measure it, so a number in its result is not read; a composition has no single path to
- * count sessions of; any other null is a run the backend stored no peak for.
+ * does not measure it, so a number in its result is not read. The backend measures a composition
+ * run too (plugin 7.1): its number is shown, and a composition run without one says it is a
+ * composition; any other null is a run the backend stored no peak for.
  */
 function peakOf(capable: boolean, facts: ExecutionFacts, result: RunResult | null): ReportPeak {
   if (!capable) return { unavailable: 'no_capability' };
-  if (facts.compositionId !== null) return { unavailable: 'composition' };
   const users = result?.peakActiveUsers ?? null;
-  return users === null ? { unavailable: 'not_recorded' } : { users };
+  if (users !== null) return { users };
+  return { unavailable: facts.compositionId !== null ? 'composition' : 'not_recorded' };
 }
 
 // ---- the comparison with an earlier run -------------------------------------------------

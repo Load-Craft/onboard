@@ -19,7 +19,7 @@ import type { OperationId } from '../http/generated/operations.js';
 import { inline } from '../render/primitives.js';
 import { MIN_SECRET_LENGTH } from '../security/mask.js';
 import { secretFieldValues } from '../security/secretFields.js';
-import { maskBody, maskText } from '../security/traceMask.js';
+import { maskBody, maskText, type MaskTextOptions } from '../security/traceMask.js';
 
 export type CallContext = Pick<ToolContext, 'services' | 'signal' | 'secrets'>;
 
@@ -109,7 +109,7 @@ export function content(
   ctx: Pick<ToolContext, 'secrets'>,
   text: string,
   max?: number,
-  options: { readonly documentation?: boolean } = {},
+  options: MaskTextOptions = {},
 ): string {
   return inline(masked(ctx, text, options), max);
 }
@@ -118,7 +118,7 @@ export function content(
 export function masked(
   ctx: Pick<ToolContext, 'secrets'>,
   text: string,
-  options: { readonly documentation?: boolean } = {},
+  options: MaskTextOptions = {},
 ): string {
   const result = maskText(ctx.secrets.scrub(text), options);
   register(ctx, result.secrets);

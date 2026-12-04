@@ -316,6 +316,70 @@ describe('flows_suggest_journeys', () => {
     expect(result.text).toContain('not refined');
   });
 
+  // Plugin 5.1: a rung of the ladder shows the order of its steps and the note of the generator,
+  // masked as every text of the generator is.
+  it('shows the steps and the masked note of every rung of the ladder', async () => {
+    const rg = await rig({
+      ...WORLD,
+      heuristic: [
+        {
+          name: 'Login smoke',
+          description: 'Log in.',
+          operations: ['login'],
+          pattern: 'journey_slice',
+          reasoning: 'Ends at the login milestone.',
+        },
+        {
+          name: 'Login + Checkout',
+          description: 'Log in, fill the cart and pay.',
+          operations: ['login', 'add_cart_item', 'checkout'],
+          pattern: 'journey_slice',
+          reasoning:
+            'Leaves out GET /orders/{id}: no earlier step produces {id}; password=hunter2Zq9x',
+        },
+      ],
+    });
+    const result = await rg.r.call('flows_suggest_journeys', { refine: false });
+    expect(result.isError, result.text).toBe(false);
+    const flat = result.text.replace(/\s+/gu, ' ');
+    expect(flat).toMatch(/„Login \+ Checkout” \(3 steps\): \+ \S/u);
+    expect(flat).toContain('Ends at the login milestone.');
+    expect(flat).toContain('Leaves out GET /orders/{id}: no earlier step produces {id}');
+    expect(flat).not.toContain('hunter2Zq9x');
+    expect(JSON.stringify(structured(result).data)).not.toContain('hunter2Zq9x');
+  });
+
+  // A note is the model's text read by the stricter rule: a word after a keyword is masked in it, but
+  // only there. Registered, it was cut out of the names and steps of every later proposal too.
+  it('masks a note in the note only: the names of the other proposals stay', async () => {
+    const rg = await rig({
+      ...WORLD,
+      heuristic: [
+        {
+          name: 'Login smoke',
+          description: 'Log in.',
+          operations: ['login'],
+          pattern: 'journey_slice',
+          reasoning: 'Stops before the token Checkout2Go needs.',
+        },
+        {
+          name: 'Checkout2Go',
+          description: 'Log in, fill the cart and pay.',
+          operations: ['login', 'add_cart_item', 'checkout'],
+          pattern: 'journey_slice',
+          reasoning: 'Goes on to the payment.',
+        },
+      ],
+    });
+    const result = await rg.r.call('flows_suggest_journeys', { refine: false });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain('„Checkout2Go” (3 steps)');
+    const names = (structured(result).data as { suggestions: { name: string }[] }).suggestions.map(
+      (suggestion) => suggestion.name,
+    );
+    expect(names).toContain('Checkout2Go');
+  });
+
   it('turns a project without a specification into a hint about documentation or another way', async () => {
     const rg = await rig();
     const specs = rg.r.fake.store.collection(SHOP_COLLECTIONS.specs);

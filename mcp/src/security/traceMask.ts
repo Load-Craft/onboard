@@ -57,7 +57,14 @@ class Found {
    * sentence after a keyword is a word, not a value. Text of a third party (a log line, a body, an
    * error of the target) is read without this, by the stricter rule.
    */
-  constructor(readonly documentation = false) {}
+  constructor(
+    readonly documentation = false,
+    /**
+     * Names the same answer shows as names (the steps a question of the generator is about): such a
+     * word after a keyword is the name, not a value, and is neither masked nor registered.
+     */
+    readonly names: ReadonlySet<string> = new Set(),
+  ) {}
 
   add(value: string): void {
     const trimmed = value.trim();
@@ -419,6 +426,74 @@ function isProseWord(value: string): boolean {
   return PROSE_NOUNS.has(value.toLowerCase());
 }
 
+/** The method of an operation: `the token POST /auth/session returns` names the operation. */
+const HTTP_METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)$/u;
+/** What follows the method of an operation: its path, a template of it or an address. */
+const OPERATION_PATH = /^\s+(?:\/|\{|https?:\/\/)/u;
+/**
+ * The rest of a compound word the keyword starts (`password-reset`, `token-based`): words of a
+ * sentence joined by hyphens, nothing of a value (a digit, a sign, a capital inside) glued to them.
+ */
+const COMPOUND_TAIL = /^((?:-[A-Za-z][a-z]*)+)(?![\p{L}\p{N}_+/=-]|\.[\p{L}\p{N}])/u;
+/**
+ * The words that make a compound of a keyword in prose (`password-reset`, `token-based`,
+ * `password-protected`), compared in lowercase. In the text of a third party only a compound that
+ * starts with one of them is a word: any other word glued to a keyword (`password-letmein`) may be
+ * the secret. LoadCraft's own text keeps every compound of plain words.
+ */
+const COMPOUND_WORDS = new Set([
+  'based',
+  'protected',
+  'less',
+  'free',
+  'reset',
+  'resets',
+  'change',
+  'changed',
+  'recovery',
+  'forgotten',
+  'expired',
+  'expiry',
+  'expiration',
+  'policy',
+  'strength',
+  'rotation',
+  'refresh',
+  'exchange',
+  'auth',
+  'authentication',
+  'authenticated',
+  'login',
+  'grant',
+  'flow',
+  'endpoint',
+  'field',
+  'form',
+  'header',
+  'cookie',
+  'manager',
+  'storage',
+  'store',
+  'holder',
+  'required',
+  'validation',
+  'verification',
+  'confirmation',
+  'request',
+  'response',
+  'secured',
+  'hash',
+  'hashed',
+  'hashing',
+]);
+
+/** Whether the text right after a keyword (`-reset e-mail`) ends a compound word of prose, not a value. */
+function isCompoundTail(rest: string, documentation: boolean): boolean {
+  const tail = COMPOUND_TAIL.exec(rest)?.[1];
+  if (tail === undefined) return false;
+  return documentation || COMPOUND_WORDS.has(tail.slice(1).split('-')[0]?.toLowerCase() ?? '');
+}
+
 /** How many filler words may stand between a keyword and its value. */
 const FILLER_WORDS = 3;
 const WORD = /[\p{L}\p{N}_+/=.-]+/gu;
@@ -437,6 +512,8 @@ function maskNearKeywords(text: string, found: Found): string {
     // code of `/verify/token/9f8e7d6c5b4a3928`) is the secret itself and is replaced alone.
     // A property of a path into a document (`$.token`, `response.token`) is a name, not a keyword.
     if (text.charAt(at - 1) === '.') continue;
+    // The first part of a compound word (`password-reset e-mail`) names no value.
+    if (isCompoundTail(text.slice(from), found.documentation)) continue;
     if (text.charAt(at - 1) === '/' || text.charAt(from) === '/') {
       if (text.charAt(from) === '/') {
         const segment = PATH_SEGMENT.exec(text.slice(from + 1))?.[0] ?? '';
@@ -459,6 +536,10 @@ function maskNearKeywords(text: string, found: Found): string {
         stated = true;
         continue;
       }
+      // An operation (`POST /auth/session`) or a name the same answer shows: no value.
+      const operation =
+        HTTP_METHOD.test(value) && OPERATION_PATH.test(text.slice(word.index + word[0].length));
+      if (operation || found.names.has(value)) break;
       if (
         value.length >= 4 &&
         (stated || !isProseWord(value)) &&
@@ -539,8 +620,15 @@ function maskPairs(text: string, found: Found, depth: number): string {
  * `name: value` (quoted, or up to the end of the line), a credential after its scheme, the secrets
  * of an address inside the text, values that decode to a secret and values of a secret shape.
  */
-export function maskText(text: string, options: { readonly documentation?: boolean } = {}): Masked {
-  const found = new Found(options.documentation === true);
+export interface MaskTextOptions {
+  /** The text is LoadCraft's own documentation: a plain word after a keyword is a word. */
+  readonly documentation?: boolean;
+  /** Names the same answer shows as names: after a keyword they stay, and are not registered. */
+  readonly names?: readonly string[];
+}
+
+export function maskText(text: string, options: MaskTextOptions = {}): Masked {
+  const found = new Found(options.documentation === true, new Set(options.names ?? []));
   // Terminal sequences go and other controls become spaces first: a control never hides a name.
   return found.done(maskString(readableText(text), found, 0));
 }
@@ -569,7 +657,7 @@ function maskBase64(value: string, found: Found, depth: number): string | null {
     found.add(plain);
     return REDACTED;
   }
-  const inner = new Found(found.documentation);
+  const inner = new Found(found.documentation, found.names);
   if (maskString(plain, inner, depth) !== plain || inner.size > 0) {
     found.add(value);
     return REDACTED;

@@ -1946,6 +1946,20 @@ describe('scenario_check_self: what the run of the check does not send', () => {
     expect(result.text).not.toContain('konto: The header');
   });
 
+  // Plugin 5.6: the sentence is LoadCraft's own; the word after a header's name (`X-QA-Key inherited`)
+  // is a word of it, not the header's value.
+  it('a warning about a header whose name ends with a keyword stays readable', async () => {
+    const sentence =
+      "The header X-QA-Key inherited from environment 'qa-o-parent' is sent only to http://localhost:8088, so this run does not send it to 127.0.0.1; a request that needs it may answer 401.";
+    const r = await rig('data', { locale: 'en' });
+    nameSteps(r);
+    planTwoPasses(r);
+    r.checks.warn(IDS.scenarios.zakupy, [sentence]);
+    const result = await run(r);
+    expect(result.text).toContain(`warning · zakupy: ${sentence}`);
+    expect(result.text).not.toContain('[redacted]');
+  });
+
   it('a warning is masked like any text of the backend: a secret in it never reaches the answer', async () => {
     const r = await rig('data', { locale: 'en' });
     nameSteps(r);

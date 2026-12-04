@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
+import { VIEW_WIDTH } from '../src/render/primitives.js';
 import {
   renderSuggestJourneys,
   type SuggestionsData,
@@ -98,9 +99,9 @@ describe('proposal kinds', () => {
 describe('the ladder of slices', () => {
   const text = render(data(MIXED));
 
-  it('is one entry with the count and the range, not one line per rung', () => {
+  it('is one entry with the count and the range, its rungs indented under it', () => {
     const header = text
-      .slice(text.indexOf('ladder:'), text.indexOf('rungs:'))
+      .slice(text.indexOf('ladder:'), text.indexOf('in this order:'))
       .replace(/\n\s*/g, ' ');
     expect(header).toContain('4 rungs');
     expect(header).toContain('Rung 1 of the shop');
@@ -112,7 +113,67 @@ describe('the ladder of slices', () => {
 
   it('still lists every rung name, unchanged, for the build', () => {
     for (const n of [1, 2, 3, 4]) expect(text).toContain(`Rung ${String(n)} of the shop`);
-    expect(text).not.toContain('Step 3');
+  });
+
+  // Plugin 5.1: the rungs were names only; the order of their steps and the note of the generator
+  // (what a rung leaves out and why) were in the state and in no view.
+  it('shows the order of the steps of every rung: the first whole, the next ones by what they add', () => {
+    const lines = text.split('\n');
+    expect(lines.find((line) => line.startsWith('  „Rung 1 of the shop”'))).toMatch(
+      /^ {2}„Rung 1 of the shop” \(1 step\): Step 1$/u,
+    );
+    expect(lines.find((line) => line.startsWith('  „Rung 3 of the shop”'))).toMatch(
+      /^ {2}„Rung 3 of the shop” \(3 steps\): \+ Step 3$/u,
+    );
+    // every line of the entry is indented: the live gate never takes a rung for a proposal
+    const entry = lines.slice(lines.findIndex((line) => line.startsWith('ladder:')) + 1);
+    const ladder = entry.slice(
+      0,
+      entry.findIndex((line) => !line.startsWith(' ')),
+    );
+    expect(ladder.length).toBeGreaterThan(4);
+    expect(ladder.every((line) => line.startsWith('  '))).toBe(true);
+  });
+
+  it('shows a rung that does not extend the one before it whole, in order', () => {
+    const jump: SuggestionView = {
+      name: 'Other branch',
+      steps: ['Open', 'Pick', 'Pay'],
+      patternType: 'journey_slice',
+    };
+    const out = render(data([rung(2), jump]));
+    expect(out).toContain('„Other branch” (3 steps): Open → Pick → Pay');
+  });
+
+  it('cuts a long rung to its first steps and says how many more there are', () => {
+    const long = render(data([rung(1), rung(40)]));
+    const line = long
+      .slice(long.indexOf('  „Rung 40 of the shop”'))
+      .split('\n')
+      .filter((one, index) => index === 0 || /^ {4,}\S/u.test(one))
+      .join(' ');
+    expect(line).toContain('+ Step 2 → Step 3');
+    expect(line).toContain('Step 6 … +34');
+    expect(line).not.toContain('Step 7');
+  });
+
+  it("shows the generator's note of a rung under it, once when the next rung repeats it", () => {
+    const note = 'Leaves out DELETE /cart: no earlier step produces {id}.';
+    const withNote = (n: number, text: string): SuggestionView => ({ ...rung(n), note: text });
+    const out = render(data([withNote(1, note), withNote(2, note), withNote(3, 'Other note.')]));
+    expect(out.split(note)).toHaveLength(2);
+    expect(out).toContain('Other note.');
+    expect(out.split('\n').find((line) => line.includes(note))).toMatch(/^ {4}/u);
+  });
+
+  it('keeps every line of a ladder of 20 rungs of 267 steps within the width', () => {
+    const big = Array.from({ length: 20 }, (_, i) => ({
+      ...rung(Math.round(((i + 1) * 267) / 20)),
+      note: 'Structural journey slice ending at a milestone; dependency-closed because every request in the prefix has its producer earlier in the same prefix.',
+    }));
+    const out = render(data(big));
+    for (const line of out.split('\n')) expect(line.length).toBeLessThanOrEqual(VIEW_WIDTH);
+    expect(out.split('\n').length).toBeLessThan(90);
   });
 
   it('keeps a lone rung an ordinary entry', () => {

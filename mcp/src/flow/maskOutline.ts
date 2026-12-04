@@ -12,8 +12,13 @@ import { content, type CallContext } from '../tools/moduleCall.js';
 const NAME_LIMIT = 200;
 const TEXT_LIMIT = 300;
 
-const mask = (ctx: CallContext, text: string, max = NAME_LIMIT, documentation = false): string =>
-  content(ctx, text, max, { documentation });
+const mask = (
+  ctx: CallContext,
+  text: string,
+  max = NAME_LIMIT,
+  documentation = false,
+  names: readonly string[] = [],
+): string => content(ctx, text, max, { documentation, names });
 
 function maskStep(ctx: CallContext, step: OutlineStep): OutlineStep {
   return {
@@ -42,14 +47,17 @@ export function maskOutline(ctx: CallContext, outline: FlowOutline): FlowOutline
  * The question and the reason are sentences LoadCraft's generator wrote (`Which token should "Checkout"
  * carry?`), not text of the target: they are read as documentation, where a plain word after a keyword
  * is a word. Read as a third party's text the mask would take `Checkout` for a token, register it, and
- * the whole answer would lose the name of that step. The field and the steps are names from the flow.
+ * the whole answer would lose the name of that step. The field and the steps are names from the flow,
+ * shown as names in the same answer: quoted after a keyword (`Which token should 'list_orders' …`)
+ * they stay names, not values (plugin 5.6).
  */
 export function maskQuestion(ctx: CallContext, item: FlowQuestion): FlowQuestion {
+  const names = [item.field, ...(item.steps ?? [])];
   return {
     ...item,
     field: mask(ctx, item.field, 100),
-    question: mask(ctx, item.question, TEXT_LIMIT, true),
-    why: mask(ctx, item.why, TEXT_LIMIT, true),
+    question: mask(ctx, item.question, TEXT_LIMIT, true, names),
+    why: mask(ctx, item.why, TEXT_LIMIT, true, names),
     ...(item.steps === undefined ? {} : { steps: item.steps.map((step) => mask(ctx, step, 100)) }),
   };
 }

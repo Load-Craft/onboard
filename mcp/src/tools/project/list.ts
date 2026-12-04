@@ -16,6 +16,7 @@ import { ToolError } from '../../errors.js';
 import type { OpOutput } from '../../http/operation.js';
 import {
   renderProjectList,
+  SEARCH_HITS_MAX,
   type ProjectListData,
   type ProjectRow,
   type SearchHit,
@@ -126,14 +127,16 @@ export const projectList = moduleTool(PROJECT_LIST, {
     }
     if (args.query !== undefined) {
       const query = args.query.trim();
-      const answer = await searchDashboard(ctx, { q: query, limit: args.limit });
-      const items = answer.results.slice(0, args.limit).map((hit) => hitOf(ctx, hit));
+      // the search answers at most SEARCH_HITS_MAX hits and refuses a larger limit (422)
+      const limit = Math.min(args.limit, SEARCH_HITS_MAX);
+      const answer = await searchDashboard(ctx, { q: query, limit });
+      const items = answer.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data: ProjectListData = {
         mode: 'search',
         query: content(ctx, query, NAME_LIMIT),
         count: answer.results.length,
         shown: items.length,
-        limit: args.limit,
+        limit,
         items,
       };
       return { status: 'done', data };

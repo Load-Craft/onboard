@@ -814,6 +814,36 @@ describe('run_start', () => {
     );
   });
 
+  // Plugin 6.7: the line said "qa-2550-accounts 2 ≥ needed ~200" for every counted slot, whatever
+  // the numbers. A slot with fewer rows than the load needs (a slot the check lets run, rows read
+  // again) is said with `<`; the line never states an inequality that is false.
+  it('says ≥ only when the rows are enough, and < when they are not (en, pl)', () => {
+    const data = {
+      execution: { id: SHOP_IDS.executionQa, handle: 'e-12345678' },
+      target: { kind: 'composition', name: 'checkout' },
+      environment: { name: 'qa', protected: false, caps: {} },
+      label: 'Smoke',
+      requested: { type: 'smoke', vusers: 1 },
+      effective: { type: 'smoke', vusers: 1 },
+      clamped: false,
+      thresholds: [],
+      dataCheck: [
+        { slot: 'users', dataset: 'qa-accounts', have: 2, need: 200 },
+        { slot: 'terms', dataset: 'terms', have: 500, need: 25 },
+        { slot: 'exact', dataset: 'exact', have: 7, need: 7 },
+      ],
+      link: 'https://app.loadcraft.io/x',
+    } satisfies Parameters<typeof renderRunStarted>[0];
+    const en = renderRunStarted(data, createTranslator('en')).replace(/\s+/gu, ' ');
+    expect(en).toContain('qa-accounts 2 < needed ~200');
+    expect(en).not.toContain('2 ≥');
+    expect(en).toContain('terms 500 ≥ needed ~25');
+    expect(en).toContain('exact 7 ≥ needed ~7');
+    const pl = renderRunStarted(data, createTranslator('pl')).replace(/\s+/gu, ' ');
+    expect(pl).toContain('qa-accounts 2 < potrzebne ~200');
+    expect(pl).toContain('terms 500 ≥ potrzebne ~25');
+  });
+
   it('announces in tools/list: effect outside, not idempotent, the user asked on every call', async () => {
     const r = await rig();
     const [listed] = (await r.session.listTools()).filter((tool) => tool.name === 'run_start');

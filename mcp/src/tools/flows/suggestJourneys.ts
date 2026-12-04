@@ -33,8 +33,12 @@ import { FLOWS_SUGGEST_JOURNEYS } from './meta.generated.js';
 import { renderSuggestJourneys, type SuggestionsData } from '../../render/views/suggestJourneys.js';
 import { createResolver } from '../../resolve/handles.js';
 import type { StateCache } from '../../workspace/cache.js';
+import { inline } from '../../render/primitives.js';
+import { maskText } from '../../security/traceMask.js';
 import { content } from '../moduleCall.js';
 
+/** The longest note of a proposal kept in the data; the view cuts it shorter. */
+const NOTE_LIMIT = 300;
 /** Uncovered operations the view names. */
 const SHOWN_UNCOVERED = 5;
 /** Times the channel is opened again after REST found the job alive but unobserved. */
@@ -113,6 +117,13 @@ function withUniqueNames(suggestions: Suggestions): Suggestions {
 
 // ---- view data ------------------------------------------------------------------------
 
+/**
+ * A note of a proposal: the secrets the call knows and every value the stricter rule finds masked,
+ * in the note alone; nothing found in it is registered.
+ */
+const noteMasked = (ctx: ToolContext, note: string): string =>
+  inline(maskText(ctx.secrets.scrub(note)).text, NOTE_LIMIT);
+
 const labelOf = (endpoint: EndpointRef): string => {
   const summary = endpoint.summary?.trim() ?? '';
   return summary === '' ? `${endpoint.method} ${endpoint.path}` : summary;
@@ -136,14 +147,21 @@ async function present(
   } catch (error) {
     if (!(error instanceof ToolError) || error.code !== 'internal_secret_in_state') throw error;
   }
+  // the generator's names, shown masked; a masked name still picks its proposal (FIX-76)
+  const shown = suggestions.baskets.map((basket) => ({
+    basket,
+    name: content(ctx, basket.name, 120),
+    steps: basket.endpointIds.map((id) => content(ctx, label(id), 120)),
+  }));
   return {
-    // the generator's names, shown masked; a masked name still picks its proposal (FIX-76)
-    suggestions: suggestions.baskets.map((basket) => ({
-      name: content(ctx, basket.name, 120),
-      steps: basket.endpointIds.map((id) => content(ctx, label(id), 120)),
+    suggestions: shown.map(({ basket, name, steps }) => ({
+      name,
+      steps,
       patternType: basket.patternType,
       ...(basket.confidence === undefined ? {} : { confidence: basket.confidence }),
-      ...(basket.reasoning === undefined ? {} : { note: basket.reasoning }),
+      // the note (shown under a rung of the ladder) is the model's text: masked in the note alone, so
+      // a word it names after a keyword is never cut out of the names and steps of the proposals
+      ...(basket.reasoning === undefined ? {} : { note: noteMasked(ctx, basket.reasoning) }),
     })),
     more: 0,
     coverage: {

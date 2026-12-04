@@ -865,6 +865,8 @@ export const pl: Dictionary = {
     'LoadCraft odrzucił żądanie (HTTP {status}, {code}). Treść z backendu nie jest pokazywana dla tego statusu.',
   'error.detail.withheld': 'niepokazywana dla tego statusu',
   'error.jobText.withheld': 'treść z LoadCraft nie jest pokazywana',
+  'error.jobText.refused': 'walidacja LoadCrafta odrzuciła zbudowany flow: {checks}{more}',
+  'error.jobText.refusedMore': ' (+{count})',
   'error.unknown.hint':
     'Pokaż użytkownikowi ten komunikat; zmień dane wejściowe, jeśli wskazuje na problem z nimi, w przeciwnym razie nie powtarzaj wywołania.',
   'error.internal_error.message': 'Krok nie powiódł się z powodu, którego wtyczka nie opisuje.',
@@ -1162,10 +1164,11 @@ export const pl: Dictionary = {
   'suggest.unordered':
     'Kroki rozdzielone znakiem · to zbiór: kolejność kroków ustala generator przy budowie.',
   'suggest.ladder': {
-    one: 'drabina: {count} szczebel, od {first} ({firstSteps}) do {last} ({lastSteps})',
-    few: 'drabina: {count} szczeble, od {first} ({firstSteps}) do {last} ({lastSteps})',
-    many: 'drabina: {count} szczebli, od {first} ({firstSteps}) do {last} ({lastSteps})',
-    other: 'drabina: {count} szczebla, od {first} ({firstSteps}) do {last} ({lastSteps})',
+    one: 'drabina: {count} szczebel, od {first} ({firstSteps}) do {last} ({lastSteps}); każdy szczebel to poprzedni i jego własne kroki (+), w tej kolejności:',
+    few: 'drabina: {count} szczeble, od {first} ({firstSteps}) do {last} ({lastSteps}); każdy szczebel to poprzedni i jego własne kroki (+), w tej kolejności:',
+    many: 'drabina: {count} szczebli, od {first} ({firstSteps}) do {last} ({lastSteps}); każdy szczebel to poprzedni i jego własne kroki (+), w tej kolejności:',
+    other:
+      'drabina: {count} szczebla, od {first} ({firstSteps}) do {last} ({lastSteps}); każdy szczebel to poprzedni i jego własne kroki (+), w tej kolejności:',
   },
   'suggest.ladderSteps': {
     one: '{count} krok',
@@ -1173,7 +1176,9 @@ export const pl: Dictionary = {
     many: '{count} kroków',
     other: '{count} kroku',
   },
-  'suggest.ladderRungs': 'szczeble:',
+  'suggest.ladderRung': '{name} ({steps}): {order}',
+  'suggest.ladderMore': '… +{count}',
+  'suggest.ladderNote': 'uwaga: {note}',
   'suggest.more': '… jeszcze {count}, zapisane do budowy — powiedz, czego szukać',
   'suggest.coverage': '{covered} z {total} operacji · {outside} poza ścieżkami',
   'suggest.uncovered': 'poza ścieżkami: {names}',
@@ -1578,6 +1583,9 @@ export const pl: Dictionary = {
   'error.flow_generation_failed.message': 'Flow „{name}” nie powstał: {detail}',
   'error.flow_generation_failed.hint':
     'Sprawdź argumenty wywołania, potem wywołaj {tool} jeszcze raz; druga próba może się udać.',
+  'error.flow_generation_refused.message': 'Flow „{name}” nie powstał: {detail}',
+  'error.flow_generation_refused.hint':
+    'Odmowa to ocena LoadCrafta flow, który dają te endpointy, a nie przejściowy błąd: zmień to, co wskazuje (część po „fix:”), potem wywołaj {tool} ze zmienionymi endpointami.',
   'error.flow_generation_cancelled.message':
     'Generowanie flow „{name}” zostało anulowane w LoadCraft.',
   'error.flow_generation_cancelled.hint':
@@ -1711,6 +1719,7 @@ export const pl: Dictionary = {
     'obciążenie przycięte do {to} (limit środowiska {environment} ÷ 2: druga seria jest 2× większa od pierwszej)',
   'runStart.data.ok': 'sprawdzenie danych pod profil ✓',
   'runStart.data.slot': '{name} {have} ≥ potrzebne ~{need}',
+  'runStart.data.slotBelow': '{name} {have} < potrzebne ~{need}',
   'runStart.data.slotShort': '{label}: {have} z {need} wierszy',
   'runStart.data.slotNone': '{label}: brak użytecznego zbioru ({status})',
   'runStart.data.notReady': 'sprawdzenie danych nie przeszło',

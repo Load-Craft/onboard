@@ -79,6 +79,8 @@ export interface BasketSeed {
   readonly operations: readonly string[];
   readonly pattern?: string;
   readonly confidence?: number;
+  /** The note of the generator; `<name>: one user goal` when not given. */
+  readonly reasoning?: string;
 }
 
 export interface RefineProgress {
@@ -196,7 +198,7 @@ function baskets(
     tags: ['shop'],
     confidence: seed.confidence ?? 0.8,
     pattern_type: seed.pattern ?? 'semantic',
-    reasoning: `${seed.name}: one user goal`,
+    reasoning: seed.reasoning ?? `${seed.name}: one user goal`,
     chain_areas: [],
   }));
 }

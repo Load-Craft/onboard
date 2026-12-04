@@ -52,7 +52,14 @@ import {
   type SelfCheckStateView,
 } from '../selfCheckStateView.js';
 import { settleAll } from '../../http/operation.js';
-import { kind, kindOrNull, LIMITS, thirdParty, thirdPartyOrNull } from '../kit/transitional.js';
+import {
+  kind,
+  kindOrNull,
+  LIMITS,
+  ownDoc,
+  thirdParty,
+  thirdPartyOrNull,
+} from '../kit/transitional.js';
 
 const MAX_SCENARIOS = 20;
 /** The state of a check is read this often; a check takes seconds to minutes. */
@@ -552,11 +559,12 @@ export const scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
       async start() {
         for (const scenario of scenarios) {
           const started = await startSelfCheck(ctx, project.id, scenario.id);
-          // what the backend wrote names hosts and headers of the environment: masked, one line each
+          // LoadCraft's own sentences naming hosts and headers of the environment: masked as its own
+          // text (the word after a header's name, `X-QA-Key inherited`, is a word), one line each
           for (const text of started.warnings) {
             warnings.push({
               scenario: thirdParty(ctx, scenario.name, LIMITS.name),
-              text: thirdParty(ctx, text, LIMITS.sentence),
+              text: ownDoc(ctx, text, LIMITS.sentence),
             });
           }
         }

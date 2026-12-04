@@ -98,9 +98,21 @@ describe('results_get_report: the measured peak of concurrent users', () => {
     expect(text).not.toMatch(/naraz: 0/u);
   });
 
-  it('says why for a composition run, even when the field carries a number', async () => {
+  // Plugin 7.1: the backend measures the peak of a composition run too (it stored 9 and 2 for
+  // composition runs live); the report hid it behind "LoadCraft does not count a peak for a
+  // composition". The number is shown when the result carries one.
+  it('shows the measured peak of a composition run', async () => {
     const r = await rig({ capable: true });
     patchResult(r, { peak_active_users: 900 });
+    const { text } = await r.call('results_get_report', { run_id: PERF });
+    expect(runLine(text)).toContain(' · szczyt sesji użytkowników w locie naraz: 900');
+    expect(peakLine(text)).toBe('');
+    expect(text).not.toContain('dla kompozycji');
+  });
+
+  it('says why for a composition run only when the result carries no peak', async () => {
+    const r = await rig({ capable: true });
+    patchResult(r, { peak_active_users: null });
     const { text } = await r.call('results_get_report', { run_id: PERF });
     expect(peakLine(text)).toBe(
       'szczyt         niedostępny: dla kompozycji LoadCraft nie liczy szczytu',
