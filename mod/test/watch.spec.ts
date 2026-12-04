@@ -35,7 +35,7 @@ describe('parseWatch', () => {
         timedOut: false,
         reasons: ['live', 'operation', 'x-new'],
         live: { handle: H, rps: 640, users: 120, at: '2026-12-02T10:00:00.000Z' },
-        read: ['status', 'panel:runs'],
+        read: ['status'],
       }),
     );
     expect(parsed).toMatchObject({
@@ -45,7 +45,7 @@ describe('parseWatch', () => {
       superseded: false,
       reasons: ['live', 'operation', 'x-new'],
       live: { handle: H, rps: 640, users: 120 },
-      read: ['status', 'panel:runs'],
+      read: ['status'],
     });
   });
 
@@ -314,6 +314,19 @@ describe('createWatchLoop', () => {
       expect(kit.server.calls.length).toBe(calls + 1);
     });
 
+    it('row 4: answers of progress are not a flood: three operations writing their bars keep the watch', async () => {
+      // three calls of the model writing their progress every second: the file changes faster than the loop asks,
+      // so every wait comes back at once (at most one each MIN_GAP_MS) with the reason progress
+      const kit = makeKit();
+      let n = 0;
+      kit.server.script = () => ({ answer: changed((n += 1), { reasons: ['progress'] }) });
+      const loop = createWatchLoop(kit.env);
+      loop.kick();
+      await kit.clock.advance(60_000);
+      expect(kit.server.calls.length).toBeGreaterThan(FLOOD_ANSWERS * 4);
+      expect(loop.watching()).toBe(true);
+    });
+
     it('row 4: answers of live frames are not a flood', async () => {
       const kit = makeKit();
       let n = 0;
@@ -438,18 +451,17 @@ describe('what an answer asks besides drawing', () => {
     }
   });
 
-  it('marks the section a panel:<section> names, and ignores one that is not a section', () => {
-    expect(staleSections(parsed({ reasons: ['live'], read: ['panel:runs'] }))).toEqual(['runs']);
-    expect(staleSections(parsed({ reasons: ['live'], read: ['panel:nowhere', 'status'] }))).toEqual(
-      [],
-    );
+  it('marks none for a read of the status alone: the read names no section', () => {
+    expect(staleSections(parsed({ reasons: ['live'], read: ['status'] }))).toEqual([]);
   });
 
-  it('counts a read that runs, or began or ended since the file was written, as the read the answer asks for', () => {
-    expect(statusCovered(10_000, { running: true })).toBe(true);
+  it('counts only a read that began since the file was written as the read the answer asks for', () => {
     expect(statusCovered(10_000, { running: false, began: 10_000 - STATUS_COVER_MS })).toBe(true);
-    expect(statusCovered(10_000, { running: false, began: 1_000, ended: 9_500 })).toBe(true);
-    expect(statusCovered(10_000, { running: false, began: 1_000, ended: 9_000 })).toBe(false);
+    expect(statusCovered(10_000, { running: true, began: 9_500 })).toBe(true);
+    // began before the write: it may have read the file as it was, however long it ran after
+    expect(statusCovered(10_000, { running: true, began: 1_000 })).toBe(false);
+    expect(statusCovered(10_000, { running: true })).toBe(false);
+    expect(statusCovered(10_000, { running: false, began: 1_000, ended: 9_500 })).toBe(false);
     expect(statusCovered(10_000, { running: false })).toBe(false);
   });
 });

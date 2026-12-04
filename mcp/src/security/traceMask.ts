@@ -178,6 +178,10 @@ const JWT = /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/gu;
 const TOKEN_RUN = /[A-Za-z0-9_+/=-]{32,}/gu;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const HEX = /^[0-9a-f]+$/iu;
+/** The lengths of a SHA-1, a SHA-256 and a SHA-512 in hex. */
+const DIGEST_LENGTHS: ReadonlySet<number> = new Set([40, 64, 128]);
+/** What stands right before a hash that is named as one: `digest`, `checksum`, `sha256:`. */
+const DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
 
 /** Shannon entropy of the text, in bits per character. */
 function entropy(text: string): number {
@@ -227,6 +231,39 @@ export function passesLuhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
+/** What a backend puts between the name of a dataset and the time it saved an edit to a copy: `<name>_edit_<stamp>`. */
+const COPY_STAMP_PREFIX = '_edit_';
+
+/**
+ * The time stamp a backend gives a copy of a dataset (`<name>_edit_<UTC yyyyMMddHHmmss>`): 14 digits right after
+ * `_edit_` that read as a real time. One such stamp in ten passes the card check, and the name of the copy would
+ * lose it. 14 digits are also the length of some card numbers, so any other run of them is still checked as a card.
+ */
+function copyStamp(digits: string, before: string): boolean {
+  if (digits.length !== 14 || !before.endsWith(COPY_STAMP_PREFIX)) return false;
+  const [year, month, day, hour, minute, second] = [0, 4, 6, 8, 10, 12].map((at, index) =>
+    Number(digits.slice(at, index === 0 ? 4 : at + 2)),
+  );
+  const at = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day, hour, minute, second));
+  return (
+    at.getUTCFullYear() === year &&
+    at.getUTCMonth() + 1 === month &&
+    at.getUTCDate() === day &&
+    at.getUTCHours() === hour &&
+    at.getUTCMinutes() === minute &&
+    at.getUTCSeconds() === second
+  );
+}
+
+/**
+ * A hash the text itself calls one (`artifact digest 3b0c…`, `sha256:…`) at the length of a SHA-1,
+ * SHA-256 or SHA-512: a fingerprint of a build, which says nothing that opens a door. The same run
+ * of hex after any other word, or of another length, is still masked.
+ */
+function namedDigest(run: string, before: string): boolean {
+  return HEX.test(run) && DIGEST_LENGTHS.has(run.length) && DIGEST_LABEL.test(before);
+}
+
 /** Key blocks, provider keys, tokens, long generated runs and card numbers replaced, wherever they stand. */
 function maskShapes(text: string, found: Found): string {
   const replace = (value: string): string => {
@@ -237,8 +274,17 @@ function maskShapes(text: string, found: Found): string {
     .replace(PEM_BLOCK, replace)
     .replace(PROVIDER_KEY, replace)
     .replace(JWT, replace)
-    .replace(TOKEN_RUN, (run) => (looksGenerated(run, 32) ? replace(run) : run))
-    .replace(DIGIT_RUN, (digits) => (passesLuhn(digits) ? replace(digits) : digits));
+    .replace(TOKEN_RUN, (run, offset: number, whole: string) =>
+      looksGenerated(run, 32) && !namedDigest(run, whole.slice(Math.max(0, offset - 24), offset))
+        ? replace(run)
+        : run,
+    )
+    .replace(DIGIT_RUN, (digits, offset: number, whole: string) =>
+      passesLuhn(digits) &&
+      !copyStamp(digits, whole.slice(Math.max(0, offset - COPY_STAMP_PREFIX.length), offset))
+        ? replace(digits)
+        : digits,
+    );
 }
 
 // ---- pairs in a text ----------------------------------------------------------------------------

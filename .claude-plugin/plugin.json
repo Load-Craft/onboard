@@ -22,7 +22,7 @@
   "engines": {
     "claude-code": ">=2.1.271"
   },
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./mcp/servers.json",
   "types": "./mod/types/index.d.ts",
   "userConfig": {
     "loadcraft_url": {

@@ -80,6 +80,7 @@ interface DryRunFacts {
   readonly profile_effective: { type: string; vusers: number; ramp?: number; hold?: number };
   readonly capped: boolean;
   readonly consent_required: boolean;
+  readonly consent_reasons: string[];
   readonly data: {
     needed: number | null;
     available: number | null;
@@ -137,6 +138,7 @@ describe('process_get_status preflight', () => {
       profile_requested: RAMP_2000,
       capped: true,
       consent_required: true,
+      consent_reasons: ['traffic', 'protected', 'clamped'],
       planned_s: 600,
       busy: null,
     });
@@ -154,7 +156,7 @@ describe('process_get_status preflight', () => {
     ).toThrow();
   });
 
-  it('on an environment without limits and without protection needs no consent', async () => {
+  it('on an environment without limits and without protection still asks, for the load alone', async () => {
     const r = await rig();
     const answer = await facts(r, {
       composition_id: 'checkout',
@@ -164,11 +166,57 @@ describe('process_get_status preflight', () => {
     expect(answer).toMatchObject({
       environment: { name: 'perf', protected: false },
       capped: false,
-      consent_required: false,
+      consent_required: true,
+      consent_reasons: ['traffic'],
       profile_effective: RAMP_2000,
     });
     expect(answer.environment.limit).toBeUndefined();
   });
+
+  it('on a protected environment within its limit asks for the load and for the protection', async () => {
+    const r = await rig();
+    const answer = await facts(r, {
+      composition_id: 'checkout',
+      environment_id: ENV.qa,
+      profile: { type: 'ramp_concurrency', vusers: 10, ramp: 60 },
+    });
+    expect(answer).toMatchObject({
+      capped: false,
+      consent_required: true,
+      consent_reasons: ['traffic', 'protected'],
+    });
+  });
+
+  it.each([
+    ['perf', RAMP_2000],
+    ['qa', RAMP_2000],
+    ['qa', { type: 'ramp_concurrency', vusers: 10, ramp: 60 }],
+  ] as const)(
+    'says what the real start does: dry run on %s %j agrees with the question the person gets',
+    async (env, profile) => {
+      const who = person();
+      const clock = createTestClock(NOW);
+      const r = await toolRig({
+        tools: [processGetStatus, runStart],
+        elicit: answering(who),
+        world: (fake) => {
+          scriptRuns(fake, clock, LONG);
+          registerLookupRoutes(fake);
+          registerFlowRoutes(fake);
+          registerDataRoutes(fake);
+          registerExecutionRoutes(fake);
+          seedShop(fake.store, { stage: 'data' });
+        },
+        clock,
+        env: { LOADCRAFT_LOCALE: 'en' },
+        files: BOUND,
+      });
+      const args = { composition_id: 'checkout', environment_id: ENV[env], profile };
+      const predicted = (await facts(r, args)).consent_required;
+      await settleClock(r, callStart(r, { ...args, max_wait_s: 1 }));
+      expect(predicted).toBe(who.asked.length > 0);
+    },
+  );
 
   it('answers ready: false with the numbers when the data is short, instead of refusing', async () => {
     const r = await rig();

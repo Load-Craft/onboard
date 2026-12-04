@@ -354,10 +354,9 @@ describe('the footer', () => {
     expect(footer().endsWith('Esc ✕')).toBe(true);
   });
 
-  it('names the keys that work in a list: move, Tab, the groups, the whole section, refresh', () => {
-    expect(footer()).toBe(
-      '↑↓ wybierz  Tab następna sekcja  p b u w grupy  f: cała sekcja  o: odśwież Esc ✕',
-    );
+  it('names the keys that work in a list: move, the groups, the whole section, refresh — no Tab to a section', () => {
+    // Tab moves the ring of the surface like ↓; the panel cannot make it jump to the next section
+    expect(footer()).toBe('↑↓ wybierz  p b u w grupy  f: cała sekcja  o: odśwież Esc ✕');
   });
 
   it('offers Enter to show all only when the current item has more, and Enter to fold when it is open', () => {
@@ -507,7 +506,8 @@ describe('the states', () => {
 
   it('says it in English too', () => {
     const text = lines({ locale: 'en' });
-    expect(text.some((line) => line.includes('Tab next section'))).toBe(true);
+    expect(text.some((line) => line.includes('↑↓ select'))).toBe(true);
+    expect(text.some((line) => line.includes('Tab'))).toBe(false);
     expect(text.some((line) => line.includes('▸2.21.2'))).toBe(true);
   });
 });

@@ -16,7 +16,7 @@ import { join, resolve } from 'node:path';
 const REPO = resolve(import.meta.dirname, '..', '..');
 const STAGED = [
   '.claude-plugin/plugin.json',
-  '.mcp.json',
+  'mcp/servers.json',
   'hooks',
   'mod/register.js',
   'mod/types',

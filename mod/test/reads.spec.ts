@@ -49,8 +49,33 @@ function session() {
     return Promise.resolve();
   };
   const loop = createWatchLoop(kit.env);
-  return { kit, loop, tally, readStatus };
+  /** What the gate remembers of the reads of the status, as a test sets it. */
+  const remember = (reads: StatusReads): void => {
+    memory = reads;
+  };
+  return { kit, loop, tally, readStatus, remember };
 }
+
+describe('a read of the status that began before the write', () => {
+  it('does not cover the answer when it ends after the write: the status is read once more', async () => {
+    const { kit, loop, tally, remember } = session();
+    loop.kick();
+    await kit.clock.advance(0);
+    kit.server.emit({ full: true, read: [] });
+    await kit.clock.advance(5 * SECOND);
+    const before = tally['process_get_status'] ?? 0;
+    // a read starts (a hook, the poll) and reads the file ...
+    const began = kit.clock.now;
+    await kit.clock.advance(1 * SECOND);
+    // ... the operation ends and the file is written: the watch says so and asks for the status ...
+    kit.server.emit({ changed: true, reasons: ['ended'], read: ['status'] });
+    await kit.clock.advance(50);
+    // ... and the read that began before the write ends after it
+    remember({ running: false, began, ended: kit.clock.now });
+    await kit.clock.advance(STATUS_DEBOUNCE_MS + SECOND);
+    expect((tally['process_get_status'] ?? 0) - before).toBe(1);
+  });
+});
 
 describe('the budget of the reads', () => {
   it('a workspace at rest for an hour: the waits, and not one request of the backend', async () => {

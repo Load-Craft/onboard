@@ -1897,7 +1897,8 @@ describe('scenario_check_self: the transitional consent mode', () => {
     expect(scenarioCheckSelf.module).toBe('scenario');
     expect(scenarioCheckSelf.catalog.name).toBe('scenario_check_self');
     expect(scenarioCheckSelf.annotations).toEqual({ openWorldHint: true });
-    expect(scenarioCheckSelf.meta).toBeUndefined();
+    // the catalog asks for a person: the mark comes from it, as for a module tool
+    expect(scenarioCheckSelf.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
     const r = await rig('data');
     nameSteps(r);
     planTwoPasses(r);

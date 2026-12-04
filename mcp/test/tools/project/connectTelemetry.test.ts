@@ -17,6 +17,7 @@ import {
   SHOP_COLLECTIONS,
   type ShopTelemetrySource,
 } from '../../fake-backend/worlds/shop.js';
+import { answering, person, type Person } from '../../helpers/consentPerson.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
 
 const BOUND = {
@@ -39,12 +40,14 @@ function world(fake: Fake): void {
   fake.store.collection(SHOP_COLLECTIONS.telemetry).delete(SHOP_IDS.project);
 }
 
-async function rig(locale: 'en' | 'pl' = 'pl'): Promise<ToolRig> {
+/** A rig whose client asks `who` (default: a person who says yes); `null`: a client that cannot ask. */
+async function rig(locale: 'en' | 'pl' = 'pl', who: Person | null = person()): Promise<ToolRig> {
   return toolRig({
     tools: [projectConnectTelemetry],
     world,
     env: { LOADCRAFT_LOCALE: locale },
     files: BOUND,
+    ...(who === null ? {} : { elicit: answering(who) }),
   });
 }
 
@@ -84,9 +87,14 @@ describe('project_connect_telemetry', () => {
       url: URL_OK,
       enabled_tools: ['logs_summary', 'container_events'],
     });
+    // the question ends the first call; the client repeats it with the yes, so the test and the read run twice
+    const at = PATH.replace('{project_id}', SHOP_IDS.project);
     expect(telemetryCalls(r)).toEqual([
-      `POST ${PATH.replace('{project_id}', SHOP_IDS.project)}/test`,
-      `PUT ${PATH.replace('{project_id}', SHOP_IDS.project)}`,
+      `POST ${at}/test`,
+      `GET ${at}`,
+      `POST ${at}/test`,
+      `GET ${at}`,
+      `PUT ${at}`,
     ]);
     r.assertClean();
   });
@@ -306,5 +314,93 @@ describe('project_connect_telemetry: the transitional consent mode', () => {
     });
     expect(entry?.args).toMatch(/^Connect log server /u);
     expect(entry?.result).toMatch(/^connected; /u);
+  });
+});
+
+describe('project_connect_telemetry: the person says yes before the source is saved', () => {
+  const PROJECT_PATH = PATH.replace('{project_id}', SHOP_IDS.project);
+  const code = (text: string): string | undefined => /^\[([a-z_]+)\]/u.exec(text)?.[1];
+
+  it('asks once, after the connection test, with the origin, the label and the tools; a yes saves', async () => {
+    const who = person();
+    const r = await rig('en', who);
+    await ok(r, { label: 'shop-logs', url: URL_OK });
+    expect(who.asked).toEqual([
+      [
+        'Connect a log server to the diagnosis of project "shop"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
+        'server: https://logs-mcp.perf.example.com ("shop-logs")',
+        'tools it may call: logs_summary, container_events',
+        'No sign-in details are sent with the calls.',
+      ].join('\n'),
+    ]);
+    // asked in the first call, saved in the repeat that carries the yes
+    expect(telemetryCalls(r)).toEqual([
+      `POST ${PROJECT_PATH}/test`,
+      `GET ${PROJECT_PATH}`,
+      `POST ${PROJECT_PATH}/test`,
+      `GET ${PROJECT_PATH}`,
+      `PUT ${PROJECT_PATH}`,
+    ]);
+    expect(stored(r)).toMatchObject({ label: 'shop-logs', url: URL_OK });
+  });
+
+  it.each(['no', 'declined', 'cancelled'] as const)(
+    'a person answering %s saves nothing: consent_missing',
+    async (answer) => {
+      const who = person(answer === 'no' ? 'unticked' : answer);
+      const r = await rig('en', who);
+      const result = await r.call('project_connect_telemetry', { label: 'shop-logs', url: URL_OK });
+      expect(result.isError).toBe(true);
+      expect(code(result.text)).toBe('consent_missing');
+      expect(who.asked).toHaveLength(1);
+      expect(telemetryCalls(r).filter((call) => call.startsWith('PUT'))).toEqual([]);
+      expect(stored(r)).toBeUndefined();
+    },
+  );
+
+  it('a client that cannot ask saves nothing: consent_missing', async () => {
+    const r = await rig('en', null);
+    const result = await r.call('project_connect_telemetry', { label: 'shop-logs', url: URL_OK });
+    expect(code(result.text)).toBe('consent_missing');
+    expect(stored(r)).toBeUndefined();
+  });
+
+  it('names the origin only: a secret in the path of the address never reaches the question', async () => {
+    const who = person();
+    const r = await rig('en', who);
+    await ok(r, { label: 'shop-logs', url: `https://logs-mcp.perf.example.com/${CANARY}/mcp` });
+    const [question = ''] = who.asked;
+    expect(question).toContain('server: https://logs-mcp.perf.example.com ("shop-logs")');
+    expect(question).not.toContain(CANARY);
+    expect(question).not.toContain('/mcp');
+  });
+
+  it('says which source it replaces, by its origin and label', async () => {
+    const who = person();
+    const r = await rig('en', who);
+    r.fake.store.collection<ShopTelemetrySource>(SHOP_COLLECTIONS.telemetry).insert({
+      id: SHOP_IDS.project,
+      kind: 'mcp',
+      label: 'old-logs',
+      url: 'https://old-logs.example.com/private/path',
+      enabled_tools: [],
+    });
+    await ok(r, { label: 'shop-logs', url: URL_OK });
+    expect(who.asked[0]).toContain(
+      'replaces the current server: https://old-logs.example.com ("old-logs")',
+    );
+    expect(who.asked[0]).not.toContain('/private/path');
+  });
+
+  it('asks in Polish', async () => {
+    const who = person();
+    const r = await rig('pl', who);
+    await ok(r, { label: 'shop-logs', url: URL_OK });
+    expect(who.asked[0]?.split('\n')).toEqual([
+      'Podłączyć serwer logów do diagnozy projektu „shop”? LoadCraft będzie go wywoływać przy analizie każdego testu, a jego odpowiedzi trafią do diagnozy.',
+      'serwer: https://logs-mcp.perf.example.com („shop-logs”)',
+      'narzędzia, które może wywołać: logs_summary, container_events',
+      'Wywołania nie niosą żadnych danych logowania.',
+    ]);
   });
 });

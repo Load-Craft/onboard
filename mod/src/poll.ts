@@ -36,6 +36,34 @@ import {
 export const POLL_MS = 5000;
 /** Consecutive failed reads after which the operation is let go. */
 export const MAX_FAILURES = 6;
+
+/**
+ * Without the watch, a `run_start` call that holds with no operation in the state has its status read again at
+ * most this often. A read of the status is a dozen requests to the backend, and the call may hold for minutes
+ * while the person reads the question of consent; once the test starts it waits for a read of this pace at most.
+ */
+export const OPEN_CALL_READ_MS = 30_000;
+
+/** The last read of the status made for a `run_start` call that holds with no operation in the state. */
+export interface OpenCallRead {
+  readonly call: string;
+  readonly at: number;
+}
+
+/**
+ * Whether a tick of the poll reads the status for the `run_start` call `call` that holds with no operation in
+ * the state: once when the call opens; then only without the watch (with it, the write of the operation's row
+ * wakes the watch, which asks for the status), at most once in `OPEN_CALL_READ_MS`.
+ */
+export function openCallReadDue(
+  call: string,
+  last: OpenCallRead | undefined,
+  now: number,
+  watching: boolean,
+): boolean {
+  if (last?.call !== call) return true;
+  return !watching && now - last.at >= OPEN_CALL_READ_MS;
+}
 /** The pause after a failure never exceeds this many ticks (one minute at `POLL_MS`). */
 const MAX_PAUSE_TICKS = 11;
 

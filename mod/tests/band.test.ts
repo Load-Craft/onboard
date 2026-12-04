@@ -745,3 +745,50 @@ test('the alarm, opened, offers the groups and the environments', CONFIGURED, as
   expect(seen.opens).toEqual([]);
   await ui.unmount();
 });
+
+test(
+  'a wait that never comes back is let go after timeout_s + 10 s, and the poll follows the test from then on',
+  POLISH,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = { watches: 0, polls: 0 };
+    // `mod/src/watch.ts`: DEAD_AFTER_MS = (WATCH_TIMEOUT_S + 10) * 1000, WATCH_TIMEOUT_S = 25
+    const DEAD_AFTER_MS = 35_000;
+    on('session.start', () => ({ cwd: '/work' }));
+    on('ui.status', ($, e, next) => next(e));
+    on('mcp.call', (_$, e) => {
+      if (e.tool === 'process_watch') {
+        seen.watches += 1;
+        if (seen.watches === 1) {
+          return reply({
+            v: 1,
+            cursor: 'e1.1.s0-0',
+            changed: true,
+            timedOut: false,
+            full: true,
+            reasons: ['state'],
+            operation: { ...snapshotOf(1, 120), v: 1 },
+            progress: { v: 1, progress: [], ended: [] },
+          });
+        }
+        // the server never answers this wait, not even when its own timeout has passed
+        return new Promise<never>(() => undefined);
+      }
+      if (e.args['progress'] === true) return reply({ progress: [] });
+      if (e.args['operation'] === undefined) return reply(STATUS);
+      seen.polls += 1;
+      return reply(snapshotOf(seen.polls + 10, 120));
+    });
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await clock.advance(1_500);
+    expect(seen.watches).toBe(2);
+    // the wait hangs, but the watch still counts: the poll does not read the test meanwhile
+    await clock.advance(DEAD_AFTER_MS - 5_000);
+    expect(seen.polls).toBe(0);
+    // let go: the poll reads the test on its next ticks, and no new wait is started for a minute
+    await clock.advance(5_000 + 10_000);
+    await clock.settle();
+    expect(seen.polls).toBeGreaterThanOrEqual(1);
+    expect(seen.watches).toBe(2);
+  },
+);

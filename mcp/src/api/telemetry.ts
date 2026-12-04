@@ -1,5 +1,5 @@
-// Reads and writes behind `project_connect_telemetry`: the connection test of a log server and the
-// project's telemetry source. Each answer is narrowed to what the tool shows.
+// Reads and writes behind `project_connect_telemetry`: the connection test of a log server, and the
+// project's telemetry source (read for the question, then replaced). Each answer is narrowed to what the tool shows.
 
 import { must, type ApiContext } from './context.js';
 
@@ -37,6 +37,21 @@ export async function probeTelemetrySource(
     }),
   );
   return (data.tools ?? []).map((tool) => ({ name: tool.name, eligible: tool.window_tool }));
+}
+
+/** The project's telemetry source as stored (its label and address), or null when it has none. */
+export async function readTelemetrySource(
+  api: ApiContext,
+  projectId: string,
+): Promise<{ readonly label: string; readonly url: string } | null> {
+  const data = await must(
+    api.services.http.GET('/api/v1/projects/{project_id}/telemetry-source', {
+      params: { path: { project_id: projectId } },
+      signal: api.signal,
+    }),
+  );
+  const source = data.telemetry_source ?? null;
+  return source === null ? null : { label: source.label, url: source.url };
 }
 
 /** Replaces the project's telemetry source; the backend keeps one per project. */

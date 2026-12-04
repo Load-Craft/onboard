@@ -137,7 +137,8 @@ test(
   POLISH,
   async ($, on) => {
     const clock = mock.clock(on, { now: 1_000 });
-    const seen = setup(on, clock, 60_000);
+    // the call holds just past the checks: every tick of the poll costs real time, so none is spent after them
+    const seen = setup(on, clock, POLL_MS * 6);
     await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
     const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
 
@@ -165,7 +166,7 @@ test(
     // Only process_get_status is read, one read at a time, and nothing the user did not ask for is sent.
     expect(seen.others).toEqual([]);
     expect(seen.statusReads).toBe(1);
-    await clock.advance(60_000);
+    await clock.advance(POLL_MS);
     await called;
   },
 );
@@ -352,3 +353,103 @@ test('an old operation that never ended does not hide the running test', POLISH,
   await clock.advance(60_000);
   await called;
 });
+
+/**
+ * A `run_start` that waits (for the person's consent, say) before the test exists: the status read finds the
+ * test when it starts, so it is read when the call opens and then rarely; `listed` is what the status lists.
+ */
+function waitingCall(on: Kit, clock: ReturnType<typeof mock.clock>, watch: boolean) {
+  const seen = { reads: 0, polls: 0, watches: 0, listed: [] as readonly object[], announce: false };
+  on('session.start', () => ({ cwd: '/work' }));
+  on('ui.status', ($, e, next) => next(e));
+  on('ui.log', () => ({ value: undefined }));
+  on('tool.call', async () => {
+    await clock.sleep(150_000);
+    return { ref: 1, result: TEXT_RESULT, text: TEXT_RESULT };
+  });
+  on('mcp.call', async ($, e) => {
+    if (e.tool === 'process_watch') {
+      if (!watch) return NO_WATCH;
+      seen.watches += 1;
+      const cursor = `e1.${String(seen.watches)}.s0-0`;
+      if (seen.watches === 1) {
+        return answer({
+          v: 1,
+          cursor,
+          changed: true,
+          timedOut: false,
+          full: true,
+          reasons: ['state'],
+        });
+      }
+      await clock.sleep(20_000);
+      if (seen.announce) {
+        seen.announce = false;
+        return answer({
+          v: 1,
+          cursor,
+          changed: true,
+          timedOut: false,
+          reasons: ['state'],
+          read: ['status'],
+        });
+      }
+      return answer({ v: 1, cursor, changed: false, timedOut: true });
+    }
+    if (e.args['progress'] === true) return answer({ progress: [] });
+    if (e.args['operation'] === undefined) {
+      seen.reads += 1;
+      return answer({ ...STATUS, operations: seen.listed });
+    }
+    seen.polls += 1;
+    return answer(snapshot(seen.polls));
+  });
+  return seen;
+}
+
+test(
+  'a run_start that waits a minute with no test yet reads the status at most once in 30 s without the watch',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = waitingCall(on, clock, false);
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await clock.advance(POLL_MS * 2);
+    const before = seen.reads;
+    const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
+    await clock.advance(60_000);
+    const waited = seen.reads - before;
+    expect(waited).toBeGreaterThanOrEqual(1);
+    expect(waited).toBeLessThanOrEqual(3);
+    // the test starts: a read finds it, and the poll follows it
+    seen.listed = STATUS.operations;
+    await clock.advance(35_000);
+    expect(seen.polls).toBeGreaterThan(0);
+    await clock.advance(120_000);
+    await called;
+  },
+);
+
+test(
+  'a run_start that waits a minute with no test yet reads the status once while the watch works',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const seen = waitingCall(on, clock, true);
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await clock.advance(POLL_MS * 2);
+    expect(seen.watches).toBeGreaterThan(1);
+    const before = seen.reads;
+    const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
+    await clock.advance(60_000);
+    expect(seen.reads - before).toBeLessThanOrEqual(1);
+    // the test starts: the watch says so and asks for the status, which is read
+    const quiet = seen.reads;
+    seen.listed = STATUS.operations;
+    seen.announce = true;
+    await clock.advance(25_000);
+    expect(seen.reads).toBeGreaterThan(quiet);
+    await clock.advance(120_000);
+    await called;
+  },
+);

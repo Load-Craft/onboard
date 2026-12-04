@@ -151,7 +151,9 @@ What an evaluation cannot check: the consent dialogs of `run_start` and `data_cr
 question panels, progress notifications (the model never sees them) and the handover of long calls
 to the background (evaluation runs block until the result).
 
-The consent dialog deserves a note. The real server marks `run_start` and `data_create_accounts` with
+The consent dialog deserves a note. The real server marks every tool the catalog says needs a person
+(`run_start` and `data_create_accounts` among them; `mcp/test/tools.annotations.catalog.test.ts` holds the
+mark to the catalog, so the list is not repeated here) with
 `_meta: {"anthropic/requiresUserInteraction": true}`, and `_tools.json` keeps that mark. In an
 interactive session that makes Claude Code ask on every call. In `claude -p`, where nobody can
 answer, the call of the real server is refused and nothing starts. An evaluation run works in

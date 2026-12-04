@@ -439,7 +439,8 @@ describe('project_check_env: the transitional consent mode', () => {
       idempotentHint: true,
       openWorldHint: true,
     });
-    expect(projectCheckEnv.meta).toBeUndefined();
+    // the catalog asks for a person: the mark comes from it, as for a module tool
+    expect(projectCheckEnv.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
     const r = await rig();
     const project = await withEnvironments(r, SHOP_ENVIRONMENTS);
     await check(r);

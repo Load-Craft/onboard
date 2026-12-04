@@ -2295,7 +2295,7 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes13, createHash: createHash20 } = __require("crypto");
+    var { randomBytes: randomBytes13, createHash: createHash21 } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2986,7 +2986,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest3 = createHash20("sha1").update(key2 + GUID).digest("base64");
+        const digest3 = createHash21("sha1").update(key2 + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest3) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3371,7 +3371,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash20 } = __require("crypto");
+    var { createHash: createHash21 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3681,7 +3681,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING6) return abortHandshake(socket, 503);
-        const digest3 = createHash20("sha1").update(key2 + GUID).digest("base64");
+        const digest3 = createHash21("sha1").update(key2 + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -28234,6 +28234,11 @@ async function follow(ctx, feed, projectId, id) {
       }
     }
     ctx.log.debug("live feed ended", { execution: id });
+    if (feed.stop.signal.aborted) return;
+    feed.handle = void 0;
+    feed.frame = void 0;
+    feed.state = "ended";
+    return;
   } catch (error2) {
     if (feed.stop.signal.aborted) return;
     ctx.log.info("live feed unavailable, the numbers come from REST", { execution: id, error: error2 });
@@ -29180,6 +29185,8 @@ var JWT = /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/gu;
 var TOKEN_RUN = /[A-Za-z0-9_+/=-]{32,}/gu;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var HEX = /^[0-9a-f]+$/iu;
+var DIGEST_LENGTHS = /* @__PURE__ */ new Set([40, 64, 128]);
+var DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
 function entropy(text13) {
   const counts = /* @__PURE__ */ new Map();
   for (const ch of text13) counts.set(ch, (counts.get(ch) ?? 0) + 1);
@@ -29215,12 +29222,30 @@ function passesLuhn(digits) {
   });
   return sum % 10 === 0;
 }
+var COPY_STAMP_PREFIX = "_edit_";
+function copyStamp(digits, before) {
+  if (digits.length !== 14 || !before.endsWith(COPY_STAMP_PREFIX)) return false;
+  const [year, month, day6, hour, minute8, second] = [0, 4, 6, 8, 10, 12].map(
+    (at2, index) => Number(digits.slice(at2, index === 0 ? 4 : at2 + 2))
+  );
+  const at = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day6, hour, minute8, second));
+  return at.getUTCFullYear() === year && at.getUTCMonth() + 1 === month && at.getUTCDate() === day6 && at.getUTCHours() === hour && at.getUTCMinutes() === minute8 && at.getUTCSeconds() === second;
+}
+function namedDigest(run, before) {
+  return HEX.test(run) && DIGEST_LENGTHS.has(run.length) && DIGEST_LABEL.test(before);
+}
 function maskShapes(text13, found) {
   const replace = (value2) => {
     found.add(value2);
     return REDACTED;
   };
-  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(TOKEN_RUN, (run) => looksGenerated(run, 32) ? replace(run) : run).replace(DIGIT_RUN, (digits) => passesLuhn(digits) ? replace(digits) : digits);
+  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(
+    TOKEN_RUN,
+    (run, offset, whole) => looksGenerated(run, 32) && !namedDigest(run, whole.slice(Math.max(0, offset - 24), offset)) ? replace(run) : run
+  ).replace(
+    DIGIT_RUN,
+    (digits, offset, whole) => passesLuhn(digits) && !copyStamp(digits, whole.slice(Math.max(0, offset - COPY_STAMP_PREFIX.length), offset)) ? replace(digits) : digits
+  );
 }
 var JSON_PAIR = /"((?:[^"\\]|\\.)*)"(\s*:\s*)("(?:[^"\\]|\\.)*(?:"|$)|-?\d[\d.eE+-]*)/gu;
 var QUOTED = String.raw`"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?`;
@@ -36583,7 +36608,10 @@ var en = {
   "error.analysis_series_expired.hint": "Do not retry. results_get_report still shows the results stored after the test.",
   "error.analysis_not_produced.message": "The AI analysis was not produced within 5 minutes; the cause is unknown.",
   "error.analysis_not_produced.hint": "Run results_analyze_run again with force: true.",
-  "report.compare.with": "with {previous}",
+  "report.compare.with": "with {previous}; was = {previous}, now = this run",
+  "report.compare.with.baseline": "with the baseline {previous}; was = baseline, now = this run",
+  "report.compare.with.baseline.dated": "with the baseline {previous} (started {date}); was = baseline, now = this run",
+  "report.compare.isBaseline": "this run is the baseline \u2014 nothing to compare with; name another run in compare_to or set another baseline",
   "report.compare.incomparable": "not comparable with {previous}: {reasons}",
   "report.compare.noFigures": "no figures side by side: the difference would measure the conditions, not the code",
   "report.compare.diff.profile": "different load (was {was}, now {is})",
@@ -36591,15 +36619,15 @@ var en = {
   "report.compare.diff.environment": "different environment",
   "report.compare.diff.scope": "different scenario or composition",
   "report.compare.diff.unspecified": "LoadCraft reports the runs as not comparable",
-  "report.compare.diff.cancelled.previous": "the earlier run was cancelled",
-  "report.compare.diff.cancelled.current": "this run was cancelled",
-  "report.compare.diff.run_failed.previous": "the earlier run failed",
-  "report.compare.diff.run_failed.current": "this run failed",
+  "report.compare.diff.cancelled.previous": "the run compared with (was) was cancelled",
+  "report.compare.diff.cancelled.current": "this run (now) was cancelled",
+  "report.compare.diff.run_failed.previous": "the run compared with (was) failed",
+  "report.compare.diff.run_failed.current": "this run (now) failed",
   "report.compare.note.unverified": "it is not known whether the conditions were the same: LoadCraft recorded too little about one of the runs (load, target or build)",
-  "report.compare.note.capped.previous": "the earlier run was limited by the environment ({to} of {from})",
-  "report.compare.note.capped.current": "this run was limited by the environment ({to} of {from})",
-  "report.compare.note.capped.unknown.previous": "the earlier run was limited by the environment",
-  "report.compare.note.capped.unknown.current": "this run was limited by the environment",
+  "report.compare.note.capped.previous": "the run compared with (was) was limited by the environment ({to} of {from})",
+  "report.compare.note.capped.current": "this run (now) was limited by the environment ({to} of {from})",
+  "report.compare.note.capped.unknown.previous": "the run compared with (was) was limited by the environment",
+  "report.compare.note.capped.unknown.current": "this run (now) was limited by the environment",
   "report.compare.note.durations": "the runs lasted differently ({was} and {is})",
   "report.compare.note.p95Sources": "the p95 of the two runs comes from different (or unknown) estimators: shown as \u2248 and not assessed",
   "report.compare.row.p95": "p95",
@@ -36612,8 +36640,10 @@ var en = {
   "report.compare.unknown": "not measured in one of the runs",
   "report.compare.threshold": "p95 of the whole test; a change under {pct}% is noise (errors: also one under {points} percentage points)",
   "report.compare.composition": "composition: the figures and their change, no assessment of it",
-  "error.compare_same_run.message": "compare_to names the test being reported ({execution}).",
-  "error.compare_same_run.hint": "Give the earlier run to compare with: its handle from process_get_status or an earlier run_start.",
+  "error.compare_same_run.message": "{reason}",
+  "error.compare_same_run.rule.baseline": "run {execution} is the baseline, so there is nothing to compare with.",
+  "error.compare_same_run.rule.explicit": "compare_to names the run being reported ({execution}), so there is nothing to compare with.",
+  "error.compare_same_run.hint": "Name another run in compare_to (its handle from run_list, process_get_status or an earlier run_start), or set another baseline with results_set_baseline.",
   "error.compare_no_result.message": "LoadCraft holds no result for {execution}, so it cannot be compared.",
   "error.compare_no_result.hint": "Compare with a run that finished and left a result; process_get_status lists the recent ones.",
   "error.result_needs_data.message": "The data of a result is only given in the data format.",
@@ -36768,6 +36798,12 @@ var en = {
   "initProject.connection.next": "\u2192 LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged",
+  "project_connect_telemetry.question": 'Connect a log server to the diagnosis of project "{project}"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
+  "project_connect_telemetry.question.server": 'server: {origin} ("{label}")',
+  "project_connect_telemetry.question.replaces": 'replaces the current server: {origin} ("{label}")',
+  "project_connect_telemetry.question.tools": "tools it may call: {tools}",
+  "project_connect_telemetry.question.no_tools": "tools it may call: none for now",
+  "project_connect_telemetry.question.no_credentials": "No sign-in details are sent with the calls.",
   "project_save_env.question": "Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} from {variable}",
@@ -37136,8 +37172,11 @@ var en = {
   "status.preflight.noLimit": "no limit",
   "status.preflight.load": "{label} {requested}",
   "status.preflight.loadClamped": "{label} {requested} \u2192 {effective} (clamped)",
-  "status.preflight.consent": "consent needed before a real test",
-  "status.preflight.noConsent": "no consent needed",
+  "status.preflight.consent": "the start will ask for your consent ({reasons})",
+  "status.preflight.consentReason.traffic": "it sends load",
+  "status.preflight.consentReason.protected": "protected environment",
+  "status.preflight.consentReason.clamped": "profile clamped to the limits",
+  "status.preflight.noConsent": "the start will not ask for consent",
   "status.preflight.dataReady": "data ready",
   "status.preflight.dataShort": "data short: {rows}",
   "status.preflight.planned": "planned {time}",
@@ -38037,7 +38076,10 @@ var pl = {
   "error.analysis_series_expired.hint": "Nie ponawiaj. results_get_report nadal poka\u017Ce wyniki zapisane po te\u015Bcie.",
   "error.analysis_not_produced.message": "Analiza AI nie powsta\u0142a w ci\u0105gu 5 minut, przyczyna nieznana.",
   "error.analysis_not_produced.hint": "Wywo\u0142aj results_analyze_run ponownie z force: true.",
-  "report.compare.with": "z {previous}",
+  "report.compare.with": "z {previous}; by\u0142o = {previous}, jest = ten run",
+  "report.compare.with.baseline": "z baz\u0105 {previous}; by\u0142o = baza, jest = ten run",
+  "report.compare.with.baseline.dated": "z baz\u0105 {previous} (start {date}); by\u0142o = baza, jest = ten run",
+  "report.compare.isBaseline": "ten run jest baz\u0105 \u2014 nie ma z czym por\xF3wna\u0107; wska\u017C w compare_to inny run albo ustaw inn\u0105 baz\u0119",
   "report.compare.incomparable": "niepor\xF3wnywalne z {previous}: {reasons}",
   "report.compare.noFigures": "liczb nie zestawiam: r\xF3\u017Cnica mierzy\u0142aby warunki, nie kod",
   "report.compare.diff.profile": "inny profil (by\u0142o {was}, jest {is})",
@@ -38045,15 +38087,15 @@ var pl = {
   "report.compare.diff.environment": "inne \u015Brodowisko",
   "report.compare.diff.scope": "inny scenariusz albo inna kompozycja",
   "report.compare.diff.unspecified": "LoadCraft uznaje wykonania za niepor\xF3wnywalne",
-  "report.compare.diff.cancelled.previous": "poprzednie wykonanie anulowano",
-  "report.compare.diff.cancelled.current": "to wykonanie anulowano",
-  "report.compare.diff.run_failed.previous": "poprzednie wykonanie pad\u0142o",
-  "report.compare.diff.run_failed.current": "to wykonanie pad\u0142o",
+  "report.compare.diff.cancelled.previous": "por\xF3wnywany run (by\u0142o) anulowano",
+  "report.compare.diff.cancelled.current": "ten run (jest) anulowano",
+  "report.compare.diff.run_failed.previous": "por\xF3wnywany run (by\u0142o) pad\u0142",
+  "report.compare.diff.run_failed.current": "ten run (jest) pad\u0142",
   "report.compare.note.unverified": "nie wiadomo, czy warunki by\u0142y te same: LoadCraft zapisa\u0142 za ma\u0142o o jednym z wykona\u0144 (obci\u0105\u017Cenie, cel albo wersj\u0119)",
-  "report.compare.note.capped.previous": "poprzednie wykonanie ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
-  "report.compare.note.capped.current": "to wykonanie ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
-  "report.compare.note.capped.unknown.previous": "poprzednie wykonanie ograniczy\u0142 limit \u015Brodowiska",
-  "report.compare.note.capped.unknown.current": "to wykonanie ograniczy\u0142 limit \u015Brodowiska",
+  "report.compare.note.capped.previous": "por\xF3wnywany run (by\u0142o) ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
+  "report.compare.note.capped.current": "ten run (jest) ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
+  "report.compare.note.capped.unknown.previous": "por\xF3wnywany run (by\u0142o) ograniczy\u0142 limit \u015Brodowiska",
+  "report.compare.note.capped.unknown.current": "ten run (jest) ograniczy\u0142 limit \u015Brodowiska",
   "report.compare.note.durations": "wykonania trwa\u0142y r\xF3\u017Cnie ({was} i {is})",
   "report.compare.note.p95Sources": "p95 obu wykona\u0144 pochodzi z r\xF3\u017Cnych (lub nieznanych) estymator\xF3w: pokazane jako \u2248, bez oceny",
   "report.compare.row.p95": "p95",
@@ -38066,8 +38108,10 @@ var pl = {
   "report.compare.unknown": "brak pomiaru w jednym z wykona\u0144",
   "report.compare.threshold": "p95 ca\u0142ego testu; zmiana poni\u017Cej {pct}% to szum (b\u0142\u0119dy: tak\u017Ce poni\u017Cej {points} p.p.)",
   "report.compare.composition": "kompozycja: liczby i ich zmiana, bez oceny zmiany",
-  "error.compare_same_run.message": "compare_to wskazuje ten sam test, kt\xF3rego raport powstaje ({execution}).",
-  "error.compare_same_run.hint": "Podaj wcze\u015Bniejsze wykonanie do por\xF3wnania: jego uchwyt z process_get_status albo z wcze\u015Bniejszego run_start.",
+  "error.compare_same_run.message": "{reason}",
+  "error.compare_same_run.rule.baseline": "ten run ({execution}) jest baz\u0105 \u2014 nie ma z czym por\xF3wna\u0107.",
+  "error.compare_same_run.rule.explicit": "compare_to wskazuje ten sam run ({execution}) \u2014 nie ma z czym por\xF3wna\u0107.",
+  "error.compare_same_run.hint": "Wska\u017C w compare_to inny run (uchwyt z run_list, process_get_status albo wcze\u015Bniejszego run_start) albo ustaw inn\u0105 baz\u0119 przez results_set_baseline.",
   "error.compare_no_result.message": "LoadCraft nie ma wyniku dla {execution}, wi\u0119c nie da si\u0119 go por\xF3wna\u0107.",
   "error.compare_no_result.hint": "Por\xF3wnaj z wykonaniem, kt\xF3re si\u0119 sko\u0144czy\u0142o i zostawi\u0142o wynik; process_get_status wymienia ostatnie.",
   "error.result_needs_data.message": "Dane wyniku podaj\u0119 tylko w formacie danych.",
@@ -38262,6 +38306,12 @@ var pl = {
   "initProject.connection.next": "\u2192 LoadCraft nie dosi\u0119gn\u0105\u0142 adresu powy\u017Cej: sprawd\u017A go z u\u017Cytkownikiem i popraw (adres zablokowany jest prywatny, wi\u0119c LoadCraft go nie dosi\u0119gnie), potem popraw go w ustawieniach \u015Brodowiska w LoadCraft (project_save_env dodaje \u015Brodowiska, nigdy nie zmienia adresu istniej\u0105cego) i wywo\u0142aj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym \u015Brodowisku testu ani nie zak\u0142adaj kont.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian",
+  "project_connect_telemetry.question": "Pod\u0142\u0105czy\u0107 serwer log\xF3w do diagnozy projektu \u201E{project}\u201D? LoadCraft b\u0119dzie go wywo\u0142ywa\u0107 przy analizie ka\u017Cdego testu, a jego odpowiedzi trafi\u0105 do diagnozy.",
+  "project_connect_telemetry.question.server": "serwer: {origin} (\u201E{label}\u201D)",
+  "project_connect_telemetry.question.replaces": "zast\u0119puje obecny serwer: {origin} (\u201E{label}\u201D)",
+  "project_connect_telemetry.question.tools": "narz\u0119dzia, kt\xF3re mo\u017Ce wywo\u0142a\u0107: {tools}",
+  "project_connect_telemetry.question.no_tools": "narz\u0119dzia, kt\xF3re mo\u017Ce wywo\u0142a\u0107: na razie \u017Cadne",
+  "project_connect_telemetry.question.no_credentials": "Wywo\u0142ania nie nios\u0105 \u017Cadnych danych logowania.",
   "project_save_env.question": "Zapisa\u0107 te sta\u0142e nag\u0142\xF3wki? LoadCraft wy\u015Ble warto\u015B\u0107 ka\u017Cdego, odczytan\u0105 z {file}, w ka\u017Cdym \u017C\u0105daniu na adres jego \u015Brodowiska:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} z {variable}",
@@ -38394,7 +38444,7 @@ var pl = {
   "profiles.limit.protectedNoCaps": "\u015Arodowisko {environment} jest chronione i nie ma limit\xF3w obci\u0105\u017Cenia, wi\u0119c run_start odm\xF3wi uruchomienia.",
   "profiles.cap.users": {
     one: "{count} u\u017Cytkownik",
-    few: "{count} u\u017Cytkownik\xF3w",
+    few: "{count} u\u017Cytkownicy",
     many: "{count} u\u017Cytkownik\xF3w",
     other: "{count} u\u017Cytkownika"
   },
@@ -38696,8 +38746,11 @@ var pl = {
   "status.preflight.noLimit": "bez limitu",
   "status.preflight.load": "{label} {requested}",
   "status.preflight.loadClamped": "{label} {requested} \u2192 {effective} (przyci\u0119te)",
-  "status.preflight.consent": "przed prawdziwym testem potrzebna zgoda",
-  "status.preflight.noConsent": "zgoda niepotrzebna",
+  "status.preflight.consent": "start poprosi Ci\u0119 o zgod\u0119 ({reasons})",
+  "status.preflight.consentReason.traffic": "generuje ruch",
+  "status.preflight.consentReason.protected": "\u015Brodowisko chronione",
+  "status.preflight.consentReason.clamped": "profil przyci\u0119ty do limit\xF3w",
+  "status.preflight.noConsent": "start nie poprosi o zgod\u0119",
   "status.preflight.dataReady": "dane gotowe",
   "status.preflight.dataShort": "za ma\u0142o danych: {rows}",
   "status.preflight.planned": "plan {time}",
@@ -40933,6 +40986,11 @@ var dataEn = {
   "data_update_dataset.card.file": "replace the rows with the file {file}: {rows} rows, {size} bytes, sha256 {sha}\u2026; columns: {columns}",
   "data_update_dataset.card.cost.none": "nothing is uploaded; only the definition changes",
   "data_update_dataset.card.cost.upload": "uploads the file ({size} bytes) to LoadCraft",
+  "data_update_dataset.card.copy": 'the dataset is used in {consumers} places: LoadCraft saves the change as a copy "{copy}" and leaves the original as it is',
+  "data_update_dataset.card.copy_name": "{name}_edit_<time of the save>",
+  "data_update_dataset.card.copy_rebound": "the sequential compositions that read it are bound to the copy",
+  "data_update_dataset.card.undo.copy": "delete the copy (data_delete); nothing is bound to it",
+  "data_update_dataset.card.undo.copy_rows": "bind the compositions back to the original, then delete the copy (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset with the previous name and description",
   "data_update_dataset.card.undo.rows": "data_restore_dataset puts the previous rows back (a name or a description changed in the same call is not undone)",
   "data_update_dataset.unchanged": 'Dataset "{name}": nothing to change, the values are already as given.',
@@ -40948,6 +41006,9 @@ var dataEn = {
   "data_update_dataset.undo.rows": "To undo the rows: data_restore_dataset. A second call of it switches back.",
   "data_update_dataset.undo.withheld": "This change cannot be undone from the log: a previous value holds a secret.",
   "data_update_dataset.undo.none": "Nothing to undo.",
+  "data_update_dataset.copy": 'Dataset "{original}" has several consumers, so it stays as it was: the change ({parts}) went to a copy "{name}" ({id}).',
+  "data_update_dataset.copy_unused": "Nothing uses the copy yet. To undo, delete the copy (data_delete).",
+  "data_update_dataset.copy_rebound": "Compositions {names} now use the copy. To undo: bind them back to the original, then delete the copy (data_delete).",
   // data_regenerate_dataset
   "data_regenerate_dataset.card.title": 'Regenerate rows of dataset "{name}"',
   "data_regenerate_dataset.card.mode.expand": "add new rows up to {after} (now {now}); the existing rows stay",
@@ -41252,6 +41313,11 @@ var dataPl = {
   "data_update_dataset.card.file": "wiersze zast\u0105pi plik {file}: {rows} wierszy, {size} bajt\xF3w, sha256 {sha}\u2026; kolumny: {columns}",
   "data_update_dataset.card.cost.none": "nic nie jest wysy\u0142ane; zmienia si\u0119 tylko definicja",
   "data_update_dataset.card.cost.upload": "wysy\u0142a plik ({size} bajt\xF3w) do LoadCraft",
+  "data_update_dataset.card.copy": "zbi\xF3r jest u\u017Cywany w {consumers} miejscach: LoadCraft zapisze zmian\u0119 jako kopi\u0119 \u201E{copy}\u201D, a orygina\u0142 zostawi bez zmian",
+  "data_update_dataset.card.copy_name": "{name}_edit_<czas zapisu>",
+  "data_update_dataset.card.copy_rebound": "kompozycje sekwencyjne, kt\xF3re go czytaj\u0105, zostan\u0105 przepi\u0119te na kopi\u0119",
+  "data_update_dataset.card.undo.copy": "usu\u0144 kopi\u0119 (data_delete); nic nie jest do niej przypi\u0119te",
+  "data_update_dataset.card.undo.copy_rows": "przepnij kompozycje z powrotem na orygina\u0142, potem usu\u0144 kopi\u0119 (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset z poprzedni\u0105 nazw\u0105 i opisem",
   "data_update_dataset.card.undo.rows": "data_restore_dataset przywraca poprzednie wiersze (nazwa albo opis zmienione w tym samym wywo\u0142aniu nie s\u0105 cofane)",
   "data_update_dataset.unchanged": "Zbi\xF3r danych \u201E{name}\u201D: nic do zmiany, warto\u015Bci s\u0105 ju\u017C takie, jak podano.",
@@ -41267,6 +41333,9 @@ var dataPl = {
   "data_update_dataset.undo.rows": "Cofni\u0119cie wierszy: data_restore_dataset. Jego drugie wywo\u0142anie wraca do poprzedniego stanu.",
   "data_update_dataset.undo.withheld": "Tej zmiany nie da si\u0119 cofn\u0105\u0107 z dziennika: poprzednia warto\u015B\u0107 zawiera sekret.",
   "data_update_dataset.undo.none": "Nie ma czego cofa\u0107.",
+  "data_update_dataset.copy": "Zbi\xF3r danych \u201E{original}\u201D ma kilku konsument\xF3w, wi\u0119c zosta\u0142 bez zmian: zmiana ({parts}) trafi\u0142a do kopii \u201E{name}\u201D ({id}).",
+  "data_update_dataset.copy_unused": "Kopii nic jeszcze nie u\u017Cywa. \u017Beby cofn\u0105\u0107, usu\u0144 kopi\u0119 (data_delete).",
+  "data_update_dataset.copy_rebound": "Kompozycje {names} u\u017Cywaj\u0105 teraz kopii. \u017Beby cofn\u0105\u0107: przepnij je z powrotem na orygina\u0142, potem usu\u0144 kopi\u0119 (data_delete).",
   // data_regenerate_dataset
   "data_regenerate_dataset.card.title": "Ponowne wygenerowanie wierszy zbioru \u201E{name}\u201D",
   "data_regenerate_dataset.card.mode.expand": "dopisanie nowych wierszy do {after} (teraz {now}); istniej\u0105ce wiersze zostaj\u0105",
@@ -41621,10 +41690,21 @@ var runEn = {
   "run_start.card.threshold.p95": "p95 under {ms} ms",
   "run_start.card.threshold.errors": "errors under {percent}%",
   "run_start.card.data": "Data check passed: {slots}",
-  "run_start.card.data.slot": "{slot}: {have} of {need} rows",
+  "run_start.card.data.slot.enough": {
+    one: "{slot}: enough: {count} row, {need} needed",
+    other: "{slot}: enough: {count} rows, {need} needed"
+  },
+  "run_start.card.data.slot.short": {
+    one: "{slot}: too few: {have} of {count} row needed",
+    other: "{slot}: too few: {have} of {count} rows needed"
+  },
   "run_start.card.data.none": "Data check passed: the target needs no rows",
   "run_start.card.running": "A run of this target with this load is already under way ({handle}): the yes joins it and starts no second run.",
-  "run_start.card.cost": "{vusers} virtual users for {duration}",
+  "run_start.card.cost": {
+    one: "{count} virtual user for {duration}",
+    other: "{count} virtual users for {duration}"
+  },
+  "run_start.card.cost.rate": "{rate} for {duration}",
   "run_start.card.duration": "about {minutes} min",
   "run_start.card.duration.unknown": "the length of the profile",
   "run_start.card.undo": "process_cancel stops it; sent traffic stays",
@@ -41916,10 +41996,28 @@ var runPl = {
   "run_start.card.threshold.p95": "p95 poni\u017Cej {ms} ms",
   "run_start.card.threshold.errors": "b\u0142\u0119dy poni\u017Cej {percent}%",
   "run_start.card.data": "Sprawdzenie danych przesz\u0142o: {slots}",
-  "run_start.card.data.slot": "{slot}: {have} z {need} wierszy",
+  // Enough rows: the count of rows there are takes the form. Too few: "z N potrzebnych wierszy" by the needed count.
+  "run_start.card.data.slot.enough": {
+    one: "{slot}: wystarczy: {count} wiersz, potrzeba {need}",
+    few: "{slot}: wystarczy: {count} wiersze, potrzeba {need}",
+    many: "{slot}: wystarczy: {count} wierszy, potrzeba {need}",
+    other: "{slot}: wystarczy: {count} wiersza, potrzeba {need}"
+  },
+  "run_start.card.data.slot.short": {
+    one: "{slot}: za ma\u0142o: {have} z {count} potrzebnego wiersza",
+    few: "{slot}: za ma\u0142o: {have} z {count} potrzebnych wierszy",
+    many: "{slot}: za ma\u0142o: {have} z {count} potrzebnych wierszy",
+    other: "{slot}: za ma\u0142o: {have} z {count} potrzebnego wiersza"
+  },
   "run_start.card.data.none": "Sprawdzenie danych przesz\u0142o: cel nie potrzebuje wierszy",
   "run_start.card.running": "Test tego celu z tym obci\u0105\u017Ceniem ju\u017C trwa ({handle}): \u201Etak\u201D do\u0142\u0105cza do niego i nie uruchamia drugiego.",
-  "run_start.card.cost": "{vusers} wirtualnych u\u017Cytkownik\xF3w przez {duration}",
+  "run_start.card.cost": {
+    one: "{count} wirtualny u\u017Cytkownik przez {duration}",
+    few: "{count} wirtualni u\u017Cytkownicy przez {duration}",
+    many: "{count} wirtualnych u\u017Cytkownik\xF3w przez {duration}",
+    other: "{count} wirtualnego u\u017Cytkownika przez {duration}"
+  },
+  "run_start.card.cost.rate": "{rate} przez {duration}",
   "run_start.card.duration": "oko\u0142o {minutes} min",
   "run_start.card.duration.unknown": "czas trwania profilu",
   "run_start.card.undo": "process_cancel go zatrzymuje; wys\u0142any ruch zostaje",
@@ -42031,6 +42129,9 @@ var resultsEn2 = {
   "results_compare_runs.not_found": " The run {run} is not a run of this project; list the runs with process_get_status.",
   "results_compare_runs.columns": "metric|was|now|change",
   "results_compare_runs.header": "run {run} against {other}",
+  "results_compare_runs.legend": "was = {other}, now = {run}",
+  "results_compare_runs.legend.baseline": "was = baseline {other}, now = {run}",
+  "results_compare_runs.legend.baseline.dated": "was = baseline {other} (started {date}), now = {run}",
   "results_compare_runs.header.baseline": "run {run} against its baseline {other}",
   "results_compare_runs.comparable.yes": "comparable: the same load, target and build",
   "results_compare_runs.comparable.unknown": "comparable as far as LoadCraft knows: {what} is not recorded",
@@ -42153,6 +42254,9 @@ var resultsPl2 = {
   "results_compare_runs.not_found": " Przebieg {run} nie nale\u017Cy do tego projektu; przebiegi wypisze process_get_status.",
   "results_compare_runs.columns": "metryka|by\u0142o|jest|zmiana",
   "results_compare_runs.header": "przebieg {run} wobec {other}",
+  "results_compare_runs.legend": "by\u0142o = {other}, jest = {run}",
+  "results_compare_runs.legend.baseline": "by\u0142o = baza {other}, jest = {run}",
+  "results_compare_runs.legend.baseline.dated": "by\u0142o = baza {other} (start {date}), jest = {run}",
   "results_compare_runs.header.baseline": "przebieg {run} wobec swojej linii bazowej {other}",
   "results_compare_runs.comparable.yes": "por\xF3wnywalne: to samo obci\u0105\u017Cenie, cel i wersja",
   "results_compare_runs.comparable.unknown": "por\xF3wnywalne, o ile LoadCraft wie: nie zapisano {what}",
@@ -43774,6 +43878,7 @@ function createTranslator(locale, options3 = {}) {
 }
 
 // src/workspace/cache.ts
+import { createHash as createHash3 } from "node:crypto";
 import { existsSync as existsSync5, readFileSync as readFileSync5, renameSync as renameSync3 } from "node:fs";
 import { join as join6 } from "node:path";
 
@@ -44269,6 +44374,7 @@ function invalidateChecks(steps, targets, now) {
 
 // src/workspace/lock.ts
 import { randomBytes as randomBytes2 } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import * as nodeFs from "node:fs";
 import { hostname } from "node:os";
 import { setTimeout as sleep2 } from "node:timers/promises";
@@ -44429,7 +44535,32 @@ async function releaseLock(handle2, options3 = {}) {
     await sleep2(s.pollMs + Math.floor(Math.random() * s.pollMs));
   }
 }
+var queues = /* @__PURE__ */ new Map();
+var holding = new AsyncLocalStorage();
 async function withFileLock(path, fn, options3 = {}) {
+  const held = holding.getStore();
+  if (held?.has(path) === true) {
+    throw new Error(`withFileLock: a nested lock of ${path} would wait for itself`);
+  }
+  const before = queues.get(path) ?? Promise.resolve();
+  let done2 = () => void 0;
+  const mine2 = new Promise((resolve5) => {
+    done2 = resolve5;
+  });
+  const tail = before.then(() => mine2);
+  queues.set(path, tail);
+  try {
+    await before;
+    return await holding.run(
+      /* @__PURE__ */ new Set([...held ?? [], path]),
+      () => withLockFile(path, fn, options3)
+    );
+  } finally {
+    done2();
+    if (queues.get(path) === tail) queues.delete(path);
+  }
+}
+async function withLockFile(path, fn, options3) {
   const s = settingsOf(options3);
   const timeoutMs = options3.timeoutMs ?? LOCK_DEFAULTS.timeoutMs;
   await Promise.resolve();
@@ -44960,6 +45091,59 @@ function withEnded(state, call, handles) {
 function stateFilePath(root) {
   return join6(root, "loadcraft", ".cache", "state.json");
 }
+function digestOf(state) {
+  const process3 = Object.fromEntries(
+    Object.entries(state.process).map(([key2, p]) => [
+      key2,
+      {
+        ...p,
+        // counters of a write of the process: they move with the progress of a row as with any change
+        rev: void 0,
+        updated_at: void 0,
+        operations: p.operations.map((row3) => ({
+          ...row3,
+          progress: void 0,
+          updated_at: void 0
+        }))
+      }
+    ])
+  );
+  const rest2 = {
+    ...state,
+    process: process3,
+    revision: void 0,
+    callProgress: void 0,
+    callEnded: void 0,
+    selfCheckViews: void 0
+  };
+  return createHash3("sha256").update(JSON.stringify(rest2)).digest("hex");
+}
+function viewOf(state, owner) {
+  return {
+    process: () => state.process[owner],
+    revision: () => state.revision,
+    epoch: () => state.epoch,
+    contentDigest: () => digestOf(state),
+    selfCheckViews: () => state.selfCheckViews,
+    runningOperations: () => Object.values(state.process).flatMap(
+      (p) => p.operations.filter((o) => !OP_ENDED.has(o.status))
+    ),
+    finishedOperations: () => Object.values(state.process).flatMap(
+      (p) => p.operations.filter((o) => OP_ENDED.has(o.status))
+    ),
+    progressRows: () => Object.entries(state.callProgress).map(([call, bar2]) => ({
+      key: call,
+      tool: bar2.tool,
+      ...bar2.handle === void 0 ? {} : { handle: bar2.handle },
+      stage: bar2.stage,
+      ...bar2.percent === void 0 ? {} : { percent: bar2.percent },
+      ...bar2.counter === void 0 ? {} : { counter: bar2.counter },
+      startedAt: Date.parse(bar2.startedAt),
+      updatedAt: Date.parse(bar2.updatedAt),
+      ...state.callEnded?.[call] === void 0 ? {} : { ended: [...state.callEnded[call]] }
+    }))
+  };
+}
 function createStateCache(root, options3) {
   const clock2 = options3.clock ?? systemClock2;
   const statePath = () => stateFilePath(root);
@@ -45189,34 +45373,19 @@ function createStateCache(root, options3) {
         return withEnded({ ...state, callProgress: rest2 }, call, []);
       }, how);
     },
-    process: () => load().process[owner()],
+    process: () => viewOf(load(), owner()).process(),
     revision: () => load().revision,
     epoch: () => load().epoch,
+    contentDigest: () => digestOf(load()),
+    snapshot: () => viewOf(load(), owner()),
     endOperation: (row3) => {
       ends.set(row3.handle, row3);
     },
     endOf: (handle2) => ends.get(handle2),
     endedOperations: () => ends.size === 0 ? void 0 : { operations: [...ends.values()] },
-    runningOperations: () => Object.values(load().process).flatMap(
-      (p) => p.operations.filter((o) => !OP_ENDED.has(o.status))
-    ),
-    finishedOperations: () => Object.values(load().process).flatMap(
-      (p) => p.operations.filter((o) => OP_ENDED.has(o.status))
-    ),
-    progressRows: () => {
-      const state = load();
-      return Object.entries(state.callProgress).map(([call, bar2]) => ({
-        key: call,
-        tool: bar2.tool,
-        ...bar2.handle === void 0 ? {} : { handle: bar2.handle },
-        stage: bar2.stage,
-        ...bar2.percent === void 0 ? {} : { percent: bar2.percent },
-        ...bar2.counter === void 0 ? {} : { counter: bar2.counter },
-        startedAt: Date.parse(bar2.startedAt),
-        updatedAt: Date.parse(bar2.updatedAt),
-        ...state.callEnded?.[call] === void 0 ? {} : { ended: [...state.callEnded[call]] }
-      }));
-    }
+    runningOperations: () => viewOf(load(), owner()).runningOperations(),
+    finishedOperations: () => viewOf(load(), owner()).finishedOperations(),
+    progressRows: () => viewOf(load(), owner()).progressRows()
   };
 }
 
@@ -45412,7 +45581,10 @@ function buildLogEntry(call) {
     tool: cut(call.tool, 64),
     level: meta2.level,
     effect,
-    origin: originOf(call.args, call.fromPanel === true),
+    // The server cannot tell the mod from the model: `from_panel` is an argument either may send. It marks a read
+    // (which then leaves no entry); a change is signed by the model whatever it carries, so a cancel the model
+    // sends with `from_panel` is never put down to the panel.
+    origin: effect === "read" ? originOf(call.args, call.fromPanel === true) : "model",
     args: masked2(args),
     result: masked2(result),
     status,
@@ -48725,7 +48897,7 @@ var DATA_PREFLIGHTS = [
 ];
 
 // src/tools/data/suggestion.ts
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash4 } from "node:crypto";
 
 // src/tools/data/steps.ts
 function datasetRef(datasets, id) {
@@ -48774,7 +48946,7 @@ var storedSchema = object({
   )
 });
 async function keepSuggestion(ctx, projectId, target, actions) {
-  const id = createHash3("sha256").update(JSON.stringify([projectId, target.id, ctx.clock.now(), actions])).digest("hex").slice(0, 8);
+  const id = createHash4("sha256").update(JSON.stringify([projectId, target.id, ctx.clock.now(), actions])).digest("hex").slice(0, 8);
   const rules = actions.flatMap(
     (action, index) => isRulesAction(action) ? [
       {
@@ -49129,10 +49301,10 @@ function renderConsentQuestion(data, view, t) {
 }
 
 // src/tools/kit/consent.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 
 // src/consent/confirmCard.ts
-import { createHash as createHash4, randomBytes as randomBytes5 } from "node:crypto";
+import { createHash as createHash5, randomBytes as randomBytes5 } from "node:crypto";
 var CARD_TTL_MINUTES = 30;
 var TOKEN_LENGTH = 16;
 var cardSchema = object({
@@ -49168,7 +49340,7 @@ function canonical(value2) {
 }
 async function issueCard(ctx, scope, projectId, frozen) {
   const issuedAt = ctx.clock.now();
-  const token = createHash4("sha256").update(
+  const token = createHash5("sha256").update(
     canonical({ scope, projectId, frozen, issuedAt, nonce: randomBytes5(8).toString("hex") })
   ).digest("hex").slice(0, TOKEN_LENGTH);
   await changeCards(ctx, scope, projectId, (cards) => [
@@ -49294,7 +49466,7 @@ function projectKey(ctx) {
     throw error2;
   }
 }
-var digest = (value2) => createHash5("sha256").update(canonical(value2)).digest("hex");
+var digest = (value2) => createHash6("sha256").update(canonical(value2)).digest("hex");
 function boundArguments(args) {
   if (typeof args !== "object" || args === null) return args;
   return Object.fromEntries(Object.entries(args).filter(([name2]) => name2 !== "format"));
@@ -50737,8 +50909,13 @@ function transitionalModuleTool(meta2, spec) {
       `${meta2.name} asks nothing: write it with moduleTool, not the transitional mode`
     );
   }
+  const extra = toolMetaOf(meta2);
   return {
-    ...defineTool({ ...spec, name: meta2.name }),
+    ...defineTool({
+      ...spec,
+      name: meta2.name,
+      ...extra === void 0 ? {} : { meta: { ...spec.meta, ...extra } }
+    }),
     module: meta2.module,
     catalog: meta2,
     implemented: true,
@@ -51368,7 +51545,7 @@ function renderCancel(data, t) {
 }
 
 // src/tools/flows/describeJourneys.ts
-import { createHash as createHash8 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 import { isIP } from "node:net";
 
 // src/tools/flows/meta.generated.ts
@@ -54626,7 +54803,7 @@ function cardViewRecordJourneys(facts, t) {
 import { readdirSync } from "node:fs";
 
 // src/workspace/envFile.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 import { basename } from "node:path";
 var DEFAULT_EMAIL_KEY = "TEST_USER_EMAIL";
 var DEFAULT_PASSWORD_KEY = "TEST_USER_PASSWORD";
@@ -54798,7 +54975,7 @@ async function readEnvEntries(root, relPath, scope) {
     entries,
     shown: shown5,
     size: Buffer.byteLength(text13, "utf8"),
-    sha256: createHash6("sha256").update(text13).digest("hex")
+    sha256: createHash7("sha256").update(text13).digest("hex")
   };
 }
 
@@ -54990,7 +55167,7 @@ async function appContextFor(root, projectDescription2, scope) {
 }
 
 // src/tools/flows/fromSuggestions.ts
-import { createHash as createHash7, randomUUID as randomUUID2 } from "node:crypto";
+import { createHash as createHash8, randomUUID as randomUUID2 } from "node:crypto";
 
 // src/api/suggestions.ts
 var basketSchema = looseObject({
@@ -56131,7 +56308,7 @@ function contentDigest(picked, specHash) {
   const rows = picked.map(
     (basket) => JSON.stringify([basket.name, basket.description, basket.endpoint_ids, basket.pattern_type])
   ).sort();
-  return createHash7("sha256").update([specHash ?? "", ...rows].join("\n")).digest("hex").slice(0, 16);
+  return createHash8("sha256").update([specHash ?? "", ...rows].join("\n")).digest("hex").slice(0, 16);
 }
 async function buildFromSuggestions(ctx, args) {
   const project = await createResolver(ctx).project(args.project?.trim() ?? "");
@@ -57238,7 +57415,7 @@ var recordRunOperation = defineOperationKind({
   )
 });
 function matchOf(parts) {
-  return createHash8("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
+  return createHash9("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
 }
 var flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURNEYS, {
   title: "Plan flows from a description",
@@ -57313,7 +57490,7 @@ var flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURNEYS, {
 import { randomUUID as randomUUID3 } from "node:crypto";
 
 // src/api/har.ts
-import { createHash as createHash9 } from "node:crypto";
+import { createHash as createHash10 } from "node:crypto";
 
 // src/http/upload.ts
 import { randomBytes as randomBytes6 } from "node:crypto";
@@ -57437,7 +57614,7 @@ async function quietly(work) {
 async function fingerprintHar(file) {
   const { handle: handle2, size } = await openAllowedForUpload(file);
   try {
-    const hash = createHash9("sha256");
+    const hash = createHash10("sha256");
     if (size > 0) {
       for await (const chunk of handle2.createReadStream({
         start: 0,
@@ -59852,7 +60029,7 @@ function renderGenerationEnd(end, t) {
 }
 
 // src/tools/scenario/checkSelf.ts
-import { createHash as createHash11 } from "node:crypto";
+import { createHash as createHash12 } from "node:crypto";
 
 // src/tools/scenario/meta.generated.ts
 var SCENARIO_LIST = {
@@ -62662,7 +62839,7 @@ function tenth(value2) {
 }
 
 // src/tools/kit/operation.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 function startOperation(ctx, kind2, plan3, options3 = {}) {
   return startOrJoin(ctx, kind2, {
     maxWaitS: callWaitS(options3.maxWaitS ?? Number.POSITIVE_INFINITY),
@@ -62675,7 +62852,7 @@ function startOperation(ctx, kind2, plan3, options3 = {}) {
 }
 function operationId(ctx, prefix, ...parts) {
   const key2 = [...parts, String(ctx.clock.now())].join("|");
-  return `${prefix}-${createHash10("sha256").update(key2).digest("hex").slice(0, 12)}`;
+  return `${prefix}-${createHash11("sha256").update(key2).digest("hex").slice(0, 12)}`;
 }
 function renderOperation(kind2) {
   return kind2.spec.view;
@@ -62931,7 +63108,7 @@ function checkOf(scenario) {
     }))
   };
 }
-async function viewOf(scenario, readRun2, readFailed, short) {
+async function viewOf2(scenario, readRun2, readFailed, short) {
   const state = scenario.state;
   const base3 = checkOf(scenario);
   if (state === null) return base3;
@@ -63121,7 +63298,7 @@ var selfCheckOperation = defineOperationKind({
     const resolver = createResolver(ctx);
     const short = (id2) => resolver.shortExecution(id2);
     const scenarios = await settleAll(
-      state.scenarios.map((scenario) => viewOf(scenario, readRun2, readFailed, short))
+      state.scenarios.map((scenario) => viewOf2(scenario, readRun2, readFailed, short))
     );
     await writeSelfCheckView(ctx, id, stateViewOf(state, scenarios));
     const run = lastRunOf(state.scenarios);
@@ -63142,7 +63319,7 @@ var selfCheckOperation = defineOperationKind({
 });
 function operationId2(ctx, projectId, scenarioIds) {
   const key2 = [projectId, ...scenarioIds, String(ctx.clock.now())].join("|");
-  return `sc-${createHash11("sha256").update(key2).digest("hex").slice(0, 12)}`;
+  return `sc-${createHash12("sha256").update(key2).digest("hex").slice(0, 12)}`;
 }
 var scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
   title: "Check scenarios again",
@@ -65138,7 +65315,7 @@ var resultsAnalyzeRun = transitionalModuleTool(RESULTS_ANALYZE_RUN, {
 });
 
 // src/tools/project/setup.ts
-import { createHash as createHash13 } from "node:crypto";
+import { createHash as createHash14 } from "node:crypto";
 
 // src/api/apiMap.ts
 async function getApiMap(api, projectId) {
@@ -66081,7 +66258,7 @@ function renderApplySetup(data, t) {
 }
 
 // src/tools/project/profile.ts
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash13 } from "node:crypto";
 var PROFILE_CONFIDENCE_MIN = 0.7;
 var UNCERTAIN_CODE = "profile_fields_uncertain";
 var FIELD_PATHS_MAX = 40;
@@ -66216,7 +66393,7 @@ function canonical2(value2) {
   return value2;
 }
 function profileHash(profile) {
-  return createHash12("sha256").update(JSON.stringify(canonical2(profile))).digest("hex").slice(0, 16);
+  return createHash13("sha256").update(JSON.stringify(canonical2(profile))).digest("hex").slice(0, 16);
 }
 function warningUpdate(process3, named3) {
   const open3 = openUncertain(process3);
@@ -66481,7 +66658,7 @@ function requestDigest(input26) {
     input26.openapi ?? null,
     input26.asyncapi ?? null
   ]);
-  return createHash13("sha256").update(material).digest("hex").slice(0, 16);
+  return createHash14("sha256").update(material).digest("hex").slice(0, 16);
 }
 async function analysisInput(ctx, input26) {
   let openapi = input26.openapi;
@@ -66816,9 +66993,10 @@ var RATE_TYPES = /* @__PURE__ */ new Set(["constant", "stress"]);
 var STRESS_LEVELS = 5;
 var NAME_LIMIT8 = 80;
 var SENTENCE_LIMIT = 300;
+var isRateProfile = (profile) => RATE_TYPES.has(profile.type);
 function amount(profile, t) {
   const value2 = num(profile.vusers, t.locale);
-  return RATE_TYPES.has(profile.type) ? t("profiles.cap.rate", { value: value2 }) : value2;
+  return isRateProfile(profile) ? t("profiles.cap.rate", { value: value2 }) : value2;
 }
 function capsText2(caps, t) {
   return [
@@ -67025,7 +67203,9 @@ function renderRunDryRun(data, t) {
     }),
     environment,
     load,
-    t(data.consent_required ? "status.preflight.consent" : "status.preflight.noConsent"),
+    data.consent_required ? t("status.preflight.consent", {
+      reasons: data.consent_reasons.map((reason) => t(`status.preflight.consentReason.${reason}`)).join(", ")
+    }) : t("status.preflight.noConsent"),
     data.data.ready ? t("status.preflight.dataReady") : t("status.preflight.dataShort", { rows: dryRunShortage(data.data, t) }),
     ...data.planned_s === null ? [] : [t("status.preflight.planned", { time: clock(data.planned_s) })],
     data.busy === null ? t("status.preflight.free") : t("status.preflight.busy", { handle: inline(data.busy.handle, NAME_LIMIT8) })
@@ -71711,7 +71891,7 @@ var functionalGeneratePayloads = moduleTool(FUNCTIONAL_GENERATE_PAYLOADS, {
 });
 
 // src/tools/functional/startRun.ts
-import { createHash as createHash14 } from "node:crypto";
+import { createHash as createHash15 } from "node:crypto";
 
 // src/render/functional/startRun.ts
 var NAMES_SHOWN = 10;
@@ -75487,7 +75667,7 @@ function wantedOf(ctx, args) {
   };
 }
 var unknownIds2 = (kind2, ids) => new ToolError("functional_run_unknown", { params: { kind: kind2, ids: ids.join(", ") } });
-var digest2 = (value2) => createHash14("sha256").update(canonical(value2)).digest("hex").slice(0, 16);
+var digest2 = (value2) => createHash15("sha256").update(canonical(value2)).digest("hex").slice(0, 16);
 async function assess(ctx, wanted) {
   const projectId = projectIdOf(ctx, void 0);
   const path = { project_id: projectId };
@@ -77992,7 +78172,7 @@ var dataListDatasets = moduleTool(DATA_LIST_DATASETS, {
 });
 
 // src/tools/data/updateDataset.ts
-import { createHash as createHash16 } from "node:crypto";
+import { createHash as createHash17 } from "node:crypto";
 
 // src/render/data/updateDataset.ts
 function cardViewUpdateDataset(facts, t) {
@@ -78017,6 +78197,16 @@ function cardViewUpdateDataset(facts, t) {
       })
     );
   }
+  if (facts.consumers !== void 0) {
+    lines2.push(
+      t("data_update_dataset.card.copy", {
+        consumers: num(facts.consumers, t.locale),
+        copy: facts.to_name ?? t("data_update_dataset.card.copy_name", { name: facts.name })
+      })
+    );
+    if (file !== void 0) lines2.push(t("data_update_dataset.card.copy_rebound"));
+  }
+  const undo = facts.consumers === void 0 ? file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows" : file === void 0 ? "data_update_dataset.card.undo.copy" : "data_update_dataset.card.undo.copy_rows";
   return {
     title: t("data_update_dataset.card.title", { name: facts.name }),
     lines: lines2,
@@ -78024,14 +78214,37 @@ function cardViewUpdateDataset(facts, t) {
       file === void 0 ? "data_update_dataset.card.cost.none" : "data_update_dataset.card.cost.upload",
       { size: num(file?.size ?? 0, t.locale) }
     ),
-    undo: t(
-      file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows"
-    )
+    undo: t(undo)
   };
 }
 function renderUpdateDataset(data, t) {
   if (data.changed.length === 0) return t("data_update_dataset.unchanged", { name: data.name });
   const parts = data.changed.map((part) => t(`data_update_dataset.part.${part}`)).join(", ");
+  const { copy } = data;
+  if (copy !== void 0) {
+    const lines3 = [
+      t("data_update_dataset.copy", {
+        original: copy.original,
+        parts,
+        name: data.name,
+        id: data.dataset_id
+      })
+    ];
+    if (data.changed.includes("rows")) {
+      lines3.push(
+        t("data_update_dataset.rows_now", {
+          rows: num(data.rows, t.locale),
+          columns: num(data.columnCount, t.locale)
+        })
+      );
+    }
+    lines3.push(
+      copy.reboundCount === 0 ? t("data_update_dataset.copy_unused") : t("data_update_dataset.copy_rebound", {
+        names: copy.rebound.join(", ") + (copy.reboundCount > copy.rebound.length ? ", \u2026" : "")
+      })
+    );
+    return lines3.join("\n");
+  }
   const lines2 = [t("data_update_dataset.done", { name: data.name, parts })];
   if (data.previous.name !== void 0) {
     lines2.push(t("data_update_dataset.was_name", { previous: data.previous.name }));
@@ -78054,7 +78267,7 @@ function renderUpdateDataset(data, t) {
 }
 
 // src/tools/data/accountsFile.ts
-import { createHash as createHash15 } from "node:crypto";
+import { createHash as createHash16 } from "node:crypto";
 var CONTENT_LIMIT = { bytes: 2e6, label: "2 000 000 characters" };
 var sameColumns3 = (a, b) => a.length === b.length && a.every((column) => b.includes(column));
 function separatorOf(text13) {
@@ -78134,7 +78347,7 @@ async function prepareAccountsFile(ctx, args) {
     strategy: isDatasetStrategy(spec.strategy) ? spec.strategy : "queue",
     existing,
     size: Buffer.byteLength(text13, "utf8"),
-    sha256: createHash15("sha256").update(text13).digest("hex"),
+    sha256: createHash16("sha256").update(text13).digest("hex"),
     slots: slots2,
     content: content2
   };
@@ -78170,6 +78383,13 @@ function getFeeder(ctx, path) {
     }
   );
 }
+function getFeederUsedIn(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
+    { path }
+  );
+}
 function updateFeeder(ctx, path, body2) {
   return callBackend(
     ctx,
@@ -78186,6 +78406,10 @@ function replaceFeederContent(ctx, path, body2) {
 }
 var NAME_LIMIT15 = 120;
 var COLUMNS_SHOWN2 = 20;
+var REBOUND_SHOWN = 10;
+function copyIdOf(saved8) {
+  return saved8.rebinding_patch?.new_feeder_id;
+}
 var EDITABLE_TYPES = ["csv", "tsv", "ssv", "json"];
 async function prepareFile(ctx, given) {
   const root = ctx.config.workspaceRoot;
@@ -78206,7 +78430,7 @@ async function prepareFile(ctx, given) {
     facts: {
       path: thirdParty(ctx, shown5, LIMITS2.name),
       size: Buffer.byteLength(text13, "utf8"),
-      sha256: createHash16("sha256").update(text13).digest("hex"),
+      sha256: createHash17("sha256").update(text13).digest("hex"),
       rows: rows.length,
       columns: columns2.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT15)),
       columnCount: columns2.length
@@ -78257,7 +78481,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     if (args.name === void 0 && args.description === void 0 && args.file === void 0) {
       refuseRule("update_dataset_at_least_one");
     }
-    const { feeder } = await readDataset(ctx, args.dataset_id);
+    const { path, feeder } = await readDataset(ctx, args.dataset_id);
     const change3 = definitionChange(args, feeder);
     const file = args.file === void 0 ? void 0 : await prepareFile(ctx, args.file);
     if (change3.name === void 0 && change3.description === void 0 && file === void 0) {
@@ -78270,12 +78494,15 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         )
       };
     }
+    const consumers = (await getFeederUsedIn(ctx, path)).consumers.length;
     const facts = {
       dataset_id: feeder.id,
       name: thirdParty(ctx, feeder.name, NAME_LIMIT15),
       ...change3.name === void 0 ? {} : { to_name: thirdParty(ctx, change3.name, NAME_LIMIT15) },
       ...change3.description === void 0 ? {} : { to_description: thirdParty(ctx, change3.description, LIMITS2.sentence) },
-      ...file === void 0 ? {} : { file: file.facts }
+      ...file === void 0 ? {} : { file: file.facts },
+      // read by more than one consumer: the backend will leave the dataset as it is and save the change to a copy
+      ...consumers > 1 ? { consumers } : {}
     };
     return file === void 0 ? { facts } : { facts, escalation: "secret_ref" };
   },
@@ -78289,10 +78516,12 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     }
     let now = feeder;
     let datasetId = feeder.id;
+    let target = path;
+    let copied;
     const changed2 = [];
     const previous = {};
     if (change3.name !== void 0 || change3.description !== void 0) {
-      const updated = await updateFeeder(ctx, path, {
+      const updated = await updateFeeder(ctx, target, {
         name: change3.name ?? feeder.name,
         description: change3.description === void 0 ? feeder.description : change3.description || null,
         feeder_type: feeder.feeder_type,
@@ -78306,6 +78535,12 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         feeder_options: feeder.feeder_options
       });
       now = updated;
+      const copy = copyIdOf(updated);
+      if (copy !== void 0) {
+        copied = "definition";
+        datasetId = copy;
+        target = { ...path, feeder_id: copy };
+      }
       if (change3.name !== void 0) {
         changed2.push("name");
         previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT15);
@@ -78316,17 +78551,40 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       }
     }
     if (file !== void 0) {
-      const saved8 = await replaceFeederContent(ctx, path, {
+      const saved8 = await replaceFeederContent(ctx, target, {
         content: file.text,
         file_name: file.fileName
       });
-      datasetId = saved8.id;
+      const copy = copyIdOf(saved8);
+      if (copy !== void 0) copied = "rows";
+      datasetId = copy ?? saved8.id;
       changed2.push("rows");
       now = {
         name: saved8.name,
         description: now.description,
         record_count: saved8.record_count,
         columns: file.facts.columns
+      };
+    }
+    if (copied !== void 0) {
+      const rebound = copied === "rows" ? (await getFeederUsedIn(ctx, { ...path, feeder_id: datasetId })).consumers.map(
+        (consumer) => thirdParty(ctx, consumer.name, NAME_LIMIT15)
+      ) : [];
+      const data2 = dataOf2(ctx, datasetId, now, {
+        changed: changed2,
+        previous: {},
+        undo: "copy",
+        copy: {
+          original: thirdParty(ctx, feeder.name, NAME_LIMIT15),
+          original_id: feeder.id,
+          rebound: rebound.slice(0, REBOUND_SHOWN),
+          reboundCount: rebound.length
+        }
+      });
+      return {
+        status: "done",
+        data: data2,
+        update: { add: { dataset_ids: [datasetId] }, log: { values: { name: data2.name } } }
       };
     }
     const undoArgs = file !== void 0 ? { undo_tool: "data_restore_dataset", dataset_id: datasetId } : {
@@ -78584,7 +78842,7 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
 var DRIFT_PROBLEM = "scenario_drifted";
 
 // src/tools/scenario/checkDrift.ts
-import { createHash as createHash17 } from "node:crypto";
+import { createHash as createHash18 } from "node:crypto";
 
 // src/render/scenario/moment.ts
 var ISO = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/u;
@@ -79090,7 +79348,7 @@ function triggerHealthCheck(ctx, path, body2) {
 }
 var NAME_LIMIT18 = 120;
 function driftSessionOf(id) {
-  const hex = createHash17("sha256").update(`drift-check:${id}`).digest("hex");
+  const hex = createHash18("sha256").update(`drift-check:${id}`).digest("hex");
   return [
     hex.slice(0, 8),
     hex.slice(8, 12),
@@ -79477,141 +79735,6 @@ var processCancel = transitionalModuleTool(PROCESS_CANCEL, {
   },
   render: renderCancel
 });
-
-// src/tools/run/dryRun.ts
-var NAME_LIMIT19 = 120;
-function tightest(slots2) {
-  let found = null;
-  for (const slot of slots2) {
-    if (slot.have === null || slot.need === null) continue;
-    if (found === null || slot.have - slot.need < found.available - found.needed) {
-      found = { needed: slot.need, available: slot.have };
-    }
-  }
-  return found;
-}
-async function dryRunStart(ctx, args) {
-  await getCompat(ctx);
-  const resolver = createResolver(ctx);
-  const project = await resolver.project(void 0);
-  const [target, environmentHandle] = await settleAll([
-    resolver.runScenarioTarget(project.id, args.target),
-    resolver.environment(project.id, args.environmentId)
-  ]);
-  const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
-  const requested = asProfile(args.profile);
-  const { caps, result } = clampToEnvironment(ctx, environment, requested);
-  const effective = result.profile;
-  const live = await liveRunsOn(ctx, project.id, environment.id);
-  let busy2 = null;
-  const running2 = live[0];
-  if (running2 !== void 0) {
-    busy2 = { handle: `test_run:${running2.executionId}` };
-  } else {
-    const elsewhere = await listActiveRuns(ctx, project.id, environment.id, ctx.clock.now());
-    const other = elsewhere.find((run) => run.onEnvironment) ?? elsewhere[0];
-    if (other !== void 0) busy2 = { handle: resolver.shortExecution(other.id) };
-  }
-  const demand = await checkData(ctx, project.id, target, environment.id, effective);
-  const slots2 = demand.slots.map((slot) => ({
-    slot: slot.label,
-    key: slot.slot,
-    dataset: slot.dataset,
-    have: slot.have,
-    need: slot.need,
-    status: slot.status,
-    blocking: slot.blocking,
-    message: slot.message ?? null,
-    identity_kind: slot.identityKind ?? null,
-    ...slot.regenerate == null ? {} : {
-      regenerate: { dataset_id: slot.regenerate.datasetId, dataset: slot.regenerate.dataset }
-    },
-    ...slot.spent == null ? {} : { spent: slot.spent }
-  }));
-  const tight = tightest(slots2);
-  return {
-    dry_run: true,
-    // names from the backend are shown masked, their secrets registered (FIX-76)
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT19) },
-    environment: {
-      name: content(ctx, environment.name, NAME_LIMIT19),
-      protected: environment.protected,
-      ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
-        limit: {
-          ...caps.maxVu === void 0 ? {} : { max_vu: caps.maxVu },
-          ...caps.maxRps === void 0 ? {} : { max_rps: caps.maxRps }
-        }
-      }
-    },
-    profile_label: labelOf2(requested.type),
-    profile_requested: requested,
-    profile_effective: effective,
-    capped: result.clamped,
-    consent_required: environment.protected || result.clamped,
-    data: {
-      needed: tight?.needed ?? null,
-      available: tight?.available ?? null,
-      ready: demand.ready,
-      slots: slots2,
-      refusal: demand.refusal
-    },
-    planned_s: plannedDurationSeconds(effective),
-    busy: busy2
-  };
-}
-
-// src/render/run/start.ts
-var hasCaps = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
-function thresholdText(threshold, t) {
-  return threshold.type === "responseTime" ? t("run_start.card.threshold.p95", { ms: num(threshold.max_ms, t.locale) }) : t("run_start.card.threshold.errors", { percent: String(threshold.max_percent) });
-}
-function cardViewRunStart(facts, t) {
-  const kind2 = t(`resolve.kind.${facts.target_kind}`);
-  const target = inline(facts.target, 80);
-  const env = inline(facts.env, 80);
-  const protection = t(`run_start.card.protection.${facts.protected ? "yes" : "no"}`);
-  const lines2 = [
-    ...facts.protected ? [t("run_start.card.protected", { environment: env })] : [],
-    facts.origin === null ? t("run_start.card.target_unknown_origin", { kind: kind2, target }) : t("run_start.card.target", { kind: kind2, target, origin: facts.origin }),
-    hasCaps(facts.caps) ? t("run_start.card.environment.limits", {
-      environment: env,
-      protection,
-      limits: capsText2(facts.caps, t)
-    }) : t("run_start.card.environment.open", { environment: env, protection }),
-    facts.clamped ? t("run_start.card.load.clamped", {
-      label: facts.label,
-      requested: amount(facts.requested, t),
-      effective: amount(facts.effective, t),
-      environment: env,
-      limit: capsText2(facts.caps, t),
-      shape: shape(facts.effective, t)
-    }) : t("run_start.card.load", { label: facts.label, shape: shape(facts.effective, t) }),
-    ...facts.thresholds.length === 0 ? [t("run_start.card.thresholds.none")] : [
-      t("run_start.card.thresholds", {
-        thresholds: facts.thresholds.map((threshold) => thresholdText(threshold, t)).join(", ")
-      })
-    ],
-    facts.dataCheck.length === 0 ? t("run_start.card.data.none") : t("run_start.card.data", {
-      slots: facts.dataCheck.map(
-        (slot) => slot.need === null ? inline(slot.slot, 60) : t("run_start.card.data.slot", {
-          slot: inline(slot.slot, 60),
-          have: num(slot.have ?? 0, t.locale),
-          need: num(slot.need, t.locale)
-        })
-      ).join(" \xB7 ")
-    }),
-    ...facts.running === null ? [] : [t("run_start.card.running", { handle: facts.running })]
-  ];
-  return {
-    title: t("run_start.card.title", { target, env }),
-    lines: lines2,
-    cost: t("run_start.card.cost", {
-      vusers: amount(facts.effective, t),
-      duration: facts.planned_s === null ? t("run_start.card.duration.unknown") : t("run_start.card.duration", { minutes: String(Math.ceil(facts.planned_s / 60)) })
-    }),
-    undo: t("run_start.card.undo")
-  };
-}
 
 // src/tools/run/meta.generated.ts
 var RUN_PLAN = {
@@ -81153,8 +81276,149 @@ var RUN_GET_USAGE = {
   known_debt: null
 };
 
+// src/tools/run/dryRun.ts
+var NAME_LIMIT19 = 120;
+function tightest(slots2) {
+  let found = null;
+  for (const slot of slots2) {
+    if (slot.have === null || slot.need === null) continue;
+    if (found === null || slot.have - slot.need < found.available - found.needed) {
+      found = { needed: slot.need, available: slot.have };
+    }
+  }
+  return found;
+}
+async function dryRunStart(ctx, args) {
+  await getCompat(ctx);
+  const resolver = createResolver(ctx);
+  const project = await resolver.project(void 0);
+  const [target, environmentHandle] = await settleAll([
+    resolver.runScenarioTarget(project.id, args.target),
+    resolver.environment(project.id, args.environmentId)
+  ]);
+  const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
+  const requested = asProfile(args.profile);
+  const { caps, result } = clampToEnvironment(ctx, environment, requested);
+  const effective = result.profile;
+  const live = await liveRunsOn(ctx, project.id, environment.id);
+  let busy2 = null;
+  const running2 = live[0];
+  if (running2 !== void 0) {
+    busy2 = { handle: `test_run:${running2.executionId}` };
+  } else {
+    const elsewhere = await listActiveRuns(ctx, project.id, environment.id, ctx.clock.now());
+    const other = elsewhere.find((run) => run.onEnvironment) ?? elsewhere[0];
+    if (other !== void 0) busy2 = { handle: resolver.shortExecution(other.id) };
+  }
+  const demand = await checkData(ctx, project.id, target, environment.id, effective);
+  const slots2 = demand.slots.map((slot) => ({
+    slot: slot.label,
+    key: slot.slot,
+    dataset: slot.dataset,
+    have: slot.have,
+    need: slot.need,
+    status: slot.status,
+    blocking: slot.blocking,
+    message: slot.message ?? null,
+    identity_kind: slot.identityKind ?? null,
+    ...slot.regenerate == null ? {} : {
+      regenerate: { dataset_id: slot.regenerate.datasetId, dataset: slot.regenerate.dataset }
+    },
+    ...slot.spent == null ? {} : { spent: slot.spent }
+  }));
+  const tight = tightest(slots2);
+  const reasons = [
+    ...asksForRun(RUN_START) ? ["traffic"] : [],
+    ...environment.protected ? ["protected"] : [],
+    ...result.clamped ? ["clamped"] : []
+  ];
+  return {
+    dry_run: true,
+    // names from the backend are shown masked, their secrets registered (FIX-76)
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT19) },
+    environment: {
+      name: content(ctx, environment.name, NAME_LIMIT19),
+      protected: environment.protected,
+      ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
+        limit: {
+          ...caps.maxVu === void 0 ? {} : { max_vu: caps.maxVu },
+          ...caps.maxRps === void 0 ? {} : { max_rps: caps.maxRps }
+        }
+      }
+    },
+    profile_label: labelOf2(requested.type),
+    profile_requested: requested,
+    profile_effective: effective,
+    capped: result.clamped,
+    consent_required: reasons.length > 0,
+    consent_reasons: reasons,
+    data: {
+      needed: tight?.needed ?? null,
+      available: tight?.available ?? null,
+      ready: demand.ready,
+      slots: slots2,
+      refusal: demand.refusal
+    },
+    planned_s: plannedDurationSeconds(effective),
+    busy: busy2
+  };
+}
+
+// src/render/run/start.ts
+var hasCaps = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
+function thresholdText(threshold, t) {
+  return threshold.type === "responseTime" ? t("run_start.card.threshold.p95", { ms: num(threshold.max_ms, t.locale) }) : t("run_start.card.threshold.errors", { percent: String(threshold.max_percent) });
+}
+function dataSlotText(slot, have, need, t) {
+  return have >= need ? t.plural("run_start.card.data.slot.enough", have, { slot, need: num(need, t.locale) }) : t.plural("run_start.card.data.slot.short", need, { slot, have: num(have, t.locale) });
+}
+function costText(facts, t) {
+  const duration6 = facts.planned_s === null ? t("run_start.card.duration.unknown") : t("run_start.card.duration", { minutes: String(Math.ceil(facts.planned_s / 60)) });
+  return isRateProfile(facts.effective) ? t("run_start.card.cost.rate", { rate: amount(facts.effective, t), duration: duration6 }) : t.plural("run_start.card.cost", facts.effective.vusers, { duration: duration6 });
+}
+function cardViewRunStart(facts, t) {
+  const kind2 = t(`resolve.kind.${facts.target_kind}`);
+  const target = inline(facts.target, 80);
+  const env = inline(facts.env, 80);
+  const protection = t(`run_start.card.protection.${facts.protected ? "yes" : "no"}`);
+  const lines2 = [
+    ...facts.protected ? [t("run_start.card.protected", { environment: env })] : [],
+    facts.origin === null ? t("run_start.card.target_unknown_origin", { kind: kind2, target }) : t("run_start.card.target", { kind: kind2, target, origin: facts.origin }),
+    hasCaps(facts.caps) ? t("run_start.card.environment.limits", {
+      environment: env,
+      protection,
+      limits: capsText2(facts.caps, t)
+    }) : t("run_start.card.environment.open", { environment: env, protection }),
+    facts.clamped ? t("run_start.card.load.clamped", {
+      label: facts.label,
+      requested: amount(facts.requested, t),
+      effective: amount(facts.effective, t),
+      environment: env,
+      limit: capsText2(facts.caps, t),
+      shape: shape(facts.effective, t)
+    }) : t("run_start.card.load", { label: facts.label, shape: shape(facts.effective, t) }),
+    ...facts.thresholds.length === 0 ? [t("run_start.card.thresholds.none")] : [
+      t("run_start.card.thresholds", {
+        thresholds: facts.thresholds.map((threshold) => thresholdText(threshold, t)).join(", ")
+      })
+    ],
+    facts.dataCheck.length === 0 ? t("run_start.card.data.none") : t("run_start.card.data", {
+      slots: facts.dataCheck.map(
+        (slot) => slot.need === null ? inline(slot.slot, 60) : dataSlotText(inline(slot.slot, 60), slot.have ?? 0, slot.need, t)
+      ).join(" \xB7 ")
+    }),
+    ...facts.running === null ? [] : [t("run_start.card.running", { handle: facts.running })]
+  ];
+  return {
+    title: t("run_start.card.title", { target, env }),
+    lines: lines2,
+    cost: costText(facts, t),
+    undo: t("run_start.card.undo")
+  };
+}
+
 // src/tools/run/startSaved.ts
-import { createHash as createHash18 } from "node:crypto";
+import { createHash as createHash19 } from "node:crypto";
 
 // src/render/run/startSaved.ts
 var hasCaps2 = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
@@ -81457,7 +81721,7 @@ function originOf2(ctx, raw) {
   }
 }
 function bindingOf(saved8) {
-  return createHash18("sha256").update(
+  return createHash19("sha256").update(
     canonical({
       scenario_id: saved8.scenario_id,
       composite_id: saved8.composite_id,
@@ -82622,6 +82886,25 @@ function buildComparison(input26) {
   };
 }
 
+// src/render/traffic/time.ts
+var parsed = (iso) => {
+  const at = Date.parse(iso);
+  return Number.isNaN(at) ? null : new Date(at).toISOString();
+};
+function day3(iso) {
+  return parsed(iso)?.slice(0, 10) ?? inline(iso, 32);
+}
+function minute4(iso) {
+  const at = parsed(iso);
+  return at === null ? inline(iso, 32) : `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
+}
+function span(startIso, endIso) {
+  const start = parsed(startIso);
+  const end = parsed(endIso);
+  if (start === null || end === null) return `${minute4(startIso)} \u2013 ${minute4(endIso)}`;
+  return start.slice(0, 10) === end.slice(0, 10) ? `${start.slice(0, 10)} ${start.slice(11, 16)}\u2013${end.slice(11, 16)} UTC` : `${start.slice(0, 10)} ${start.slice(11, 16)} \u2013 ${end.slice(0, 10)} ${end.slice(11, 16)} UTC`;
+}
+
 // src/render/views/getReport.ts
 var LABEL_WIDTH2 = 15;
 var VALUE_WIDTH2 = VIEW_WIDTH - LABEL_WIDTH2;
@@ -82919,9 +83202,18 @@ function comparisonRow(row3, t) {
     t(`report.compare.${row3.verdict}`)
   ];
 }
+function withLine(comparison, previous, t) {
+  if (comparison.baseline !== true) return t("report.compare.with", { previous });
+  return comparison.previousStartedAt === void 0 ? t("report.compare.with.baseline", { previous }) : t("report.compare.with.baseline.dated", {
+    previous,
+    date: minute4(comparison.previousStartedAt)
+  });
+}
 function comparisonLines(data, t) {
   const { comparison } = data;
-  if (comparison === void 0) return [];
+  if (comparison === void 0) {
+    return data.noComparison === void 0 ? [] : fieldLines2(t("report.label.comparison"), wrap(t("report.compare.isBaseline"), VALUE_WIDTH2));
+  }
   const previous = inline(comparison.previous, HANDLE_LIMIT2);
   if (comparison.state === "not_comparable") {
     const reasons = comparison.differences.map((difference2) => differenceText(difference2, t));
@@ -82943,7 +83235,7 @@ function comparisonLines(data, t) {
     points: decimal(NOISE_ERROR_POINTS, 1, t.locale)
   });
   const lines2 = [
-    t("report.compare.with", { previous }),
+    ...wrap(withLine(comparison, previous, t), VALUE_WIDTH2),
     ...comparison.notes.flatMap((note) => wrap(noteText(note, t), VALUE_WIDTH2)),
     ...rows,
     ...wrap(footer, VALUE_WIDTH2)
@@ -83093,12 +83385,21 @@ function environmentLines3(data, t) {
     })
   ];
 }
+function legendLine(data, t) {
+  const params = { run: data.run, other: data.other };
+  if (!data.baseline) return t("results_compare_runs.legend", params);
+  return data.baselineStartedAt === void 0 ? t("results_compare_runs.legend.baseline", params) : t("results_compare_runs.legend.baseline.dated", {
+    ...params,
+    date: minute4(data.baselineStartedAt)
+  });
+}
 function renderCompareRuns(data, t, args) {
   const lines2 = [
     t(data.baseline ? "results_compare_runs.header.baseline" : "results_compare_runs.header", {
       run: data.run,
       other: data.other
     }),
+    legendLine(data, t),
     ...comparableLines(data, t)
   ];
   if (data.baseline) lines2.push(t("results_compare_runs.baseline.source"));
@@ -83267,14 +83568,18 @@ async function otherOf(ctx, projectId, run, compareTo) {
     throw new ToolError("no_baseline", { params: { run: run.run } });
   }
   if (baseline.is_this_execution) {
-    throw new ToolError("compare_same_run", { params: { execution: run.run } });
+    throw new ToolError("compare_same_run", { params: { execution: run.run, rule: "baseline" } });
   }
   if (pinned.state === "unmeasured") {
     throw new ToolError("compare_no_result", {
       params: { execution: runHandle2(baseline.execution_id) }
     });
   }
-  return { id: baseline.execution_id, baseline: true };
+  return {
+    id: baseline.execution_id,
+    baseline: true,
+    ...baseline.started_at === null || baseline.started_at === void 0 ? {} : { startedAt: baseline.started_at }
+  };
 }
 var ENVIRONMENT_NAME_LIMIT2 = 80;
 async function environmentsOf2(ctx, projectId, body2, ids) {
@@ -83322,7 +83627,7 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
     const other = await otherOf(ctx, projectId, run, compareTo);
     const otherHandle = runHandle2(other.id);
     if (other.id === run.id) {
-      throw new ToolError("compare_same_run", { params: { execution: run.run } });
+      throw new ToolError("compare_same_run", { params: { execution: run.run, rule: "explicit" } });
     }
     let body2;
     try {
@@ -83369,6 +83674,7 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
       other_id: other.id,
       baseline: other.baseline,
       ...other.baseline ? { baselineSource: "reference_of_scenario_and_load" } : {},
+      ...other.startedAt === void 0 ? {} : { baselineStartedAt: other.startedAt },
       durationsS,
       lastedDifferently: differently,
       comparable: body2.comparable ?? null,
@@ -83552,15 +83858,24 @@ function peakOf(capable, facts, result) {
   return { unavailable: facts.compositionId !== null ? "composition" : "not_recorded" };
 }
 async function comparisonOf(ctx, resolver, projectId, current, compareTo) {
-  const { id: previousId } = await otherOf(
-    ctx,
-    projectId,
-    { id: current.id, run: resolver.shortExecution(current.id) },
-    compareTo
-  );
+  let other;
+  try {
+    other = await otherOf(
+      ctx,
+      projectId,
+      { id: current.id, run: resolver.shortExecution(current.id) },
+      compareTo
+    );
+  } catch (error2) {
+    if (error2 instanceof ToolError && error2.code === "compare_same_run" && error2.params?.["rule"] === "baseline") {
+      return "is_baseline";
+    }
+    throw error2;
+  }
+  const previousId = other.id;
   if (previousId === current.id) {
     throw new ToolError("compare_same_run", {
-      params: { execution: resolver.shortExecution(current.id) }
+      params: { execution: resolver.shortExecution(current.id), rule: "explicit" }
     });
   }
   if (current.result === null) {
@@ -83602,12 +83917,17 @@ async function comparisonOf(ctx, resolver, projectId, current, compareTo) {
       ...capped2 === void 0 ? {} : { capped: capped2 }
     };
   };
-  const data = buildComparison({
+  const built = buildComparison({
     previous: resolver.shortExecution(previousId),
     was: side(previousId, previousFacts, previousVerdict.state, previousResult),
     is: side(current.id, current.facts, current.state, current.result),
     comparison
   });
+  const data = other.baseline ? {
+    ...built,
+    baseline: true,
+    ...other.startedAt === void 0 ? {} : { previousStartedAt: other.startedAt }
+  } : built;
   return { data, previousId };
 }
 async function reportOf2(ctx, resolver, projectId, executionId, compareTo) {
@@ -83671,14 +83991,15 @@ async function reportOf2(ctx, resolver, projectId, executionId, compareTo) {
     ...moreEndpoints > 0 ? { moreEndpoints } : {},
     ...breach === void 0 ? {} : { breach },
     ...absent === void 0 ? {} : { seriesAbsent: absent },
-    ...compared2 === void 0 ? {} : { comparison: compared2.data }
+    ...compared2 === void 0 || compared2 === "is_baseline" ? {} : { comparison: compared2.data },
+    ...compared2 === "is_baseline" ? { noComparison: "is_baseline" } : {}
   };
   const done2 = {
     status: "done",
     data,
     links: [
       ctx.services.links.executionResults(projectId, executionId, "Overview"),
-      ...compared2 === void 0 ? [] : [ctx.services.links.compare(projectId, compared2.previousId, executionId)]
+      ...compared2 === void 0 || compared2 === "is_baseline" ? [] : [ctx.services.links.compare(projectId, compared2.previousId, executionId)]
     ]
   };
   return done2;
@@ -84413,6 +84734,10 @@ var MAX_WAITS = 2;
 var REST_MS = 5e3;
 var RING = 32;
 var FRAMES_KEPT = 8;
+var REST_KEPT = 8;
+function keepNewest(map, keep2) {
+  for (const old of [...map.keys()].slice(0, Math.max(0, map.size - keep2))) map.delete(old);
+}
 var OVERRUN_MS = 6e5;
 var UNPLANNED_S2 = 3600;
 var OVER = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "abandoned", "done", "lost"]);
@@ -84436,7 +84761,7 @@ var ENDED3 = /* @__PURE__ */ new Set(["done", "failed", "cancelled", "lost"]);
 var isEnded = (status) => status !== void 0 && ENDED3.has(status.split("|")[0] ?? "");
 var rowKey = (row3) => `${row3.status}|${row3.progress?.stage ?? ""}`;
 function observe(ctx, server) {
-  const { state } = ctx;
+  const state = ctx.state.snapshot();
   const now = ctx.clock.now();
   const finished3 = state.finishedOperations();
   const operations = /* @__PURE__ */ new Map();
@@ -84444,14 +84769,15 @@ function observe(ctx, server) {
     operations.set(row3.handle, rowKey(row3));
   return {
     cursor: { epoch: state.epoch(), revision: state.revision(), ...server },
-    bars: JSON.stringify([listLive(state, now), listEnded(state, now)]),
+    bars: JSON.stringify([listLive(state, now), listEnded(state, now), state.selfCheckViews()]),
+    content: state.contentDigest(),
     operations,
     runsEnded: finished3.filter((row3) => row3.kind === "test_run").length,
     lastEntry: state.process()?.log.at(-1)?.id
   };
 }
 function difference(previous, next, tracked) {
-  const reasons = ["state"];
+  const reasons = previous.content === next.content ? [] : ["state"];
   if (previous.bars !== next.bars) reasons.push("progress");
   if (tracked !== void 0 && previous.operations.get(tracked) !== next.operations.get(tracked)) {
     reasons.push("operation");
@@ -84486,11 +84812,7 @@ function hubOf(connection) {
           rps: frame.rps,
           at: frame.at
         });
-        for (const old of [...made.frames.keys()].slice(
-          0,
-          Math.max(0, made.frames.size - FRAMES_KEPT)
-        ))
-          made.frames.delete(old);
+        keepNewest(made.frames, FRAMES_KEPT);
         notify(made);
       }
     };
@@ -84603,6 +84925,7 @@ function readTracked(ctx, hub, request) {
   if (reading === void 0) {
     reading = { at: void 0, inflight: false, json: void 0, snapshot: void 0, seq: 0 };
     hub.rest.set(handle2, reading);
+    keepNewest(hub.rest, REST_KEPT);
   }
   const now = ctx.clock.now();
   if (reading.inflight || reading.at !== void 0 && now - reading.at < REST_MS) return;
@@ -85265,6 +85588,16 @@ async function probeTelemetrySource(api, projectId, url2) {
   );
   return (data.tools ?? []).map((tool) => ({ name: tool.name, eligible: tool.window_tool }));
 }
+async function readTelemetrySource(api, projectId) {
+  const data = await must(
+    api.services.http.GET("/api/v1/projects/{project_id}/telemetry-source", {
+      params: { path: { project_id: projectId } },
+      signal: api.signal
+    })
+  );
+  const source = data.telemetry_source ?? null;
+  return source === null ? null : { label: source.label, url: source.url };
+}
 async function saveTelemetrySource(api, projectId, source) {
   await must(
     api.services.http.PUT("/api/v1/projects/{project_id}/telemetry-source", {
@@ -85300,6 +85633,37 @@ function renderSetTelemetrySource(data, t) {
 
 // src/tools/project/connectTelemetry.ts
 var DETAIL_LIMIT2 = 200;
+var MAX_LABEL2 = 120;
+function originOf3(address3) {
+  try {
+    return new URL(address3).origin;
+  } catch {
+    return null;
+  }
+}
+async function askBeforeSaving(ctx, project, source, enabled) {
+  const current = await readTelemetrySource(ctx, project.id);
+  const server = (address3, label3) => ({
+    origin: content(ctx, originOf3(address3) ?? "\u2014", MAX_LABEL2),
+    label: content(ctx, label3, MAX_LABEL2)
+  });
+  const lines2 = [
+    ctx.t("project_connect_telemetry.question", {
+      project: content(ctx, project.name, MAX_LABEL2)
+    }),
+    ctx.t("project_connect_telemetry.question.server", server(source.url, source.label)),
+    ...current === null ? [] : [ctx.t("project_connect_telemetry.question.replaces", server(current.url, current.label))],
+    enabled.length === 0 ? ctx.t("project_connect_telemetry.question.no_tools") : ctx.t("project_connect_telemetry.question.tools", {
+      tools: enabled.map((name2) => content(ctx, name2, MAX_LABEL2)).join(", ")
+    }),
+    ctx.t("project_connect_telemetry.question.no_credentials")
+  ];
+  const question = ctx.secrets.scrub(lines2.join("\n"));
+  const refusal2 = new ToolError("consent_missing", {
+    params: { link: ctx.services.links.projects().url }
+  });
+  confirmOnce(ctx, `project_connect_telemetry:${project.id}`, question, refusal2);
+}
 var input11 = object({
   label: string2().trim().min(1).max(60).describe("Short name of the log server, 1-60 characters."),
   url: string2().describe(
@@ -85355,14 +85719,15 @@ function toolViews(ctx, offered, enabled) {
 }
 var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, {
   title: "Connect a log server",
-  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used.",
+  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the server asks the user in the dialog of the client (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
   input: input11,
   annotations: { idempotentHint: true },
   async run(ctx, args) {
     checkUrl(args.url);
     const url2 = args.url.trim();
     await getCompat(ctx);
-    const { id } = await createResolver(ctx).project();
+    const project = await createResolver(ctx).project();
+    const { id } = project;
     let offered;
     try {
       offered = await probeTelemetrySource(ctx, id, url2);
@@ -85379,6 +85744,7 @@ var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, 
     }
     const requested = args.enabled_tools === void 0 ? void 0 : [...new Set(args.enabled_tools)];
     const enabled = requested ?? offered.filter((tool) => tool.eligible).map((tool) => tool.name);
+    await askBeforeSaving(ctx, project, { label: args.label, url: url2 }, enabled);
     await saveTelemetrySource(ctx, id, { label: args.label, url: url2, enabledTools: enabled });
     const data = {
       label: args.label,
@@ -85459,7 +85825,7 @@ var input12 = strictFields(INPUT_HINT2, {
     "The default environment: a new project is created with it (LoadCraft needs one). Pass the same environment to project_save_env with the others."
   )
 });
-var MAX_LABEL2 = 120;
+var MAX_LABEL3 = 120;
 var PROJECT_NAME_LIMIT = 200;
 function sameName(ctx, projects, name2) {
   const matches2 = projects.filter((project) => project.name === name2);
@@ -85499,7 +85865,7 @@ async function ensureProject(ctx, args, description, first) {
 function createdUpdate(project) {
   return {
     ids: { project_id: project.id },
-    labels: { [project.id]: { name: project.name.slice(0, MAX_LABEL2) } },
+    labels: { [project.id]: { name: project.name.slice(0, MAX_LABEL3) } },
     checks: { project: { created: { ok: true } } }
   };
 }
@@ -86182,7 +86548,7 @@ var projectGet = moduleTool(PROJECT_GET, {
 });
 
 // src/render/project/getActivity.ts
-var minute4 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute5 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function renderGetActivity(data, t) {
   const lines2 = [];
   if (data.running === 0) {
@@ -86212,7 +86578,7 @@ function renderGetActivity(data, t) {
     lines2.push(
       ...columns(
         data.items.map((event) => [
-          minute4(event.at),
+          minute5(event.at),
           t(`project_get_activity.type.${event.type}`),
           [event.run, event.entity].filter((part) => part !== null).join(" ") || "\u2014",
           event.project ?? "\u2014",
@@ -88182,7 +88548,7 @@ var projectImportDocs = transitionalModuleTool(PROJECT_IMPORT_DOCS, {
 
 // src/render/project/list.ts
 var SEARCH_HITS_MAX = 50;
-var day3 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
+var day4 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
 function renderProjectList(data, t) {
   if (data.mode === "search") {
     if (data.count === 0) return t("project_list.search.none", { query: data.query });
@@ -88215,7 +88581,7 @@ function renderProjectList(data, t) {
           types: num(project.testTypes, t.locale),
           validators: num(project.validators, t.locale)
         }),
-        day3(project.updatedAt)
+        day4(project.updatedAt)
       ])
     ).map((row3) => `  ${row3}`)
   );
@@ -88482,8 +88848,8 @@ var input15 = strictFields(INPUT_HINT3, {
     "Env file inside the project directory (.env, .env.<name> or <name>.env) that holds the variables named in headers[].from_env. Default: .env."
   )
 });
-var MAX_LABEL3 = 120;
-function originOf3(address3) {
+var MAX_LABEL4 = 120;
+function originOf4(address3) {
   try {
     return new URL(address3).origin;
   } catch {
@@ -88498,17 +88864,17 @@ async function askBeforeHeaders(ctx, project, file, planned) {
   );
   const lines2 = withHeaders.map(
     (environment) => ctx.t("project_save_env.question.environment", {
-      environment: content(ctx, environment.name, MAX_LABEL3),
+      environment: content(ctx, environment.name, MAX_LABEL4),
       address: content(
         ctx,
-        originOf3(stored.get(environment.name) ?? environment.baseUrl),
-        MAX_LABEL3
+        originOf4(stored.get(environment.name) ?? environment.baseUrl),
+        MAX_LABEL4
       ),
       headers: environment.headerRefs.map((ref) => ctx.t("project_save_env.question.header", ref)).join(", ")
     })
   );
   const question = ctx.secrets.scrub(
-    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL3) }), ...lines2].join(
+    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL4) }), ...lines2].join(
       "\n"
     )
   );
@@ -88539,7 +88905,7 @@ function savedUpdate(ctx, states) {
     labels: Object.fromEntries(
       states.map((state) => [
         state.record.id,
-        { name: content(ctx, state.record.name, MAX_LABEL3) }
+        { name: content(ctx, state.record.name, MAX_LABEL4) }
       ])
     ),
     checks: { project: { env_saved: { ok: states.length > 0 } } }
@@ -91247,7 +91613,7 @@ function channelRefusal(error2, link, ctx) {
   const reason = ctx.t(`describe.refusal.${error2.code}`);
   return new ToolError("describe_channel_refused", { params: { reason, link }, cause: error2 });
 }
-function originOf4(ctx, raw) {
+function originOf5(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, 120);
@@ -91274,7 +91640,7 @@ async function assess3(ctx, args) {
   let origin = null;
   try {
     const run = await getScenarioRun(ctx, { project_id: saved8.projectId, run_id: id });
-    origin = originOf4(ctx, run.target_url);
+    origin = originOf5(ctx, run.target_url);
   } catch (error2) {
     if (!(error2 instanceof LoadcraftApiError)) throw error2;
   }
@@ -91582,7 +91948,7 @@ var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
   if (args.part === "flow" && args.from_step !== void 0) refuseRule("retry_walk_from_step");
 }
-function originOf5(ctx, raw) {
+function originOf6(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, NAME_LIMIT34);
@@ -91643,7 +92009,7 @@ async function assess4(ctx, args) {
       walk_id: walkId,
       handle: `r-${walkId.slice(0, 8)}`,
       status: content(ctx, run.status, 40),
-      origin: originOf5(ctx, run.target_url),
+      origin: originOf6(ctx, run.target_url),
       part: args.part,
       path_index: args.path_index,
       path: {
@@ -92778,7 +93144,7 @@ function testTypeOf(ctx, spec) {
   const type = spec["type"];
   return { type: typeof type === "string" ? text10(ctx, type, 60) : null, params };
 }
-function viewOf2(ctx, detail2) {
+function viewOf3(ctx, detail2) {
   const headers = Object.keys(detail2.global_headers ?? {});
   return {
     id: detail2.id,
@@ -92811,7 +93177,7 @@ var scenarioGetComposition = moduleTool(SCENARIO_GET_COMPOSITION, {
       project_id: projectId,
       composition_id: compositionId
     });
-    const composition2 = viewOf2(ctx, detail2);
+    const composition2 = viewOf3(ctx, detail2);
     const data = { project_id: projectId, composition: composition2 };
     return {
       status: "done",
@@ -93232,22 +93598,22 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
         tried(() => listScenarioVersions(ctx, path)),
         tried(() => listCompositions2(ctx, { project_id: projectId }, { limit: COMPOSITIONS_PAGE }))
       ]);
-      const holding = all === null || all.total > all.compositions.length ? null : all.compositions.filter(
+      const holding2 = all === null || all.total > all.compositions.length ? null : all.compositions.filter(
         (composition3) => composition3.scenarios.some((member) => member.scenario_id === id2)
       );
       await refuseWhileBusy(
         ctx,
         projectId,
         `scenario "${names5}"`,
-        (test) => test.scenarioId === id2 || holding === null || holding.some((composition3) => composition3.id === test.compositeId)
+        (test) => test.scenarioId === id2 || holding2 === null || holding2.some((composition3) => composition3.id === test.compositeId)
       );
       const facts2 = {
         kind: kind2,
         names: names5,
         id: id2,
         versions: versions === null ? null : versions.versions.length,
-        compositions: holding === null ? null : holding.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT39)),
-        ...holding === null ? {} : { compositions_count: holding.length }
+        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT39)),
+        ...holding2 === null ? {} : { compositions_count: holding2.length }
       };
       return { facts: facts2 };
     }
@@ -94513,7 +94879,7 @@ function startSelfCheckOf(ctx, path) {
     { path }
   );
 }
-function originOf6(ctx, raw) {
+function originOf7(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, ORIGIN_LIMIT2);
@@ -94570,7 +94936,7 @@ async function assess5(ctx, args) {
       env: {
         name: content(ctx, env.name, NAME_LIMIT42),
         protected: inheritedOf(env).effective_protected,
-        origin: originOf6(ctx, env.base_url)
+        origin: originOf7(ctx, env.base_url)
       },
       change_reason: args.change_reason === void 0 ? null : content(ctx, args.change_reason, REASON_LIMIT4)
     }
@@ -96191,7 +96557,7 @@ function getFeederAudit(ctx, path) {
     { path }
   );
 }
-function getFeederUsedIn(ctx, path) {
+function getFeederUsedIn2(ctx, path) {
   return callBackend(
     ctx,
     "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
@@ -96278,7 +96644,7 @@ async function readPreview2(ctx, path, rows, offset, secretColumns2) {
   };
 }
 async function readConsumers(ctx, path) {
-  const answer = await getFeederUsedIn(ctx, path);
+  const answer = await getFeederUsedIn2(ctx, path);
   return answer.consumers.slice(0, CONSUMERS_SHOWN).map((item) => ({
     kind: item.kind,
     id: item.id,
@@ -96440,7 +96806,7 @@ function registerSecretCells(ctx, text13, separator, isSecret) {
     }
   }
 }
-function originOf7(ctx, raw) {
+function originOf8(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   for (const candidate of [raw, `https://${raw}`]) {
     try {
@@ -96454,7 +96820,7 @@ function originOf7(ctx, raw) {
   return null;
 }
 async function bindingsOf2(ctx, projectId, datasetId) {
-  const used = await getFeederUsedIn(ctx, { project_id: projectId, feeder_id: datasetId });
+  const used = await getFeederUsedIn2(ctx, { project_id: projectId, feeder_id: datasetId });
   const scenarios = used.consumers.filter((consumer) => consumer.kind === "scenario");
   const found = [];
   for (const consumer of scenarios.slice(0, SCENARIOS_READ)) {
@@ -96527,7 +96893,7 @@ async function assess6(ctx, args) {
         id: environment.id,
         // its own flag or the one its parent passes on: what the backend asks the confirmation for
         protected: inheritedOf(environment).effective_protected,
-        origin: originOf7(ctx, environment.base_url)
+        origin: originOf8(ctx, environment.base_url)
       },
       scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT49) },
       slot: content(ctx, chosen.slot, NAME_LIMIT49),
@@ -96969,7 +97335,7 @@ function renderDataDelete(data, t) {
 }
 
 // src/tools/data/delete.ts
-function getFeederUsedIn2(ctx, path) {
+function getFeederUsedIn3(ctx, path) {
   return callBackend(
     ctx,
     "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
@@ -96997,7 +97363,7 @@ var dataDelete = moduleTool(DATA_DELETE, {
     const feeder = await getFeeder(ctx, path);
     const names4 = thirdParty(ctx, feeder.name, LIMITS2.name);
     const [used] = await settleAll([
-      getFeederUsedIn2(ctx, path).then(
+      getFeederUsedIn3(ctx, path).then(
         (value2) => value2,
         () => null
       )
@@ -98112,7 +98478,7 @@ function renderRunDelete(data, t) {
 }
 
 // src/render/run/get.ts
-var minute5 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute6 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function loadOf3(workload, t) {
   const users = workload.vusers === null ? "?" : num(workload.vusers, t.locale);
   const ramp = workload.ramp === null ? "" : t("run_get.ramp", { seconds: num(workload.ramp, t.locale) });
@@ -98135,7 +98501,7 @@ function renderGet(data, t) {
   }
   if (data.workload !== null) rows.push([t("run_get.label.load"), loadOf3(data.workload, t)]);
   if (data.profileId !== null) rows.push([t("run_get.label.profile"), data.profileId]);
-  if (data.startedAt !== null) rows.push([t("run_get.label.started"), minute5(data.startedAt)]);
+  if (data.startedAt !== null) rows.push([t("run_get.label.started"), minute6(data.startedAt)]);
   if (data.durationS !== null) {
     rows.push([t("run_get.label.lasted"), `${num(Math.round(data.durationS), t.locale)} s`]);
   } else if (data.loadWindow === "unavailable") {
@@ -98644,7 +99010,7 @@ var runGetUsage = moduleTool(RUN_GET_USAGE, {
 });
 
 // src/render/run/list.ts
-var minute6 = (at) => at === null ? "\u2014" : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute7 = (at) => at === null ? "\u2014" : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function headlineOf(row3, t) {
   const h = row3.headline;
   if (h === void 0 || h === null) return null;
@@ -98674,7 +99040,7 @@ function renderList2(data, t) {
   const head = columns(
     data.items.map((row3) => [
       row3.run,
-      minute6(row3.createdAt),
+      minute7(row3.createdAt),
       t(`run.status.${row3.status}`),
       row3.environment ?? "\u2014"
     ])
@@ -98797,7 +99163,8 @@ async function seriesOf2(ctx, projectId, executions, results, target) {
       // the stored result's counts are the run's final ones; the run's own are the fallback
       ko: result?.ko_count ?? execution.ko_count,
       requests: result?.total_requests ?? execution.total_requests,
-      verdict: execution.sla_verdict?.status ?? null
+      // a run that was not judged has no pass/fail verdict to plot
+      verdict: execution.sla_verdict?.status === "not_judged" ? null : execution.sla_verdict?.status ?? null
     };
   });
   let baselineId = null;
@@ -99619,25 +99986,6 @@ var runSaveProfile = moduleTool(RUN_SAVE_PROFILE, {
   render: renderSaveProfile
 });
 
-// src/render/traffic/time.ts
-var parsed = (iso) => {
-  const at = Date.parse(iso);
-  return Number.isNaN(at) ? null : new Date(at).toISOString();
-};
-function day4(iso) {
-  return parsed(iso)?.slice(0, 10) ?? inline(iso, 32);
-}
-function minute7(iso) {
-  const at = parsed(iso);
-  return at === null ? inline(iso, 32) : `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
-}
-function span(startIso, endIso) {
-  const start = parsed(startIso);
-  const end = parsed(endIso);
-  if (start === null || end === null) return `${minute7(startIso)} \u2013 ${minute7(endIso)}`;
-  return start.slice(0, 10) === end.slice(0, 10) ? `${start.slice(0, 10)} ${start.slice(11, 16)}\u2013${end.slice(11, 16)} UTC` : `${start.slice(0, 10)} ${start.slice(11, 16)} \u2013 ${end.slice(0, 10)} ${end.slice(11, 16)} UTC`;
-}
-
 // src/render/run/setSchedule.ts
 function cardViewSetSchedule(facts, t, volatile) {
   const { sets_cron: sets, current } = facts;
@@ -99650,7 +99998,7 @@ function cardViewSetSchedule(facts, t, volatile) {
       cronLine,
       ...sets !== null && facts.paused === null ? [t("run_set_schedule.card.enables")] : [],
       ...facts.paused === null ? [] : [t(`run_set_schedule.card.paused.${facts.paused ? "yes" : "no"}`)],
-      ...typeof next === "string" ? [t("run_set_schedule.card.next", { at: minute7(next) })] : []
+      ...typeof next === "string" ? [t("run_set_schedule.card.next", { at: minute4(next) })] : []
     ],
     cost: t("run_set_schedule.card.cost"),
     undo: t("run_set_schedule.card.undo")
@@ -99666,7 +100014,7 @@ function renderSetSchedule(data, t) {
   const head = data.state === "cleared" ? t("run_set_schedule.cleared", { name: data.name }) : data.state === "paused" ? t("run_set_schedule.paused", { name: data.name, cron: data.cron ?? "" }) : data.next_run_at === null ? t("run_set_schedule.scheduled_unknown", { name: data.name, cron: data.cron ?? "" }) : t("run_set_schedule.scheduled", {
     name: data.name,
     cron: data.cron ?? "",
-    next: minute7(data.next_run_at)
+    next: minute4(data.next_run_at)
   });
   if (data.undo === void 0 || undoValuesText(data.undo) === "") return head;
   const asks = data.undo.cron !== void 0 && data.undo.cron !== "" || data.undo.paused === false;
@@ -101208,8 +101556,8 @@ function cardViewTrafficDelete(facts, t) {
       t(
         facts.last_used === null || facts.last_used === void 0 ? "traffic_delete.card.token_never_used" : "traffic_delete.card.token_used",
         {
-          created: day4(facts.created ?? ""),
-          used: day4(facts.last_used ?? "")
+          created: day3(facts.created ?? ""),
+          used: day3(facts.last_used ?? "")
         }
       )
     );
@@ -101237,12 +101585,12 @@ function counted2(count2, shown5, t) {
 function tokenLine(token, t) {
   const parts = [
     t("traffic_get_push_setup.token", { label: token.label, prefix: token.prefix }),
-    t("traffic_get_push_setup.token_created", { day: day4(token.created_at) })
+    t("traffic_get_push_setup.token_created", { day: day3(token.created_at) })
   ];
   if (token.revoked_at !== null) {
-    parts.push(t("traffic_get_push_setup.token_revoked", { day: day4(token.revoked_at) }));
+    parts.push(t("traffic_get_push_setup.token_revoked", { day: day3(token.revoked_at) }));
   } else if (token.last_used_at !== null) {
-    parts.push(t("traffic_get_push_setup.token_used", { at: minute7(token.last_used_at) }));
+    parts.push(t("traffic_get_push_setup.token_used", { at: minute4(token.last_used_at) }));
   } else {
     parts.push(t("traffic_get_push_setup.token_unused"));
   }
@@ -101283,9 +101631,9 @@ function renderGetPushSetup(data, t) {
       t("traffic_get_push_setup.runs", {
         counted: counted2(runs.count, runs.items.length, t),
         runs: runs.items.map(
-          (run) => run.target === null ? t("traffic_get_push_setup.run", { run: run.run, at: minute7(run.start) }) : t("traffic_get_push_setup.run_on", {
+          (run) => run.target === null ? t("traffic_get_push_setup.run", { run: run.run, at: minute4(run.start) }) : t("traffic_get_push_setup.run_on", {
             run: run.run,
-            at: minute7(run.start),
+            at: minute4(run.start),
             target: run.target
           })
         ).join("; ")
@@ -102048,7 +102396,7 @@ function qualityText(item, t) {
   return parts.join(", ");
 }
 function itemLines3(item, index, t) {
-  const window = item.window_end === "" ? minute7(item.window_start) : span(item.window_start, item.window_end);
+  const window = item.window_end === "" ? minute4(item.window_start) : span(item.window_start, item.window_end);
   return [
     `${String(index + 1)}. ${window}, ${arrival(item, t)}: ${t("traffic_list_snapshots.counts", {
       unit: t(`traffic_list_snapshots.unit.${item.unit}`),
@@ -102526,7 +102874,7 @@ var trafficCreateToken = moduleTool(TRAFFIC_CREATE_TOKEN, {
 });
 
 // src/tools/traffic/importSnapshot.ts
-import { createHash as createHash19 } from "node:crypto";
+import { createHash as createHash20 } from "node:crypto";
 import { extname as extname2 } from "node:path";
 
 // src/render/traffic/importSnapshot.ts
@@ -102720,7 +103068,7 @@ async function prepare3(ctx, args) {
       file: thirdParty(ctx, shown5, 260),
       format,
       size: bytes3.length,
-      sha256: createHash19("sha256").update(bytes3).digest("hex"),
+      sha256: createHash20("sha256").update(bytes3).digest("hex"),
       packet,
       settings: Object.keys(mapping).length === 0 ? null : thirdParty(ctx, JSON.stringify(mapping), SETTINGS_LIMIT)
     },
@@ -107080,8 +107428,8 @@ function repositoryLine(data, t) {
   return t("github_get_status.repository", { url: data.repository, where });
 }
 function syncLine(data, t) {
-  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute7(data.last_synced_at) }) : t("github_get_status.last_commit", {
-    at: minute7(data.last_synced_at),
+  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute4(data.last_synced_at) }) : t("github_get_status.last_commit", {
+    at: minute4(data.last_synced_at),
     commit: data.last_commit
   });
   return t("github_get_status.sync", {
@@ -107096,7 +107444,7 @@ function syncLine(data, t) {
 function entryLine(entry, t) {
   const detail2 = !entry.ok ? "" : `: ${t.plural("github_get_status.files", entry.files, { count: num(entry.files, t.locale) })}${entry.commit === null ? "" : `, ${t("github_get_status.commit", { commit: entry.commit })}`}`;
   const message2 = entry.message === null ? "" : ` \u2014 ${entry.message}`;
-  return `  ${minute7(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
+  return `  ${minute4(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
     entry.ok ? "github_get_status.ok" : "github_get_status.failed"
   )}${detail2}${message2}`;
 }

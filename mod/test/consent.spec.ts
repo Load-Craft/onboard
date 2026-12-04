@@ -4,7 +4,7 @@
 // The consent of the user before a LoadCraft tool with an effect outside the editor: what the mod
 // reads, when it asks, what it asks, what the answer means, and the record that keeps it from
 // asking twice for the same facts.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -25,7 +25,8 @@ import {
   type Question,
 } from '../src/consent/decide.js';
 import { CATALOG, TOOL_NAMES } from '../../mcp/src/catalog.generated.js';
-import { PANEL_READS } from '../src/data/reads.js';
+import { FROM_PANEL_TOOLS, PANEL_READS } from '../src/data/reads.js';
+import { fromPanelGuardFailed } from '../src/fromPanel.js';
 import {
   CONSENT_TTL_MS,
   EMPTY_LEDGER,
@@ -599,37 +600,67 @@ describe('the hook in register.ts', () => {
   });
 });
 
-describe('the reads the panel may make (PANEL_READS)', () => {
+describe('from_panel: the tools that take it and the reads the panel makes', () => {
   const source = readFileSync(join(import.meta.dirname, '..', 'src', 'register.ts'), 'utf8');
   const withFromPanel = TOOL_NAMES.filter((name) =>
     CATALOG[name].arguments?.some((argument) => argument.name === 'from_panel'),
   );
 
-  it('are the reads of the catalog that declare from_panel (a cancel is not one), all reads of level 1', () => {
-    expect([...PANEL_READS].sort()).toEqual(
+  it('FROM_PANEL_TOOLS are the reads of the catalog that declare from_panel (a cancel is not one), all reads of level 1', () => {
+    expect([...FROM_PANEL_TOOLS].sort()).toEqual(
       withFromPanel.filter((name) => name !== 'process_cancel').sort(),
     );
-    for (const name of PANEL_READS) {
+    for (const name of FROM_PANEL_TOOLS) {
       // a read of secrets (`read+secret`) answers the panel a masked shape (mcp/test/tools/panelSecretReads.test.ts)
       expect(['read', 'read+secret'], name).toContain(CATALOG[name].class);
       expect(CATALOG[name].consent.level, name).toBe(1);
     }
   });
 
+  it('PANEL_READS are the ones the panel calls: each is named in the mod outside the lists, and no other', () => {
+    // the file of the two lists names every tool: it is left out
+    const lists = join(import.meta.dirname, '..', 'src', 'data', 'reads.ts');
+    const files = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory()) return files(path);
+        return entry.name.endsWith('.ts') && path !== lists ? [path] : [];
+      });
+    // the hook's literal list of FROM_PANEL_TOOLS names every tool: it is left out
+    const text = files(join(import.meta.dirname, '..', 'src'))
+      .map((file) => readFileSync(file, 'utf8'))
+      .join('\n')
+      .replace(/tool: \[\s*(?:'mcp__plugin_loadcraft_lc__[a-z_]+',\s*)+\]/gu, '');
+    const called = FROM_PANEL_TOOLS.filter((name) => text.includes(`'${name}'`));
+    expect([...PANEL_READS].sort()).toEqual([...called].sort());
+    expect(PANEL_READS).not.toContain('run_plan');
+  });
+
   it('name process_get_status and process_watch, and never process_cancel', () => {
     expect(PANEL_READS).toContain('process_get_status');
     expect(PANEL_READS).toContain('process_watch');
     expect(PANEL_READS).not.toContain('process_cancel');
+    expect(FROM_PANEL_TOOLS).not.toContain('process_cancel');
   });
 
-  it('are the tools of the one hook that refuses a call of the model carrying from_panel', () => {
+  it('the one hook that refuses a call of the model carrying from_panel covers every tool that takes it', () => {
     const hook =
-      /on\(\s*'tool\.call',\s*\{\s*(?:\/\/[^\n]*\n\s*)?tool:\s*\[([^\]]*)\],?\s*\},\s*async \(\$, e, next\) => \{\s*if \(e\['from_panel'\] !== undefined\) return \{ deny: FROM_PANEL_DENIAL \}/u.exec(
+      /on\(\s*'tool\.call',\s*\{\s*(?:\/\/[^\n]*\n\s*)?tool:\s*\[([^\]]*)\],?\s*\},\s*async \(\$, e, next\) => \{\s*if \(e\['from_panel'\] !== undefined\) return \{ deny: FROM_PANEL_DENIAL \};\s*return next\(e\);\s*\},\s*\)\.catch\(\(\$, e, next\) => fromPanelGuardFailed\(\$, e, next\)\)/u.exec(
         source,
       );
     expect(hook).not.toBeNull();
     const names = [...(hook?.[1] ?? '').matchAll(/'([^']+)'/gu)].map((match) => match[1]);
-    expect(names).toEqual(PANEL_READS.map((tool) => `mcp__plugin_loadcraft_lc__${tool}`));
+    expect(names).toEqual(FROM_PANEL_TOOLS.map((tool) => `mcp__plugin_loadcraft_lc__${tool}`));
+  });
+
+  it('a guard that fails before the call refuses it; after the call it passes the result on', async () => {
+    const e = { tool: 'mcp__plugin_loadcraft_lc__process_get_status' };
+    const before = Object.assign(() => Promise.resolve('ran'), { called: false });
+    expect(await fromPanelGuardFailed(undefined, e, before)).toEqual({
+      deny: expect.stringContaining('from_panel') as unknown,
+    });
+    const after = Object.assign(() => Promise.resolve('ran'), { called: true });
+    expect(await fromPanelGuardFailed(undefined, e, after)).toBe('ran');
   });
 });
 

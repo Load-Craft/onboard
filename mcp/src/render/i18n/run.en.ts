@@ -227,11 +227,22 @@ export const runEn = {
   'run_start.card.threshold.p95': 'p95 under {ms} ms',
   'run_start.card.threshold.errors': 'errors under {percent}%',
   'run_start.card.data': 'Data check passed: {slots}',
-  'run_start.card.data.slot': '{slot}: {have} of {need} rows',
+  'run_start.card.data.slot.enough': {
+    one: '{slot}: enough: {count} row, {need} needed',
+    other: '{slot}: enough: {count} rows, {need} needed',
+  },
+  'run_start.card.data.slot.short': {
+    one: '{slot}: too few: {have} of {count} row needed',
+    other: '{slot}: too few: {have} of {count} rows needed',
+  },
   'run_start.card.data.none': 'Data check passed: the target needs no rows',
   'run_start.card.running':
     'A run of this target with this load is already under way ({handle}): the yes joins it and starts no second run.',
-  'run_start.card.cost': '{vusers} virtual users for {duration}',
+  'run_start.card.cost': {
+    one: '{count} virtual user for {duration}',
+    other: '{count} virtual users for {duration}',
+  },
+  'run_start.card.cost.rate': '{rate} for {duration}',
   'run_start.card.duration': 'about {minutes} min',
   'run_start.card.duration.unknown': 'the length of the profile',
   'run_start.card.undo': 'process_cancel stops it; sent traffic stays',

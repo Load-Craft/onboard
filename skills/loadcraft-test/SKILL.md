@@ -17,8 +17,9 @@ Lead the user from their repository to a finished load test in LoadCraft and, wh
 
 ## Before anything else
 
-1. Load the LoadCraft tools. They are deferred, so a call before loading fails. Use one tool search with every name:
+1. Load the LoadCraft tools. In Claude Code the tools are deferred, so a call before loading fails. Use one tool search with every name:
    `select:mcp__plugin_loadcraft_lc__process_get_status,mcp__plugin_loadcraft_lc__project_create,mcp__plugin_loadcraft_lc__project_save_env,mcp__plugin_loadcraft_lc__project_check_env,mcp__plugin_loadcraft_lc__project_analyze_setup,mcp__plugin_loadcraft_lc__project_apply_setup,mcp__plugin_loadcraft_lc__project_get,mcp__plugin_loadcraft_lc__project_set_profile,mcp__plugin_loadcraft_lc__project_connect_telemetry,mcp__plugin_loadcraft_lc__project_import_docs,mcp__plugin_loadcraft_lc__flows_migrate_docs,mcp__plugin_loadcraft_lc__flows_suggest_journeys,mcp__plugin_loadcraft_lc__flows_generate_from_suggestions,mcp__plugin_loadcraft_lc__flows_generate_from_endpoints,mcp__plugin_loadcraft_lc__flows_generate_from_har,mcp__plugin_loadcraft_lc__flows_get,mcp__plugin_loadcraft_lc__flows_describe_journeys,mcp__plugin_loadcraft_lc__flows_record_journeys,mcp__plugin_loadcraft_lc__flows_import_har,mcp__plugin_loadcraft_lc__scenario_suggest_split,mcp__plugin_loadcraft_lc__scenario_generate,mcp__plugin_loadcraft_lc__data_check_readiness,mcp__plugin_loadcraft_lc__data_suggest_actions,mcp__plugin_loadcraft_lc__data_set_bindings,mcp__plugin_loadcraft_lc__data_create_dataset,mcp__plugin_loadcraft_lc__data_create_accounts,mcp__plugin_loadcraft_lc__scenario_check_self,mcp__plugin_loadcraft_lc__run_plan,mcp__plugin_loadcraft_lc__run_start,mcp__plugin_loadcraft_lc__process_wait,mcp__plugin_loadcraft_lc__process_cancel,mcp__plugin_loadcraft_lc__results_get_report,mcp__plugin_loadcraft_lc__results_analyze_run,mcp__plugin_loadcraft_lc__results_get_errors,mcp__plugin_loadcraft_lc__results_get_traces`
+   In Codex the tools are listed from the start under the name of its server, so skip this step.
 2. Read [references/conventions.md](references/conventions.md). Its rules apply to every step.
 3. Call `process_get_status`. If it reports a configuration problem (missing or rejected token, incompatible backend), stop and send the user to `/loadcraft:doctor` — nothing else works until that is fixed.
 4. Before reading any step file, create the task list with the eight steps below, in the user's language, in every session, also when resuming, and tick the steps the status already shows as done.
@@ -101,7 +102,7 @@ Short form; the reasons and the edge cases are in [references/conventions.md](re
 10. **Links.** Show the `↗` lines from tool results. Do not open a browser.
 11. **No formulas.** Take profiles, caps and data needs from `run_plan`, `run_start` and `data_check_readiness`; never compute them yourself.
 12. **Resume.** Call `process_get_status` at the start and after every break, continue from the first unfinished step, and never create the project twice.
-13. **Deferred tools.** Load them in one tool search by full name (`mcp__plugin_loadcraft_lc__…`) before the first call.
+13. **Deferred tools.** In Claude Code, load them in one tool search by full name (`mcp__plugin_loadcraft_lc__…`) before the first call.
 14. **Fallback panel.** When `AskUserQuestion` is unavailable, ask the same question as plain text with numbered options and wait for the answer.
 
 ## Reference files

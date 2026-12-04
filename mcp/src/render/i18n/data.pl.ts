@@ -172,6 +172,14 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
     'wiersze zastąpi plik {file}: {rows} wierszy, {size} bajtów, sha256 {sha}…; kolumny: {columns}',
   'data_update_dataset.card.cost.none': 'nic nie jest wysyłane; zmienia się tylko definicja',
   'data_update_dataset.card.cost.upload': 'wysyła plik ({size} bajtów) do LoadCraft',
+  'data_update_dataset.card.copy':
+    'zbiór jest używany w {consumers} miejscach: LoadCraft zapisze zmianę jako kopię „{copy}”, a oryginał zostawi bez zmian',
+  'data_update_dataset.card.copy_name': '{name}_edit_<czas zapisu>',
+  'data_update_dataset.card.copy_rebound':
+    'kompozycje sekwencyjne, które go czytają, zostaną przepięte na kopię',
+  'data_update_dataset.card.undo.copy': 'usuń kopię (data_delete); nic nie jest do niej przypięte',
+  'data_update_dataset.card.undo.copy_rows':
+    'przepnij kompozycje z powrotem na oryginał, potem usuń kopię (data_delete)',
   'data_update_dataset.card.undo.definition': 'data_update_dataset z poprzednią nazwą i opisem',
   'data_update_dataset.card.undo.rows':
     'data_restore_dataset przywraca poprzednie wiersze (nazwa albo opis zmienione w tym samym wywołaniu nie są cofane)',
@@ -192,6 +200,12 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
   'data_update_dataset.undo.withheld':
     'Tej zmiany nie da się cofnąć z dziennika: poprzednia wartość zawiera sekret.',
   'data_update_dataset.undo.none': 'Nie ma czego cofać.',
+  'data_update_dataset.copy':
+    'Zbiór danych „{original}” ma kilku konsumentów, więc został bez zmian: zmiana ({parts}) trafiła do kopii „{name}” ({id}).',
+  'data_update_dataset.copy_unused':
+    'Kopii nic jeszcze nie używa. Żeby cofnąć, usuń kopię (data_delete).',
+  'data_update_dataset.copy_rebound':
+    'Kompozycje {names} używają teraz kopii. Żeby cofnąć: przepnij je z powrotem na oryginał, potem usuń kopię (data_delete).',
   // data_regenerate_dataset
   'data_regenerate_dataset.card.title': 'Ponowne wygenerowanie wierszy zbioru „{name}”',
   'data_regenerate_dataset.card.mode.expand':

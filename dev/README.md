@@ -65,7 +65,6 @@ działają niezależnie.
 | `npm run build:dev`: `Could not resolve "@opentelemetry/api"`     | po pobraniu zmian nie doinstalowano zależności deweloperskich                                                                                     | `cd mcp && npm ci`                                                 |
 | w Tempo brak `loadcraft-plugin`                                   | sesja uruchomiona bez `--plugin-dir dev/plugin` albo kontener nie działa                                                                          | sprawdź `curl -s http://127.0.0.1:3002/api/health` i komendę sesji |
 | w Grafanie tylko `claude-code`, nic z pluginu                     | sesja działa w profilu z zainstalowanym pluginem produkcyjnym                                                                                     | uruchom z `CLAUDE_CONFIG_DIR=~/.claude-loadcraft-dev` (wyżej)      |
-| narzędzia pluginu nie startują, `${CLAUDE_PLUGIN_ROOT}` w błędzie | `claude` uruchomiony w katalogu repozytorium pluginu: `.mcp.json` z korzenia jest czytany jako konfiguracja projektu i zmienna nie jest rozwijana | uruchom w innym katalogu, z bezwzględnym `--plugin-dir`            |
 | dashboard bez zmian po edycji pliku                               | Grafana czyta pliki co 30 s                                                                                                                       | odczekaj; restart kontenera tylko po zmianie montowań              |
 
 ## Bezpieczeństwo

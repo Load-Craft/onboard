@@ -2,9 +2,7 @@
   "mcpServers": {
     "lc": {
       "command": "node",
-      "args": [
-        "${CLAUDE_PLUGIN_ROOT}/mcp/dist/server.mjs"
-      ],
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/dist/server.mjs"],
       "env": {
         "LOADCRAFT_URL": "${user_config.loadcraft_url}",
         "LOADCRAFT_API_URL": "${user_config.api_url}",

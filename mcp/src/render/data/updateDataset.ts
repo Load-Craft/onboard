@@ -27,6 +27,11 @@ export interface UpdateDatasetFacts {
   /** The new description; an empty text clears it. */
   readonly to_description?: string;
   readonly file?: UpdateFileFacts;
+  /**
+   * How many consumers read the dataset, when more than one: the backend then leaves it as it is and saves the
+   * change to a copy (named as the call renames it, else `<name>_edit_<time of the save>`).
+   */
+  readonly consumers?: number;
 }
 
 export type UpdatedPart = 'name' | 'description' | 'rows';
@@ -42,8 +47,18 @@ export interface UpdateDatasetData {
   readonly changed: readonly UpdatedPart[];
   /** The values before, for the changed name and description. */
   readonly previous: { readonly name?: string; readonly description?: string | null };
-  /** The way back the log keeps: the definition (this tool), the rows (the restore), none. */
-  readonly undo: 'definition' | 'rows' | 'withheld' | 'none';
+  /** The way back the log keeps: the definition (this tool), the rows (the restore), none; `copy`: none the catalog allows. */
+  readonly undo: 'definition' | 'rows' | 'withheld' | 'none' | 'copy';
+  /**
+   * The backend left the dataset as it was and saved the change to a copy (`dataset_id`, `name`): the
+   * dataset has several consumers. `rebound`: the consumers that read the copy now (a copy of the rows).
+   */
+  readonly copy?: {
+    readonly original: string;
+    readonly original_id: string;
+    readonly rebound: readonly string[];
+    readonly reboundCount: number;
+  };
 }
 
 export function cardViewUpdateDataset(facts: UpdateDatasetFacts, t: Translator): CardView {
@@ -70,6 +85,23 @@ export function cardViewUpdateDataset(facts: UpdateDatasetFacts, t: Translator):
       }),
     );
   }
+  if (facts.consumers !== undefined) {
+    lines.push(
+      t('data_update_dataset.card.copy', {
+        consumers: num(facts.consumers, t.locale),
+        copy: facts.to_name ?? t('data_update_dataset.card.copy_name', { name: facts.name }),
+      }),
+    );
+    if (file !== undefined) lines.push(t('data_update_dataset.card.copy_rebound'));
+  }
+  const undo =
+    facts.consumers === undefined
+      ? file === undefined
+        ? 'data_update_dataset.card.undo.definition'
+        : 'data_update_dataset.card.undo.rows'
+      : file === undefined
+        ? 'data_update_dataset.card.undo.copy'
+        : 'data_update_dataset.card.undo.copy_rows';
   return {
     title: t('data_update_dataset.card.title', { name: facts.name }),
     lines,
@@ -79,17 +111,40 @@ export function cardViewUpdateDataset(facts: UpdateDatasetFacts, t: Translator):
         : 'data_update_dataset.card.cost.upload',
       { size: num(file?.size ?? 0, t.locale) },
     ),
-    undo: t(
-      file === undefined
-        ? 'data_update_dataset.card.undo.definition'
-        : 'data_update_dataset.card.undo.rows',
-    ),
+    undo: t(undo),
   };
 }
 
 export function renderUpdateDataset(data: UpdateDatasetData, t: Translator): string {
   if (data.changed.length === 0) return t('data_update_dataset.unchanged', { name: data.name });
   const parts = data.changed.map((part) => t(`data_update_dataset.part.${part}`)).join(', ');
+  const { copy } = data;
+  if (copy !== undefined) {
+    const lines = [
+      t('data_update_dataset.copy', {
+        original: copy.original,
+        parts,
+        name: data.name,
+        id: data.dataset_id,
+      }),
+    ];
+    if (data.changed.includes('rows')) {
+      lines.push(
+        t('data_update_dataset.rows_now', {
+          rows: num(data.rows, t.locale),
+          columns: num(data.columnCount, t.locale),
+        }),
+      );
+    }
+    lines.push(
+      copy.reboundCount === 0
+        ? t('data_update_dataset.copy_unused')
+        : t('data_update_dataset.copy_rebound', {
+            names: copy.rebound.join(', ') + (copy.reboundCount > copy.rebound.length ? ', …' : ''),
+          }),
+    );
+    return lines.join('\n');
+  }
   const lines = [t('data_update_dataset.done', { name: data.name, parts })];
   if (data.previous.name !== undefined) {
     lines.push(t('data_update_dataset.was_name', { previous: data.previous.name }));

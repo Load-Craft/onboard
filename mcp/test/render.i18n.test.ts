@@ -232,6 +232,7 @@ describe('error texts', () => {
     ['backend_too_old', new Set(['reason'])],
     ['invalid_arguments', new Set(['reason'])],
     ['github_not_linked', new Set(['reason'])],
+    ['compare_same_run', new Set(['reason'])],
   ]);
 
   it('every rule of an invalid_arguments refusal has its text in both dictionaries', () => {

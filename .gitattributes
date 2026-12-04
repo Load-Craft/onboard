@@ -7,5 +7,6 @@ mcp/dist/demo-backend.mjs linguist-generated=true -diff -merge
 mcp/dist/tools.json linguist-generated=true -merge
 mod/register.js linguist-generated=true -diff -merge
 skills/*/scripts/validate_*.mjs linguist-generated=true -diff -merge
+mcp/src/http/generated/api.d.ts linguist-generated=true -diff
 
 dev/** export-ignore

@@ -21,7 +21,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ToolError } from '../src/errors.js';
 import { createLogger } from '../src/log.js';
 import { Secret } from '../src/secret.js';
-import { releaseLock, tryAcquire, type LockHandle } from '../src/workspace/lock.js';
+import {
+  releaseLock,
+  tryAcquire,
+  withFileLock,
+  type LockFs,
+  type LockHandle,
+} from '../src/workspace/lock.js';
 import { CallSecretScope } from '../src/workspace/secrets.js';
 import { LIMITS, NEW_KEY, recordCall, type Process } from '../src/workspace/processState.js';
 import {
@@ -876,5 +882,60 @@ describe('file lock', () => {
     } else {
       expect(existsSync(lockPath())).toBe(false);
     }
+  });
+});
+
+describe('the writers of one process', () => {
+  /** The file operations of the lock, counting the creations of the lock file that found it taken. */
+  function counting(): { fs: LockFs; taken: () => number } {
+    let taken = 0;
+    const wrapped: LockFs = {
+      ...fs,
+      openSync: (...args: Parameters<typeof fs.openSync>) => {
+        try {
+          return fs.openSync(...args);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'EEXIST') taken += 1;
+          throw error;
+        }
+      },
+    };
+    return { fs: wrapped, taken: () => taken };
+  }
+
+  it('wait for each other in memory: no writer finds the lock file taken, none waits on a timer', async () => {
+    mkdirSync(join(root, 'loadcraft', '.cache'), { recursive: true });
+    const { fs: lockFs, taken } = counting();
+    const order: string[] = [];
+    const write = (name: string): Promise<void> =>
+      withFileLock(
+        statePath(),
+        () => {
+          order.push(name);
+        },
+        { fs: lockFs },
+      );
+    await Promise.all(['a', 'b', 'c', 'd'].map(write));
+    expect(order).toEqual(['a', 'b', 'c', 'd']);
+    expect(taken()).toBe(0);
+    expect(existsSync(lockPath())).toBe(false);
+  });
+
+  it('a writer that throws lets the next one go: the queue goes on', async () => {
+    mkdirSync(join(root, 'loadcraft', '.cache'), { recursive: true });
+    const failing = withFileLock(statePath(), () => {
+      throw new Error('boom');
+    });
+    const next = withFileLock(statePath(), () => 'written');
+    await expect(failing).rejects.toThrow('boom');
+    await expect(next).resolves.toBe('written');
+    expect(existsSync(lockPath())).toBe(false);
+  });
+
+  it('a write inside a write of the same file is an error, not a wait for itself', async () => {
+    mkdirSync(join(root, 'loadcraft', '.cache'), { recursive: true });
+    const nested = withFileLock(statePath(), () => withFileLock(statePath(), () => 'inner'));
+    await expect(nested).rejects.toThrow(/nested/u);
+    await expect(withFileLock(statePath(), () => 'after')).resolves.toBe('after');
   });
 });

@@ -71,6 +71,9 @@ export const resultsPl: { readonly [K in keyof typeof resultsEn]: Entry } = {
     ' Przebieg {run} nie należy do tego projektu; przebiegi wypisze process_get_status.',
   'results_compare_runs.columns': 'metryka|było|jest|zmiana',
   'results_compare_runs.header': 'przebieg {run} wobec {other}',
+  'results_compare_runs.legend': 'było = {other}, jest = {run}',
+  'results_compare_runs.legend.baseline': 'było = baza {other}, jest = {run}',
+  'results_compare_runs.legend.baseline.dated': 'było = baza {other} (start {date}), jest = {run}',
   'results_compare_runs.header.baseline': 'przebieg {run} wobec swojej linii bazowej {other}',
   'results_compare_runs.comparable.yes': 'porównywalne: to samo obciążenie, cel i wersja',
   'results_compare_runs.comparable.unknown':

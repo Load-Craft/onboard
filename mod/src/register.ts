@@ -12,7 +12,8 @@
 
 import { atom, read, update } from 'claude-code';
 
-import { createPoller, POLL_MS, type Poller } from './poll.js';
+import { FROM_PANEL_DENIAL, fromPanelGuardFailed } from './fromPanel.js';
+import { createPoller, openCallReadDue, POLL_MS, type OpenCallRead, type Poller } from './poll.js';
 import { createGate, type Gate, type Ticket } from './state/reader.js';
 import {
   STATUS_DEBOUNCE_MS,
@@ -462,7 +463,11 @@ const MAX_PENDING_READS = 8;
 const DEFAULT_WIDTH = 77;
 
 /** `origin` is who raised the dispatch (`{ plugin, tier }`); the engine for a call of the model. */
-type Next<E> = ((e: E) => Promise<unknown>) & { readonly origin?: unknown };
+/** `called`: in a `.catch` handler, whether the failed hook had already called `next` (the engine sets it there). */
+type Next<E> = ((e: E) => Promise<unknown>) & {
+  readonly origin?: unknown;
+  readonly called?: boolean;
+};
 type Hook<E> = ($: Mods, e: E, next: Next<E>) => Promise<unknown>;
 
 interface On {
@@ -571,8 +576,6 @@ interface On {
     hook: ConsentHook,
   ): Registration<ConsentHook>;
 }
-
-const FROM_PANEL_DENIAL = 'from_panel is set only by the LoadCraft panel; call again without it.';
 
 /** What the user agreed to; one use, ten minutes (consent/ledger.ts). */
 const consent = atom({ plugin: 'loadcraft', key: 'consent' }, EMPTY_LEDGER);
@@ -2406,6 +2409,8 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
   // Status line of the operation in progress and notices of its end: what to read, draw and say is
   // decided by the poller (poll.ts, pure); the timer in the session.start hook below does it.
   const poller = createPoller(locale);
+  /** The last status read made for a `run_start` call that holds before its operation is in the state. */
+  let openCallRead: OpenCallRead | undefined;
   /** `session.start` fires once per load; a second one in the same load starts nothing again. */
   let started = false;
   /** The LoadCraft calls of the model that have not returned: `tool_use_id` → short tool name. */
@@ -2492,7 +2497,15 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
         const { call: open } = await read($, progress);
         // A `run_start` call that holds knows no operation yet (its handle comes with its result),
         // but the server lists the test from its start: the status read, through the gate, finds it.
-        if (state.operation === undefined && open !== undefined && !gate.busy(now)) {
+        // Read when the call opens, then rarely and only without the watch (`openCallReadDue`): the call
+        // may hold for minutes on the question of consent, and each read is a dozen requests.
+        if (
+          state.operation === undefined &&
+          open !== undefined &&
+          !gate.busy(now) &&
+          openCallReadDue(open, openCallRead, now, watching())
+        ) {
+          openCallRead = { call: open, at: now };
           readStatus($, gate, now);
         }
         // The end of a test and the failure of an operation are told by `events.ts`, not here.
@@ -2684,11 +2697,12 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
 
   // `from_panel` marks a call as the panel's: the server writes no entry for such a read and signs
   // such a write 'panel'. Only the mod sets it, through `$.mcp.call`, which these hooks never see; a
-  // call of the model that carries it is refused (here for every read of PANEL_READS, in the consent hook for `process_cancel`).
+  // call of the model that carries it is refused (here for every read of FROM_PANEL_TOOLS, the catalog's reads that take
+  // it, in the consent hook for `process_cancel`). A failure of this guard before the call refuses it (fail-closed).
   on(
     'tool.call',
     {
-      // a literal list: `claude plugin validate` reads the matcher from the source (held to PANEL_READS by a test)
+      // a literal list: `claude plugin validate` reads the matcher from the source (held to FROM_PANEL_TOOLS by a test)
       tool: [
         'mcp__plugin_loadcraft_lc__process_get_status',
         'mcp__plugin_loadcraft_lc__process_watch',
@@ -2717,7 +2731,7 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
       if (e['from_panel'] !== undefined) return { deny: FROM_PANEL_DENIAL };
       return next(e);
     },
-  ).catch(($, e, next) => next(e));
+  ).catch(($, e, next) => fromPanelGuardFailed($, e, next));
 
   // A call of a LoadCraft tool says that something may have changed. The hook notes which tool it
   // was and returns at once. The facts come from the server through the channel meant for the mod

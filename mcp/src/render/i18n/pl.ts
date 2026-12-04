@@ -1095,7 +1095,12 @@ export const pl: Dictionary = {
   'error.analysis_not_produced.message':
     'Analiza AI nie powstała w ciągu 5 minut, przyczyna nieznana.',
   'error.analysis_not_produced.hint': 'Wywołaj results_analyze_run ponownie z force: true.',
-  'report.compare.with': 'z {previous}',
+  'report.compare.with': 'z {previous}; było = {previous}, jest = ten run',
+  'report.compare.with.baseline': 'z bazą {previous}; było = baza, jest = ten run',
+  'report.compare.with.baseline.dated':
+    'z bazą {previous} (start {date}); było = baza, jest = ten run',
+  'report.compare.isBaseline':
+    'ten run jest bazą — nie ma z czym porównać; wskaż w compare_to inny run albo ustaw inną bazę',
   'report.compare.incomparable': 'nieporównywalne z {previous}: {reasons}',
   'report.compare.noFigures': 'liczb nie zestawiam: różnica mierzyłaby warunki, nie kod',
   'report.compare.diff.profile': 'inny profil (było {was}, jest {is})',
@@ -1103,17 +1108,19 @@ export const pl: Dictionary = {
   'report.compare.diff.environment': 'inne środowisko',
   'report.compare.diff.scope': 'inny scenariusz albo inna kompozycja',
   'report.compare.diff.unspecified': 'LoadCraft uznaje wykonania za nieporównywalne',
-  'report.compare.diff.cancelled.previous': 'poprzednie wykonanie anulowano',
-  'report.compare.diff.cancelled.current': 'to wykonanie anulowano',
-  'report.compare.diff.run_failed.previous': 'poprzednie wykonanie padło',
-  'report.compare.diff.run_failed.current': 'to wykonanie padło',
+  'report.compare.diff.cancelled.previous': 'porównywany run (było) anulowano',
+  'report.compare.diff.cancelled.current': 'ten run (jest) anulowano',
+  'report.compare.diff.run_failed.previous': 'porównywany run (było) padł',
+  'report.compare.diff.run_failed.current': 'ten run (jest) padł',
   'report.compare.note.unverified':
     'nie wiadomo, czy warunki były te same: LoadCraft zapisał za mało o jednym z wykonań (obciążenie, cel albo wersję)',
   'report.compare.note.capped.previous':
-    'poprzednie wykonanie ograniczył limit środowiska ({to} z {from})',
-  'report.compare.note.capped.current': 'to wykonanie ograniczył limit środowiska ({to} z {from})',
-  'report.compare.note.capped.unknown.previous': 'poprzednie wykonanie ograniczył limit środowiska',
-  'report.compare.note.capped.unknown.current': 'to wykonanie ograniczył limit środowiska',
+    'porównywany run (było) ograniczył limit środowiska ({to} z {from})',
+  'report.compare.note.capped.current':
+    'ten run (jest) ograniczył limit środowiska ({to} z {from})',
+  'report.compare.note.capped.unknown.previous':
+    'porównywany run (było) ograniczył limit środowiska',
+  'report.compare.note.capped.unknown.current': 'ten run (jest) ograniczył limit środowiska',
   'report.compare.note.durations': 'wykonania trwały różnie ({was} i {is})',
   'report.compare.note.p95Sources':
     'p95 obu wykonań pochodzi z różnych (lub nieznanych) estymatorów: pokazane jako ≈, bez oceny',
@@ -1128,10 +1135,13 @@ export const pl: Dictionary = {
   'report.compare.threshold':
     'p95 całego testu; zmiana poniżej {pct}% to szum (błędy: także poniżej {points} p.p.)',
   'report.compare.composition': 'kompozycja: liczby i ich zmiana, bez oceny zmiany',
-  'error.compare_same_run.message':
-    'compare_to wskazuje ten sam test, którego raport powstaje ({execution}).',
+  'error.compare_same_run.message': '{reason}',
+  'error.compare_same_run.rule.baseline':
+    'ten run ({execution}) jest bazą — nie ma z czym porównać.',
+  'error.compare_same_run.rule.explicit':
+    'compare_to wskazuje ten sam run ({execution}) — nie ma z czym porównać.',
   'error.compare_same_run.hint':
-    'Podaj wcześniejsze wykonanie do porównania: jego uchwyt z process_get_status albo z wcześniejszego run_start.',
+    'Wskaż w compare_to inny run (uchwyt z run_list, process_get_status albo wcześniejszego run_start) albo ustaw inną bazę przez results_set_baseline.',
   'error.compare_no_result.message':
     'LoadCraft nie ma wyniku dla {execution}, więc nie da się go porównać.',
   'error.compare_no_result.hint':
@@ -1359,6 +1369,14 @@ export const pl: Dictionary = {
   'initProject.status.other': '{status}',
   'initProject.env.differs':
     'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian',
+  'project_connect_telemetry.question':
+    'Podłączyć serwer logów do diagnozy projektu „{project}”? LoadCraft będzie go wywoływać przy analizie każdego testu, a jego odpowiedzi trafią do diagnozy.',
+  'project_connect_telemetry.question.server': 'serwer: {origin} („{label}”)',
+  'project_connect_telemetry.question.replaces': 'zastępuje obecny serwer: {origin} („{label}”)',
+  'project_connect_telemetry.question.tools': 'narzędzia, które może wywołać: {tools}',
+  'project_connect_telemetry.question.no_tools': 'narzędzia, które może wywołać: na razie żadne',
+  'project_connect_telemetry.question.no_credentials':
+    'Wywołania nie niosą żadnych danych logowania.',
   'project_save_env.question':
     'Zapisać te stałe nagłówki? LoadCraft wyśle wartość każdego, odczytaną z {file}, w każdym żądaniu na adres jego środowiska:',
   'project_save_env.question.environment': '{environment} ({address}): {headers}',
@@ -1528,7 +1546,7 @@ export const pl: Dictionary = {
     'Środowisko {environment} jest chronione i nie ma limitów obciążenia, więc run_start odmówi uruchomienia.',
   'profiles.cap.users': {
     one: '{count} użytkownik',
-    few: '{count} użytkowników',
+    few: '{count} użytkownicy',
     many: '{count} użytkowników',
     other: '{count} użytkownika',
   },
@@ -1929,8 +1947,11 @@ export const pl: Dictionary = {
   'status.preflight.noLimit': 'bez limitu',
   'status.preflight.load': '{label} {requested}',
   'status.preflight.loadClamped': '{label} {requested} → {effective} (przycięte)',
-  'status.preflight.consent': 'przed prawdziwym testem potrzebna zgoda',
-  'status.preflight.noConsent': 'zgoda niepotrzebna',
+  'status.preflight.consent': 'start poprosi Cię o zgodę ({reasons})',
+  'status.preflight.consentReason.traffic': 'generuje ruch',
+  'status.preflight.consentReason.protected': 'środowisko chronione',
+  'status.preflight.consentReason.clamped': 'profil przycięty do limitów',
+  'status.preflight.noConsent': 'start nie poprosi o zgodę',
   'status.preflight.dataReady': 'dane gotowe',
   'status.preflight.dataShort': 'za mało danych: {rows}',
   'status.preflight.planned': 'plan {time}',

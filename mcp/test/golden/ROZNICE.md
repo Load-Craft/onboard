@@ -294,7 +294,8 @@ Wzorce leżą w `test/golden/mod/` (`en` i `pl`, jedna linia, części połączo
 
 - `preflight-qa-clamped` — sprawdzenie przed `run_start` (`process_get_status` z `preflight`) na chronionym `qa` z limitem 100 użytkowników: cel i
   środowisko, limit, profil z przycięciem (`2 000 → 100`), czy potrzebna zgoda, czy dane wystarczają,
-  planowany czas, czy środowisko jest wolne;
+  planowany czas, czy środowisko jest wolne. Zgoda: start `run_start` zawsze pyta (ruch), więc linia mówi
+  „start poprosi Cię o zgodę (…)” z powodami: ruch, chronione środowisko, przycięty profil;
 - `status-operation-test_run` — migawka trwającego testu: uchwyt, faza, czas od startu, czas testu z
   planem i liczby w tej samej postaci co linia postępu `run_start`.
 

@@ -1021,7 +1021,12 @@ export const en = {
   'error.analysis_not_produced.message':
     'The AI analysis was not produced within 5 minutes; the cause is unknown.',
   'error.analysis_not_produced.hint': 'Run results_analyze_run again with force: true.',
-  'report.compare.with': 'with {previous}',
+  'report.compare.with': 'with {previous}; was = {previous}, now = this run',
+  'report.compare.with.baseline': 'with the baseline {previous}; was = baseline, now = this run',
+  'report.compare.with.baseline.dated':
+    'with the baseline {previous} (started {date}); was = baseline, now = this run',
+  'report.compare.isBaseline':
+    'this run is the baseline — nothing to compare with; name another run in compare_to or set another baseline',
   'report.compare.incomparable': 'not comparable with {previous}: {reasons}',
   'report.compare.noFigures':
     'no figures side by side: the difference would measure the conditions, not the code',
@@ -1030,17 +1035,19 @@ export const en = {
   'report.compare.diff.environment': 'different environment',
   'report.compare.diff.scope': 'different scenario or composition',
   'report.compare.diff.unspecified': 'LoadCraft reports the runs as not comparable',
-  'report.compare.diff.cancelled.previous': 'the earlier run was cancelled',
-  'report.compare.diff.cancelled.current': 'this run was cancelled',
-  'report.compare.diff.run_failed.previous': 'the earlier run failed',
-  'report.compare.diff.run_failed.current': 'this run failed',
+  'report.compare.diff.cancelled.previous': 'the run compared with (was) was cancelled',
+  'report.compare.diff.cancelled.current': 'this run (now) was cancelled',
+  'report.compare.diff.run_failed.previous': 'the run compared with (was) failed',
+  'report.compare.diff.run_failed.current': 'this run (now) failed',
   'report.compare.note.unverified':
     'it is not known whether the conditions were the same: LoadCraft recorded too little about one of the runs (load, target or build)',
   'report.compare.note.capped.previous':
-    'the earlier run was limited by the environment ({to} of {from})',
-  'report.compare.note.capped.current': 'this run was limited by the environment ({to} of {from})',
-  'report.compare.note.capped.unknown.previous': 'the earlier run was limited by the environment',
-  'report.compare.note.capped.unknown.current': 'this run was limited by the environment',
+    'the run compared with (was) was limited by the environment ({to} of {from})',
+  'report.compare.note.capped.current':
+    'this run (now) was limited by the environment ({to} of {from})',
+  'report.compare.note.capped.unknown.previous':
+    'the run compared with (was) was limited by the environment',
+  'report.compare.note.capped.unknown.current': 'this run (now) was limited by the environment',
   'report.compare.note.durations': 'the runs lasted differently ({was} and {is})',
   'report.compare.note.p95Sources':
     'the p95 of the two runs comes from different (or unknown) estimators: shown as ≈ and not assessed',
@@ -1055,9 +1062,13 @@ export const en = {
   'report.compare.threshold':
     'p95 of the whole test; a change under {pct}% is noise (errors: also one under {points} percentage points)',
   'report.compare.composition': 'composition: the figures and their change, no assessment of it',
-  'error.compare_same_run.message': 'compare_to names the test being reported ({execution}).',
+  'error.compare_same_run.message': '{reason}',
+  'error.compare_same_run.rule.baseline':
+    'run {execution} is the baseline, so there is nothing to compare with.',
+  'error.compare_same_run.rule.explicit':
+    'compare_to names the run being reported ({execution}), so there is nothing to compare with.',
   'error.compare_same_run.hint':
-    'Give the earlier run to compare with: its handle from process_get_status or an earlier run_start.',
+    'Name another run in compare_to (its handle from run_list, process_get_status or an earlier run_start), or set another baseline with results_set_baseline.',
   'error.compare_no_result.message':
     'LoadCraft holds no result for {execution}, so it cannot be compared.',
   'error.compare_no_result.hint':
@@ -1247,6 +1258,15 @@ export const en = {
   'initProject.status.other': '{status}',
   'initProject.env.differs':
     'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged',
+  'project_connect_telemetry.question':
+    'Connect a log server to the diagnosis of project "{project}"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
+  'project_connect_telemetry.question.server': 'server: {origin} ("{label}")',
+  'project_connect_telemetry.question.replaces':
+    'replaces the current server: {origin} ("{label}")',
+  'project_connect_telemetry.question.tools': 'tools it may call: {tools}',
+  'project_connect_telemetry.question.no_tools': 'tools it may call: none for now',
+  'project_connect_telemetry.question.no_credentials':
+    'No sign-in details are sent with the calls.',
   'project_save_env.question':
     'Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:',
   'project_save_env.question.environment': '{environment} ({address}): {headers}',
@@ -1751,8 +1771,11 @@ export const en = {
   'status.preflight.noLimit': 'no limit',
   'status.preflight.load': '{label} {requested}',
   'status.preflight.loadClamped': '{label} {requested} → {effective} (clamped)',
-  'status.preflight.consent': 'consent needed before a real test',
-  'status.preflight.noConsent': 'no consent needed',
+  'status.preflight.consent': 'the start will ask for your consent ({reasons})',
+  'status.preflight.consentReason.traffic': 'it sends load',
+  'status.preflight.consentReason.protected': 'protected environment',
+  'status.preflight.consentReason.clamped': 'profile clamped to the limits',
+  'status.preflight.noConsent': 'the start will not ask for consent',
   'status.preflight.dataReady': 'data ready',
   'status.preflight.dataShort': 'data short: {rows}',
   'status.preflight.planned': 'planned {time}',

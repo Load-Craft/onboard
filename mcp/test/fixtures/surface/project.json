@@ -90,7 +90,7 @@
     {
       "name": "project_connect_telemetry",
       "title": "Connect a log server",
-      "description": "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used.",
+      "description": "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the server asks the user in the dialog of the client (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
       "annotations": {
         "idempotentHint": true
       },

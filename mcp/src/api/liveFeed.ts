@@ -44,7 +44,11 @@ export interface LiveNow {
   readonly rps: number;
 }
 
-type FeedState = 'opening' | 'open' | 'down';
+/**
+ * `down`: lost, opened again after `LIVE_RETRY_MS` when read; `ended`: the backend closed the socket normally (the
+ * run is over), so nothing more comes and it is not opened again for this run.
+ */
+type FeedState = 'opening' | 'open' | 'down' | 'ended';
 
 interface Feed {
   readonly key: string;
@@ -130,6 +134,12 @@ async function follow(
       }
     }
     ctx.log.debug('live feed ended', { execution: id });
+    if (feed.stop.signal.aborted) return;
+    // a normal close of the backend (the frames ended without an error): the run is over
+    feed.handle = undefined;
+    feed.frame = undefined;
+    feed.state = 'ended';
+    return;
   } catch (error) {
     if (feed.stop.signal.aborted) return;
     ctx.log.info('live feed unavailable, the numbers come from REST', { execution: id, error });

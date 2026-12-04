@@ -8,10 +8,39 @@
 import type { WantedRead } from './lists.js';
 
 /**
- * The tools the panel may call, all with `from_panel`: reads of the catalog (class `read` or `read+secret`, level 1)
- * and the status and the wait for a change. Never a write, a run or a cancel: those go as a phrase the person
- * sends. mod/test/consent.spec.ts holds this list to the catalog and to the `tool.call` hook in register.ts,
- * which refuses `from_panel` on every tool of it when the model sets it.
+ * Every tool that takes `from_panel`, but `process_cancel`: the reads of the catalog (class `read` or `read+secret`,
+ * level 1) that declare it. The `tool.call` hook in register.ts refuses `from_panel` on each of them when the model
+ * sets it, whether the panel reads it or not. mod/test/consent.spec.ts holds this list to the catalog and to the hook.
+ */
+export const FROM_PANEL_TOOLS = [
+  'process_get_status',
+  'process_watch',
+  'project_get_docs',
+  'flows_list',
+  'flows_get',
+  'scenario_list',
+  'scenario_list_compositions',
+  'data_get_slots',
+  'run_get_profiles',
+  'run_plan',
+  'run_get_saved',
+  'run_list',
+  'results_compare_runs',
+  'project_get',
+  'project_list_team',
+  'project_get_envs',
+  'project_get_http_settings',
+  'data_list_datasets',
+  'data_get_dataset',
+  'project_get_endpoints',
+  'project_list_notes',
+] as const;
+
+/**
+ * The tools the panel calls, all with `from_panel`: the reads of FROM_PANEL_TOOLS it uses, the status and the wait
+ * for a change. Never a write, a run or a cancel: those go as a phrase the person sends. A read the panel does not
+ * make is not here (`run_plan`), so the panel cannot call it; mod/test/consent.spec.ts holds this list to the reads
+ * the mod names.
  */
 export const PANEL_READS = [
   'process_get_status',
@@ -23,7 +52,6 @@ export const PANEL_READS = [
   'scenario_list_compositions',
   'data_get_slots',
   'run_get_profiles',
-  'run_plan',
   'run_get_saved',
   'run_list',
   'results_compare_runs',

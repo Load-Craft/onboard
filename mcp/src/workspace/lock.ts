@@ -12,6 +12,7 @@
 // mutex is held for one read and one unlink; a mutex left by a process that died is moved aside by rename and
 // removed only if the moved file is the one judged dead (otherwise it is linked back).
 import { randomBytes } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import * as nodeFs from 'node:fs';
 import { hostname } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -250,11 +251,55 @@ export async function releaseLock(
   }
 }
 
-/** Runs `fn` while holding `<path>.lock`; the lock is released even when `fn` throws. */
+/**
+ * The writers of this process, by path: each waits for the one before it in memory, and only then takes the
+ * lock file. Two writers of one process (the bar of a call and the row of its operation, written at the same
+ * moment) would otherwise meet at the lock file, and the one that lost would wait a real timer of 10-20 ms
+ * (`pollMs` with its jitter): needless in production, and on a test clock a pause in which the clock could be
+ * moved to a later wake-up before the call had armed its own wait. The lock file still keeps other processes
+ * out, as before.
+ */
+const queues = new Map<string, Promise<void>>();
+/** The paths whose lock the running code holds: a write inside a write of the same file is refused. */
+const holding = new AsyncLocalStorage<ReadonlySet<string>>();
+
+/**
+ * Runs `fn` while holding `<path>.lock`, after the writers of this process that came before it; the lock is
+ * released and the next writer goes on even when `fn` throws. A call for a path the caller already holds is
+ * an error: in the queue it would wait for itself forever.
+ */
 export async function withFileLock<T>(
   path: string,
   fn: () => T | Promise<T>,
   options: FileLockOptions = {},
+): Promise<T> {
+  const held = holding.getStore();
+  if (held?.has(path) === true) {
+    throw new Error(`withFileLock: a nested lock of ${path} would wait for itself`);
+  }
+  const before = queues.get(path) ?? Promise.resolve();
+  let done = (): void => undefined;
+  const mine = new Promise<void>((resolve) => {
+    done = resolve;
+  });
+  const tail = before.then(() => mine);
+  queues.set(path, tail);
+  try {
+    await before;
+    return await holding.run(new Set([...(held ?? []), path]), () =>
+      withLockFile(path, fn, options),
+    );
+  } finally {
+    done();
+    if (queues.get(path) === tail) queues.delete(path);
+  }
+}
+
+/** Runs `fn` while holding `<path>.lock`, waiting for another process that holds it. */
+async function withLockFile<T>(
+  path: string,
+  fn: () => T | Promise<T>,
+  options: FileLockOptions,
 ): Promise<T> {
   const s = settingsOf(options);
   const timeoutMs = options.timeoutMs ?? LOCK_DEFAULTS.timeoutMs;

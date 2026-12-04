@@ -104,6 +104,53 @@ export function seedFeederUsers(
   put(store, USERS, feederId, [...users]);
 }
 
+/** `<name>_edit_<UTC yyyyMMddHHmmss>`: the name the backend gives a clone it saves an edit to. */
+function cloneName(name: string): string {
+  const stamp = new Date().toISOString().replaceAll(/[-:T]/gu, '').slice(0, 14);
+  return `${name}_edit_${stamp}`;
+}
+
+/**
+ * The edit of a dataset that more than one consumer reads (as `used-in` counts them): the backend leaves the
+ * dataset as it is and saves the edit to a clone, answering 201 with `rebinding_patch`. `rebind` moves the
+ * consumers the backend binds to the clone (a replace of the rows does it for the compositions); the others
+ * keep the dataset. Undefined for a dataset with at most one consumer: the edit is made in place.
+ */
+export function cloneWhenShared(
+  store: Store,
+  feeder: ShopFeeder,
+  edit: Partial<ShopFeeder>,
+  rebind: (user: FeederUser) => boolean,
+):
+  | {
+      readonly status: 201;
+      readonly body: ShopFeeder & {
+        rebinding_patch: { old_feeder_id: string; new_feeder_id: string };
+      };
+    }
+  | undefined {
+  const users = read<FeederUser[]>(store, USERS, feeder.id) ?? [];
+  if (users.length <= 1) return undefined;
+  const clone = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders).insert({
+    ...feeder,
+    name: cloneName(feeder.name),
+    ...edit,
+    id: store.newId(),
+    manually_edited: true,
+  });
+  put(
+    store,
+    USERS,
+    feeder.id,
+    users.filter((user) => !rebind(user)),
+  );
+  put(store, USERS, clone.id, users.filter(rebind));
+  return {
+    status: 201,
+    body: { ...clone, rebinding_patch: { old_feeder_id: feeder.id, new_feeder_id: clone.id } },
+  };
+}
+
 function requireProject(store: Store, id: string): void {
   store.collection(SHOP_COLLECTIONS.projects).require(id, `Project not found: ${id}`);
 }
@@ -277,22 +324,30 @@ export function registerDataWriteRoutes(fake: Fake): void {
   );
 
   // The update of a dataset is its whole document, in place: a field left out goes back to its
-  // default, as the backend does (the cells too: `content` left out empties the dataset).
+  // default, as the backend does (the cells too: `content` left out empties the dataset). A dataset
+  // several consumers read stays as it is: the edit goes to a clone (its new name, when it renames),
+  // and nothing is rebound.
   fake.route('PUT', '/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}', (req, store) => {
     requireProject(store, req.params.project_id);
     const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
     const feeder = feeders.require(req.params.feeder_id, 'Feeder not found');
     const body = req.body as components['schemas']['UpdateFeederBody'];
     const content = body.content ?? '';
-    const updated = feeders.update(feeder.id, {
-      name: body.name,
+    const edit = {
       description: body.description ?? null,
       content: content === '' ? null : content,
       record_count: body.record_count ?? 0,
       columns: [...(body.columns ?? [])],
       ...(body.file_name == null ? {} : { file_name: body.file_name }),
-      manually_edited: true,
-    });
+    };
+    const cloned = cloneWhenShared(
+      store,
+      feeder,
+      body.name === feeder.name ? edit : { ...edit, name: body.name },
+      () => false,
+    );
+    if (cloned !== undefined) return cloned;
+    const updated = feeders.update(feeder.id, { ...edit, name: body.name, manually_edited: true });
     return { status: 200, body: { ...updated } };
   });
 

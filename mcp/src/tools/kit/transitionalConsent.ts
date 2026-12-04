@@ -11,13 +11,15 @@
 //   stays a scaffold there;
 // - a tool that asks nothing (level 1, no level by argument, no escalation) never needs the mode and
 //   is refused: it is written with `moduleTool`;
-// - the tool keeps today's surface: its own strict input (no `format` is added), title, description,
-//   annotations and `_meta` are written in its file as they were, so `tools/list` does not change;
+// - the tool keeps today's surface: its own strict input (no `format` is added), title, description
+//   and annotations are written in its file as they were; the human-interaction mark of `_meta` comes
+//   from the catalog by the rule module tools use (`toolMetaOf`), so the client asks a person before
+//   the same tools whichever way they are written;
 // - the list only shrinks: a tool leaves it when it is written on the card, in the same commit. A new
 //   name is never added (test/tools/kit/transitionalConsent.test.ts pins the count).
 
 import type { ToolMeta, ModuleTool } from '../moduleTool.js';
-import { asksNothing } from '../moduleTool.js';
+import { asksNothing, toolMetaOf } from '../moduleTool.js';
 import { defineTool, type ToolSpec } from '../../registry.js';
 import type * as z from 'zod';
 
@@ -71,8 +73,13 @@ export function transitionalModuleTool<I extends z.ZodType, D>(
       `${meta.name} asks nothing: write it with moduleTool, not the transitional mode`,
     );
   }
+  const extra = toolMetaOf(meta);
   return {
-    ...defineTool({ ...spec, name: meta.name }),
+    ...defineTool({
+      ...spec,
+      name: meta.name,
+      ...(extra === undefined ? {} : { meta: { ...spec.meta, ...extra } }),
+    }),
     module: meta.module,
     catalog: meta,
     implemented: true,

@@ -7,11 +7,17 @@
 // repeat with the same arguments asks the person; only their yes sends anything.
 // Operations: the definition is one whole-document PUT of the dataset (the backend takes the whole
 // document, so the call re-sends the cells it read; they never reach the model); the rows are one
-// PUT of the content (the backend keeps the old rows as an earlier revision; a dataset several
-// consumers share is cloned and the answer names the clone).
+// PUT of the content (the backend keeps the old rows as an earlier revision).
+// A dataset more than one consumer reads is not changed: either PUT leaves it as it is, saves the edit
+// to a copy and answers 201 with `rebinding_patch.new_feeder_id`. A call that changes the definition and
+// the rows sends the rows to the copy the definition made, so one call makes one copy. A copy of the rows
+// is read by the compositions the backend binds to it (its `used-in`, one more GET); a copy of the
+// definition by nothing. The copy is added to the datasets of the state, and its name is the log's.
 // Log: args "Update dataset {name}", result "dataset {name} updated".
 // Undo (`update.log.undo_args`): rows replaced -> `data_restore_dataset`; only the definition ->
-// this tool with the previous name and description (not kept when one holds a secret).
+// this tool with the previous name and description (not kept when one holds a secret). A copy has no
+// undo the catalog allows (the copy has no earlier rows, and the original was not changed): the answer
+// says how to go back (delete the copy; first bind back what reads it).
 // Arguments (the catalog's): dataset_id (default: the only dataset of the workspace), name,
 // description (an empty text clears it), file; at least one of name, description, file.
 
@@ -63,6 +69,20 @@ export function getFeeder(
   );
 }
 
+/** GET /projects/{project_id}/gatling/feeders/{feeder_id}/used-in (REST API v1) */
+function getFeederUsedIn(
+  ctx: CallContext,
+  path: { readonly project_id: string; readonly feeder_id: string },
+): Promise<
+  OpOutput<'get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get'>
+> {
+  return callBackend(
+    ctx,
+    'get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get',
+    { path },
+  );
+}
+
 /** PUT /projects/{project_id}/gatling/feeders/{feeder_id} (REST API v1) */
 export function updateFeeder(
   ctx: CallContext,
@@ -95,6 +115,15 @@ type Feeder = OpOutput<'get_feeder_api_v1_projects__project_id__gatling_feeders_
 
 const NAME_LIMIT = 120;
 const COLUMNS_SHOWN = 20;
+/** The consumers named that now read a copy of the rows. */
+const REBOUND_SHOWN = 10;
+
+/** The copy a PUT answered with (201, `rebinding_patch`), or undefined for an edit made in place. */
+function copyIdOf(saved: {
+  readonly rebinding_patch?: { readonly new_feeder_id: string } | null;
+}): string | undefined {
+  return saved.rebinding_patch?.new_feeder_id;
+}
 /** The types of dataset whose rows are text the call can re-send as they are. */
 const EDITABLE_TYPES: readonly string[] = ['csv', 'tsv', 'ssv', 'json'];
 
@@ -176,7 +205,7 @@ const dataOf = (
     readonly record_count: number;
     readonly columns: readonly string[];
   },
-  rest: Pick<UpdateDatasetData, 'changed' | 'previous' | 'undo'>,
+  rest: Pick<UpdateDatasetData, 'changed' | 'previous' | 'undo' | 'copy'>,
 ): UpdateDatasetData => ({
   dataset_id: datasetId,
   name: thirdParty(ctx, now.name, NAME_LIMIT),
@@ -212,7 +241,7 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     if (args.name === undefined && args.description === undefined && args.file === undefined) {
       refuseRule('update_dataset_at_least_one');
     }
-    const { feeder } = await readDataset(ctx, args.dataset_id);
+    const { path, feeder } = await readDataset(ctx, args.dataset_id);
     const change = definitionChange(args, feeder);
     const file = args.file === undefined ? undefined : await prepareFile(ctx, args.file);
     if (change.name === undefined && change.description === undefined && file === undefined) {
@@ -225,6 +254,7 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         ),
       };
     }
+    const consumers = (await getFeederUsedIn(ctx, path)).consumers.length;
     const facts: UpdateDatasetFacts = {
       dataset_id: feeder.id,
       name: thirdParty(ctx, feeder.name, NAME_LIMIT),
@@ -233,6 +263,8 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         ? {}
         : { to_description: thirdParty(ctx, change.description, LIMITS.sentence) }),
       ...(file === undefined ? {} : { file: file.facts }),
+      // read by more than one consumer: the backend will leave the dataset as it is and save the change to a copy
+      ...(consumers > 1 ? { consumers } : {}),
     };
     // rows from a file may hold secrets: the escalation of the catalog entry (level 3)
     return file === undefined ? { facts } : { facts, escalation: 'secret_ref' };
@@ -253,10 +285,13 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       columns: readonly string[];
     } = feeder;
     let datasetId = feeder.id;
+    // the dataset the next write goes to: the copy, once a write made one
+    let target = path;
+    let copied: 'definition' | 'rows' | undefined;
     const changed: UpdatedPart[] = [];
     const previous: { name?: string; description?: string | null } = {};
     if (change.name !== undefined || change.description !== undefined) {
-      const updated = await updateFeeder(ctx, path, {
+      const updated = await updateFeeder(ctx, target, {
         name: change.name ?? feeder.name,
         description:
           change.description === undefined ? feeder.description : change.description || null,
@@ -271,6 +306,12 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         feeder_options: feeder.feeder_options,
       });
       now = updated;
+      const copy = copyIdOf(updated);
+      if (copy !== undefined) {
+        copied = 'definition';
+        datasetId = copy;
+        target = { ...path, feeder_id: copy };
+      }
       if (change.name !== undefined) {
         changed.push('name');
         previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT);
@@ -281,17 +322,44 @@ export const dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       }
     }
     if (file !== undefined) {
-      const saved = await replaceFeederContent(ctx, path, {
+      const saved = await replaceFeederContent(ctx, target, {
         content: file.text,
         file_name: file.fileName,
       });
-      datasetId = saved.id;
+      const copy = copyIdOf(saved);
+      if (copy !== undefined) copied = 'rows';
+      datasetId = copy ?? saved.id;
       changed.push('rows');
       now = {
         name: saved.name,
         description: now.description,
         record_count: saved.record_count,
         columns: file.facts.columns,
+      };
+    }
+    if (copied !== undefined) {
+      // a copy of the rows is read by what the backend bound to it; a copy of the definition by nothing
+      const rebound =
+        copied === 'rows'
+          ? (await getFeederUsedIn(ctx, { ...path, feeder_id: datasetId })).consumers.map(
+              (consumer) => thirdParty(ctx, consumer.name, NAME_LIMIT),
+            )
+          : [];
+      const data = dataOf(ctx, datasetId, now, {
+        changed,
+        previous: {},
+        undo: 'copy',
+        copy: {
+          original: thirdParty(ctx, feeder.name, NAME_LIMIT),
+          original_id: feeder.id,
+          rebound: rebound.slice(0, REBOUND_SHOWN),
+          reboundCount: rebound.length,
+        },
+      });
+      return {
+        status: 'done',
+        data,
+        update: { add: { dataset_ids: [datasetId] }, log: { values: { name: data.name } } },
       };
     }
     const undoArgs =

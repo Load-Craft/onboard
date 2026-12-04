@@ -611,7 +611,11 @@ describe('Z1: a tool call hook never answers in place of the tool nor rewrites i
       }
     });
 
-    it(`${name}: only the consent hook refuses, and its .catch passes the call on`, () => {
+    it(`${name}: only the guards with a list of tools refuse; each .catch passes the call on, but the from_panel guard's`, () => {
+      // The guard that refuses from_panel from the model fails closed: its .catch is fromPanelGuardFailed
+      // (mod/src/fromPanel.ts), which refuses only when the hook failed before next and passes the call on after it
+      // (mod/test/consent.spec.ts tests both). Every other .catch passes the call on as it came.
+      let failClosed = 0;
       for (const item of toolHooks) {
         const guarded = item.matcher === undefined ? undefined : matcherValue(item.matcher, 'tool');
         const isConsent = guarded !== undefined && ts.isArrayLiteralExpression(guarded);
@@ -621,8 +625,17 @@ describe('Z1: a tool call hook never answers in place of the tool nor rewrites i
         expect(denies, registrationName(item)).toBe(isConsent);
         const handler = item.handler as FunctionLike;
         const body = handler.body;
-        expect(body !== undefined && isNextOfE(body), `${name}: ${handler.getText()}`).toBe(true);
+        const delegates =
+          body !== undefined &&
+          ts.isCallExpression(body) &&
+          /^fromPanelGuardFailed\d*$/u.test(body.expression.getText());
+        if (delegates) failClosed += 1;
+        expect(
+          body !== undefined && (isNextOfE(body) || delegates),
+          `${name}: ${handler.getText()}`,
+        ).toBe(true);
       }
+      expect(failClosed, `${name}: one guard fails closed`).toBe(1);
     });
 
     it(`${name}: the state hook returns what next returned, untouched`, () => {

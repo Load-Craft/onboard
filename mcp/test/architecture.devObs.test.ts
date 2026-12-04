@@ -32,7 +32,7 @@ describe('the observability stack is not in the product', () => {
       ...filesUnder(join(ROOT, '.claude-plugin')),
       ...filesUnder(join(ROOT, '.codex-plugin')),
       ...filesUnder(join(ROOT, 'hooks')),
-      join(ROOT, '.mcp.json'),
+      join(ROOT, 'mcp', 'servers.json'),
       join(ROOT, 'mod', 'register.js'),
     ].filter((path) => existsSync(path));
     expect(product.length).toBeGreaterThan(5);

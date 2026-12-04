@@ -217,9 +217,11 @@ function errorsOf(ctx: CallContext, body: Comparison): CompareErrors {
   };
 }
 
-interface Other {
+export interface Other {
   readonly id: string;
   readonly baseline: boolean;
+  /** When the baseline run started, as the backend wrote it; absent for any other run. */
+  readonly startedAt?: string;
 }
 
 /** The run to compare with: the baseline of this run, or the one named by handle or UUID. */
@@ -249,14 +251,20 @@ export async function otherOf(
     throw new ToolError('no_baseline', { params: { run: run.run } });
   }
   if (baseline.is_this_execution) {
-    throw new ToolError('compare_same_run', { params: { execution: run.run } });
+    throw new ToolError('compare_same_run', { params: { execution: run.run, rule: 'baseline' } });
   }
   if (pinned.state === 'unmeasured') {
     throw new ToolError('compare_no_result', {
       params: { execution: runHandle(baseline.execution_id) },
     });
   }
-  return { id: baseline.execution_id, baseline: true };
+  return {
+    id: baseline.execution_id,
+    baseline: true,
+    ...(baseline.started_at === null || baseline.started_at === undefined
+      ? {}
+      : { startedAt: baseline.started_at }),
+  };
 }
 
 interface EnvironmentFacts {
@@ -335,7 +343,7 @@ export const resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
     const other = await otherOf(ctx, projectId, run, compareTo);
     const otherHandle = runHandle(other.id);
     if (other.id === run.id) {
-      throw new ToolError('compare_same_run', { params: { execution: run.run } });
+      throw new ToolError('compare_same_run', { params: { execution: run.run, rule: 'explicit' } });
     }
     let body: Comparison;
     try {
@@ -385,6 +393,7 @@ export const resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
       other_id: other.id,
       baseline: other.baseline,
       ...(other.baseline ? { baselineSource: 'reference_of_scenario_and_load' as const } : {}),
+      ...(other.startedAt === undefined ? {} : { baselineStartedAt: other.startedAt }),
       durationsS,
       lastedDifferently: differently,
       comparable: body.comparable ?? null,

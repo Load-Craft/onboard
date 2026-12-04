@@ -9,12 +9,19 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_TOOLS } from '../src/tools/index.js';
+import { requiresUserInteraction, type ToolMeta } from '../src/tools/moduleTool.js';
 import { toolRig } from './helpers/rig.js';
 
 interface CatalogTool {
   name: string;
   class: string;
-  consent: { level: number; level3_reason: string | null; target_traffic: string | null };
+  consent: {
+    level: number;
+    level3_reason: string | null;
+    target_traffic: string | null;
+    cost: string | null;
+  };
+  requires_user_interaction: boolean | null;
 }
 interface Catalog {
   modules: Array<{ tools: CatalogTool[] }>;
@@ -77,6 +84,35 @@ describe('tool annotations agree with the catalog', () => {
       if (tool.meta?.['anthropic/requiresUserInteraction'] !== true) {
         offenders.push(`${tool.name}: no anthropic/requiresUserInteraction`);
       }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('a tool the catalog marks as needing a person carries the human-interaction mark', async () => {
+    // Read from the catalog itself: the flag, or no flag stated and a cost. Module and transitional
+    // tools alike; a tool written in the transitional consent mode is no exception.
+    const offenders: string[] = [];
+    for (const tool of await liveTools()) {
+      const needsPerson = entriesOf(tool.name).some(
+        (e) =>
+          e.requires_user_interaction === true ||
+          (e.requires_user_interaction === null && e.consent.cost !== null),
+      );
+      if (needsPerson && tool.meta?.['anthropic/requiresUserInteraction'] !== true) {
+        offenders.push(tool.name);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the human-interaction mark is there exactly when the catalog rule asks for it', async () => {
+    const offenders: string[] = [];
+    for (const tool of await liveTools()) {
+      const entries = entriesOf(tool.name);
+      const expected = entries.some((e) => requiresUserInteraction(e as unknown as ToolMeta));
+      const marked = tool.meta?.['anthropic/requiresUserInteraction'] === true;
+      if (marked !== expected)
+        offenders.push(`${tool.name}: mark ${marked}, catalog rule ${expected}`);
     }
     expect(offenders).toEqual([]);
   });

@@ -3,7 +3,7 @@ Potrzebna zgoda (poziom 3) · Uruchomienie testu obciążeniowego checkout na pe
   Środowisko: „perf”, niechronione, limity 500 użytkowników
   Obciążenie: Ramp load (closed), 0 → 500 jednocześnie. Zamówione 2 000, obcięte do 500 limitem środowiska perf (500 użytkowników).
   Progi: brak
-  Sprawdzenie danych przeszło: Search terms · Quantity & cardnumber · User accounts: 2 000 z 300 wierszy
+  Sprawdzenie danych przeszło: Search terms · Quantity & cardnumber · User accounts: wystarczy: 2 000 wierszy, potrzeba 300
 Koszt: 500 wirtualnych użytkowników przez około 10 min
 Da się cofnąć: process_cancel go zatrzymuje; wysłany ruch zostaje
 Pytane osobno: to wysyła prawdziwe obciążenie na cel. Pytamy za każdym razem.

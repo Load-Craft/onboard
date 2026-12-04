@@ -256,11 +256,29 @@ export const runPl: { readonly [K in keyof typeof runEn]: Entry } = {
   'run_start.card.threshold.p95': 'p95 poniżej {ms} ms',
   'run_start.card.threshold.errors': 'błędy poniżej {percent}%',
   'run_start.card.data': 'Sprawdzenie danych przeszło: {slots}',
-  'run_start.card.data.slot': '{slot}: {have} z {need} wierszy',
+  // Enough rows: the count of rows there are takes the form. Too few: "z N potrzebnych wierszy" by the needed count.
+  'run_start.card.data.slot.enough': {
+    one: '{slot}: wystarczy: {count} wiersz, potrzeba {need}',
+    few: '{slot}: wystarczy: {count} wiersze, potrzeba {need}',
+    many: '{slot}: wystarczy: {count} wierszy, potrzeba {need}',
+    other: '{slot}: wystarczy: {count} wiersza, potrzeba {need}',
+  },
+  'run_start.card.data.slot.short': {
+    one: '{slot}: za mało: {have} z {count} potrzebnego wiersza',
+    few: '{slot}: za mało: {have} z {count} potrzebnych wierszy',
+    many: '{slot}: za mało: {have} z {count} potrzebnych wierszy',
+    other: '{slot}: za mało: {have} z {count} potrzebnego wiersza',
+  },
   'run_start.card.data.none': 'Sprawdzenie danych przeszło: cel nie potrzebuje wierszy',
   'run_start.card.running':
     'Test tego celu z tym obciążeniem już trwa ({handle}): „tak” dołącza do niego i nie uruchamia drugiego.',
-  'run_start.card.cost': '{vusers} wirtualnych użytkowników przez {duration}',
+  'run_start.card.cost': {
+    one: '{count} wirtualny użytkownik przez {duration}',
+    few: '{count} wirtualni użytkownicy przez {duration}',
+    many: '{count} wirtualnych użytkowników przez {duration}',
+    other: '{count} wirtualnego użytkownika przez {duration}',
+  },
+  'run_start.card.cost.rate': '{rate} przez {duration}',
   'run_start.card.duration': 'około {minutes} min',
   'run_start.card.duration.unknown': 'czas trwania profilu',
   'run_start.card.undo': 'process_cancel go zatrzymuje; wysłany ruch zostaje',

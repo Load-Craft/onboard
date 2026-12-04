@@ -216,6 +216,22 @@ describe('live numbers of a running test', () => {
     expect(stub.opened).toBe(2);
   });
 
+  it('does not open the socket again after the backend closed it normally (the end of the run)', async () => {
+    const r = await rig();
+    const stub = await liveRun(r);
+    stub.close(1000);
+    await waitFor(() => stub.connections === 0, 'the socket to close');
+    expect((await snapshot(r)).live).toEqual({ rps: 690, p95_ms: 910, error_pct: 0.6 });
+    // long past the pause after which a lost socket is opened again; the opening runs in the background, so
+    // each read is given real time to reach the socket before the count is read
+    for (let step = 0; step < 3; step += 1) {
+      await r.clock.advance(LIVE_RETRY_MS + 1000);
+      await snapshot(r);
+      await new Promise<void>((done) => setTimeout(done, 150));
+    }
+    expect(stub.opened).toBe(1);
+  });
+
   it('reads REST alone when the socket cannot be opened, and says nothing is wrong', async () => {
     const r = await rig();
     await runningTest(r, 404);

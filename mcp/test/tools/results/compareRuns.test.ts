@@ -136,6 +136,7 @@ const squeeze = (text: string): string => text.replace(/ {2,}/gu, ' ');
 
 const VIEW = [
   'run e-3f9a12c4 against e-8c2d4f17',
+  'was = e-8c2d4f17, now = e-3f9a12c4',
   'comparable: the same load, target and build',
   'metric was now change',
   'p50 ms 150 148 -1.3% same',
@@ -164,7 +165,7 @@ describe('results_compare_runs', () => {
     const result = await r.call(TOOL, { run_id: RUN_HANDLE, compare_to: OTHER_HANDLE });
     expect(result.isError, result.text).toBe(false);
     expect(result.text.split('\n').map(squeeze)).toEqual(VIEW);
-    const rows = result.text.split('\n').slice(2, 12);
+    const rows = result.text.split('\n').slice(3, 13);
     for (const row of rows) expect(row.length, row).toBeLessThanOrEqual(40);
     expect(reads(r)).toEqual([`${COMPARE}?a=${OTHER}&b=${RUN}`]);
     expect(readsOf(r).map(([tool, , logged]) => [tool, logged])).toEqual([
@@ -218,6 +219,38 @@ describe('results_compare_runs', () => {
     expect(data.baseline).toBe(true);
   });
 
+  it('says which side is "was" and which "now", the baseline by handle and date', async () => {
+    const r = await rig({ baseline: BASELINE_ESTABLISHED });
+    const text = (await r.call(TOOL, { run_id: RUN_HANDLE, compare_to: 'baseline' })).text;
+    expect(text).toContain(
+      `was = baseline ${OTHER_HANDLE} (started 2026-11-21 09:00 UTC), now = ${RUN_HANDLE}`,
+    );
+    const pl = await rig({ baseline: BASELINE_ESTABLISHED, locale: 'pl' });
+    const tekst = (await pl.call(TOOL, { run_id: RUN_HANDLE, compare_to: 'baseline' })).text;
+    expect(tekst).toContain(
+      `było = baza ${OTHER_HANDLE} (start 2026-11-21 09:00 UTC), jest = ${RUN_HANDLE}`,
+    );
+  });
+
+  it('says it for a run named by handle too, with no date and no baseline word', async () => {
+    const r = await rig();
+    const text = (await r.call(TOOL, { run_id: RUN_HANDLE, compare_to: OTHER_HANDLE })).text;
+    expect(text).toContain(`was = ${OTHER_HANDLE}, now = ${RUN_HANDLE}`);
+    expect(text).not.toContain('was = baseline');
+  });
+
+  it('judges the change from the run compared with (was) to this run (now): a smaller p95 is better, a larger maximum worse', async () => {
+    const r = await rig();
+    const data = dataOf<CompareData>(
+      await r.call(TOOL, { run_id: RUN_HANDLE, compare_to: OTHER_HANDLE, format: 'data' }),
+    );
+    const row = (key: string) => data.metrics.find((one) => one.key === key);
+    expect(row('p95')).toMatchObject({ other: 410, run: 380, judgement: 'better' });
+    expect(row('p95')?.deltaPct).toBeLessThan(0);
+    expect(row('max_response_time')).toMatchObject({ other: 1500, run: 1800, judgement: 'worse' });
+    expect(row('max_response_time')?.deltaPct).toBeGreaterThan(0);
+  });
+
   it('with no arguments takes the run and the choice of the workspace', async () => {
     const r = await rig({ baseline: BASELINE_ESTABLISHED, state: stateFile(STATE_WITH_RUN) });
     const result = await r.call(TOOL, {});
@@ -262,6 +295,20 @@ describe('results_compare_runs', () => {
     const refused = await self.call(TOOL, { run_id: RUN_HANDLE, compare_to: 'baseline' });
     expect(errorCode(refused)).toBe('compare_same_run');
     expect(compareCalls(self)).toEqual([]);
+    // it says the run IS the baseline and what to do, not that compare_to named "the same test"
+    expect(refused.text).toContain(`run ${RUN_HANDLE} is the baseline`);
+    expect(refused.text).toContain('nothing to compare with');
+    expect(refused.text).toContain('another run');
+    expect(refused.text).toContain('results_set_baseline');
+    expect(refused.text).not.toContain('names the test being reported');
+
+    const selfPl = await rig({ baseline: BASELINE_SELF, locale: 'pl' });
+    const odmowa = await selfPl.call(TOOL, { run_id: RUN_HANDLE, compare_to: 'baseline' });
+    expect(odmowa.text).toContain(`ten run (${RUN_HANDLE}) jest bazą`);
+    expect(odmowa.text).toContain('nie ma z czym porównać');
+    expect(odmowa.text).toContain('inny run');
+    expect(odmowa.text).toContain('ustaw inną bazę');
+    expect(odmowa.text).not.toContain('ten sam test');
 
     const r = await rig();
     for (const compare_to of [RUN_HANDLE, RUN, RUN.toUpperCase()]) {

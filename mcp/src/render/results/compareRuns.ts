@@ -5,6 +5,7 @@
 
 import type { Translator } from '../../context.js';
 import { columns, decimal, num } from '../primitives.js';
+import { minute } from '../traffic/time.js';
 
 export type MetricKey =
   | 'p50'
@@ -69,6 +70,8 @@ export interface CompareData {
    * record which. Present only against the baseline.
    */
   readonly baselineSource?: 'reference_of_scenario_and_load';
+  /** When the baseline run started (ISO, as the backend wrote it); present only against the baseline. */
+  readonly baselineStartedAt?: string;
   /** Seconds each run sent load (requests over throughput); null when a side has no figure. */
   readonly durationsS: { readonly other: number; readonly run: number } | null;
   /** The durations differ by more than 10%: throughput is shown but not assessed. */
@@ -232,6 +235,18 @@ function environmentLines(data: CompareData, t: Translator): string[] {
   ];
 }
 
+/** Which run each column is: `was` the one compared with (the baseline, with its date), `now` the one asked about. */
+function legendLine(data: CompareData, t: Translator): string {
+  const params = { run: data.run, other: data.other };
+  if (!data.baseline) return t('results_compare_runs.legend', params);
+  return data.baselineStartedAt === undefined
+    ? t('results_compare_runs.legend.baseline', params)
+    : t('results_compare_runs.legend.baseline.dated', {
+        ...params,
+        date: minute(data.baselineStartedAt),
+      });
+}
+
 export function renderCompareRuns(
   data: CompareData,
   t: Translator,
@@ -242,6 +257,7 @@ export function renderCompareRuns(
       run: data.run,
       other: data.other,
     }),
+    legendLine(data, t),
     ...comparableLines(data, t),
   ];
   if (data.baseline) lines.push(t('results_compare_runs.baseline.source'));

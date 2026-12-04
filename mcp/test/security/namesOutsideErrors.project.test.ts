@@ -142,6 +142,8 @@ describe('the tools of a telemetry server, a third party (FIX-78)', () => {
         seedShop(fake.store, { stage: 'project' });
       },
       clock: createTestClock(Date.parse('2026-11-27T12:00:00Z')),
+      // the source is saved only after the person's yes in the dialog of the client
+      elicit: answering(person()),
       env: { LOADCRAFT_LOCALE: 'en' },
       files: {
         'loadcraft/project.json': JSON.stringify({
