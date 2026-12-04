@@ -73,7 +73,7 @@ function stepsText(suggestion: SuggestionView, t: Translator): string {
 
 /** Steps of a rung shown, the rest counted; the longest note of a rung shown. */
 const RUNG_STEPS = 5;
-const RUNG_NOTE_LIMIT = 150;
+const RUNG_NOTE_LIMIT = 200;
 const RUNG_INDENT = INDENT;
 const NOTE_INDENT = INDENT + INDENT;
 

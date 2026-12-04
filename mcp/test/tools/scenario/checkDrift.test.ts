@@ -263,14 +263,19 @@ describe('scenario_check_drift: the check', () => {
     const r = await rig();
     const result = await runCheck(r);
     const lines = result.progress.map((entry) => entry.message ?? '');
-    // the client gets at most one notification a second, so the 20% that the 50% follows closely is not sent
+    // the client gets at most one notification a second: of the two frames of reading the endpoints
+    // (20% at 0.5 s, 50% at 1 s) the one that lands outside the window of the start is sent, which
+    // depends on the milliseconds of the start; exactly one of them is
     expect(lines).toEqual(
       expect.arrayContaining([
         'Starting the drift check',
-        'Drift check: reading the endpoints of the reference (50%)',
         'Drift check: comparing with the scenario (60%)',
       ]),
     );
+    const reading = lines.filter((line) =>
+      /^Drift check: reading the endpoints of the reference \((20|50)%\)$/u.test(line),
+    );
+    expect(reading).toHaveLength(1);
     const percent = (line: string): number => Number(/\((\d+)%\)/u.exec(line)?.[1] ?? 0);
     const seen = lines.filter((line) => /\(\d+%\)/u.test(line)).map(percent);
     expect(seen).toEqual([...seen].sort((a, b) => a - b));

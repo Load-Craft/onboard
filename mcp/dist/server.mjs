@@ -27484,7 +27484,7 @@ var CHANNELS = {
     serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
     clientTypes: [],
     terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
-    replay: { "mode": "none" },
+    replay: { "mode": "state", "once": true },
     closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post", "parameter": "run_id", "source": "request" }],
@@ -68068,7 +68068,7 @@ function stepsText2(suggestion, t) {
   return KINDS.has(suggestion.patternType) ? `[${t(`suggest.type.${suggestion.patternType}`)}] ${steps}` : steps;
 }
 var RUNG_STEPS = 5;
-var RUNG_NOTE_LIMIT = 150;
+var RUNG_NOTE_LIMIT = 200;
 var RUNG_INDENT = INDENT10;
 var NOTE_INDENT = INDENT10 + INDENT10;
 var startsWith = (steps, prefix) => prefix.length < steps.length && prefix.every((step2, index) => steps[index] === step2);
@@ -68233,7 +68233,13 @@ function withUniqueNames(suggestions) {
   });
   return { ...suggestions, baskets };
 }
-var noteMasked = (ctx, note) => inline(maskText(ctx.secrets.scrub(note)).text, NOTE_LIMIT2);
+var noteMasked = (ctx, note) => inline(maskText(ctx.secrets.scrub(leftOutFirst(note))).text, NOTE_LIMIT2);
+var LEFT_OUT = "Left out of this journey:";
+function leftOutFirst(note) {
+  const at = note.indexOf(LEFT_OUT);
+  if (at <= 0) return note;
+  return `${note.slice(at).trim()} ${note.slice(0, at).trim()}`;
+}
 var labelOf = (endpoint2) => {
   const summary2 = endpoint2.summary?.trim() ?? "";
   return summary2 === "" ? `${endpoint2.method} ${endpoint2.path}` : summary2;

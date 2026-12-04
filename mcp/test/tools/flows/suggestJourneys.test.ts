@@ -349,6 +349,39 @@ describe('flows_suggest_journeys', () => {
     expect(JSON.stringify(structured(result).data)).not.toContain('hunter2Zq9x');
   });
 
+  // QA #2550 5.1: the generator explains the rung first and lists what it left out last, past
+  // where a note is cut; the left-out operations are what the person needs before building.
+  it('shows what a rung leaves out even when the note is long', async () => {
+    const preamble =
+      'Journey slice (deterministic) cut at the milestone; dependency-closed: every identifier a step ' +
+      'takes in its path is returned by a step before it, every other value of its path is returned by ' +
+      'a step before it or given by the documentation, and an id a step requires comes from a step ' +
+      'before it whenever a step of the slice returns it.';
+    const rg = await rig({
+      ...WORLD,
+      heuristic: [
+        {
+          name: 'Login smoke',
+          description: 'Log in.',
+          operations: ['login'],
+          pattern: 'journey_slice',
+          reasoning: 'Ends at the login milestone.',
+        },
+        {
+          name: 'Login + Checkout',
+          description: 'Log in, fill the cart and pay.',
+          operations: ['login', 'add_cart_item', 'checkout'],
+          pattern: 'journey_slice',
+          reasoning: `${preamble} Left out of this journey: 1 operation(s) -- GET /orders/{id} (no operation before it in the journey returns the {id} its path takes).`,
+        },
+      ],
+    });
+    const result = await rg.r.call('flows_suggest_journeys', { refine: false });
+    expect(result.isError, result.text).toBe(false);
+    const flat = result.text.replace(/\s+/gu, ' ');
+    expect(flat).toContain('Left out of this journey: 1 operation(s) -- GET /orders/{id}');
+  });
+
   // A note is the model's text read by the stricter rule: a word after a keyword is masked in it, but
   // only there. Registered, it was cut out of the names and steps of every later proposal too.
   it('masks a note in the note only: the names of the other proposals stay', async () => {

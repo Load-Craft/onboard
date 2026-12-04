@@ -2951,7 +2951,7 @@ export const CHANNELS = {
     serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
     clientTypes: [],
     terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
-    replay: {"mode":"none"},
+    replay: {"mode":"state","once":true},
     closeCodes: {"4001":"Handshake: no or invalid credentials, or an API token in ?token=.","4003":"Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.","4404":"Handshake: run not known to this process and no ?project_id= names its project."},
     requiresOrigin: false,
     startedBy: [{"field":"run_id","operationId":"generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post","parameter":"run_id","source":"response"},{"field":"run_id","operationId":"regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post","parameter":"run_id","source":"request"}],

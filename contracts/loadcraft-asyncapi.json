@@ -626,7 +626,8 @@
         "4404": "Handshake: run not known to this process and no ?project_id= names its project."
       },
       "x-replay": {
-        "mode": "none"
+        "mode": "state",
+        "once": true
       },
       "x-requires-origin": false,
       "x-started-by": [

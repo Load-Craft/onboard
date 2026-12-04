@@ -122,7 +122,20 @@ function withUniqueNames(suggestions: Suggestions): Suggestions {
  * in the note alone; nothing found in it is registered.
  */
 const noteMasked = (ctx: ToolContext, note: string): string =>
-  inline(maskText(ctx.secrets.scrub(note)).text, NOTE_LIMIT);
+  inline(maskText(ctx.secrets.scrub(leftOutFirst(note))).text, NOTE_LIMIT);
+
+/** How the generator opens the list of operations a rung of the ladder leaves out. */
+const LEFT_OUT = 'Left out of this journey:';
+
+/**
+ * The note with the operations the rung leaves out in front: the generator explains the rung first
+ * and lists them last, past where a note is cut, and they are what the person needs before building.
+ */
+function leftOutFirst(note: string): string {
+  const at = note.indexOf(LEFT_OUT);
+  if (at <= 0) return note;
+  return `${note.slice(at).trim()} ${note.slice(0, at).trim()}`;
+}
 
 const labelOf = (endpoint: EndpointRef): string => {
   const summary = endpoint.summary?.trim() ?? '';
