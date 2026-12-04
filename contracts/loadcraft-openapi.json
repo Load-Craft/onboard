@@ -9824,7 +9824,8 @@
             ]
           },
           "effective_protected": {
-            "description": "Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent",
+            "default": false,
+            "description": "Whether runs and writes on this environment are treated as protected: its own protected flag or its parent's",
             "title": "Effective Protected",
             "type": "boolean"
           },
@@ -9838,7 +9839,7 @@
                 "type": "null"
               }
             ],
-            "description": "The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none",
+            "description": "Workload caps runs on this environment are held to: its own when it sets max_vu or max_rps, else its parent's when the parent does; sensitive-named entries masked",
             "title": "Effective Workload Caps"
           },
           "environment_id": {
@@ -9904,9 +9905,7 @@
           "targets",
           "auth",
           "headers",
-          "variables",
-          "effective_protected",
-          "effective_workload_caps"
+          "variables"
         ],
         "title": "EffectiveEnvironmentResponse",
         "type": "object"
@@ -10488,7 +10487,8 @@
             "title": "Description"
           },
           "effective_protected": {
-            "description": "Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent",
+            "default": false,
+            "description": "Whether runs and writes on this environment are treated as protected: its own protected flag or its parent's (what run admission, account provisioning and test-connection decide by)",
             "title": "Effective Protected",
             "type": "boolean"
           },
@@ -10502,7 +10502,7 @@
                 "type": "null"
               }
             ],
-            "description": "The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none",
+            "description": "Workload caps runs on this environment are held to: its own when it sets max_vu or max_rps, else its parent's when the parent does; masked like workload_caps",
             "title": "Effective Workload Caps"
           },
           "frontend_url": {
@@ -10623,9 +10623,7 @@
           "auth_config",
           "variables",
           "is_active",
-          "is_default",
-          "effective_protected",
-          "effective_workload_caps"
+          "is_default"
         ],
         "title": "EnvironmentResponse",
         "type": "object"
@@ -15217,7 +15215,7 @@
         "description": "Something a version restore could not bring back.",
         "properties": {
           "code": {
-            "description": "source_endpoints_not_restored: the restore moved the flow back to another spec version; `endpoints` of that version have no counterpart in the version the flow was on and no restored step uses them, so any of them that was a source endpoint is no longer one. spec_version_missing: the restored steps are bound to a spec version that no longer exists; openapi_spec_id unchanged. spec_versions_mixed: the restored steps are bound to more than one spec version; openapi_spec_id unchanged, migrate the flow to bring them onto one.",
+            "description": "source_endpoints_not_restored: the restore moved the flow back to another spec version; `endpoints` of that version were used by steps of other versions of the flow, have no counterpart in the version the flow was on and no restored step uses them, so any of them that was a source endpoint is no longer one. A source endpoint no step used is not recorded by versions: when one may have been lost the message says so and `endpoints` may be empty. spec_version_missing: the restored steps are bound to a spec version that no longer exists; openapi_spec_id unchanged. spec_versions_mixed: the restored steps are bound to more than one spec version; openapi_spec_id unchanged, migrate the flow to bring them onto one.",
             "enum": [
               "source_endpoints_not_restored",
               "spec_version_missing",
@@ -49596,7 +49594,7 @@
                 }
               }
             },
-            "description": "Default first, then by name. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps."
+            "description": "Default first, then by name. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps."
           },
           "401": {
             "content": {
@@ -49701,7 +49699,7 @@
                 }
               }
             },
-            "description": "Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps."
+            "description": "Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps."
           },
           "400": {
             "content": {
@@ -49823,7 +49821,7 @@
                 }
               }
             },
-            "description": "null if no default. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps."
+            "description": "null if no default. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps."
           },
           "401": {
             "content": {
@@ -50043,7 +50041,7 @@
                 }
               }
             },
-            "description": "Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps."
+            "description": "Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps."
           },
           "400": {
             "content": {
@@ -59785,7 +59783,7 @@
                 }
               }
             },
-            "description": "detail string: dataset empty/unreadable or too small for workload, slot unfilled, configuration cannot drive a run, environment header unread by the bundle, think-time binding refused. Body {error, message, detail}: production plan cannot be fitted (global handler). Also HTTPValidationError."
+            "description": "detail string: dataset empty/unreadable or too small for workload, slot unfilled or its file-name dataset missing slot columns, configuration cannot drive a run, environment header unread by the bundle, think-time binding refused. Body {error, message, detail}: production plan cannot be fitted (global handler). Also HTTPValidationError."
           },
           "500": {
             "description": "Production source inconsistent. detail: {error, message}; error: snapshot_artifact_missing | snapshot_changed | scenario_cut_unresolved."
@@ -75376,7 +75374,7 @@
                 }
               }
             },
-            "description": "Stored token undecryptable (\"Token error: …\"); git missing or timed out (120 s)."
+            "description": "Stored token undecryptable (\"Token error: …\") or not submitted yet (awaiting_token); git missing or timed out (120 s)."
           },
           "401": {
             "content": {
@@ -75826,7 +75824,7 @@
                 }
               }
             },
-            "description": "Stored token undecryptable (\"Token error: …\"); clone failed (bad token, empty repo_url, missing branch); git missing or timed out. Clone/git failure sets sync_status error and logs a history event."
+            "description": "Stored token undecryptable (\"Token error: …\") or not submitted yet (awaiting_token); clone failed (bad token, empty repo_url, missing branch); git missing or timed out. Clone/git failure sets sync_status error and logs a history event."
           },
           "401": {
             "content": {
@@ -75972,7 +75970,7 @@
                 }
               }
             },
-            "description": "Stored token undecryptable (\"Token error: …\"); clone, branch, commit or push failed; git missing or timed out. Git failure sets sync_status error and logs a history event."
+            "description": "Stored token undecryptable (\"Token error: …\") or not submitted yet (awaiting_token); clone, branch, commit or push failed; git missing or timed out. Git failure sets sync_status error and logs a history event."
           },
           "401": {
             "content": {
@@ -76069,11 +76067,15 @@
                     "auto_sync_enabled": {
                       "type": "boolean"
                     },
+                    "awaiting_token": {
+                      "description": "Repo stored, token not submitted (POST /connect placeholder, device code pending) or undecryptable; next: POST /connect/token.",
+                      "type": "boolean"
+                    },
                     "branch": {
                       "type": "string"
                     },
                     "connected": {
-                      "description": "Integration record exists; true even while device-code auth is pending.",
+                      "description": "True only with a working token (submitted via POST /connect/token).",
                       "type": "boolean"
                     },
                     "created_at": {
@@ -76129,6 +76131,7 @@
                     }
                   },
                   "required": [
+                    "awaiting_token",
                     "connected",
                     "sync_status"
                   ],
@@ -76137,7 +76140,7 @@
                 }
               }
             },
-            "description": "Without integration: only connected=false, sync_status=not_configured."
+            "description": "Without integration: only connected=false, awaiting_token=false, sync_status=not_configured. With one: its fields, connected=true only with a working token; else awaiting_token=true (repo stored by POST /connect, token not submitted or undecryptable): POST /connect/token."
           },
           "401": {
             "description": "detail string: 'Authentication required for project access' or token error."
@@ -76175,7 +76178,7 @@
     },
     "/api/v1/projects/{project_id}/github/webhook": {
       "post": {
-        "description": "Nothing imported; counts changed paths. With auto_sync_enabled and changes: clones the branch, records HEAD as last_synced_commit (sync_status idle, or error on failure). Owner role.",
+        "description": "Nothing imported; counts changed paths. With auto_sync_enabled and changes: clones the branch, records HEAD as last_synced_commit (sync_status idle, or error on failure); while the token is awaited (POST /connect/token) nothing is pulled and message says so. Owner role.",
         "operationId": "github_webhook_api_v1_projects__project_id__github_webhook_post",
         "parameters": [
           {

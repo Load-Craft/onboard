@@ -65,6 +65,7 @@ export const LINKED: GithubStatus = {
   id: '0d0c7034-0007-4000-8000-000000000001',
   project_id: '0d0c7034-0007-4000-8000-000000000002',
   connected: true,
+  awaiting_token: false,
   repo_url: 'https://github.com/acme/shop-load',
   branch: 'main',
   hostname: 'github.com',
@@ -78,7 +79,11 @@ export const LINKED: GithubStatus = {
 };
 
 /** The answer of a project with no link. */
-export const NOT_LINKED: GithubStatus = { connected: false, sync_status: 'not_configured' };
+export const NOT_LINKED: GithubStatus = {
+  connected: false,
+  awaiting_token: false,
+  sync_status: 'not_configured',
+};
 
 interface Stored<T> {
   readonly id: string;
@@ -181,6 +186,7 @@ export function registerGithubRoutes(fake: Fake): void {
     const next: GithubStatus = {
       ...(kept ? had : {}),
       connected: kept,
+      awaiting_token: false,
       repo_url: body.repo_url,
       branch: body.branch ?? 'main',
       hostname: body.hostname ?? 'github.com',

@@ -4981,7 +4981,7 @@ export interface paths {
         put?: never;
         /**
          * Process a GitHub push event
-         * @description Nothing imported; counts changed paths. With auto_sync_enabled and changes: clones the branch, records HEAD as last_synced_commit (sync_status idle, or error on failure). Owner role.
+         * @description Nothing imported; counts changed paths. With auto_sync_enabled and changes: clones the branch, records HEAD as last_synced_commit (sync_status idle, or error on failure); while the token is awaited (POST /connect/token) nothing is pulled and message says so. Owner role.
          */
         post: operations["github_webhook_api_v1_projects__project_id__github_webhook_post"];
         delete?: never;
@@ -11225,14 +11225,15 @@ export interface components {
             conformance_summary?: components["schemas"]["ConformanceSummary"] | null;
             /**
              * Effective Protected
-             * @description Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent
+             * @description Whether runs and writes on this environment are treated as protected: its own protected flag or its parent's
+             * @default false
              */
             effective_protected: boolean;
             /**
              * Effective Workload Caps
-             * @description The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none
+             * @description Workload caps runs on this environment are held to: its own when it sets max_vu or max_rps, else its parent's when the parent does; sensitive-named entries masked
              */
-            effective_workload_caps: {
+            effective_workload_caps?: {
                 [key: string]: unknown;
             } | null;
             /**
@@ -11593,14 +11594,15 @@ export interface components {
             description?: string | null;
             /**
              * Effective Protected
-             * @description Whether runs on this environment need the confirmation and are held to effective_workload_caps: its own flag, or inherited from its parent
+             * @description Whether runs and writes on this environment are treated as protected: its own protected flag or its parent's (what run admission, account provisioning and test-connection decide by)
+             * @default false
              */
             effective_protected: boolean;
             /**
              * Effective Workload Caps
-             * @description The workload caps runs on this environment are held to when effective_protected: its own caps, or inherited from its parent; same shape as workload_caps ({max_vu, max_rps}); null when it sets none
+             * @description Workload caps runs on this environment are held to: its own when it sets max_vu or max_rps, else its parent's when the parent does; masked like workload_caps
              */
-            effective_workload_caps: {
+            effective_workload_caps?: {
                 [key: string]: unknown;
             } | null;
             /** Frontend Url */
@@ -13745,7 +13747,7 @@ export interface components {
         FlowRestoreWarning: {
             /**
              * Code
-             * @description source_endpoints_not_restored: the restore moved the flow back to another spec version; `endpoints` of that version have no counterpart in the version the flow was on and no restored step uses them, so any of them that was a source endpoint is no longer one. spec_version_missing: the restored steps are bound to a spec version that no longer exists; openapi_spec_id unchanged. spec_versions_mixed: the restored steps are bound to more than one spec version; openapi_spec_id unchanged, migrate the flow to bring them onto one.
+             * @description source_endpoints_not_restored: the restore moved the flow back to another spec version; `endpoints` of that version were used by steps of other versions of the flow, have no counterpart in the version the flow was on and no restored step uses them, so any of them that was a source endpoint is no longer one. A source endpoint no step used is not recorded by versions: when one may have been lost the message says so and `endpoints` may be empty. spec_version_missing: the restored steps are bound to a spec version that no longer exists; openapi_spec_id unchanged. spec_versions_mixed: the restored steps are bound to more than one spec version; openapi_spec_id unchanged, migrate the flow to bring them onto one.
              * @enum {string}
              */
             code: "source_endpoints_not_restored" | "spec_version_missing" | "spec_versions_mixed";
@@ -30790,7 +30792,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Default first, then by name. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps. */
+            /** @description Default first, then by name. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -30854,7 +30856,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps. */
+            /** @description Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -30923,7 +30925,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description null if no default. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps. */
+            /** @description null if no default. Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -30984,7 +30986,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps. */
+            /** @description Masked: URL userinfo; auth_config values except header_name; sensitive-named entries of default_headers, variables, workload_caps, effective_workload_caps. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36322,7 +36324,7 @@ export interface operations {
                     "application/json": components["schemas"]["RunRefusal"];
                 };
             };
-            /** @description detail string: dataset empty/unreadable or too small for workload, slot unfilled, configuration cannot drive a run, environment header unread by the bundle, think-time binding refused. Body {error, message, detail}: production plan cannot be fitted (global handler). Also HTTPValidationError. */
+            /** @description detail string: dataset empty/unreadable or too small for workload, slot unfilled or its file-name dataset missing slot columns, configuration cannot drive a run, environment header unread by the bundle, think-time binding refused. Body {error, message, detail}: production plan cannot be fitted (global handler). Also HTTPValidationError. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -44082,7 +44084,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Stored token undecryptable ("Token error: …"); git missing or timed out (120 s). */
+            /** @description Stored token undecryptable ("Token error: …") or not submitted yet (awaiting_token); git missing or timed out (120 s). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -44311,7 +44313,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Stored token undecryptable ("Token error: …"); clone failed (bad token, empty repo_url, missing branch); git missing or timed out. Clone/git failure sets sync_status error and logs a history event. */
+            /** @description Stored token undecryptable ("Token error: …") or not submitted yet (awaiting_token); clone failed (bad token, empty repo_url, missing branch); git missing or timed out. Clone/git failure sets sync_status error and logs a history event. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -44394,7 +44396,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Stored token undecryptable ("Token error: …"); clone, branch, commit or push failed; git missing or timed out. Git failure sets sync_status error and logs a history event. */
+            /** @description Stored token undecryptable ("Token error: …") or not submitted yet (awaiting_token); clone, branch, commit or push failed; git missing or timed out. Git failure sets sync_status error and logs a history event. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -44454,7 +44456,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Without integration: only connected=false, sync_status=not_configured. */
+            /** @description Without integration: only connected=false, awaiting_token=false, sync_status=not_configured. With one: its fields, connected=true only with a working token; else awaiting_token=true (repo stored by POST /connect, token not submitted or undecryptable): POST /connect/token. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -44462,8 +44464,10 @@ export interface operations {
                 content: {
                     "application/json": {
                         auto_sync_enabled?: boolean;
+                        /** @description Repo stored, token not submitted (POST /connect placeholder, device code pending) or undecryptable; next: POST /connect/token. */
+                        awaiting_token: boolean;
                         branch?: string;
-                        /** @description Integration record exists; true even while device-code auth is pending. */
+                        /** @description True only with a working token (submitted via POST /connect/token). */
                         connected: boolean;
                         created_at?: string | null;
                         has_webhook_secret?: boolean;

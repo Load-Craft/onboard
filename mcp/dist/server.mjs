@@ -27375,12 +27375,12 @@ var CHANNELS = {
   analysis: {
     address: "/ws/gatling-analysis/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-analysis:progress", "gatling-analysis:complete", "gatling-analysis:error"],
     clientTypes: [],
     terminalFrames: ["gatling-analysis:complete", "gatling-analysis:error"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "analyze_execution_async_api_v1_projects__project_id__gatling_executions__execution_id__analyze_async_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "gatling-analysis:progress": "payload", "gatling-analysis:complete": "payload", "gatling-analysis:error": "payload" },
@@ -27390,12 +27390,12 @@ var CHANNELS = {
   batch: {
     address: "/ws/batch-generation/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["batch-generation:basket-progress", "batch-generation:basket-complete", "batch-generation:basket-error", "batch-generation:complete", "batch-generation:error"],
     clientTypes: [],
     terminalFrames: ["batch-generation:complete", "batch-generation:error"],
     replay: { "mode": "events" },
-    closeCodes: { "4404": "Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found." },
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Unknown run (server restarted or run expired); sent after accept, right after a BatchError with reason run_not_found." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "batch_generate_flows_api_v1_projects__project_id__flow_suggestions_batch_generate_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "batch-generation:basket-progress": "payload", "batch-generation:basket-complete": "payload", "batch-generation:basket-error": "payload", "batch-generation:complete": "payload", "batch-generation:error": "payload" },
@@ -27420,12 +27420,12 @@ var CHANNELS = {
   execution: {
     address: "/ws/executions/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["execution:api_request", "api_request", "execution:api_response", "api_response", "execution:execution_complete", "execution_complete", "heartbeat"],
     clientTypes: [],
     terminalFrames: ["execution:execution_complete", "execution_complete"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not found." },
     requiresOrigin: false,
     startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "run_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "execution:api_request": "flat", "api_request": "flat", "execution:api_response": "flat", "api_response": "flat", "execution:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat" },
@@ -27435,12 +27435,12 @@ var CHANNELS = {
   flowGeneration: {
     address: "/ws/flow-generation/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["flow-generation:progress", "flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
     clientTypes: ["flow-generation:cancel"],
     terminalFrames: ["flow-generation:complete", "flow-generation:error", "flow-generation:cancelled"],
     replay: { "mode": "state" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not found." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "generate_flow_async_api_v1_projects__project_id__flows_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_flow_api_v1_projects__project_id__flows__flow_id__regenerate_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "flow-generation:progress": "payload", "flow-generation:complete": "payload", "flow-generation:error": "payload", "flow-generation:cancelled": "payload", "flow-generation:cancel": "flat" },
@@ -27450,12 +27450,12 @@ var CHANNELS = {
   gatlingExecution: {
     address: "/ws/gatling/executions/{execution_id}",
     params: ["execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
     clientTypes: [],
     terminalFrames: ["gatling:execution_complete", "execution_complete"],
     replay: { "mode": "none" },
-    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the project, an API token without the read scope or pinned to another project, project_id missing, or the execution not in that project.", "4404": "execution not found" },
     requiresOrigin: false,
     startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
     envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
@@ -27465,12 +27465,12 @@ var CHANNELS = {
   gatlingExecutionLive: {
     address: "/ws/gatling/executions/{execution_id}/live",
     params: ["execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling:status_update", "status_update", "gatling:log", "log", "gatling:execution_complete", "execution_complete", "heartbeat", "live_metrics", "live_per_request", "live_error"],
     clientTypes: [],
     terminalFrames: ["gatling:execution_complete", "execution_complete"],
     replay: { "mode": "none" },
-    closeCodes: { "4001": "token missing or shorter than 16 characters", "4003": "project_id missing, execution not in that project, or check failed", "4404": "execution not found" },
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the project, an API token without the read scope or pinned to another project, project_id missing, or the execution not in that project.", "4404": "execution not found" },
     requiresOrigin: false,
     startedBy: [{ "field": "id", "operationId": "start_execution_api_v1_projects__project_id__gatling_executions_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_composition_api_v1_projects__project_id__gatling_compositions__composition_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "execute_saved_run_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__execute_post", "parameter": "execution_id", "source": "response" }],
     envelopes: { "gatling:status_update": "flat", "status_update": "flat", "gatling:log": "flat", "log": "flat", "gatling:execution_complete": "flat", "execution_complete": "flat", "heartbeat": "flat", "live_metrics": "flat", "live_per_request": "flat", "live_error": "flat" },
@@ -27480,12 +27480,12 @@ var CHANNELS = {
   gatlingFeeder: {
     address: "/ws/gatling-feeder/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-feeder:progress", "gatling-feeder:complete", "gatling-feeder:error", "feeder.source_decided", "feeder.recipe_received", "feeder.budget_fallback", "feeder.validation_failed"],
     clientTypes: [],
     terminalFrames: ["gatling-feeder:complete", "gatling-feeder:error"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_single_feeder_column_api_v1_projects__project_id__gatling_feeders__feeder_id__regenerate_column_post", "parameter": "run_id", "source": "request" }],
     envelopes: { "gatling-feeder:progress": "payload", "gatling-feeder:complete": "payload", "gatling-feeder:error": "payload", "feeder.source_decided": "payload", "feeder.recipe_received": "payload", "feeder.budget_fallback": "payload", "feeder.validation_failed": "payload" },
@@ -27510,12 +27510,12 @@ var CHANNELS = {
   healthCheck: {
     address: "/ws/health-check/{session_id}",
     params: ["session_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["progress", "complete", "error", "cancelled"],
     clientTypes: ["cancel"],
     terminalFrames: ["complete", "error", "cancelled"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "session_id", "operationId": "trigger_health_check_api_scenarios__scenario_id__health_check_post", "parameter": "session_id", "source": "response" }],
     envelopes: { "progress": "flat", "complete": "flat", "error": "flat", "cancelled": "flat", "cancel": "flat" },
@@ -27540,12 +27540,12 @@ var CHANNELS = {
   payloadGen: {
     address: "/ws/payload-gen/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["payload-gen:progress", "payload-gen:complete", "payload-gen:error"],
     clientTypes: [],
     terminalFrames: ["payload-gen:complete", "payload-gen:error"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "generate_payloads_async_api_v1_projects__project_id__generate_payloads_async_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "payload-gen:progress": "payload", "payload-gen:complete": "payload", "payload-gen:error": "payload" },
@@ -27555,12 +27555,12 @@ var CHANNELS = {
   projectExecution: {
     address: "/ws/projects/{project_id}/executions/{execution_id}",
     params: ["project_id", "execution_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["heartbeat"],
     clientTypes: [],
     terminalFrames: [],
     replay: { "mode": "none" },
-    closeCodes: { "1008": "Token missing or under 16 chars, or run not found in project (before accept)", "1013": "100 connections server-wide or 10 for this execution (before accept)" },
+    closeCodes: { "1013": "100 connections server-wide or 10 for this execution (before accept)", "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: execution_id is not a functional run of project_id." },
     requiresOrigin: false,
     startedBy: [{ "field": "execution_id", "operationId": "execute_adhoc_api_v1_projects__project_id__execute_post", "parameter": "execution_id", "source": "response" }, { "field": "execution_id", "operationId": "retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post", "parameter": "execution_id", "source": "response" }],
     envelopes: { "heartbeat": "flat" },
@@ -27570,12 +27570,12 @@ var CHANNELS = {
   projectSetup: {
     address: "/ws/project-setup/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["project-setup:connected", "project-setup:snapshot", "project-setup:progress", "project-setup:log", "project-setup:readiness", "project-setup:analysis_complete", "project-setup:project_created", "project-setup:complete", "project-setup:error", "project-setup:pong"],
     clientTypes: ["project-setup:ping"],
     terminalFrames: ["project-setup:complete", "project-setup:error"],
     replay: { "mode": "state" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not found." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "analyze_project_setup_api_v1_project_setup_analyze_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "analyze_project_setup_for_project_api_v1_projects__project_id__setup_analyze_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "project-setup:connected": "payload", "project-setup:snapshot": "payload", "project-setup:progress": "payload", "project-setup:log": "payload", "project-setup:readiness": "payload", "project-setup:analysis_complete": "payload", "project-setup:project_created": "payload", "project-setup:complete": "payload", "project-setup:error": "payload", "project-setup:pong": "payload", "project-setup:ping": "flat" },
@@ -27585,12 +27585,12 @@ var CHANNELS = {
   refine: {
     address: "/ws/flow-suggestions-refine/{job_id}",
     params: ["job_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["flow-suggestions-refine:progress", "flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
     clientTypes: [],
     terminalFrames: ["flow-suggestions-refine:complete", "flow-suggestions-refine:error", "flow-suggestions-refine:cancelled"],
     replay: { "mode": "state" },
-    closeCodes: { "4404": "Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found." },
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Job unknown to this process (restart or expired); sent after a RefineError with reason job_not_found." },
     requiresOrigin: false,
     startedBy: [{ "field": "job_id", "operationId": "suggest_refined_api_v1_projects__project_id__flow_suggestions_refine_post", "parameter": "job_id", "source": "response" }],
     envelopes: { "flow-suggestions-refine:progress": "payload", "flow-suggestions-refine:complete": "payload", "flow-suggestions-refine:error": "payload", "flow-suggestions-refine:cancelled": "payload" },
@@ -27600,12 +27600,12 @@ var CHANNELS = {
   scenario: {
     address: "/ws/gatling-scenario/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["gatling-scenario:progress", "gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
     clientTypes: [],
     terminalFrames: ["gatling-scenario:complete", "gatling-scenario:error", "gatling-scenario:cancelled"],
     replay: { "mode": "state", "once": true },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "generate_scenario_async_api_v1_projects__project_id__gatling_scenarios_generate_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "regenerate_scenario_async_api_v1_projects__project_id__gatling_scenarios__scenario_id__regenerate_async_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "gatling-scenario:progress": "payload", "gatling-scenario:complete": "payload", "gatling-scenario:error": "payload", "gatling-scenario:cancelled": "payload" },
@@ -27615,12 +27615,12 @@ var CHANNELS = {
   testTypes: {
     address: "/ws/test-types/{run_id}",
     params: ["run_id"],
-    security: [],
+    security: ["bearerToken", "sessionCookie"],
     serverTypes: ["test-types:progress", "test-types:complete", "test-types:error"],
     clientTypes: [],
     terminalFrames: ["test-types:complete", "test-types:error"],
     replay: { "mode": "none" },
-    closeCodes: {},
+    closeCodes: { "4001": "Handshake: no or invalid credentials, or an API token in ?token=.", "4003": "Handshake: not a viewer of the run's project, an API token without the read scope or pinned to another project.", "4404": "Handshake: run not known to this process and no ?project_id= names its project." },
     requiresOrigin: false,
     startedBy: [{ "field": "run_id", "operationId": "suggest_test_types_async_api_v1_projects__project_id__test_types_suggest_async_post", "parameter": "run_id", "source": "response" }, { "field": "run_id", "operationId": "generate_test_types_async_api_v1_projects__project_id__test_types_generate_async_post", "parameter": "run_id", "source": "response" }],
     envelopes: { "test-types:progress": "payload", "test-types:complete": "payload", "test-types:error": "payload" },
@@ -27630,11 +27630,9 @@ var CHANNELS = {
 };
 
 // src/ws/url.ts
-var IDENTITY_NOT_DECLARED = /* @__PURE__ */ new Set(["gatlingExecution"]);
 function channelRequirement(channel) {
   const { security, requiresOrigin } = CHANNELS[channel];
   if (requiresOrigin) return "identity_and_origin";
-  if (IDENTITY_NOT_DECLARED.has(channel)) return "identity";
   return security.includes("bearerToken") ? "identity" : "none";
 }
 var PLACEHOLDER = /\{([a-z_]+)\}/g;
@@ -29101,10 +29099,12 @@ var Found = class {
    * sentence after a keyword is a word, not a value. Text of a third party (a log line, a body, an
    * error of the target) is read without this, by the stricter rule.
    */
-  constructor(documentation2 = false) {
+  constructor(documentation2 = false, names4 = /* @__PURE__ */ new Set()) {
     this.documentation = documentation2;
+    this.names = names4;
   }
   documentation;
+  names;
   #values = /* @__PURE__ */ new Set();
   add(value2) {
     const trimmed2 = value2.trim();
@@ -29351,6 +29351,59 @@ var PROSE_NOUNS = /* @__PURE__ */ new Set([
 function isProseWord(value2) {
   return PROSE_NOUNS.has(value2.toLowerCase());
 }
+var HTTP_METHOD = /^(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|TRACE|CONNECT)$/u;
+var OPERATION_PATH = /^\s+(?:\/|\{|https?:\/\/)/u;
+var COMPOUND_TAIL = /^((?:-[A-Za-z][a-z]*)+)(?![\p{L}\p{N}_+/=-]|\.[\p{L}\p{N}])/u;
+var COMPOUND_WORDS = /* @__PURE__ */ new Set([
+  "based",
+  "protected",
+  "less",
+  "free",
+  "reset",
+  "resets",
+  "change",
+  "changed",
+  "recovery",
+  "forgotten",
+  "expired",
+  "expiry",
+  "expiration",
+  "policy",
+  "strength",
+  "rotation",
+  "refresh",
+  "exchange",
+  "auth",
+  "authentication",
+  "authenticated",
+  "login",
+  "grant",
+  "flow",
+  "endpoint",
+  "field",
+  "form",
+  "header",
+  "cookie",
+  "manager",
+  "storage",
+  "store",
+  "holder",
+  "required",
+  "validation",
+  "verification",
+  "confirmation",
+  "request",
+  "response",
+  "secured",
+  "hash",
+  "hashed",
+  "hashing"
+]);
+function isCompoundTail(rest2, documentation2) {
+  const tail = COMPOUND_TAIL.exec(rest2)?.[1];
+  if (tail === void 0) return false;
+  return documentation2 || COMPOUND_WORDS.has(tail.slice(1).split("-")[0]?.toLowerCase() ?? "");
+}
 var FILLER_WORDS = 3;
 var WORD2 = /[\p{L}\p{N}_+/=.-]+/gu;
 function maskNearKeywords(text13, found) {
@@ -29359,6 +29412,7 @@ function maskNearKeywords(text13, found) {
     const at2 = keyword.index ?? 0;
     const from = at2 + keyword[0].length;
     if (text13.charAt(at2 - 1) === ".") continue;
+    if (isCompoundTail(text13.slice(from), found.documentation)) continue;
     if (text13.charAt(at2 - 1) === "/" || text13.charAt(from) === "/") {
       if (text13.charAt(from) === "/") {
         const segment = PATH_SEGMENT.exec(text13.slice(from + 1))?.[0] ?? "";
@@ -29379,6 +29433,8 @@ function maskNearKeywords(text13, found) {
         stated = true;
         continue;
       }
+      const operation = HTTP_METHOD.test(value2) && OPERATION_PATH.test(text13.slice(word.index + word[0].length));
+      if (operation || found.names.has(value2)) break;
       if (value2.length >= 4 && (stated || !isProseWord(value2)) && !AUTH_SCHEME.test(value2) && !value2.includes(REDACTED.slice(1, -1)) && !(found.documentation && PLAIN_WORD.test(value2))) {
         hits.push([word.index, word.index + value2.length]);
       }
@@ -29432,7 +29488,7 @@ function maskPairs(text13, found, depth) {
   });
 }
 function maskText(text13, options3 = {}) {
-  const found = new Found(options3.documentation === true);
+  const found = new Found(options3.documentation === true, new Set(options3.names ?? []));
   return found.done(maskString(readableText(text13), found, 0));
 }
 var FORM = /^[^\s=&]+=[^\s&]*(?:&[^\s=&]+=[^\s&]*)*$/u;
@@ -29452,7 +29508,7 @@ function maskBase64(value2, found, depth) {
     found.add(plain4);
     return REDACTED;
   }
-  const inner = new Found(found.documentation);
+  const inner = new Found(found.documentation, found.names);
   if (maskString(plain4, inner, depth) !== plain4 || inner.size > 0) {
     found.add(value2);
     return REDACTED;
@@ -29875,6 +29931,9 @@ async function hasCapability(http, name2) {
   const meta2 = await getMeta(http);
   return (meta2.capabilities ?? []).includes(name2);
 }
+function lacksField(name2) {
+  return tooOld("capability", `the server does not send "${name2}"`, { capability: name2 });
+}
 async function requireCapability(http, name2, advice) {
   const meta2 = await getMeta(http);
   if ((meta2.capabilities ?? []).includes(name2)) return;
@@ -30177,7 +30236,8 @@ function createLinks(appUrl) {
     ),
     compare: (pid, a, b) => link("link.compare", project(pid, `/gatling/executions/compare?compare=${enc(a)},${enc(b)}`)),
     projects: () => link("link.projects", `${base3}/projects`, true),
-    flows: (pid) => link("link.flows", project(pid, "/flows"), true)
+    flows: (pid) => link("link.flows", project(pid, "/flows"), true),
+    githubSync: (pid) => link("link.githubSync", project(pid, "/gatling/github"), true)
   };
 }
 
@@ -32279,20 +32339,13 @@ var LOG_META = {
   },
   "github_connect": {
     "module": "github",
-    "level": 3,
-    "class": "write",
+    "level": 1,
+    "class": "read",
     "log": {
-      "args": "Connect the project to {repo}",
-      "result": "linked to {repo}"
+      "args": "",
+      "result": "needs the web app"
     },
-    "undo": [
-      {
-        "tool": "github_disconnect",
-        "how": "",
-        "for": "inverse",
-        "level": 3
-      }
-    ]
+    "undo": []
   },
   "github_plan_push": {
     "module": "github",
@@ -32337,7 +32390,7 @@ var LOG_META = {
         "tool": "github_connect",
         "how": "connect again (token needed)",
         "for": "inverse",
-        "level": 3
+        "level": 1
       }
     ]
   }
@@ -34332,10 +34385,35 @@ function fromDictionary(error2, t) {
     cause: error2
   });
 }
+var REFUSAL_HEADER = /^Generated flow failed (\d+) hard-validation check\(s\):$/u;
+var REFUSAL_CHECK = /^ {2}- (\[[A-Za-z][A-Za-z0-9_]*\] \S.*)$/u;
+var REFUSAL_CHECKS = 5;
+var REFUSAL_CHECK_LIMIT = 600;
+function hardValidationChecks(text13) {
+  const [header2, ...lines2] = text13.trimEnd().split(/\r?\n/u);
+  const count2 = REFUSAL_HEADER.exec(header2 ?? "")?.[1];
+  if (count2 === void 0 || Number(count2) !== lines2.length) return [];
+  const checks = lines2.map((line2) => REFUSAL_CHECK.exec(line2)?.[1]);
+  return checks.every((check) => check !== void 0) ? checks : [];
+}
+function refusedByValidation(text13) {
+  return text13 !== null && text13 !== void 0 && hardValidationChecks(text13).length > 0;
+}
 function withheldJobText(ctx, source, text13) {
   if (text13 === null || text13 === void 0 || text13.trim() === "") return void 0;
   ctx.log.warn("backend error text", { source, text: cutForLog(text13) });
   return ctx.t("error.jobText.withheld");
+}
+function flowJobText(ctx, source, text13) {
+  const withheld = withheldJobText(ctx, source, text13);
+  const checks = withheld === void 0 ? [] : hardValidationChecks(text13 ?? "");
+  if (checks.length === 0 || ctx.secrets.incomplete) return withheld;
+  const shown5 = checks.slice(0, REFUSAL_CHECKS).map((check) => inline(shapeMasked(ctx.secrets.scrub(check)), REFUSAL_CHECK_LIMIT));
+  const more2 = checks.length - shown5.length;
+  return ctx.t("error.jobText.refused", {
+    checks: shown5.join(" \xB7 "),
+    more: more2 > 0 ? ctx.t("error.jobText.refusedMore", { count: more2 }) : ""
+  });
 }
 var shapeMasked = (text13) => maskText(text13, { documentation: true }).text;
 function maskShapes2(value2, depth = 0) {
@@ -35855,6 +35933,7 @@ var en = {
   "link.compare": "Comparison",
   "link.projects": "Projects",
   "link.flows": "Flows",
+  "link.githubSync": "GitHub Sync",
   "operation.channelUnavailable": "The live channel is unavailable; checking the result every 5 s.",
   "operation.progressNote": "{message} {note}",
   "operation.running.state": "The operation is still running in LoadCraft: {operation}.",
@@ -35875,6 +35954,7 @@ var en = {
   "error.token_scope_missing.hint": 'Tell the user: create a new API token in LoadCraft (Account \u2192 API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
   "error.needs_browser_session.message": "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
   "error.needs_browser_session.hint": "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account \u2192 API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
+  "error.needs_browser_session.hint.github_connect": "Nothing was read or sent. Tell the user to connect the repository in the LoadCraft web app, signed in: GitHub Sync of the project, {link}. No token file is needed for it. Do not retry, not with another token or a new token either: no API token may connect GitHub.",
   "error.not_found.message": "LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.",
   "error.not_found.hint": "Check the identifier, or list the items first and pick one from the list.{available}",
   "error.ambiguous.message": 'More than one {kind} matches "{name}".',
@@ -36291,8 +36371,6 @@ var en = {
   "error.invalid_arguments.rule.regenerate_expand_above_current": "for mode=expand, rows must be above the current row count of the dataset",
   "error.invalid_arguments.rule.regenerate_column_config_key": "config.{key} is not a setting of source {source}; it takes: {allowed}",
   "error.invalid_arguments.rule.regenerate_column_config_none": "config.{key} is not a setting of source {source}; it takes none",
-  "error.invalid_arguments.rule.github_connect_repo": "repo must be owner/name or an https address on github.com (https://github.com/owner/name), without a login, query or fragment",
-  "error.invalid_arguments.rule.github_connect_branch": "branch is not a branch name (no spaces, control characters, or any of ~ ^ : ? * [ \\)",
   "error.invalid_arguments.rule.flows_delete_one_of": "give flow_ids or names, not both",
   "error.invalid_arguments.rule.flows_delete_none": "name the flows: flow_ids or names",
   "error.invalid_arguments.rule.flows_delete_too_many": "one call names at most 100 flows",
@@ -36345,6 +36423,8 @@ var en = {
   "error.unknown.withheld": "LoadCraft refused the request (HTTP {status}, {code}). The backend text is not shown for this status.",
   "error.detail.withheld": "not shown for this status",
   "error.jobText.withheld": "the text of LoadCraft is not shown to you",
+  "error.jobText.refused": "LoadCraft's validation refused the flow it built: {checks}{more}",
+  "error.jobText.refusedMore": " (+{count})",
   "error.unknown.hint": "Show the user this message; change the input if it names a problem with it, otherwise do not repeat the call.",
   "error.internal_error.message": "The step failed for a reason the plugin does not describe.",
   "error.internal_error.hint": "Retry once; if it happens again, run /loadcraft:doctor.",
@@ -36557,11 +36637,13 @@ var en = {
   "suggest.type.journey_slice": "rung",
   "suggest.unordered": "Steps joined by \xB7 are a set: the generator sets the order of steps when it builds.",
   "suggest.ladder": {
-    one: "ladder: {count} rung, {first} ({firstSteps}) to {last} ({lastSteps})",
-    other: "ladder: {count} rungs, {first} ({firstSteps}) to {last} ({lastSteps})"
+    one: "ladder: {count} rung, {first} ({firstSteps}) to {last} ({lastSteps}); each rung is the one before it and its own steps (+), in this order:",
+    other: "ladder: {count} rungs, {first} ({firstSteps}) to {last} ({lastSteps}); each rung is the one before it and its own steps (+), in this order:"
   },
   "suggest.ladderSteps": { one: "{count} step", other: "{count} steps" },
-  "suggest.ladderRungs": "rungs:",
+  "suggest.ladderRung": "{name} ({steps}): {order}",
+  "suggest.ladderMore": "\u2026 +{count}",
+  "suggest.ladderNote": "note: {note}",
   "suggest.more": "\u2026 {count} more, saved for the build \u2014 say what to look for",
   "suggest.coverage": "{covered} of {total} operations \xB7 {outside} outside the journeys",
   "suggest.uncovered": "outside the journeys: {names}",
@@ -36844,6 +36926,8 @@ var en = {
   "error.flow_exists.hint": "Call {tool} again with another name.",
   "error.flow_generation_failed.message": 'The flow "{name}" was not built: {detail}',
   "error.flow_generation_failed.hint": "Check the arguments of the call, then call {tool} again; a second try can succeed.",
+  "error.flow_generation_refused.message": 'The flow "{name}" was not built: {detail}',
+  "error.flow_generation_refused.hint": 'The refusal is how LoadCraft judges the flow these endpoints make, not a passing failure: change what it names (the part after "fix:"), then call {tool} with the changed endpoints.',
   "error.flow_generation_cancelled.message": 'The generation of the flow "{name}" was cancelled in LoadCraft.',
   "error.flow_generation_cancelled.hint": "Call {tool} again if the flow is still wanted.",
   "build.har.generating": "Generating the flow from the recording\u2026 {seconds} s",
@@ -36923,6 +37007,7 @@ var en = {
   "runStart.clamped.spike": "load clamped to {to} (limit of environment {environment} \xF7 2: the second burst is twice the first)",
   "runStart.data.ok": "data check for the profile \u2713",
   "runStart.data.slot": "{name} {have} \u2265 needed ~{need}",
+  "runStart.data.slotBelow": "{name} {have} < needed ~{need}",
   "runStart.data.slotShort": "{label}: {have} of {need} rows",
   "runStart.data.slotNone": "{label}: no usable dataset ({status})",
   "runStart.data.notReady": "the data check did not pass",
@@ -37224,6 +37309,7 @@ var pl = {
   "link.compare": "Por\xF3wnanie",
   "link.projects": "Projekty",
   "link.flows": "Flowy",
+  "link.githubSync": "GitHub Sync",
   "operation.channelUnavailable": "Kana\u0142 na \u017Cywo jest niedost\u0119pny; sprawdzam wynik co 5 s.",
   "operation.progressNote": "{message} {note}",
   "operation.running.state": "Operacja wci\u0105\u017C trwa w LoadCraft: {operation}.",
@@ -37244,6 +37330,7 @@ var pl = {
   "error.token_scope_missing.hint": "Powiedz u\u017Cytkownikowi: niech utworzy w LoadCraft nowy token API (Konto \u2192 Tokeny API) z zaznaczonym zakresem \u201E{scope}\u201D (token bez wybranych zakres\xF3w dostaje tylko \u201Eread\u201D i \u201Erun\u201D), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywo\u0142uj ponownie z tym tokenem.",
   "error.needs_browser_session.message": "Token API nie mo\u017Ce tego zrobi\u0107: zespo\u0142em, tokenami, integracjami, ochron\u0105 \u015Brodowiska i samym projektem (jego usuni\u0119ciem) zarz\u0105dza tylko osoba zalogowana w aplikacji LoadCraft.",
   "error.needs_browser_session.hint": "Powiedz u\u017Cytkownikowi, \u017Ceby zrobi\u0142 to w aplikacji LoadCraft po zalogowaniu: zesp\xF3\u0142 w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto \u2192 Tokeny API, ochron\u0119 \u015Brodowiska w Environments na stronie Overview projektu, usuni\u0119cie projektu w Project settings (Danger Zone). Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem: \u017Caden token API tego nie zrobi.",
+  "error.needs_browser_session.hint.github_connect": "Nic nie przeczytano ani nie wys\u0142ano. Powiedz u\u017Cytkownikowi, \u017Ceby po\u0142\u0105czy\u0142 repozytorium w aplikacji LoadCraft po zalogowaniu: GitHub Sync projektu, {link}. Plik z tokenem nie jest do tego potrzebny. Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem: \u017Caden token API nie po\u0142\u0105czy GitHuba.",
   "error.not_found.message": "LoadCraft nie zna tej pozycji: nie powsta\u0142a, zosta\u0142a usuni\u0119ta albo nale\u017Cy do innego projektu.",
   "error.not_found.hint": "Sprawd\u017A identyfikator albo najpierw wypisz pozycje i wybierz jedn\u0105 z listy.{available}",
   "error.ambiguous.message": "Do \u201E{name}\u201D pasuje wi\u0119cej ni\u017C jedna pozycja ({kind}).",
@@ -37732,8 +37819,6 @@ var pl = {
   "error.invalid_arguments.rule.regenerate_expand_above_current": "dla mode=expand rows musi by\u0107 wi\u0119ksze ni\u017C obecna liczba wierszy zbioru",
   "error.invalid_arguments.rule.regenerate_column_config_key": "config.{key} nie jest ustawieniem \u017Ar\xF3d\u0142a {source}; to \u017Ar\xF3d\u0142o przyjmuje: {allowed}",
   "error.invalid_arguments.rule.regenerate_column_config_none": "config.{key} nie jest ustawieniem \u017Ar\xF3d\u0142a {source}; to \u017Ar\xF3d\u0142o nie przyjmuje \u017Cadnych",
-  "error.invalid_arguments.rule.github_connect_repo": "repo musi by\u0107 owner/name albo adresem https na github.com (https://github.com/owner/name), bez loginu, zapytania i fragmentu",
-  "error.invalid_arguments.rule.github_connect_branch": "branch nie jest nazw\u0105 ga\u0142\u0119zi (bez spacji, znak\xF3w steruj\u0105cych i znak\xF3w ~ ^ : ? * [ \\)",
   "error.invalid_arguments.rule.flows_delete_one_of": "podaj flow_ids albo names, nie oba naraz",
   "error.invalid_arguments.rule.flows_delete_none": "nazwij flowy: flow_ids albo names",
   "error.invalid_arguments.rule.flows_delete_too_many": "jedno wywo\u0142anie nazywa najwy\u017Cej 100 flow\xF3w",
@@ -37786,6 +37871,8 @@ var pl = {
   "error.unknown.withheld": "LoadCraft odrzuci\u0142 \u017C\u0105danie (HTTP {status}, {code}). Tre\u015B\u0107 z backendu nie jest pokazywana dla tego statusu.",
   "error.detail.withheld": "niepokazywana dla tego statusu",
   "error.jobText.withheld": "tre\u015B\u0107 z LoadCraft nie jest pokazywana",
+  "error.jobText.refused": "walidacja LoadCrafta odrzuci\u0142a zbudowany flow: {checks}{more}",
+  "error.jobText.refusedMore": " (+{count})",
   "error.unknown.hint": "Poka\u017C u\u017Cytkownikowi ten komunikat; zmie\u0144 dane wej\u015Bciowe, je\u015Bli wskazuje na problem z nimi, w przeciwnym razie nie powtarzaj wywo\u0142ania.",
   "error.internal_error.message": "Krok nie powi\xF3d\u0142 si\u0119 z powodu, kt\xF3rego wtyczka nie opisuje.",
   "error.internal_error.hint": "Pon\xF3w raz; je\u015Bli si\u0119 powt\xF3rzy, uruchom /loadcraft:doctor.",
@@ -38006,10 +38093,10 @@ var pl = {
   "suggest.type.journey_slice": "szczebel",
   "suggest.unordered": "Kroki rozdzielone znakiem \xB7 to zbi\xF3r: kolejno\u015B\u0107 krok\xF3w ustala generator przy budowie.",
   "suggest.ladder": {
-    one: "drabina: {count} szczebel, od {first} ({firstSteps}) do {last} ({lastSteps})",
-    few: "drabina: {count} szczeble, od {first} ({firstSteps}) do {last} ({lastSteps})",
-    many: "drabina: {count} szczebli, od {first} ({firstSteps}) do {last} ({lastSteps})",
-    other: "drabina: {count} szczebla, od {first} ({firstSteps}) do {last} ({lastSteps})"
+    one: "drabina: {count} szczebel, od {first} ({firstSteps}) do {last} ({lastSteps}); ka\u017Cdy szczebel to poprzedni i jego w\u0142asne kroki (+), w tej kolejno\u015Bci:",
+    few: "drabina: {count} szczeble, od {first} ({firstSteps}) do {last} ({lastSteps}); ka\u017Cdy szczebel to poprzedni i jego w\u0142asne kroki (+), w tej kolejno\u015Bci:",
+    many: "drabina: {count} szczebli, od {first} ({firstSteps}) do {last} ({lastSteps}); ka\u017Cdy szczebel to poprzedni i jego w\u0142asne kroki (+), w tej kolejno\u015Bci:",
+    other: "drabina: {count} szczebla, od {first} ({firstSteps}) do {last} ({lastSteps}); ka\u017Cdy szczebel to poprzedni i jego w\u0142asne kroki (+), w tej kolejno\u015Bci:"
   },
   "suggest.ladderSteps": {
     one: "{count} krok",
@@ -38017,7 +38104,9 @@ var pl = {
     many: "{count} krok\xF3w",
     other: "{count} kroku"
   },
-  "suggest.ladderRungs": "szczeble:",
+  "suggest.ladderRung": "{name} ({steps}): {order}",
+  "suggest.ladderMore": "\u2026 +{count}",
+  "suggest.ladderNote": "uwaga: {note}",
   "suggest.more": "\u2026 jeszcze {count}, zapisane do budowy \u2014 powiedz, czego szuka\u0107",
   "suggest.coverage": "{covered} z {total} operacji \xB7 {outside} poza \u015Bcie\u017Ckami",
   "suggest.uncovered": "poza \u015Bcie\u017Ckami: {names}",
@@ -38356,6 +38445,8 @@ var pl = {
   "error.flow_exists.hint": "Wywo\u0142aj {tool} jeszcze raz z inn\u0105 nazw\u0105.",
   "error.flow_generation_failed.message": "Flow \u201E{name}\u201D nie powsta\u0142: {detail}",
   "error.flow_generation_failed.hint": "Sprawd\u017A argumenty wywo\u0142ania, potem wywo\u0142aj {tool} jeszcze raz; druga pr\xF3ba mo\u017Ce si\u0119 uda\u0107.",
+  "error.flow_generation_refused.message": "Flow \u201E{name}\u201D nie powsta\u0142: {detail}",
+  "error.flow_generation_refused.hint": "Odmowa to ocena LoadCrafta flow, kt\xF3ry daj\u0105 te endpointy, a nie przej\u015Bciowy b\u0142\u0105d: zmie\u0144 to, co wskazuje (cz\u0119\u015B\u0107 po \u201Efix:\u201D), potem wywo\u0142aj {tool} ze zmienionymi endpointami.",
   "error.flow_generation_cancelled.message": "Generowanie flow \u201E{name}\u201D zosta\u0142o anulowane w LoadCraft.",
   "error.flow_generation_cancelled.hint": "Wywo\u0142aj {tool} jeszcze raz, je\u015Bli flow nadal jest potrzebny.",
   "build.har.generating": "Generuj\u0119 flow z nagrania\u2026 {seconds} s",
@@ -38437,6 +38528,7 @@ var pl = {
   "runStart.clamped.spike": "obci\u0105\u017Cenie przyci\u0119te do {to} (limit \u015Brodowiska {environment} \xF7 2: druga seria jest 2\xD7 wi\u0119ksza od pierwszej)",
   "runStart.data.ok": "sprawdzenie danych pod profil \u2713",
   "runStart.data.slot": "{name} {have} \u2265 potrzebne ~{need}",
+  "runStart.data.slotBelow": "{name} {have} < potrzebne ~{need}",
   "runStart.data.slotShort": "{label}: {have} z {need} wierszy",
   "runStart.data.slotNone": "{label}: brak u\u017Cytecznego zbioru ({status})",
   "runStart.data.notReady": "sprawdzenie danych nie przesz\u0142o",
@@ -38979,6 +39071,7 @@ var projectEn = {
   },
   "project_list.search.none": 'Nothing found for "{query}".',
   "project_list.search.limit": "  the limit of {limit} hits was reached: more may exist, raise limit or narrow the text",
+  "project_list.search.max": "  the search returns at most {limit} hits: more may exist, narrow the text",
   "project_list.hit.page": "page",
   "project_list.hit.project": "project",
   "project_list.hit.scenario": "flow or scenario",
@@ -39285,6 +39378,7 @@ var projectPl = {
   },
   "project_list.search.none": "Nic nie znaleziono dla \u201E{query}\u201D.",
   "project_list.search.limit": "  osi\u0105gni\u0119to limit {limit} trafie\u0144: mo\u017Ce by\u0107 wi\u0119cej, zwi\u0119ksz limit albo zaw\u0119\u017A tekst",
+  "project_list.search.max": "  wyszukiwanie zwraca najwy\u017Cej {limit} trafie\u0144: mo\u017Ce by\u0107 wi\u0119cej, zaw\u0119\u017A tekst",
   "project_list.hit.page": "strona",
   "project_list.hit.project": "projekt",
   "project_list.hit.scenario": "flow lub scenariusz",
@@ -43470,7 +43564,7 @@ var functionalPl = {
 var githubEn = {
   "github_get_status.linked": "GitHub link of the project: linked",
   "github_get_status.signed_in": "GitHub link of the project: signed in, no repository chosen yet",
-  "github_get_status.not_linked": "GitHub link of the project: not linked; github_connect links a repository (with a token from an env file), or it is linked in the LoadCraft application.",
+  "github_get_status.not_linked": "GitHub link of the project: not linked; a repository is linked in the LoadCraft web app (GitHub Sync of the project), no API token may link one.",
   "github_get_status.repository": "repository: {url}{where}",
   "github_get_status.branch_host": " (branch {branch} on {host})",
   "github_get_status.branch": " (branch {branch})",
@@ -43502,7 +43596,7 @@ var githubEn = {
   "error.github_not_linked.message": "The project is not linked to a GitHub repository, so {reason}.",
   "error.github_not_linked.rule.push": "there is nothing to push to",
   "error.github_not_linked.rule.read": "there is no repository to read changes from",
-  "error.github_not_linked.hint": "Tell the user: a repository is linked with github_connect (a token from an env file; it asks the user) or in the LoadCraft application (the project's GitHub settings). github_get_status shows the link. Do not retry until it is linked.",
+  "error.github_not_linked.hint": "Tell the user: a repository is linked in the LoadCraft web app, signed in (GitHub Sync of the project); no API token may link one. github_get_status shows the link. Do not retry until it is linked.",
   // github_get_changes
   "github_get_changes.header": {
     one: "{count} file changed since the last sync:",
@@ -43515,27 +43609,6 @@ var githubEn = {
   "github_get_changes.change.modified": "modified",
   "github_get_changes.change.deleted": "deleted",
   "github_get_changes.change.other": "changed",
-  // github_connect
-  "github_connect.card.title": "Connect the project to {repo}",
-  "github_connect.card.repository": "Repository: {repo}",
-  "github_connect.card.branch": "Branch: {branch}",
-  "github_connect.card.token_from": "Token from: {file} (key {key})",
-  "github_connect.card.content": "File content: {size} bytes, sha256 {sha}\u2026",
-  "github_connect.card.replaces": "It replaces the token LoadCraft has for this project, if there is one.",
-  "github_connect.card.once": "The token is read from the file; it is sent to LoadCraft once and shown nowhere.",
-  "github_connect.card.undo": "github_disconnect removes the link; a token LoadCraft replaced is not restored",
-  "github_connect.done": "Linked to {repo} (branch {branch}).",
-  "github_connect.done_as": "Linked to {repo} (branch {branch}) as {login}.",
-  "github_connect.scopes": "Scopes: {scopes}.",
-  "github_connect.undo": "To undo: github_disconnect.",
-  "github_connect.already": "The project is linked to {repo} (branch {branch}) already, nothing was sent.",
-  "error.github_already_linked.message": "The project is linked to another GitHub repository (or branch) already, so nothing was sent.",
-  "error.github_already_linked.hint": "Tell the user. github_get_status shows the link; to change it, github_disconnect first (it asks the user), then github_connect.",
-  "error.github_token_rejected.message": "LoadCraft or GitHub did not accept the token for {repo}: {reason} {undone}",
-  "error.github_token_rejected.hint": "Nothing was linked by this call that is left standing unless said otherwise above. Ask the user for a token with access to the repository (the repo scope) in the env file, then call github_connect again; never ask for the token in the chat.",
-  "error.github_token_rejected.undone.undone": "The half link this call made was removed.",
-  "error.github_token_rejected.undone.failed": "The half link this call made could not be removed: run github_disconnect.",
-  "error.github_token_rejected.undone.kept": "The earlier link and its token were left as they were.",
   // github_disconnect
   "github_disconnect.card.title": "Disconnect the project from {repo}",
   "github_disconnect.card.link": "removes the link of the project to the repository {repo}",
@@ -43574,7 +43647,7 @@ var githubEn = {
 var githubPl = {
   "github_get_status.linked": "Po\u0142\u0105czenie projektu z GitHubem: po\u0142\u0105czony",
   "github_get_status.signed_in": "Po\u0142\u0105czenie projektu z GitHubem: zalogowany, repozytorium jeszcze nie wybrane",
-  "github_get_status.not_linked": "Po\u0142\u0105czenie projektu z GitHubem: brak; github_connect \u0142\u0105czy repozytorium (tokenem z pliku env) albo robi si\u0119 to w aplikacji LoadCraft.",
+  "github_get_status.not_linked": "Po\u0142\u0105czenie projektu z GitHubem: brak; repozytorium \u0142\u0105czy si\u0119 w aplikacji LoadCraft (GitHub Sync projektu), \u017Caden token API go nie po\u0142\u0105czy.",
   "github_get_status.repository": "repozytorium: {url}{where}",
   "github_get_status.branch_host": " (ga\u0142\u0105\u017A {branch} na {host})",
   "github_get_status.branch": " (ga\u0142\u0105\u017A {branch})",
@@ -43611,7 +43684,7 @@ var githubPl = {
   "error.github_not_linked.message": "Projekt nie jest po\u0142\u0105czony z repozytorium GitHub, wi\u0119c {reason}.",
   "error.github_not_linked.rule.push": "nie ma dok\u0105d wysy\u0142a\u0107",
   "error.github_not_linked.rule.read": "nie ma sk\u0105d czyta\u0107 zmian",
-  "error.github_not_linked.hint": "Powiedz u\u017Cytkownikowi: repozytorium \u0142\u0105czy si\u0119 przez github_connect (token z pliku env; pyta u\u017Cytkownika) albo w aplikacji LoadCraft (ustawienia GitHub projektu). github_get_status pokazuje po\u0142\u0105czenie. Nie ponawiaj, dop\xF3ki nie zostanie po\u0142\u0105czone.",
+  "error.github_not_linked.hint": "Powiedz u\u017Cytkownikowi: repozytorium \u0142\u0105czy si\u0119 w aplikacji LoadCraft po zalogowaniu (GitHub Sync projektu); \u017Caden token API go nie po\u0142\u0105czy. github_get_status pokazuje po\u0142\u0105czenie. Nie ponawiaj, dop\xF3ki nie zostanie po\u0142\u0105czone.",
   // github_get_changes
   "github_get_changes.header": {
     one: "{count} plik zmieniony od ostatniej synchronizacji:",
@@ -43626,27 +43699,6 @@ var githubPl = {
   "github_get_changes.change.modified": "zmieniony",
   "github_get_changes.change.deleted": "usuni\u0119ty",
   "github_get_changes.change.other": "zmiana",
-  // github_connect
-  "github_connect.card.title": "Po\u0142\u0105czenie projektu z {repo}",
-  "github_connect.card.repository": "Repozytorium: {repo}",
-  "github_connect.card.branch": "Ga\u0142\u0105\u017A: {branch}",
-  "github_connect.card.token_from": "Token z: {file} (klucz {key})",
-  "github_connect.card.content": "Zawarto\u015B\u0107 pliku: {size} bajt\xF3w, sha256 {sha}\u2026",
-  "github_connect.card.replaces": "Zast\u0119puje token, kt\xF3ry LoadCraft ma dla tego projektu, je\u015Bli jaki\u015B jest.",
-  "github_connect.card.once": "Token jest czytany z pliku; trafia do LoadCraft raz i nigdzie nie jest pokazywany.",
-  "github_connect.card.undo": "github_disconnect usuwa po\u0142\u0105czenie; zast\u0105piony token nie wraca",
-  "github_connect.done": "Po\u0142\u0105czono z {repo} (ga\u0142\u0105\u017A {branch}).",
-  "github_connect.done_as": "Po\u0142\u0105czono z {repo} (ga\u0142\u0105\u017A {branch}) jako {login}.",
-  "github_connect.scopes": "Zakresy: {scopes}.",
-  "github_connect.undo": "Cofni\u0119cie: github_disconnect.",
-  "github_connect.already": "Projekt jest ju\u017C po\u0142\u0105czony z {repo} (ga\u0142\u0105\u017A {branch}), nic nie wys\u0142ano.",
-  "error.github_already_linked.message": "Projekt jest ju\u017C po\u0142\u0105czony z innym repozytorium GitHub (albo inn\u0105 ga\u0142\u0119zi\u0105), wi\u0119c nic nie wys\u0142ano.",
-  "error.github_already_linked.hint": "Powiedz u\u017Cytkownikowi. github_get_status pokazuje po\u0142\u0105czenie; \u017Ceby je zmieni\u0107, najpierw github_disconnect (pyta u\u017Cytkownika), potem github_connect.",
-  "error.github_token_rejected.message": "LoadCraft albo GitHub nie przyj\u0105\u0142 tokenu dla {repo}: {reason} {undone}",
-  "error.github_token_rejected.hint": "To wywo\u0142anie nie zostawi\u0142o po\u0142\u0105czenia, chyba \u017Ce napisano inaczej wy\u017Cej. Popro\u015B u\u017Cytkownika o token z dost\u0119pem do repozytorium (zakres repo) w pliku env i wywo\u0142aj github_connect ponownie; nigdy nie pro\u015B o token w czacie.",
-  "error.github_token_rejected.undone.undone": "P\xF3\u0142po\u0142\u0105czenie utworzone tym wywo\u0142aniem zosta\u0142o usuni\u0119te.",
-  "error.github_token_rejected.undone.failed": "Nie uda\u0142o si\u0119 usun\u0105\u0107 p\xF3\u0142po\u0142\u0105czenia utworzonego tym wywo\u0142aniem: uruchom github_disconnect.",
-  "error.github_token_rejected.undone.kept": "Wcze\u015Bniejsze po\u0142\u0105czenie i jego token zosta\u0142y bez zmian.",
   // github_disconnect
   "github_disconnect.card.title": "Roz\u0142\u0105czenie projektu z {repo}",
   "github_disconnect.card.link": "usuwa po\u0142\u0105czenie projektu z repozytorium {repo}",
@@ -44677,7 +44729,7 @@ function createProcessStore(root, options3) {
     if (!checked2.success) throw invalid3(checked2.error);
     return checked2.data;
   };
-  const prepare5 = (seen, change3, foreign) => {
+  const prepare4 = (seen, change3, foreign) => {
     const nowMs = clock2.now();
     const now = new Date(nowMs).toISOString();
     const changed2 = change3(deepFreeze(seen), now, foreign);
@@ -44714,7 +44766,7 @@ function createProcessStore(root, options3) {
   const writeState = async (change3) => {
     const seen = readFile2();
     const seenForeign = foreignOf(statePath, seen);
-    const first = prepare5(seen.state, change3, seenForeign);
+    const first = prepare4(seen.state, change3, seenForeign);
     const flagged = (foreign) => foreign === void 0 ? {} : { foreign };
     if (first === void 0) {
       return { state: seen.state, written: false, attempts: 1, ...flagged(seenForeign) };
@@ -44731,7 +44783,7 @@ function createProcessStore(root, options3) {
           return { state: first, written: true, attempts: 1, ...flagged(seenForeign) };
         }
         const foreign = foreignOf(statePath, fresh) ?? seenForeign;
-        const retry = prepare5(fresh.state, change3, foreign);
+        const retry = prepare4(fresh.state, change3, foreign);
         if (retry === void 0) {
           return { state: fresh.state, written: false, attempts: 2, ...flagged(foreign) };
         }
@@ -47327,7 +47379,9 @@ async function preflightCompositionFor(api, projectId, compositionId, profile) {
       blocking: check.status !== "ok" && check.status !== "auto",
       dataset: check.feeder_name == null ? null : shownName(api, check.feeder_name),
       have: check.rows ?? null,
-      need: check.recommended_row_count ?? null,
+      // what this profile needs is the verdict's; the check's `recommended_row_count` is advice
+      // sized for the composition's own load (a 1-user smoke read "30 of 200", plugin 6.7)
+      need: verdicts.get(check.slot)?.required_rows ?? null,
       message: check.message == null ? null : sentence(api, check.message),
       identityKind: verdicts.get(check.slot)?.identity_kind ?? null,
       regenerate: regenerateOf(api, verdicts.get(check.slot)?.fixes),
@@ -47799,6 +47853,27 @@ function runVerdict(execution) {
   }
 }
 
+// src/contract/environmentInheritance.ts
+var inherited = reads()(
+  // The contract marks both optional (they have defaults on the server), so the schema reads them
+  // as optional and `inheritedOf` refuses an answer without them.
+  looseObject({
+    effective_protected: boolean2().optional(),
+    effective_workload_caps: record(string2(), unknown()).nullable().optional()
+  })
+);
+function inheritedOf(item) {
+  const parsed2 = inherited.safeParse(item);
+  if (!parsed2.success) {
+    const field3 = parsed2.error.issues[0]?.path[0];
+    throw lacksField(typeof field3 === "string" ? field3 : "effective_protected");
+  }
+  const { effective_protected: isProtected, effective_workload_caps: caps } = parsed2.data;
+  if (isProtected === void 0) throw lacksField("effective_protected");
+  if (caps === void 0) throw lacksField("effective_workload_caps");
+  return { effective_protected: isProtected, effective_workload_caps: caps };
+}
+
 // src/flow/questions.ts
 function questionOf(item) {
   const steps = (item.steps ?? []).filter((step2) => step2 !== "");
@@ -48168,15 +48243,19 @@ async function listEnvironmentFacts(api, projectId) {
     { signal: api.signal, secrets: api.secrets }
   );
   return {
-    states: data.items.map((item) => ({
-      id: item.id,
-      name: item.name,
-      isDefault: item.is_default,
-      protected: item.protected,
-      active: item.is_active,
-      caps: capsSchema.parse(item.workload_caps),
-      probe: probeOf(item.last_probe)
-    })),
+    states: data.items.map((item) => {
+      const inherited2 = inheritedOf(item);
+      return {
+        id: item.id,
+        name: item.name,
+        isDefault: item.is_default,
+        // what runs on it are held to: its own protection and limits, or those its parent passes on
+        protected: inherited2.effective_protected,
+        active: item.is_active,
+        caps: capsSchema.parse(inherited2.effective_workload_caps),
+        probe: probeOf(item.last_probe)
+      };
+    }),
     frontend: data.items.some((item) => (item.frontend_url?.trim() ?? "") !== "")
   };
 }
@@ -49131,12 +49210,15 @@ function fromState(ctx, path) {
   return typeof current === "string" || typeof current === "number" || typeof current === "boolean" ? current : void 0;
 }
 function projectIdOf(ctx, given) {
-  if (given !== void 0) return given;
+  const known = given ?? knownProjectId(ctx);
+  if (known !== void 0) return known;
+  throw new ToolError("no_project");
+}
+function knownProjectId(ctx) {
   const bound = readProjectBinding(ctx);
   if (bound !== null) return bound.project.id;
   const kept2 = fromState(ctx, "ids.project_id");
-  if (typeof kept2 === "string") return kept2;
-  throw new ToolError("no_project");
+  return typeof kept2 === "string" ? kept2 : void 0;
 }
 function idOf(ctx, name2, given, path) {
   if (given !== void 0) return given;
@@ -49149,10 +49231,7 @@ function idOf(ctx, name2, given, path) {
 var CARD_REASONS = [null, "delete", "schedule", "external"];
 function asksOnACard(meta2) {
   const { consent } = meta2;
-  return (consent.level === 2 || consent.level === 3) && consent["by_argument"] === null && Array.isArray(consent["escalate_to_3"]) && consent.target_traffic === null && (CARD_REASONS.includes(consent.level3_reason) || takesSecretIn(meta2)) && !meta2.secret && !meta2.class.includes("secret") && meta2.install_allow !== true;
-}
-function takesSecretIn(meta2) {
-  return meta2.consent.level === 3 && meta2.consent.level3_reason === "secret" && !meta2.secret && meta2.requires_user_interaction === true;
+  return (consent.level === 2 || consent.level === 3) && consent["by_argument"] === null && Array.isArray(consent["escalate_to_3"]) && consent.target_traffic === null && CARD_REASONS.includes(consent.level3_reason) && !meta2.secret && !meta2.class.includes("secret") && meta2.install_allow !== true;
 }
 function asksConditionally(meta2) {
   const { consent } = meta2;
@@ -49478,11 +49557,13 @@ async function getRunEnvironment(api, projectId, environmentId) {
   );
   const item = data.items.find((candidate) => candidate.id === environmentId);
   if (item === void 0) throw new ToolError("not_found", { params: { available: "" } });
+  const inherited2 = inheritedOf(item);
   return {
     id: item.id,
     name: item.name,
-    protected: item.protected,
-    caps: strictCaps(item.workload_caps),
+    // the backend holds the run to these: its own protection and limits, or those its parent passes on
+    protected: inherited2.effective_protected,
+    caps: strictCaps(inherited2.effective_workload_caps),
     baseUrl: typeof item.base_url === "string" && item.base_url !== "" ? item.base_url : null
   };
 }
@@ -50542,6 +50623,7 @@ async function startOrJoin(ctx, kind2, plan3) {
       {
         channel: channel.name,
         params: channel.connectFirst(chosen),
+        ...plan3.connectQuery === void 0 ? {} : { query: plan3.connectQuery },
         reconnect: channel.reconnect ?? DEFAULT_RECONNECT,
         clock: ctx.clock,
         ...channel.silenceMs === void 0 ? {} : { silenceMs: channel.silenceMs }
@@ -55156,7 +55238,7 @@ function openNeedsInput(process3) {
 // src/flow/maskOutline.ts
 var NAME_LIMIT2 = 200;
 var TEXT_LIMIT = 300;
-var mask = (ctx, text13, max = NAME_LIMIT2, documentation2 = false) => content(ctx, text13, max, { documentation: documentation2 });
+var mask = (ctx, text13, max = NAME_LIMIT2, documentation2 = false, names4 = []) => content(ctx, text13, max, { documentation: documentation2, names: names4 });
 function maskStep(ctx, step2) {
   return {
     ...step2,
@@ -55177,11 +55259,12 @@ function maskOutline(ctx, outline) {
   };
 }
 function maskQuestion(ctx, item) {
+  const names4 = [item.field, ...item.steps ?? []];
   return {
     ...item,
     field: mask(ctx, item.field, 100),
-    question: mask(ctx, item.question, TEXT_LIMIT, true),
-    why: mask(ctx, item.why, TEXT_LIMIT, true),
+    question: mask(ctx, item.question, TEXT_LIMIT, true, names4),
+    why: mask(ctx, item.why, TEXT_LIMIT, true, names4),
     ...item.steps === void 0 ? {} : { steps: item.steps.map((step2) => mask(ctx, step2, 100)) }
   };
 }
@@ -58585,7 +58668,7 @@ async function finishRegeneration(ctx, state, saved8, regenerate) {
   }
   const built = state.phase === "completed" ? await readBuilt(ctx, saved8.projectId, regenerate.flowId) : void 0;
   if (built === void 0) {
-    const detail2 = withheldJobText(ctx, REGENERATE_TOOL, state.error) ?? ctx.t(
+    const detail2 = flowJobText(ctx, REGENERATE_TOOL, state.error) ?? ctx.t(
       state.phase === "completed" ? "build.flows.reason.unreadable" : "build.manual.noDetail"
     );
     throw new ToolError("flows_regenerate_failed", { params: { name: name2, detail: detail2 } });
@@ -58653,10 +58736,11 @@ var flowGenerationOperation = defineOperationKind({
       throw new ToolError("flow_generation_cancelled", { params: { name: name2, tool: TOOL2 } });
     const built = state.phase === "completed" && state.flowId !== void 0 ? await readBuilt(ctx, saved8.projectId, state.flowId) : void 0;
     if (built === void 0) {
-      const detail2 = withheldJobText(ctx, TOOL2, state.error) ?? ctx.t(
+      const detail2 = flowJobText(ctx, TOOL2, state.error) ?? ctx.t(
         state.phase === "completed" ? "build.flows.reason.unreadable" : "build.manual.noDetail"
       );
-      throw new ToolError("flow_generation_failed", { params: { name: name2, detail: detail2, tool: TOOL2 } });
+      const code = refusedByValidation(state.error) ? "flow_generation_refused" : "flow_generation_failed";
+      throw new ToolError(code, { params: { name: name2, detail: detail2, tool: TOOL2 } });
     }
     return {
       status: "done",
@@ -62585,6 +62669,7 @@ function startOperation(ctx, kind2, plan3, options3 = {}) {
     matches: plan3.matches,
     start: plan3.start,
     ...plan3.newId === void 0 ? {} : { newId: plan3.newId },
+    ...plan3.connectQuery === void 0 ? {} : { connectQuery: plan3.connectQuery },
     ...plan3.maxAgeMs === void 0 ? {} : { maxAgeMs: plan3.maxAgeMs }
   });
 }
@@ -63089,7 +63174,7 @@ var scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
           for (const text13 of started3.warnings) {
             warnings.push({
               scenario: thirdParty(ctx, scenario.name, LIMITS2.name),
-              text: thirdParty(ctx, text13, LIMITS2.sentence)
+              text: ownDoc(ctx, text13, LIMITS2.sentence)
             });
           }
         }
@@ -65078,6 +65163,7 @@ async function getApiMap(api, projectId) {
 // src/api/environments.ts
 var MASKED_VALUE = "\xABmasked\xBB";
 function record2(item) {
+  const inherited2 = inheritedOf(item);
   return {
     id: item.id,
     name: item.name,
@@ -65086,6 +65172,8 @@ function record2(item) {
     isDefault: item.is_default,
     protected: item.protected,
     caps: capsSchema.parse(item.workload_caps),
+    effectiveProtected: inherited2.effective_protected,
+    effectiveCaps: capsSchema.parse(inherited2.effective_workload_caps),
     probe: probeOf(item.last_probe),
     headers: item.default_headers ?? {}
   };
@@ -66521,7 +66609,8 @@ async function checkConformance(ctx, projectId, known) {
   const records = known ?? await listEnvironmentRecords(ctx, projectId);
   const target = records.find((item) => item.isDefault);
   if (target === void 0) return void 0;
-  if (target.protected !== false) return { environment: target.name, result: { state: "skipped" } };
+  if (target.effectiveProtected !== false)
+    return { environment: target.name, result: { state: "skipped" } };
   try {
     const result = conformanceResult(
       await runConformance(ctx, projectId, target.id),
@@ -66787,11 +66876,15 @@ function clampLine(data, t) {
 }
 function dataLine2(data, t) {
   const counted4 = data.dataCheck.filter((slot) => slot.have !== null && slot.need !== null).map(
-    (slot) => t("runStart.data.slot", {
-      name: inline(slot.dataset ?? slot.slot, NAME_LIMIT8),
-      have: num(slot.have ?? 0, t.locale),
-      need: num(slot.need ?? 0, t.locale)
-    })
+    (slot) => (
+      // the inequality as the numbers have it: a slot the check lets run with fewer rows than the
+      // load reads (rows read again) is not said to have enough (plugin 6.7)
+      t((slot.have ?? 0) >= (slot.need ?? 0) ? "runStart.data.slot" : "runStart.data.slotBelow", {
+        name: inline(slot.dataset ?? slot.slot, NAME_LIMIT8),
+        have: num(slot.have ?? 0, t.locale),
+        need: num(slot.need ?? 0, t.locale)
+      })
+    )
   );
   return wrap([t("runStart.data.ok"), ...counted4].join(" \xB7 "), VIEW_WIDTH, 2);
 }
@@ -67580,7 +67673,7 @@ async function prepareSeries(ctx, args) {
   }
   const environments = await listEnvironmentRecords(ctx, projectId);
   const aimed = environment === void 0 ? environments.find((item) => item.isDefault) : environments.find((item) => item.id === environment.id);
-  if (aimed?.protected === true) askThePerson(ctx, args, aimed);
+  if (aimed?.effectiveProtected === true) askThePerson(ctx, args, aimed);
   const before = planOf(request, slots2, await askHub(ctx, request, slots2));
   const { dataset, rows } = await datasetFor(ctx, args, before, spec.columns);
   const saved8 = progressEntry.safeParse(ctx.state.get(SERIES_SECTION, dataset.id)?.value);
@@ -67588,7 +67681,7 @@ async function prepareSeries(ctx, args) {
   const baseline = resumed ? saved8.data.baseline : rows;
   const earlier = Math.max(0, rows - baseline);
   await ctx.state.set(SERIES_SECTION, dataset.id, { baseline, count: args.count });
-  const sendConsent = aimed?.protected === true && await hasCapability(ctx.services.http, "provision_protected_confirmation");
+  const sendConsent = aimed?.effectiveProtected === true && await hasCapability(ctx.services.http, "provision_protected_confirmation");
   return {
     saved: {
       projectId,
@@ -67611,7 +67704,7 @@ async function prepareSeries(ctx, args) {
     },
     missing: Math.max(0, args.count - earlier),
     environment: aimed === void 0 ? null : content(ctx, aimed.name, ADDRESS_LIMIT),
-    protectedSeen: aimed?.protected === true
+    protectedSeen: aimed?.effectiveProtected === true
   };
 }
 function changedEnvironment(error2, plan3) {
@@ -67974,6 +68067,35 @@ function stepsText2(suggestion, t) {
   const steps = suggestion.steps.length === 0 ? "\u2014" : joined2(suggestion.steps, separator);
   return KINDS.has(suggestion.patternType) ? `[${t(`suggest.type.${suggestion.patternType}`)}] ${steps}` : steps;
 }
+var RUNG_STEPS = 5;
+var RUNG_NOTE_LIMIT = 150;
+var RUNG_INDENT = INDENT10;
+var NOTE_INDENT = INDENT10 + INDENT10;
+var startsWith = (steps, prefix) => prefix.length < steps.length && prefix.every((step2, index) => steps[index] === step2);
+function rungLines(rung, before, t) {
+  const adds = before !== void 0 && startsWith(rung.steps, before.steps);
+  const own2 = adds ? rung.steps.slice(before.steps.length) : rung.steps;
+  const shown5 = own2.length === 0 ? "\u2014" : joined2(own2.slice(0, RUNG_STEPS), ARROW2);
+  const rest2 = own2.length - Math.min(own2.length, RUNG_STEPS);
+  const steps = `${adds ? "+ " : ""}${shown5}${rest2 > 0 ? ` ${t("suggest.ladderMore", { count: num(rest2, t.locale) })}` : ""}`;
+  const line2 = t("suggest.ladderRung", {
+    name: `\u201E${inline(rung.name)}\u201D`,
+    steps: t.plural("suggest.ladderSteps", rung.steps.length, {
+      count: num(rung.steps.length, t.locale)
+    }),
+    order: steps
+  });
+  return wrap(line2, VIEW_WIDTH - RUNG_INDENT.length, NOTE_INDENT.length - RUNG_INDENT.length).map(
+    (text13) => RUNG_INDENT + text13
+  );
+}
+function noteLines(note, t) {
+  return wrap(
+    t("suggest.ladderNote", { note: inline(note, RUNG_NOTE_LIMIT) }),
+    VIEW_WIDTH - NOTE_INDENT.length,
+    INDENT10.length
+  ).map((text13) => NOTE_INDENT + text13);
+}
 function ladderLines(rungs, t) {
   const first = rungs[0];
   const last = rungs[rungs.length - 1];
@@ -67989,23 +68111,17 @@ function ladderLines(rungs, t) {
       count: num(last.steps.length, t.locale)
     })
   });
-  const label3 = `${t("suggest.ladderRungs")} `;
-  const lines2 = [];
-  let line2 = "";
-  for (const name2 of rungs.map((rung) => inline(rung.name))) {
-    const next = line2 === "" ? name2 : `${line2}${SET_SEPARATOR}${name2}`;
-    if (line2 !== "" && visibleWidth(INDENT10 + label3 + next) > VIEW_WIDTH) {
-      lines2.push(line2);
-      line2 = name2;
-    } else {
-      line2 = next;
-    }
-  }
-  lines2.push(line2);
-  const hang = " ".repeat(visibleWidth(INDENT10 + label3));
   return [
     ...wrap(header2, VIEW_WIDTH, INDENT10.length),
-    ...lines2.map((text13, index) => (index === 0 ? INDENT10 + label3 : hang) + text13)
+    ...rungs.flatMap((rung, index) => {
+      const before = rungs[index - 1];
+      const note = rung.note?.trim() ?? "";
+      const repeated = note === (before?.note?.trim() ?? "");
+      return [
+        ...rungLines(rung, before, t),
+        ...note === "" || repeated ? [] : noteLines(note, t)
+      ];
+    })
   ];
 }
 function proposalLines(raw, t) {
@@ -68081,6 +68197,7 @@ function renderSuggestJourneys(data, t) {
 }
 
 // src/tools/flows/suggestJourneys.ts
+var NOTE_LIMIT2 = 300;
 var SHOWN_UNCOVERED = 5;
 var REJOINS = 1;
 var input6 = object({
@@ -68116,6 +68233,7 @@ function withUniqueNames(suggestions) {
   });
   return { ...suggestions, baskets };
 }
+var noteMasked = (ctx, note) => inline(maskText(ctx.secrets.scrub(note)).text, NOTE_LIMIT2);
 var labelOf = (endpoint2) => {
   const summary2 = endpoint2.summary?.trim() ?? "";
   return summary2 === "" ? `${endpoint2.method} ${endpoint2.path}` : summary2;
@@ -68129,14 +68247,20 @@ async function present(ctx, projectId, suggestions, refined) {
   } catch (error2) {
     if (!(error2 instanceof ToolError) || error2.code !== "internal_secret_in_state") throw error2;
   }
+  const shown5 = suggestions.baskets.map((basket) => ({
+    basket,
+    name: content(ctx, basket.name, 120),
+    steps: basket.endpointIds.map((id) => content(ctx, label3(id), 120))
+  }));
   return {
-    // the generator's names, shown masked; a masked name still picks its proposal (FIX-76)
-    suggestions: suggestions.baskets.map((basket) => ({
-      name: content(ctx, basket.name, 120),
-      steps: basket.endpointIds.map((id) => content(ctx, label3(id), 120)),
+    suggestions: shown5.map(({ basket, name: name2, steps }) => ({
+      name: name2,
+      steps,
       patternType: basket.patternType,
       ...basket.confidence === void 0 ? {} : { confidence: basket.confidence },
-      ...basket.reasoning === void 0 ? {} : { note: basket.reasoning }
+      // the note (shown under a rung of the ladder) is the model's text: masked in the note alone, so
+      // a word it names after a keyword is never cut out of the names and steps of the proposals
+      ...basket.reasoning === void 0 ? {} : { note: noteMasked(ctx, basket.reasoning) }
     })),
     more: 0,
     coverage: {
@@ -74670,12 +74794,26 @@ function capsOf(caps) {
   const number4 = (value2) => typeof value2 === "number" && Number.isFinite(value2) ? value2 : null;
   return { max_vu: number4(caps["max_vu"]), max_rps: number4(caps["max_rps"]) };
 }
+var setsALimit = (caps) => caps !== null && (caps.max_vu !== null || caps.max_rps !== null);
+function heldTo(env) {
+  const held = inheritedOf(env);
+  const caps = capsOf(held.effective_workload_caps);
+  return {
+    protected: held.effective_protected,
+    caps,
+    inherited: [
+      ...held.effective_protected && !env.protected ? ["protected"] : [],
+      ...setsALimit(caps) && !setsALimit(capsOf(env.workload_caps)) ? ["workload_caps"] : []
+    ]
+  };
+}
 function shownAddress(ctx, raw, panel) {
   return panel ? maskedAddress(ctx, raw) ?? "" : addressOf2(ctx, raw);
 }
 function itemOf(ctx, env, currentId, panel) {
   const headers = namesOf2(ctx, plain2(Object.keys(env.default_headers)));
   const variables = namesOf2(ctx, plain2(Object.keys(env.variables)));
+  const held = heldTo(env);
   return {
     id: env.id,
     name: thirdParty(ctx, env.name, NAME_LIMIT11),
@@ -74684,8 +74822,8 @@ function itemOf(ctx, env, currentId, panel) {
     proxy: env.proxy_url !== null && env.proxy_url !== void 0 && env.proxy_url !== "",
     is_default: env.is_default,
     is_active: env.is_active,
-    protected: env.protected,
-    caps: capsOf(env.workload_caps),
+    protected: held.protected,
+    caps: held.caps,
     current: env.id === currentId,
     parent_environment_id: env.parent_environment_id ?? null,
     auth: panel ? {
@@ -74696,14 +74834,16 @@ function itemOf(ctx, env, currentId, panel) {
     headers: headers.list,
     header_count: headers.count,
     variables: variables.list,
-    variable_count: variables.count
+    variable_count: variables.count,
+    ...held.inherited.length === 0 ? {} : { inherited: held.inherited }
   };
 }
 function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
   const headers = namesOf2(ctx, env.headers);
   const variables = namesOf2(ctx, env.variables);
   const inheritance = env.inheritance;
-  const inherited = inheritance === void 0 ? [] : ["auth", "base_url", "frontend_url", "proxy_url"].filter(
+  const held = inheritedOf(env);
+  const inherited2 = inheritance === void 0 ? [] : ["auth", "base_url", "frontend_url", "proxy_url"].filter(
     (field3) => inheritance[field3]
   );
   return {
@@ -74712,11 +74852,12 @@ function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
     base_url: shownAddress(ctx, env.targets.api, panel),
     frontend_url: env.targets.ui === null || env.targets.ui === void 0 ? null : shownAddress(ctx, env.targets.ui, panel),
     proxy: env.targets.proxy !== null && env.targets.proxy !== void 0 && env.targets.proxy !== "",
-    // the effective answer carries no flags; the default is known when it was read as `default`
+    // the effective answer carries no own flags; the default is known when it was read as `default`
     is_default: isDefault,
     is_active: null,
-    protected: null,
-    caps: null,
+    // what runs on it are held to: its own protection and limits, or those its parent passes on
+    protected: held.effective_protected,
+    caps: capsOf(held.effective_workload_caps),
     current: env.environment_id === currentId,
     parent_environment_id: inheritance?.parent_environment_id ?? null,
     auth: panel ? {
@@ -74728,7 +74869,7 @@ function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
     header_count: headers.count,
     variables: variables.list,
     variable_count: variables.count,
-    inherited
+    inherited: inherited2
   };
 }
 var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
@@ -75417,7 +75558,8 @@ async function assess(ctx, wanted) {
     environment: {
       id: environment.id,
       name: envName,
-      protected: environment.protected,
+      // its own flag or the one its parent passes on: what the backend runs it as
+      protected: inheritedOf(environment).effective_protected,
       origin,
       address: digest2(environment.base_url)
     },
@@ -75490,9 +75632,7 @@ var functionalStartRun = moduleTool(FUNCTIONAL_START_RUN, {
             environment_id: now.envId,
             stop_on_first_failure: args.stop_on_first_failure
           }) : await retryExecution(ctx, { ...path, execution_id: now.retryOf }, {});
-          const warnings = (answer.warnings ?? []).map(
-            (text13) => thirdParty(ctx, text13, WARNING_LIMIT)
-          );
+          const warnings = (answer.warnings ?? []).map((text13) => ownDoc(ctx, text13, WARNING_LIMIT));
           const saved8 = {
             ...record5(),
             startedAt: ctx.clock.now(),
@@ -79132,6 +79272,8 @@ var scenarioCheckDrift = moduleTool(SCENARIO_CHECK_DRIFT, {
   run: (ctx, _args, facts) => startOperation(ctx, driftCheckOperation, {
     matches: (run) => run.scenarioId === facts.scenario_id && run.referenceSource === facts.reference_source && run.referenceId === facts.reference_id,
     newId: () => operationId(ctx, "dc", facts.scenario_id, facts.reference_source, facts.reference_id),
+    // the session is not recorded before the check starts: the handshake names its project
+    connectQuery: { project_id: projectIdOf(ctx, void 0) },
     async start(chosen) {
       const id = chosen ?? operationId(ctx, "dc", facts.scenario_id, facts.reference_source, facts.reference_id);
       await triggerHealthCheck(
@@ -81161,15 +81303,16 @@ async function environmentsOf(ctx, projectId) {
     const byId = /* @__PURE__ */ new Map();
     let fallback = null;
     for (const env of answer.items) {
+      const { effective_protected: isProtected } = inheritedOf(env);
       byId.set(env.id, {
         name: thirdParty(ctx, env.name, TEXT_LIMIT4),
-        protected: env.protected,
+        protected: isProtected,
         isDefault: false
       });
       if (env.is_default && fallback === null) {
         fallback = {
           name: thirdParty(ctx, env.name, TEXT_LIMIT4),
-          protected: env.protected,
+          protected: isProtected,
           isDefault: true
         };
       }
@@ -83398,9 +83541,9 @@ function errorPctOf(result, facts) {
 }
 function peakOf(capable, facts, result) {
   if (!capable) return { unavailable: "no_capability" };
-  if (facts.compositionId !== null) return { unavailable: "composition" };
   const users = result?.peakActiveUsers ?? null;
-  return users === null ? { unavailable: "not_recorded" } : { users };
+  if (users !== null) return { users };
+  return { unavailable: facts.compositionId !== null ? "composition" : "not_recorded" };
 }
 async function comparisonOf(ctx, resolver, projectId, current, compareTo) {
   const { id: previousId } = await otherOf(
@@ -85003,7 +85146,7 @@ var projectApplySetup = transitionalModuleTool(PROJECT_APPLY_SETUP, {
 var input10 = strictObject({
   environment: string2().trim().min(1).optional().describe("Environment to test; default: every environment of the project.")
 });
-var NOTE_LIMIT2 = 200;
+var NOTE_LIMIT3 = 200;
 var NOTE_NAMES = 3;
 function failedNow(check) {
   return [check.api, ...check.frontend === void 0 ? [] : [check.frontend]].find(
@@ -85027,7 +85170,7 @@ function unansweredNote(all, probed, shown5) {
   const list8 = lines2.slice(0, NOTE_NAMES).join(", ");
   return `environments not answering: ${list8}${more2 > 0 ? ` and ${String(more2)} more` : ""}`.slice(
     0,
-    NOTE_LIMIT2
+    NOTE_LIMIT3
   );
 }
 function checkedUpdate(unanswered, environments, probed) {
@@ -85081,13 +85224,14 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       const check = checks[index];
       if (check === void 0) throw new Error(`no connection test for ${record5.name}`);
       fresh.set(record5.id, check);
-      const hasCaps3 = record5.caps.maxVu !== void 0 || record5.caps.maxRps !== void 0;
+      const caps = record5.effectiveCaps;
+      const hasCaps3 = caps.maxVu !== void 0 || caps.maxRps !== void 0;
       return {
         // the name is shown masked, its secrets registered (FIX-76)
         name: content(ctx, record5.name, 120),
         default: record5.isDefault,
-        protected: record5.protected,
-        ...hasCaps3 ? { caps: record5.caps } : {},
+        protected: record5.effectiveProtected,
+        ...hasCaps3 ? { caps } : {},
         api: check.api,
         ...check.frontend === void 0 ? {} : { frontend: check.frontend },
         ...conformance?.environment === record5.name ? { conformance: conformance.result } : {}
@@ -87941,7 +88085,7 @@ async function findTarget(ctx, projectId, name2) {
   return {
     id: handle2.id,
     name: handle2.name,
-    protected: record5?.protected !== false,
+    protected: record5?.effectiveProtected !== false,
     headerNames: fixedHeaderNames(records)
   };
 }
@@ -88031,6 +88175,7 @@ var projectImportDocs = transitionalModuleTool(PROJECT_IMPORT_DOCS, {
 });
 
 // src/render/project/list.ts
+var SEARCH_HITS_MAX = 50;
 var day3 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
 function renderProjectList(data, t) {
   if (data.mode === "search") {
@@ -88045,7 +88190,10 @@ function renderProjectList(data, t) {
         ])
       ).map((row3) => `  ${row3}`)
     );
-    if (data.count >= data.limit) lines3.push(t("project_list.search.limit", { limit: data.limit }));
+    if (data.count >= data.limit) {
+      const key2 = data.limit >= SEARCH_HITS_MAX ? "project_list.search.max" : "project_list.search.limit";
+      lines3.push(t(key2, { limit: data.limit }));
+    }
     return lines3.join("\n");
   }
   if (data.count === 0) return t("project_list.none");
@@ -88139,14 +88287,15 @@ var projectList = moduleTool(PROJECT_LIST, {
     }
     if (args.query !== void 0) {
       const query = args.query.trim();
-      const answer2 = await searchDashboard(ctx, { q: query, limit: args.limit });
-      const items2 = answer2.results.slice(0, args.limit).map((hit) => hitOf(ctx, hit));
+      const limit = Math.min(args.limit, SEARCH_HITS_MAX);
+      const answer2 = await searchDashboard(ctx, { q: query, limit });
+      const items2 = answer2.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
         query: content(ctx, query, NAME_LIMIT27),
         count: answer2.results.length,
         shown: items2.length,
-        limit: args.limit,
+        limit,
         items: items2
       };
       return { status: "done", data: data2 };
@@ -91422,7 +91571,7 @@ function retryScenarioFlow(ctx, path) {
   );
 }
 var NAME_LIMIT34 = 120;
-var NOTE_LIMIT3 = 300;
+var NOTE_LIMIT4 = 300;
 var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
   if (args.part === "flow" && args.from_step !== void 0) refuseRule("retry_walk_from_step");
@@ -91469,12 +91618,12 @@ async function assess4(ctx, args) {
         replayed: (read3.replayed_steps ?? []).length,
         skipped: (read3.skipped_steps ?? []).length,
         last_step: read3.last_step,
-        warning: read3.warning === null || read3.warning === void 0 ? null : content(ctx, read3.warning, NOTE_LIMIT3)
+        warning: read3.warning === null || read3.warning === void 0 ? null : content(ctx, read3.warning, NOTE_LIMIT4)
       };
     } catch (error2) {
       if (error2 instanceof LoadcraftApiError && error2.status >= 400 && error2.status < 500) {
         throw new ToolError("flows_walk_cannot_retry", {
-          params: { reason: content(ctx, `${error2.code}: ${error2.message}`, NOTE_LIMIT3) },
+          params: { reason: content(ctx, `${error2.code}: ${error2.message}`, NOTE_LIMIT4) },
           cause: error2
         });
       }
@@ -91545,7 +91694,7 @@ var flowsRetryWalk = moduleTool(FLOWS_RETRY_WALK, {
             name: built2.outline.name,
             version: built2.outline.version
           },
-          note: answer.note === null || answer.note === void 0 ? null : content(ctx, answer.note, NOTE_LIMIT3)
+          note: answer.note === null || answer.note === void 0 ? null : content(ctx, answer.note, NOTE_LIMIT4)
         };
         return {
           status: "done",
@@ -94414,7 +94563,7 @@ async function assess5(ctx, args) {
       },
       env: {
         name: content(ctx, env.name, NAME_LIMIT42),
-        protected: env.protected,
+        protected: inheritedOf(env).effective_protected,
         origin: originOf6(ctx, env.base_url)
       },
       change_reason: args.change_reason === void 0 ? null : content(ctx, args.change_reason, REASON_LIMIT4)
@@ -96370,7 +96519,8 @@ async function assess6(ctx, args) {
       },
       environment: {
         id: environment.id,
-        protected: environment.protected,
+        // its own flag or the one its parent passes on: what the backend asks the confirmation for
+        protected: inheritedOf(environment).effective_protected,
         origin: originOf7(ctx, environment.base_url)
       },
       scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT49) },
@@ -106345,112 +106495,6 @@ var tools9 = [
   functionalSuggestValidators
 ];
 
-// src/render/github/connect.ts
-var SHA_SHOWN2 = 16;
-function cardViewGithubConnect(facts, t) {
-  return {
-    title: t("github_connect.card.title", { repo: facts.repo }),
-    lines: [
-      t("github_connect.card.repository", { repo: facts.repo }),
-      t("github_connect.card.branch", { branch: facts.branch }),
-      t("github_connect.card.token_from", { file: facts.env_file, key: facts.token_key }),
-      t("github_connect.card.content", {
-        size: String(facts.size),
-        sha: facts.sha256.slice(0, SHA_SHOWN2)
-      }),
-      t("github_connect.card.replaces"),
-      t("github_connect.card.once")
-    ],
-    undo: t("github_connect.card.undo")
-  };
-}
-function renderGithubConnect(data, t) {
-  if (data.already) {
-    return t("github_connect.already", { repo: data.repo, branch: data.branch });
-  }
-  return [
-    t(data.github_login === null ? "github_connect.done" : "github_connect.done_as", {
-      repo: data.repo,
-      branch: data.branch,
-      login: data.github_login ?? ""
-    }),
-    ...data.scopes.length === 0 ? [] : [t("github_connect.scopes", { scopes: data.scopes.join(", ") })],
-    t("github_connect.undo")
-  ].join("\n");
-}
-
-// src/render/github/disconnect.ts
-function cardViewGithubDisconnect(facts, t) {
-  const lines2 = [
-    facts.branch === null ? t("github_disconnect.card.link", { repo: facts.repo }) : t("github_disconnect.card.link_branch", { repo: facts.repo, branch: facts.branch })
-  ];
-  if (facts.auto_sync) lines2.push(t("github_disconnect.card.auto_sync"));
-  lines2.push(t("github_disconnect.card.stays"));
-  return {
-    title: t("github_disconnect.card.title", { repo: facts.repo }),
-    lines: lines2,
-    undo: t("github_disconnect.card.undo")
-  };
-}
-function renderGithubDisconnect(data, t) {
-  if (!data.disconnected) return t("github_disconnect.none");
-  return [
-    t("github_disconnect.done", { repo: data.repo ?? "" }),
-    t("github_disconnect.again")
-  ].join("\n");
-}
-
-// src/render/github/getStatus.ts
-function repositoryLine(data, t) {
-  if (data.repository === null) return null;
-  const where = data.branch !== null && data.hostname !== null ? t("github_get_status.branch_host", { branch: data.branch, host: data.hostname }) : data.branch !== null ? t("github_get_status.branch", { branch: data.branch }) : "";
-  return t("github_get_status.repository", { url: data.repository, where });
-}
-function syncLine(data, t) {
-  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute7(data.last_synced_at) }) : t("github_get_status.last_commit", {
-    at: minute7(data.last_synced_at),
-    commit: data.last_commit
-  });
-  return t("github_get_status.sync", {
-    status: t(`github_get_status.status.${data.sync_status}`),
-    last,
-    auto: t(data.auto_sync ? "github_get_status.auto_on" : "github_get_status.auto_off"),
-    secret: t(
-      data.webhook_secret ? "github_get_status.secret_set" : "github_get_status.secret_unset"
-    )
-  });
-}
-function entryLine(entry, t) {
-  const detail2 = !entry.ok ? "" : `: ${t.plural("github_get_status.files", entry.files, { count: num(entry.files, t.locale) })}${entry.commit === null ? "" : `, ${t("github_get_status.commit", { commit: entry.commit })}`}`;
-  const message2 = entry.message === null ? "" : ` \u2014 ${entry.message}`;
-  return `  ${minute7(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
-    entry.ok ? "github_get_status.ok" : "github_get_status.failed"
-  )}${detail2}${message2}`;
-}
-function renderGetStatus2(data, t) {
-  if (!data.connected) return t("github_get_status.not_linked");
-  const lines2 = [
-    t(data.repository === null ? "github_get_status.signed_in" : "github_get_status.linked")
-  ];
-  const repository = repositoryLine(data, t);
-  if (repository !== null) lines2.push(repository);
-  lines2.push(syncLine(data, t));
-  if (data.history_state === "unavailable") lines2.push(t("github_get_status.history_unavailable"));
-  else if (data.history !== null) {
-    if (data.history.entries.length === 0) lines2.push(t("github_get_status.history_none"));
-    else {
-      lines2.push(
-        t("github_get_status.history", {
-          shown: data.history.entries.length,
-          total: data.history.total
-        })
-      );
-      for (const entry of data.history.entries) lines2.push(entryLine(entry, t));
-    }
-  }
-  return lines2.join("\n");
-}
-
 // src/tools/github/meta.generated.ts
 var GITHUB_GET_STATUS = {
   name: "github_get_status",
@@ -106546,144 +106590,50 @@ var GITHUB_CONNECT = {
   audience: "model",
   always_load: false,
   kind: "atomic",
-  class: "write",
-  safety: "write",
+  class: "read",
+  safety: "read",
   secret: false,
   consent: {
-    level: 3,
-    level3_reason: "secret",
+    level: 1,
+    level3_reason: null,
     by_argument: null,
     escalate_to_3: [],
     target_traffic: null,
     scope: null,
     cost: null,
-    card: {
-      title: "Connect the project to {repo}",
-      fields: [
-        {
-          label: "Repository",
-          from: "repo",
-          source: "args"
-        },
-        {
-          label: "Branch",
-          from: "branch",
-          source: "args"
-        },
-        {
-          label: "Token from",
-          from: "env_file",
-          source: "args"
-        },
-        {
-          label: "Env file content",
-          from: "(sha256 of the file; values are never shown)",
-          source: "resolve"
-        }
-      ]
-    },
-    resolve: [
-      {
-        card: "main",
-        via: "file",
-        argument: "env_file",
-        provides: "sha256 of the env file with the token",
-        protected: false,
-        hash: ["size", "sha256"],
-        volatile: []
-      }
-    ],
-    snapshot: true,
+    card: null,
+    resolve: [],
+    snapshot: false,
     follow_ups: [],
-    freeze: [
-      {
-        path: "ids.project_id",
-        arg: "project_id",
-        explicit: true
-      }
-    ],
+    freeze: [],
     max_items: null
   },
   undo: {
-    reversible: "yes",
-    ways: [
-      {
-        tool: "github_disconnect",
-        how: "",
-        for: "inverse"
-      }
-    ],
+    reversible: null,
+    ways: [],
     reason: null
   },
   log: {
-    args: "Connect the project to {repo}",
-    result: "linked to {repo}"
+    args: "",
+    result: "needs the web app"
   },
   route: null,
-  description: "Connect the project to a GitHub repository with a personal access token read from an env file.",
-  operations: [
-    {
-      operationId: "connect_github_api_v1_projects__project_id__github_connect_post",
-      method: "POST",
-      path: "/api/v1/projects/{project_id}/github/connect"
-    },
-    {
-      operationId: "connect_with_token_api_v1_projects__project_id__github_connect_token_post",
-      method: "POST",
-      path: "/api/v1/projects/{project_id}/github/connect/token"
-    }
-  ],
+  description: "Say where the project is connected to GitHub: only a person signed in to the LoadCraft web app may connect a repository, no API token may; answers needs_browser_session with the GitHub Sync page, reads no file and sends nothing.",
+  operations: [],
   also_calls: [],
   channels: [],
   state_reads: ["ids.project_id"],
-  state_writes: ["steps.github.connected"],
+  state_writes: [],
   next_steps: [],
   pending_operations: null,
   requires_capability: null,
-  requires_user_interaction: true,
+  requires_user_interaction: false,
   views: null,
-  arguments: [
-    {
-      name: "repo",
-      type: "string",
-      min_length: 1,
-      max_length: 300,
-      required: true,
-      from_state: null,
-      doc: "The repository: owner/name or its https URL on github.com."
-    },
-    {
-      name: "branch",
-      type: "string",
-      min_length: 1,
-      max_length: 200,
-      default: "main",
-      from_state: null,
-      doc: "The branch to sync with; default: main."
-    },
-    {
-      name: "env_file",
-      type: "string",
-      min_length: 1,
-      max_length: 260,
-      required: true,
-      from_state: null,
-      doc: "An env file of the project directory (relative path) holding the access token; its values are never shown."
-    },
-    {
-      name: "token_key",
-      type: "string",
-      min_length: 1,
-      max_length: 100,
-      default: "GITHUB_TOKEN",
-      from_state: null,
-      doc: "The name of the key in env_file that holds the token; default: GITHUB_TOKEN."
-    }
-  ],
+  arguments: [],
   shows_content: null,
   install_allow: false,
   annotations: {
-    readOnlyHint: false,
+    readOnlyHint: true,
     destructiveHint: false,
     override_reason: null
   },
@@ -107079,6 +107029,95 @@ var GITHUB_DISCONNECT = {
   known_debt: null
 };
 
+// src/tools/github/connect.ts
+var githubConnect = moduleTool(GITHUB_CONNECT, {
+  title: "Say where the project is connected to GitHub (the LoadCraft web app)",
+  input: {},
+  run(ctx) {
+    const projectId = knownProjectId(ctx);
+    const link = projectId === void 0 ? ctx.services.links.projects() : ctx.services.links.githubSync(projectId);
+    return Promise.reject(
+      new ToolError("needs_browser_session", {
+        params: { name: "github_connect", link: link.url }
+      })
+    );
+  },
+  // never called: every call is the error above, so there is no data to show
+  render: (data) => data
+});
+
+// src/render/github/disconnect.ts
+function cardViewGithubDisconnect(facts, t) {
+  const lines2 = [
+    facts.branch === null ? t("github_disconnect.card.link", { repo: facts.repo }) : t("github_disconnect.card.link_branch", { repo: facts.repo, branch: facts.branch })
+  ];
+  if (facts.auto_sync) lines2.push(t("github_disconnect.card.auto_sync"));
+  lines2.push(t("github_disconnect.card.stays"));
+  return {
+    title: t("github_disconnect.card.title", { repo: facts.repo }),
+    lines: lines2,
+    undo: t("github_disconnect.card.undo")
+  };
+}
+function renderGithubDisconnect(data, t) {
+  if (!data.disconnected) return t("github_disconnect.none");
+  return [
+    t("github_disconnect.done", { repo: data.repo ?? "" }),
+    t("github_disconnect.again")
+  ].join("\n");
+}
+
+// src/render/github/getStatus.ts
+function repositoryLine(data, t) {
+  if (data.repository === null) return null;
+  const where = data.branch !== null && data.hostname !== null ? t("github_get_status.branch_host", { branch: data.branch, host: data.hostname }) : data.branch !== null ? t("github_get_status.branch", { branch: data.branch }) : "";
+  return t("github_get_status.repository", { url: data.repository, where });
+}
+function syncLine(data, t) {
+  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute7(data.last_synced_at) }) : t("github_get_status.last_commit", {
+    at: minute7(data.last_synced_at),
+    commit: data.last_commit
+  });
+  return t("github_get_status.sync", {
+    status: t(`github_get_status.status.${data.sync_status}`),
+    last,
+    auto: t(data.auto_sync ? "github_get_status.auto_on" : "github_get_status.auto_off"),
+    secret: t(
+      data.webhook_secret ? "github_get_status.secret_set" : "github_get_status.secret_unset"
+    )
+  });
+}
+function entryLine(entry, t) {
+  const detail2 = !entry.ok ? "" : `: ${t.plural("github_get_status.files", entry.files, { count: num(entry.files, t.locale) })}${entry.commit === null ? "" : `, ${t("github_get_status.commit", { commit: entry.commit })}`}`;
+  const message2 = entry.message === null ? "" : ` \u2014 ${entry.message}`;
+  return `  ${minute7(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
+    entry.ok ? "github_get_status.ok" : "github_get_status.failed"
+  )}${detail2}${message2}`;
+}
+function renderGetStatus2(data, t) {
+  if (!data.connected) return t("github_get_status.not_linked");
+  const lines2 = [
+    t(data.repository === null ? "github_get_status.signed_in" : "github_get_status.linked")
+  ];
+  const repository = repositoryLine(data, t);
+  if (repository !== null) lines2.push(repository);
+  lines2.push(syncLine(data, t));
+  if (data.history_state === "unavailable") lines2.push(t("github_get_status.history_unavailable"));
+  else if (data.history !== null) {
+    if (data.history.entries.length === 0) lines2.push(t("github_get_status.history_none"));
+    else {
+      lines2.push(
+        t("github_get_status.history", {
+          shown: data.history.entries.length,
+          total: data.history.total
+        })
+      );
+      for (const entry of data.history.entries) lines2.push(entryLine(entry, t));
+    }
+  }
+  return lines2.join("\n");
+}
+
 // src/tools/github/getStatus.ts
 function getGithubStatus(ctx, path) {
   return callBackend(ctx, "get_github_status_api_v1_projects__project_id__github_status_get", {
@@ -107210,208 +107249,6 @@ var githubDisconnect = moduleTool(GITHUB_DISCONNECT, {
   render: renderGithubDisconnect
 });
 
-// src/tools/github/link.ts
-function isLinked(status) {
-  return status.connected && status.sync_status !== "not_configured" && typeof status.repo_url === "string" && status.repo_url.trim() !== "";
-}
-async function requireGithubLink(ctx, projectId, purpose) {
-  let status;
-  try {
-    status = await getGithubStatus(ctx, { project_id: projectId });
-  } catch (error2) {
-    if (error2 instanceof LoadcraftApiError) return;
-    throw error2;
-  }
-  if (!isLinked(status)) throw new ToolError("github_not_linked", { params: { rule: purpose } });
-}
-
-// src/tools/github/connect.ts
-function connectGithub(ctx, path, body2) {
-  return callBackend(ctx, "connect_github_api_v1_projects__project_id__github_connect_post", {
-    path,
-    body: body2
-  });
-}
-function connectWithToken(ctx, path, body2) {
-  return callBackend(
-    ctx,
-    "connect_with_token_api_v1_projects__project_id__github_connect_token_post",
-    { path, body: body2 }
-  );
-}
-var HOST = "github.com";
-var NAME_PART = /^[A-Za-z0-9_.-]{1,100}$/u;
-function isBranchName(name2) {
-  if (name2.length < 1 || name2.length > 200 || name2.includes("..")) return false;
-  return [...name2].every((char) => {
-    const code = char.codePointAt(0) ?? 0;
-    return code > 32 && code !== 127 && !"~^:?*[\\".includes(char);
-  });
-}
-var REASON_LIMIT5 = 200;
-function parseRepo(given) {
-  const text13 = given.trim();
-  let path = text13;
-  if (/^[a-z][a-z0-9+.-]*:/iu.test(text13)) {
-    let url2;
-    try {
-      url2 = new URL(text13);
-    } catch {
-      return refuseRule("github_connect_repo");
-    }
-    if (url2.protocol !== "https:" || url2.hostname.toLowerCase() !== HOST) {
-      return refuseRule("github_connect_repo");
-    }
-    if (url2.username !== "" || url2.password !== "" || url2.search !== "" || url2.hash !== "") {
-      return refuseRule("github_connect_repo");
-    }
-    path = url2.pathname.replace(/^\/+|\/+$/gu, "");
-  }
-  const [owner, name2, ...rest2] = path.split("/");
-  const bare2 = name2?.replace(/\.git$/iu, "");
-  if (owner === void 0 || bare2 === void 0 || rest2.length > 0 || !NAME_PART.test(owner) || !NAME_PART.test(bare2)) {
-    return refuseRule("github_connect_repo");
-  }
-  return `${owner}/${bare2}`;
-}
-function repoOfLink(raw) {
-  if (raw === null || raw === void 0) return null;
-  try {
-    const parts = new URL(raw).pathname.replace(/^\/+|\/+$/gu, "").split("/");
-    const [owner, name2] = parts;
-    return owner === void 0 || name2 === void 0 ? null : `${owner}/${name2.replace(/\.git$/iu, "")}`.toLowerCase();
-  } catch {
-    return null;
-  }
-}
-async function prepare4(ctx, args) {
-  checkKey(args.token_key);
-  const read3 = await readEnvEntries(ctx.config.workspaceRoot, args.env_file, ctx.secrets);
-  const repo = parseRepo(args.repo);
-  const branch = args.branch.trim();
-  if (!isBranchName(branch)) refuseRule("github_connect_branch");
-  const secret = read3.entries.get(args.token_key);
-  const shown5 = thirdParty(ctx, read3.shown, LIMITS2.name);
-  if (secret === void 0) {
-    throw new ToolError("env_key_missing", {
-      details: { file: shown5, keys: [args.token_key] },
-      params: { file: shown5, names: thirdParty(ctx, args.token_key, LIMITS2.word) }
-    });
-  }
-  const projectId = projectIdOf(ctx, void 0);
-  return {
-    token: secret.reveal(),
-    projectId,
-    facts: {
-      repo,
-      branch: thirdParty(ctx, branch, LIMITS2.label),
-      env_file: shown5,
-      token_key: thirdParty(ctx, args.token_key, LIMITS2.word),
-      size: read3.size,
-      sha256: read3.sha256
-    }
-  };
-}
-async function linkNow(ctx, projectId, facts) {
-  const status = await getGithubStatus(ctx, { project_id: projectId });
-  if (!isLinked(status)) return "none";
-  const linked = repoOfLink(status.repo_url);
-  if (linked !== facts.repo.toLowerCase()) return "other";
-  const branch = (status.branch ?? "").trim();
-  return branch === "" || branch === facts.branch ? "same" : "other";
-}
-var githubConnect = moduleTool(GITHUB_CONNECT, {
-  title: "Connect the project to a GitHub repository with a token from an env file",
-  input: {
-    repo: string2().min(1).max(300).describe("The repository: owner/name or its https URL on github.com."),
-    branch: string2().min(1).max(200).default("main").describe("The branch to sync with; default: main."),
-    env_file: string2().min(1).max(260).describe(
-      "An env file of the project directory (relative path) holding the access token; its values are never shown."
-    ),
-    token_key: string2().min(1).max(100).default("GITHUB_TOKEN").describe("The name of the key in env_file that holds the token; default: GITHUB_TOKEN.")
-  },
-  async card(ctx, args) {
-    const { facts, projectId } = await prepare4(ctx, args);
-    const link = await linkNow(ctx, projectId, facts);
-    if (link === "other") throw new ToolError("github_already_linked");
-    if (link === "same") {
-      const data = {
-        already: true,
-        repo: facts.repo,
-        branch: facts.branch,
-        github_login: null,
-        scopes: [],
-        integration_id: null,
-        env_file: facts.env_file,
-        token_key: facts.token_key
-      };
-      return { unchanged: data };
-    }
-    return { facts };
-  },
-  cardView: cardViewGithubConnect,
-  async run(ctx, args, facts) {
-    const prepared = await prepare4(ctx, args);
-    if (prepared.facts.sha256 !== facts.sha256 || prepared.facts.size !== facts.size) {
-      throw fileChanged(facts.env_file);
-    }
-    const { projectId, token } = prepared;
-    const path = { project_id: projectId };
-    if (await linkNow(ctx, projectId, facts) !== "none") {
-      throw new ToolError("github_already_linked");
-    }
-    const first = await connectGithub(ctx, path, {
-      repo_url: `https://${HOST}/${facts.repo}`,
-      branch: facts.branch,
-      hostname: HOST,
-      auth_method: "pat"
-    });
-    const created3 = first.status === "awaiting_token";
-    let answer;
-    try {
-      answer = await connectWithToken(ctx, path, { token });
-    } catch (error2) {
-      if (!(error2 instanceof LoadcraftApiError)) throw error2;
-      let undone = "kept";
-      if (created3) {
-        try {
-          await disconnectGithub(ctx, path);
-          undone = "undone";
-        } catch (failure3) {
-          if (ctx.signal.aborted || !(failure3 instanceof LoadcraftApiError)) throw failure3;
-          undone = "failed";
-        }
-      }
-      if (error2.status !== 400 && error2.status !== 422) throw error2;
-      const reason = content(ctx, error2.message, REASON_LIMIT5, { documentation: true });
-      const undoneText = ctx.t(`error.github_token_rejected.undone.${undone}`);
-      throw new ToolError("github_token_rejected", {
-        params: { reason, repo: facts.repo, undone: undoneText },
-        cause: error2
-      });
-    }
-    const data = {
-      already: false,
-      repo: facts.repo,
-      branch: facts.branch,
-      github_login: thirdPartyOrNull(ctx, answer.github_login, LIMITS2.name),
-      scopes: (answer.scopes ?? []).map((scope) => thirdParty(ctx, scope, LIMITS2.word)),
-      integration_id: answer.integration_id,
-      env_file: facts.env_file,
-      token_key: facts.token_key
-    };
-    return {
-      status: "done",
-      data,
-      update: {
-        checks: { github: { connected: { ok: true } } },
-        log: { values: { repo: facts.repo }, undo_args: { undo_tool: "github_disconnect" } }
-      }
-    };
-  },
-  render: renderGithubConnect
-});
-
 // src/render/github/getChanges.ts
 function renderGetChanges(data, t) {
   const marker = t("github_get_changes.marker", { commit: data.lastCommit ?? "\u2014" });
@@ -107432,6 +107269,21 @@ function renderGetChanges(data, t) {
   }
   lines2.push(marker);
   return lines2.join("\n");
+}
+
+// src/tools/github/link.ts
+function isLinked(status) {
+  return status.connected && status.sync_status !== "not_configured" && typeof status.repo_url === "string" && status.repo_url.trim() !== "";
+}
+async function requireGithubLink(ctx, projectId, purpose) {
+  let status;
+  try {
+    status = await getGithubStatus(ctx, { project_id: projectId });
+  } catch (error2) {
+    if (error2 instanceof LoadcraftApiError) return;
+    throw error2;
+  }
+  if (!isLinked(status)) throw new ToolError("github_not_linked", { params: { rule: purpose } });
 }
 
 // src/tools/github/getChanges.ts

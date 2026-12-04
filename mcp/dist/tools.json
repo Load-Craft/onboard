@@ -816,13 +816,9 @@
     },
     {
       "name": "github_connect",
-      "title": "Connect the project to a GitHub repository with a token from an env file",
+      "title": "Say where the project is connected to GitHub (the LoadCraft web app)",
       "params": [
-        "branch",
-        "env_file",
-        "format",
-        "repo",
-        "token_key"
+        "format"
       ],
       "fields": []
     },

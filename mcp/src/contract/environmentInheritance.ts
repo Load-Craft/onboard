@@ -12,18 +12,28 @@ import { reads, type ResponseOf } from './reads.js';
 const inherited = reads<
   ResponseOf<'/api/v1/projects/{project_id}/environments', 'get'>['items'][number]
 >()(
+  // The contract marks both optional (they have defaults on the server), so the schema reads them
+  // as optional and `inheritedOf` refuses an answer without them.
   z.looseObject({
-    effective_protected: z.boolean(),
-    effective_workload_caps: z.record(z.string(), z.unknown()).nullable(),
+    effective_protected: z.boolean().optional(),
+    effective_workload_caps: z.record(z.string(), z.unknown()).nullable().optional(),
   }),
 );
 
-export type Inherited = z.infer<typeof inherited>;
+export interface Inherited {
+  readonly effective_protected: boolean;
+  readonly effective_workload_caps: Readonly<Record<string, unknown>> | null;
+}
 
 /** The inherited protection and limits of one environment answer; `backend_too_old` when it lacks them. */
 export function inheritedOf(item: object): Inherited {
   const parsed = inherited.safeParse(item);
-  if (parsed.success) return parsed.data;
-  const field = parsed.error.issues[0]?.path[0];
-  throw lacksField(typeof field === 'string' ? field : 'effective_protected');
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    throw lacksField(typeof field === 'string' ? field : 'effective_protected');
+  }
+  const { effective_protected: isProtected, effective_workload_caps: caps } = parsed.data;
+  if (isProtected === undefined) throw lacksField('effective_protected');
+  if (caps === undefined) throw lacksField('effective_workload_caps');
+  return { effective_protected: isProtected, effective_workload_caps: caps };
 }
