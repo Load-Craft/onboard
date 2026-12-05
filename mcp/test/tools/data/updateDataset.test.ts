@@ -547,6 +547,40 @@ describe('data_update_dataset: a dataset several consumers read is copied', () =
     expect(writes(r)).toEqual([]);
   });
 
+  it('the card of a new definition and new rows in one call says nothing is bound to the copy', async () => {
+    // The definition PUT makes the copy and rebinds nothing; the rows then go to that copy, which
+    // nothing reads, so no composition moves: every place keeps the original's rows.
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, {
+      dataset_id: target.id,
+      name: 'Accounts v2',
+      file: 'rows.csv',
+    });
+    const lines = card.text.split('\n');
+    expect(lines).toContain(
+      '  the dataset is used in 2 places: LoadCraft saves the change as a copy "Accounts v2" and leaves the original as it is',
+    );
+    expect(lines).toContain(
+      '  nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there',
+    );
+    expect(lines).not.toContain('  the sequential compositions that read it are bound to the copy');
+    expect(lines).toContain('Can be undone: delete the copy (data_delete); nothing is bound to it');
+    expect(writes(r)).toEqual([]);
+  });
+
+  it('says in Polish that nothing is bound to a copy made by a new name and new rows', async () => {
+    const r = await sharedRig({ locale: 'pl' });
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, { dataset_id: target.id, name: 'Konta v2', file: 'rows.csv' });
+    expect(card.text).toContain(
+      '  nic nie jest przypięte do kopii: każde miejsce, które czyta zbiór, zostaje przy obecnych wierszach, dopóki tam nie przypniesz kopii',
+    );
+    expect(card.text).toContain(
+      'Da się cofnąć: usuń kopię (data_delete); nic nie jest do niej przypięte',
+    );
+  });
+
   it('says on the card in Polish that a copy is made', async () => {
     const r = await sharedRig({ locale: 'pl' });
     const target = firstFeeder(r);

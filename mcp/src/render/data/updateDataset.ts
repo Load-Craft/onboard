@@ -74,6 +74,7 @@ export function cardViewUpdateDataset(facts: UpdateDatasetFacts, t: Translator):
     );
   }
   const { file } = facts;
+  const definitionChanges = facts.to_name !== undefined || facts.to_description !== undefined;
   if (file !== undefined) {
     lines.push(
       t('data_update_dataset.card.file', {
@@ -92,14 +93,25 @@ export function cardViewUpdateDataset(facts: UpdateDatasetFacts, t: Translator):
         copy: facts.to_name ?? t('data_update_dataset.card.copy_name', { name: facts.name }),
       }),
     );
-    if (file !== undefined) lines.push(t('data_update_dataset.card.copy_rebound'));
+    // New rows alone go to a copy the backend binds the sequential compositions to. With a new
+    // definition too, the definition's PUT makes the copy and rebinds nothing; the rows then go to
+    // that copy, which nothing reads, so no composition moves.
+    if (file !== undefined) {
+      lines.push(
+        t(
+          definitionChanges
+            ? 'data_update_dataset.card.copy_unbound'
+            : 'data_update_dataset.card.copy_rebound',
+        ),
+      );
+    }
   }
   const undo =
     facts.consumers === undefined
       ? file === undefined
         ? 'data_update_dataset.card.undo.definition'
         : 'data_update_dataset.card.undo.rows'
-      : file === undefined
+      : file === undefined || definitionChanges
         ? 'data_update_dataset.card.undo.copy'
         : 'data_update_dataset.card.undo.copy_rows';
   return {

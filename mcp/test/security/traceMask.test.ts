@@ -10,6 +10,7 @@ import {
   maskBody,
   maskText,
   maskUrl,
+  passesLuhn,
 } from '../../src/security/traceMask.js';
 
 const S = 'S3CRET-value-91';
@@ -110,6 +111,19 @@ describe('maskBody', () => {
       }
     });
 
+    it.each([
+      ['an API key', `apikey sha256=${SHA256}`],
+      ['a session', `session sha256:${SHA256}`],
+      ['a refresh token', `the refresh token digest ${SHA256}`],
+      ['a secret', `client secret checksum ${SHA1}`],
+      ['a password', `password digest: ${SHA256}`],
+    ])('masks a hash named as a digest of %s: a credential word before the name', (_name, text) => {
+      const masked = maskText(text);
+      expect(masked.text, text).toContain('[redacted]');
+      expect(masked.text, text).not.toContain(SHA1.slice(0, 32));
+      expect(masked.text, text).not.toContain(SHA256.slice(0, 40));
+    });
+
     it('does not take a run of another length for a digest', () => {
       expect(maskText(`artifact digest ${SHA256}ab`).text).toContain('[redacted]');
     });
@@ -172,6 +186,14 @@ describe('maskBody', () => {
     it('keeps the time stamp a backend gives a copy of a dataset after _edit_ (UTC yyyyMMddHHmmss)', () => {
       const text = 'the change went to a copy "accounts_edit_20261204200731"';
       expect(maskText(text)).toEqual({ text, secrets: [] });
+    });
+
+    it('masks 14 digits after _edit_ that read as a time outside 2000 to 2099', () => {
+      // a valid date in the year 3600 that also passes the card check
+      const number = '36000101000006';
+      expect(passesLuhn(number)).toBe(true);
+      const masked = maskText(`accounts_edit_${number}`);
+      expect(masked.text).not.toContain(number);
     });
 
     it('masks 14 digits after _edit_ that pass the card check and are no time stamp', () => {

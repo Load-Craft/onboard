@@ -9,7 +9,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { ALL_TOOLS } from '../src/tools/index.js';
-import { requiresUserInteraction, type ToolMeta } from '../src/tools/moduleTool.js';
 import { toolRig } from './helpers/rig.js';
 
 interface CatalogTool {
@@ -106,10 +105,19 @@ describe('tool annotations agree with the catalog', () => {
   });
 
   it('the human-interaction mark is there exactly when the catalog rule asks for it', async () => {
+    // The rule written out from the catalog's own fields, not through requiresUserInteraction (the
+    // function that sets the mark): a mistake in that function cannot agree with itself here.
+    const needsPerson = (e: CatalogTool): boolean =>
+      e.requires_user_interaction === true ||
+      e.class.split('+')[0] === 'destructive' ||
+      e.consent.target_traffic !== null ||
+      e.consent.level3_reason === 'traffic' ||
+      e.consent.level3_reason === 'external' ||
+      (e.requires_user_interaction === null && e.consent.cost !== null);
     const offenders: string[] = [];
     for (const tool of await liveTools()) {
       const entries = entriesOf(tool.name);
-      const expected = entries.some((e) => requiresUserInteraction(e as unknown as ToolMeta));
+      const expected = entries.some(needsPerson);
       const marked = tool.meta?.['anthropic/requiresUserInteraction'] === true;
       if (marked !== expected)
         offenders.push(`${tool.name}: mark ${marked}, catalog rule ${expected}`);

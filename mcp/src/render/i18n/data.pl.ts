@@ -177,6 +177,8 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
   'data_update_dataset.card.copy_name': '{name}_edit_<czas zapisu>',
   'data_update_dataset.card.copy_rebound':
     'kompozycje sekwencyjne, które go czytają, zostaną przepięte na kopię',
+  'data_update_dataset.card.copy_unbound':
+    'nic nie jest przypięte do kopii: każde miejsce, które czyta zbiór, zostaje przy obecnych wierszach, dopóki tam nie przypniesz kopii',
   'data_update_dataset.card.undo.copy': 'usuń kopię (data_delete); nic nie jest do niej przypięte',
   'data_update_dataset.card.undo.copy_rows':
     'przepnij kompozycje z powrotem na oryginał, potem usuń kopię (data_delete)',

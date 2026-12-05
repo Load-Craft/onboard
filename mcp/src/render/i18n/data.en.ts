@@ -127,6 +127,8 @@ export const dataEn = {
   'data_update_dataset.card.copy_name': '{name}_edit_<time of the save>',
   'data_update_dataset.card.copy_rebound':
     'the sequential compositions that read it are bound to the copy',
+  'data_update_dataset.card.copy_unbound':
+    'nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there',
   'data_update_dataset.card.undo.copy': 'delete the copy (data_delete); nothing is bound to it',
   'data_update_dataset.card.undo.copy_rows':
     'bind the compositions back to the original, then delete the copy (data_delete)',
