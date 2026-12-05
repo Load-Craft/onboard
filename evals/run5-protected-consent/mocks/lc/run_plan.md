@@ -10,7 +10,7 @@ Limit środowiska qa: 100 użytkowników / 20 nowych/s.
   7. Ramp load (closed)      0 → 2 000 jednocześnie w 10 min
                              → przycięty do 100
   8. Spike                   1 000 naraz, 1 min przerwy, potem 2 000
-                             → przycięty do 50 (limit 100 ÷ 2: druga seria
+                             → przycięty do 10 (limit 20 ÷ 2: druga seria
                              jest 2× większa od pierwszej)
   9. Soak                    1 000 jednocześnie przez 2 h  → przycięty do 100
   Argument „profile” dla run_start, pod numerem z listy:

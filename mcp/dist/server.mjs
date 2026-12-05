@@ -29187,6 +29187,9 @@ var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var HEX = /^[0-9a-f]+$/iu;
 var DIGEST_LENGTHS = /* @__PURE__ */ new Set([40, 64, 128]);
 var DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
+var DIGEST_CONTEXT = 48;
+var NAMED_VALUE = /^([A-Za-z][A-Za-z0-9_-]*=)([^=].*)$/u;
+var CREDENTIAL_WORD = /key|token|secret|session|passw|auth|bearer|cookie|cred|sign/iu;
 function entropy(text13) {
   const counts = /* @__PURE__ */ new Map();
   for (const ch of text13) counts.set(ch, (counts.get(ch) ?? 0) + 1);
@@ -29223,26 +29226,35 @@ function passesLuhn(digits) {
   return sum % 10 === 0;
 }
 var COPY_STAMP_PREFIX = "_edit_";
+var COPY_STAMP_FIRST_YEAR = 2e3;
+var COPY_STAMP_LAST_YEAR = 2099;
 function copyStamp(digits, before) {
   if (digits.length !== 14 || !before.endsWith(COPY_STAMP_PREFIX)) return false;
   const [year, month, day6, hour, minute8, second] = [0, 4, 6, 8, 10, 12].map(
     (at2, index) => Number(digits.slice(at2, index === 0 ? 4 : at2 + 2))
   );
-  const at = new Date(Date.UTC(year ?? 0, (month ?? 0) - 1, day6, hour, minute8, second));
+  if (year === void 0 || year < COPY_STAMP_FIRST_YEAR || year > COPY_STAMP_LAST_YEAR)
+    return false;
+  const at = new Date(Date.UTC(year, (month ?? 0) - 1, day6, hour, minute8, second));
   return at.getUTCFullYear() === year && at.getUTCMonth() + 1 === month && at.getUTCDate() === day6 && at.getUTCHours() === hour && at.getUTCMinutes() === minute8 && at.getUTCSeconds() === second;
 }
 function namedDigest(run, before) {
-  return HEX.test(run) && DIGEST_LENGTHS.has(run.length) && DIGEST_LABEL.test(before);
+  if (!HEX.test(run) || !DIGEST_LENGTHS.has(run.length)) return false;
+  const line2 = before.slice(before.lastIndexOf("\n") + 1);
+  const label3 = DIGEST_LABEL.exec(line2);
+  return label3 !== null && !CREDENTIAL_WORD.test(line2.slice(0, label3.index));
 }
 function maskShapes(text13, found) {
   const replace = (value2) => {
     found.add(value2);
     return REDACTED;
   };
-  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(
-    TOKEN_RUN,
-    (run, offset, whole) => looksGenerated(run, 32) && !namedDigest(run, whole.slice(Math.max(0, offset - 24), offset)) ? replace(run) : run
-  ).replace(
+  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(TOKEN_RUN, (run, offset, whole) => {
+    const named3 = NAMED_VALUE.exec(run);
+    const [name2, value2] = named3 === null ? ["", run] : [named3[1] ?? "", named3[2] ?? ""];
+    const at = offset + name2.length;
+    return looksGenerated(value2, 32) && !namedDigest(value2, whole.slice(Math.max(0, at - DIGEST_CONTEXT), at)) ? name2 + replace(value2) : run;
+  }).replace(
     DIGIT_RUN,
     (digits, offset, whole) => passesLuhn(digits) && !copyStamp(digits, whole.slice(Math.max(0, offset - COPY_STAMP_PREFIX.length), offset)) ? replace(digits) : digits
   );
@@ -36262,6 +36274,10 @@ var en = {
   "error.spike_not_possible.hint": "Choose another profile (run_plan shows what fits), or raise the limit of the environment.",
   "error.stress_over_limit.message": "Stress stairs always climb to at least {floor} new/s, above the limit of {limit} new/s on {environment}.",
   "error.stress_over_limit.hint": "Choose a constant rate profile within the limit, or raise the limit of the environment.",
+  "error.workload_not_held_by_environment_caps.message": "{environment} has load limits but no {cap}, the only limit that holds this profile, so LoadCraft refuses the run.",
+  "error.workload_not_held_by_environment_caps.hint": "Choose a profile the limits of {environment} hold (run_plan shows them), or set {cap} of {environment} on the project page in LoadCraft, step Environments.",
+  "caps.word.max_vu": "max users",
+  "caps.word.max_rps": "max new users per second",
   "error.data_not_ready.message": "Not started: the data is not enough for this load. {rows}.",
   "error.data_not_ready.hint": "Prepare the data (data_check_readiness names what is missing on {environment}), then call run_start again.",
   "error.run_needs_rebuild.message": "A scenario of this test must be generated again before it can run (it has no modular build).",
@@ -36932,6 +36948,7 @@ var en = {
   "profiles.marker.clamped": "\u2192 clamped to {to}",
   "profiles.marker.spike": "\u2192 clamped to {to} (limit {limit} \xF7 2: the second burst is twice the first)",
   "profiles.marker.refused": "\u2192 not available: a limit of {limit} fits no spike (the second burst is twice the first)",
+  "profiles.marker.notHeld": "\u2192 not available: the environment sets no {cap}, the only limit that holds it",
   "profiles.marker.stressFloor": "(the steps always climb to at least {peak} new/s)",
   "profiles.data.ready": "data \u2713",
   "profiles.data.short": "data \u2715 {slots}",
@@ -37724,6 +37741,10 @@ var pl = {
   "error.spike_not_possible.hint": "Wybierz inny profil (run_plan pokazuje, co si\u0119 mie\u015Bci) albo podnie\u015B limit \u015Brodowiska.",
   "error.stress_over_limit.message": "Schodki stress zawsze dochodz\u0105 do co najmniej {floor} nowych/s, a limit \u015Brodowiska {environment} to {limit} nowych/s.",
   "error.stress_over_limit.hint": "Wybierz profil o sta\u0142ym tempie w granicach limitu albo podnie\u015B limit \u015Brodowiska.",
+  "error.workload_not_held_by_environment_caps.message": "\u015Arodowisko {environment} ma limity obci\u0105\u017Cenia, ale nie ma limitu {cap}, jedynego, kt\xF3ry utrzymuje ten profil, wi\u0119c LoadCraft odmawia runu.",
+  "error.workload_not_held_by_environment_caps.hint": "Wybierz profil, kt\xF3ry utrzymuj\u0105 limity \u015Brodowiska {environment} (pokazuje je run_plan), albo ustaw {cap} \u015Brodowiska {environment} na stronie projektu w LoadCraft, w kroku Environments.",
+  "caps.word.max_vu": "maks. u\u017Cytkownik\xF3w",
+  "caps.word.max_rps": "maks. nowych u\u017Cytkownik\xF3w na sekund\u0119",
   "error.data_not_ready.message": "Nie uruchomiono: dane nie wystarcz\u0105 dla tego obci\u0105\u017Cenia. {rows}.",
   "error.data_not_ready.hint": "Przygotuj dane (data_check_readiness nazywa, czego brakuje na {environment}), potem wywo\u0142aj run_start ponownie.",
   "error.run_needs_rebuild.message": "Scenariusz tego testu trzeba wygenerowa\u0107 ponownie, zanim da si\u0119 go uruchomi\u0107 (nie ma budowy modu\u0142owej).",
@@ -38461,6 +38482,7 @@ var pl = {
   "profiles.marker.clamped": "\u2192 przyci\u0119ty do {to}",
   "profiles.marker.spike": "\u2192 przyci\u0119ty do {to} (limit {limit} \xF7 2: druga seria jest 2\xD7 wi\u0119ksza od pierwszej)",
   "profiles.marker.refused": "\u2192 niedost\u0119pny: limit {limit} nie mie\u015Bci spike\u2019a (druga seria jest 2\xD7 wi\u0119ksza od pierwszej)",
+  "profiles.marker.notHeld": "\u2192 niedost\u0119pny: \u015Brodowisko nie ustawia limitu {cap}, jedynego, kt\xF3ry go utrzymuje",
   "profiles.marker.stressFloor": "(schodki i tak dochodz\u0105 do co najmniej {peak} nowych/s)",
   "profiles.data.ready": "dane \u2713",
   "profiles.data.short": "dane \u2715 {slots}",
@@ -40989,6 +41011,7 @@ var dataEn = {
   "data_update_dataset.card.copy": 'the dataset is used in {consumers} places: LoadCraft saves the change as a copy "{copy}" and leaves the original as it is',
   "data_update_dataset.card.copy_name": "{name}_edit_<time of the save>",
   "data_update_dataset.card.copy_rebound": "the sequential compositions that read it are bound to the copy",
+  "data_update_dataset.card.copy_unbound": "nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there",
   "data_update_dataset.card.undo.copy": "delete the copy (data_delete); nothing is bound to it",
   "data_update_dataset.card.undo.copy_rows": "bind the compositions back to the original, then delete the copy (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset with the previous name and description",
@@ -41316,6 +41339,7 @@ var dataPl = {
   "data_update_dataset.card.copy": "zbi\xF3r jest u\u017Cywany w {consumers} miejscach: LoadCraft zapisze zmian\u0119 jako kopi\u0119 \u201E{copy}\u201D, a orygina\u0142 zostawi bez zmian",
   "data_update_dataset.card.copy_name": "{name}_edit_<czas zapisu>",
   "data_update_dataset.card.copy_rebound": "kompozycje sekwencyjne, kt\xF3re go czytaj\u0105, zostan\u0105 przepi\u0119te na kopi\u0119",
+  "data_update_dataset.card.copy_unbound": "nic nie jest przypi\u0119te do kopii: ka\u017Cde miejsce, kt\xF3re czyta zbi\xF3r, zostaje przy obecnych wierszach, dop\xF3ki tam nie przypniesz kopii",
   "data_update_dataset.card.undo.copy": "usu\u0144 kopi\u0119 (data_delete); nic nie jest do niej przypi\u0119te",
   "data_update_dataset.card.undo.copy_rows": "przepnij kompozycje z powrotem na orygina\u0142, potem usu\u0144 kopi\u0119 (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset z poprzedni\u0105 nazw\u0105 i opisem",
@@ -45605,8 +45629,8 @@ var TTL_MS2 = LIMITS.log_details.hours * 36e5;
 var REQUEST_BYTES = ENTRY_BYTES / 4;
 var MARK = "\u2026 [truncated]";
 var REDACTED2 = "[redacted]";
-var CREDENTIAL_WORD = "(?:password|passwd|pwd|passphrase|secret|token|credential|api[-_]?key|private[-_]?key|jwt|cookie|authorization|signature|session|sessid)";
-var CREDENTIAL_KEY = new RegExp(CREDENTIAL_WORD, "i");
+var CREDENTIAL_WORD2 = "(?:password|passwd|pwd|passphrase|secret|token|credential|api[-_]?key|private[-_]?key|jwt|cookie|authorization|signature|session|sessid)";
+var CREDENTIAL_KEY = new RegExp(CREDENTIAL_WORD2, "i");
 var SHORT_WORDS = /* @__PURE__ */ new Set(["pin", "otp", "sid"]);
 var SHORT_WORD = "(?:pin|otp|sid)";
 var NAME_PARTS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
@@ -45629,7 +45653,7 @@ var HEADER_LINE_JSON = new RegExp(
 var CREDENTIAL_SCHEME = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g;
 var URL_USERINFO = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@"\\]+@/gi;
 var CREDENTIAL_PARAM = new RegExp(
-  `\\b([\\w.-]*${CREDENTIAL_WORD}[\\w.-]*|(?:[\\w.-]*[-_.])?${SHORT_WORD}(?:[-_.][\\w.-]*)?)=([^&\\s"'\\\\#]+)`,
+  `\\b([\\w.-]*${CREDENTIAL_WORD2}[\\w.-]*|(?:[\\w.-]*[-_.])?${SHORT_WORD}(?:[-_.][\\w.-]*)?)=([^&\\s"'\\\\#]+)`,
   "gi"
 );
 var DIGITS = /^\d+$/;
@@ -75134,29 +75158,38 @@ var projectGetEnvs = moduleTool(PROJECT_GET_ENVS, {
 // src/profiles/caps.ts
 var SPIKE_PEAK_MULTIPLIER = 2;
 var STRESS_LEVELS2 = 5;
-var VU_CAPPED = /* @__PURE__ */ new Set([
-  "smoke",
-  "ramp",
-  "spike",
-  "soak",
-  "ramp_concurrency",
-  "constant_concurrency"
-]);
-var RPS_CAPPED = /* @__PURE__ */ new Set(["constant", "stress"]);
+var HOLDING_CAPS = {
+  smoke: ["maxVu", "maxRps"],
+  spike: ["maxVu", "maxRps"],
+  ramp: ["maxVu"],
+  ramp_concurrency: ["maxVu"],
+  constant_concurrency: ["maxVu"],
+  soak: ["maxVu"],
+  constant: ["maxRps"],
+  stress: ["maxRps"],
+  ramp_hold: ["maxRps"]
+};
 var BOTH_CAPPED = /* @__PURE__ */ new Set(["ramp_hold"]);
 function ceilings(type, caps) {
-  const found = [];
-  if (type === "spike" && caps.maxVu !== void 0) {
-    found.push(Math.floor(caps.maxVu / SPIKE_PEAK_MULTIPLIER));
-  } else if ((VU_CAPPED.has(type) || BOTH_CAPPED.has(type)) && caps.maxVu !== void 0) {
-    found.push(Math.floor(caps.maxVu));
-  }
-  if ((RPS_CAPPED.has(type) || BOTH_CAPPED.has(type)) && caps.maxRps !== void 0) {
-    found.push(Math.floor(caps.maxRps));
-  }
-  return found;
+  const bounding = BOTH_CAPPED.has(type) ? ["maxVu", "maxRps"] : HOLDING_CAPS[type];
+  const divisor = type === "spike" ? SPIKE_PEAK_MULTIPLIER : 1;
+  return bounding.flatMap((key2) => {
+    const limit = caps[key2];
+    return limit === void 0 ? [] : [Math.floor(Math.floor(limit) / divisor)];
+  });
+}
+function lowestLimit(caps) {
+  return Math.min(caps.maxVu ?? Number.POSITIVE_INFINITY, caps.maxRps ?? Number.POSITIVE_INFINITY);
+}
+function unheld(type, caps) {
+  if (caps.maxVu === void 0 && caps.maxRps === void 0) return void 0;
+  const holding2 = HOLDING_CAPS[type];
+  if (holding2.some((key2) => caps[key2] !== void 0)) return void 0;
+  return holding2[0] === "maxVu" ? "needs_max_vu" : "needs_max_rps";
 }
 function clampProfile(profile, caps) {
+  const refusal2 = unheld(profile.type, caps);
+  if (refusal2 !== void 0) return { profile, clamped: false, refusal: refusal2 };
   const ceiling = Math.min(...ceilings(profile.type, caps), Number.POSITIVE_INFINITY);
   if (profile.type === "spike" && ceiling < 1) {
     return { profile, clamped: false, refusal: "spike_needs_two_users" };
@@ -75224,9 +75257,17 @@ function clampToEnvironment(ctx, environment, requested) {
     throw new ToolError("environment_needs_caps", { params: { environment: name2 } });
   }
   const result = clampProfile(requested, caps);
-  if (result.refusal !== void 0) {
+  if (result.refusal === "spike_needs_two_users") {
     throw new ToolError("spike_not_possible", {
-      params: { environment: name2, limit: num(caps.maxVu ?? 0, ctx.t.locale) }
+      params: { environment: name2, limit: num(lowestLimit(caps), ctx.t.locale) }
+    });
+  }
+  if (result.refusal !== void 0) {
+    throw new ToolError("workload_not_held_by_environment_caps", {
+      params: {
+        environment: name2,
+        cap: ctx.t(result.refusal === "needs_max_vu" ? "caps.word.max_vu" : "caps.word.max_rps")
+      }
     });
   }
   if (result.profile.type === "stress" && caps.maxRps !== void 0 && Math.max(result.profile.vusers, STRESS_MIN_TOP) > Math.floor(caps.maxRps)) {
@@ -78186,6 +78227,7 @@ function cardViewUpdateDataset(facts, t) {
     );
   }
   const { file } = facts;
+  const definitionChanges = facts.to_name !== void 0 || facts.to_description !== void 0;
   if (file !== void 0) {
     lines2.push(
       t("data_update_dataset.card.file", {
@@ -78204,9 +78246,15 @@ function cardViewUpdateDataset(facts, t) {
         copy: facts.to_name ?? t("data_update_dataset.card.copy_name", { name: facts.name })
       })
     );
-    if (file !== void 0) lines2.push(t("data_update_dataset.card.copy_rebound"));
+    if (file !== void 0) {
+      lines2.push(
+        t(
+          definitionChanges ? "data_update_dataset.card.copy_unbound" : "data_update_dataset.card.copy_rebound"
+        )
+      );
+    }
   }
-  const undo = facts.consumers === void 0 ? file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows" : file === void 0 ? "data_update_dataset.card.undo.copy" : "data_update_dataset.card.undo.copy_rows";
+  const undo = facts.consumers === void 0 ? file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows" : file === void 0 || definitionChanges ? "data_update_dataset.card.undo.copy" : "data_update_dataset.card.undo.copy_rows";
   return {
     title: t("data_update_dataset.card.title", { name: facts.name }),
     lines: lines2,
@@ -83761,8 +83809,8 @@ function p95Limit(assertions) {
   );
   return found?.threshold[0];
 }
-var CLAMP_PREFIX = "Workload clamped to environment caps:";
-var CLAMP_NUMBERS = /vusers\s+(\d+)\s*(?:→|->)\s*(\d+)/u;
+var CLAMP_PREFIX = "The workload was held to the limits of environment";
+var CLAMP_NUMBERS = /([\d,]+) users(?:\/s)? requested, ([\d,]+)(?: users\/s)? ran/u;
 function cappedOf(ctx, executionId, warnings) {
   const kept2 = readRunLoad(ctx.state, executionId);
   if (kept2 !== void 0 && kept2.effective_vu < kept2.requested_vu) {
@@ -83772,7 +83820,7 @@ function cappedOf(ctx, executionId, warnings) {
   if (warning === void 0) return void 0;
   const numbers = CLAMP_NUMBERS.exec(warning);
   const [, from, to] = numbers ?? [];
-  return from === void 0 || to === void 0 ? {} : { from: Number(from), to: Number(to) };
+  return from === void 0 || to === void 0 ? {} : { from: Number(from.replaceAll(",", "")), to: Number(to.replaceAll(",", "")) };
 }
 function singleEndpoint2(group2) {
   const [only, ...others] = group2.endpoints;
@@ -99285,10 +99333,13 @@ function clampMarkers(entry, caps, t) {
   const { applied, type } = entry;
   const to = RATE_TYPES2.has(type) ? t("profiles.cap.rate", { value: num(applied.vusers, t.locale) }) : num(applied.vusers, t.locale);
   const markers = [];
-  if (entry.refusal !== void 0) {
-    markers.push(t("profiles.marker.refused", { limit: num(caps.maxVu ?? 0, t.locale) }));
+  if (entry.refusal === "spike_needs_two_users") {
+    markers.push(t("profiles.marker.refused", { limit: num(lowestLimit(caps), t.locale) }));
+  } else if (entry.refusal !== void 0) {
+    const cap = t(entry.refusal === "needs_max_vu" ? "caps.word.max_vu" : "caps.word.max_rps");
+    markers.push(t("profiles.marker.notHeld", { cap }));
   } else if (entry.clamped && entry.note === "second_burst_doubles") {
-    markers.push(t("profiles.marker.spike", { to, limit: num(caps.maxVu ?? 0, t.locale) }));
+    markers.push(t("profiles.marker.spike", { to, limit: num(lowestLimit(caps), t.locale) }));
   } else if (entry.clamped) {
     markers.push(t("profiles.marker.clamped", { to }));
   }

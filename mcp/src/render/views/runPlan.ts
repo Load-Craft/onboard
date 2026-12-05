@@ -3,7 +3,12 @@
 
 import type { Translator } from '../../context.js';
 import type { DataDemand } from '../../api/data.js';
-import type { ClampNote, ClampRefusal, EnvironmentCaps } from '../../profiles/caps.js';
+import {
+  lowestLimit,
+  type ClampNote,
+  type ClampRefusal,
+  type EnvironmentCaps,
+} from '../../profiles/caps.js';
 import type { Profile, ProfileType } from '../../profiles/presets.js';
 import { columns, inline, num, VIEW_WIDTH, visibleWidth, wrap } from '../primitives.js';
 import { slotCause } from '../slotCause.js';
@@ -104,12 +109,15 @@ function clampMarkers(entry: ProfileEntry, caps: EnvironmentCaps, t: Translator)
     ? t('profiles.cap.rate', { value: num(applied.vusers, t.locale) })
     : num(applied.vusers, t.locale);
   const markers: string[] = [];
-  if (entry.refusal !== undefined) {
-    markers.push(t('profiles.marker.refused', { limit: num(caps.maxVu ?? 0, t.locale) }));
+  if (entry.refusal === 'spike_needs_two_users') {
+    markers.push(t('profiles.marker.refused', { limit: num(lowestLimit(caps), t.locale) }));
+  } else if (entry.refusal !== undefined) {
+    const cap = t(entry.refusal === 'needs_max_vu' ? 'caps.word.max_vu' : 'caps.word.max_rps');
+    markers.push(t('profiles.marker.notHeld', { cap }));
   } else if (entry.clamped && entry.note === 'second_burst_doubles') {
-    // Spike rule: the second burst is twice the first, so `max_vu` bounds `vusers` at half of it
-    // (`SPIKE_PEAK_MULTIPLIER`).
-    markers.push(t('profiles.marker.spike', { to, limit: num(caps.maxVu ?? 0, t.locale) }));
+    // Spike rule: the second burst is twice the first, so each limit bounds `vusers` at half of
+    // it (`SPIKE_PEAK_MULTIPLIER`).
+    markers.push(t('profiles.marker.spike', { to, limit: num(lowestLimit(caps), t.locale) }));
   } else if (entry.clamped) {
     markers.push(t('profiles.marker.clamped', { to }));
   }

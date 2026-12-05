@@ -1,3 +1,4 @@
+import { HOLDING_CAPS } from '../src/profiles/caps.js';
 import { readFileSync } from 'node:fs';
 import { answering, person, type Person } from './helpers/consentPerson.js';
 import { callStart, ENV } from './helpers/runStartCall.js';
@@ -435,14 +436,27 @@ describe('run_start', () => {
       });
     });
 
-    it('a spike is halved: its second burst stays within the limit', async () => {
+    it('a spike is halved: its second burst stays within both limits', async () => {
       const r = await rig();
       await start(r, {
         composition_id: 'checkout',
         environment_id: ENV.qa,
         profile: { type: 'spike', vusers: 1000, ramp: 60, hold: 60 },
       });
-      expect(startedRuns(r.fake)[0]?.workload).toMatchObject({ type: 'spike', vusers: 50 });
+      // Its bursts arrive at once, so 20 new/s holds them too: 20 ÷ 2.
+      expect(startedRuns(r.fake)[0]?.workload).toMatchObject({ type: 'spike', vusers: 10 });
+    });
+
+    it('refuses a ramp on an environment with only a per-second limit, before anything is sent', async () => {
+      const r = await rig({ setup: setCaps('qa', { max_rps: 20 }) });
+      const result = await callStart(r, {
+        composition_id: 'checkout',
+        environment_id: ENV.qa,
+        profile: { type: 'ramp', vusers: 10, ramp: 60 },
+      });
+      expect(result.isError).toBe(true);
+      expect(result.text).toContain('no max users, the only limit that holds this profile');
+      expect(posts(r)).toEqual([]);
     });
 
     it('refuses a spike at a limit of one user, before anything is sent', async () => {
@@ -886,13 +900,15 @@ describe('run_start', () => {
       const v = workload.vusers;
       switch (workload.type) {
         case 'smoke':
+          // Every user arrives at the same instant: as many arrivals in that second.
+          return { vu: [v], rps: [v] };
         case 'ramp':
         case 'ramp_concurrency':
         case 'constant_concurrency':
         case 'soak':
           return { vu: [v], rps: [] };
         case 'spike':
-          return { vu: [v, v * 2], rps: [] };
+          return { vu: [v, v * 2], rps: [v, v * 2] };
         case 'constant':
           return { vu: [], rps: [v] };
         case 'ramp_hold':
@@ -979,9 +995,13 @@ describe('run_start', () => {
           for (const vusers of new Set([1, limit, limit + 1])) {
             const caps = family(limit);
             const outcome = await tryCase(r, type, vusers, caps);
-            // Only the two profiles no clamp can fit may be refused.
+            // Refused: a profile none of whose holding limits is set, and the two no clamp can fit.
+            const held = HOLDING_CAPS[type].some(
+              (key) => caps[key === 'maxVu' ? 'max_vu' : 'max_rps'] !== undefined,
+            );
             const unfit =
-              (type === 'spike' && caps['max_vu'] === 1) ||
+              !held ||
+              (type === 'spike' && Math.min(caps['max_vu'] ?? 2, caps['max_rps'] ?? 2) < 2) ||
               (type === 'stress' && (caps['max_rps'] ?? Infinity) < 5);
             expect(outcome, JSON.stringify({ type, vusers, caps })).toBe(
               unfit ? 'refused' : 'started',

@@ -385,16 +385,31 @@ describe('results_get_report: the clamped load', () => {
     const r = await rig();
     seedQa(r, {
       warnings: [
-        "Workload clamped to environment caps: 'ramp_concurrency' vusers 2000 → 100 (max_vu=100, max_rps=None).",
+        'The workload was held to the limits of environment "qa": 2,000 users requested, 100 ran (Max VU 100).',
       ],
     });
     const { text } = await r.call('results_get_report', { run_id: QA });
     expect(text).toContain('obciążenie ograniczone limitem środowiska (100 z 2 000)');
   });
 
+  it('reads an arrival rate the environment limited', async () => {
+    const r = await rig();
+    seedQa(r, {
+      warnings: [
+        'The workload was held to the limits of environment "qa": 400 users/s requested, 50 users/s ran (Max RPS 50).',
+      ],
+    });
+    const { text } = await r.call('results_get_report', { run_id: QA });
+    expect(text).toContain('obciążenie ograniczone limitem środowiska (50 z 400)');
+  });
+
   it('says the load was limited even when the warning has no numbers it can read', async () => {
     const r = await rig();
-    seedQa(r, { warnings: ['Workload clamped to environment caps: something else entirely.'] });
+    seedQa(r, {
+      warnings: [
+        'The workload was held to the limits of environment "qa": something else entirely.',
+      ],
+    });
     const { text } = await r.call('results_get_report', { run_id: QA });
     expect(text).toContain('uwaga          obciążenie ograniczone limitem środowiska\n');
   });
@@ -409,7 +424,9 @@ describe('results_get_report: the clamped load', () => {
   it('prefers the saved numbers to the warning, and ignores a run that was not clamped', async () => {
     const r = await rig({ savedRun: { requested: 500, effective: 200 } });
     seedQa(r, {
-      warnings: ["Workload clamped to environment caps: 'x' vusers 900 → 300 (max_vu=300)."],
+      warnings: [
+        'The workload was held to the limits of environment "qa": 900 users requested, 300 ran (Max VU 300).',
+      ],
     });
     const { text } = await r.call('results_get_report', { run_id: QA });
     expect(text).toContain('(200 z 500)');

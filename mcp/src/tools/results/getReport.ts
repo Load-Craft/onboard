@@ -148,8 +148,10 @@ function p95Limit(assertions: readonly SlaAssertion[]): number | undefined {
 
 // ---- the load ---------------------------------------------------------------------------
 
-const CLAMP_PREFIX = 'Workload clamped to environment caps:';
-const CLAMP_NUMBERS = /vusers\s+(\d+)\s*(?:→|->)\s*(\d+)/u;
+// The backend's `workload_clamp_sentence`: 'The workload was held to the limits of environment
+// "staging": 400 users/s requested, 50 users/s ran (Max RPS 50).' (thousands with commas).
+const CLAMP_PREFIX = 'The workload was held to the limits of environment';
+const CLAMP_NUMBERS = /([\d,]+) users(?:\/s)? requested, ([\d,]+)(?: users\/s)? ran/u;
 
 type Capped = NonNullable<ReportData['run']['capped']>;
 
@@ -171,7 +173,9 @@ function cappedOf(
   if (warning === undefined) return undefined;
   const numbers = CLAMP_NUMBERS.exec(warning);
   const [, from, to] = numbers ?? [];
-  return from === undefined || to === undefined ? {} : { from: Number(from), to: Number(to) };
+  return from === undefined || to === undefined
+    ? {}
+    : { from: Number(from.replaceAll(',', '')), to: Number(to.replaceAll(',', '')) };
 }
 
 // ---- errors, requests, series -----------------------------------------------------------

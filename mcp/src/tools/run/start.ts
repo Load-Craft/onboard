@@ -20,7 +20,7 @@ import { ToolError } from '../../errors.js';
 import { LoadcraftApiError } from '../../http/apiError.js';
 import { createLockTable, withLock } from '../../ops/lock.js';
 import { findAllRunning } from '../../ops/operation.js';
-import { clampProfile, type ClampResult } from '../../profiles/caps.js';
+import { clampProfile, lowestLimit, type ClampResult } from '../../profiles/caps.js';
 import { buildPresets, type Profile, type ProfileType } from '../../profiles/presets.js';
 import { num } from '../../render/primitives.js';
 import { dataShortage, type RunDataSlot } from '../../render/views/run.js';
@@ -153,9 +153,19 @@ export function clampToEnvironment(
     throw new ToolError('environment_needs_caps', { params: { environment: name } });
   }
   const result = clampProfile(requested, caps);
-  if (result.refusal !== undefined) {
+  if (result.refusal === 'spike_needs_two_users') {
     throw new ToolError('spike_not_possible', {
-      params: { environment: name, limit: num(caps.maxVu ?? 0, ctx.t.locale) },
+      params: { environment: name, limit: num(lowestLimit(caps), ctx.t.locale) },
+    });
+  }
+  if (result.refusal !== undefined) {
+    // The backend refuses it too (`workload_not_held_by_environment_caps`): the one limit that
+    // holds this profile is not set, and the other cannot bound it.
+    throw new ToolError('workload_not_held_by_environment_caps', {
+      params: {
+        environment: name,
+        cap: ctx.t(result.refusal === 'needs_max_vu' ? 'caps.word.max_vu' : 'caps.word.max_rps'),
+      },
     });
   }
   // The stairs never climb below 5 new users per second, whatever `vusers` says: under a lower

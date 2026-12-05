@@ -13,6 +13,7 @@ import type { components } from '../../../src/http/generated/api.js';
 import { currentSpec, operationsOf } from '../routes/setup.js';
 import { createIdSource, createStore, type Store } from '../store.js';
 import {
+  NOT_MEASURED_PERCENTILES,
   seedShop,
   SHOP_COLLECTIONS,
   SHOP_WORLD_IDS,
@@ -561,6 +562,7 @@ function row(
     p90_histogram: Math.round(p50 + (p95 - p50) * 0.75),
     p95_histogram: p95,
     p99_histogram: p99,
+    ...NOT_MEASURED_PERCENTILES,
     rps: Math.round((count / Math.max(1, durationS)) * 100) / 100,
     error_count: ko,
     error_rate: count === 0 ? 0 : ko / count,

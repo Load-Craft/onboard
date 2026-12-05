@@ -9,7 +9,7 @@ Limit of qa: 100 users / 20 new/s.
   7. Ramp load (closed)      0 → 2,000 concurrent over 10 min
                              → clamped to 100
   8. Spike                   1,000 at once, 1 min pause, then 2,000
-                             → clamped to 50 (limit 100 ÷ 2: the second burst
+                             → clamped to 10 (limit 20 ÷ 2: the second burst
                              is twice the first)
   9. Soak                    1,000 concurrent for 2 h  → clamped to 100
   The "profile" argument of run_start, per number above:
