@@ -1,0 +1,34 @@
+# Local observability stack for development: one container with Grafana, Prometheus, Loki and Tempo
+# behind an OpenTelemetry collector. Every host port is bound to loopback only.
+#
+#   docker compose -f dev/obs/docker-compose.yaml up -d
+#
+# The image tag is the release v0.41.2 of https://github.com/grafana/docker-otel-lgtm; the digest is
+# the one Docker Hub lists for the tag (a multi-architecture index), so a moved tag cannot change it.
+name: loadcraft-dev-obs
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2@sha256:79dbbe04d810bfe93fd0310610a1643ba4ed420e7432143a810e71e9cba2541e
+    container_name: loadcraft-dev-obs
+    restart: unless-stopped
+    ports:
+      # Grafana
+      - '127.0.0.1:3002:3000'
+      # OTLP over gRPC
+      - '127.0.0.1:4319:4317'
+      # OTLP over HTTP
+      - '127.0.0.1:4320:4318'
+    environment:
+      # Anonymous admin is acceptable only because Grafana is published on 127.0.0.1.
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - lgtm-data:/data
+      # Dashboards provisioned from files: the provider file is read by Grafana at start, the JSON files are
+      # re-read every 30 seconds.
+      - ./provisioning-dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/claude-code.yaml:ro
+      - ./dashboards:/otel-lgtm/dev-dashboards:ro
+
+volumes:
+  lgtm-data:

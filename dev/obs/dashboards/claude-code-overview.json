@@ -1,0 +1,1194 @@
+{
+  "uid": "claude-code-overview",
+  "title": "Claude Code — przegląd",
+  "description": "Koszt, tokeny, narzędzia i sesje w wybranym zakresie czasu. Od liczb, przez oś czasu, do tabeli sesji; kliknięcie sesji otwiera szczegóły.",
+  "tags": ["claude-code", "dev-obs"],
+  "editable": true,
+  "schemaVersion": 39,
+  "version": 3,
+  "timezone": "browser",
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "templating": {
+    "list": []
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Sesja",
+      "type": "link",
+      "url": "/d/claude-code-session",
+      "asDropdown": false,
+      "icon": "dashboard",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    },
+    {
+      "title": "LoadCraft — narzędzia",
+      "type": "link",
+      "url": "/d/loadcraft-tools",
+      "asDropdown": false,
+      "icon": "dashboard",
+      "targetBlank": false,
+      "includeVars": false,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 101,
+      "type": "stat",
+      "title": "Sesje (24 h)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(count_over_time(claude_code_session_count_total[24h]))",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Liczba sesji z danymi w ostatnich 24 h.",
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 102,
+      "type": "stat",
+      "title": "Koszt (24 h)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd [24h]))",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Suma kosztu zapytań do API w ostatnich 24 h.",
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 103,
+      "type": "stat",
+      "title": "Wywołania LoadCraft (24 h)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | tool_parameters=~\".*\\\"mcp_server_name\\\":\\\"plugin_loadcraft_lc\\\".*\" [24h]))",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Wywołania serwera MCP plugin_loadcraft_lc przez model w ostatnich 24 h, bez odczytów w tle panelu moda.",
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 104,
+      "type": "stat",
+      "title": "Błędy (% wywołań, 24 h)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "(sum(count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | success=\"false\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") [24h])) or vector(0)) / sum(count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") [24h])) * 100",
+          "queryType": "instant",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Odsetek wywołań modelu z success=false w ostatnich 24 h. Czerwone, gdy większe od zera.",
+      "options": {
+        "reduceOptions": {
+          "calcs": ["lastNotNull"],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.0001
+              }
+            ]
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 105,
+      "type": "timeseries",
+      "title": "Koszt na godzinę według modelu",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (model) (sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cost_usd [1h]))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{model}}",
+          "step": "1h"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "description": "Suma kosztu zapytań do API w godzinie, kolumny skumulowane według modelu.",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 106,
+      "type": "timeseries",
+      "title": "Tokeny na godzinę i udział pamięci podręcznej",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens [1h]))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "wejście",
+          "step": "1h"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap output_tokens [1h]))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "wyjście",
+          "step": "1h"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens [1h])) / (sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap input_tokens [1h])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_read_tokens [1h])) + sum(sum_over_time({service_name=\"claude-code\"} | event_name=\"api_request\" | unwrap cache_creation_tokens [1h]))) * 100",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "udział z pamięci [%]",
+          "step": "1h"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "description": "Kolumny: tokeny wejścia i wyjścia w godzinie. Linia (prawa oś): udział tokenów czytanych z pamięci podręcznej we wszystkich tokenach wejścia.",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "lineWidth": 1,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "short",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "udział z pamięci [%]"
+            },
+            "properties": [
+              {
+                "id": "custom.drawStyle",
+                "value": "line"
+              },
+              {
+                "id": "custom.stacking",
+                "value": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "purple"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 107,
+      "type": "bargauge",
+      "title": "Najczęściej wywoływane (model)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sort_desc(topk(10, sum by (tool) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | line_format \"{{.tool_parameters}}\" | regexp `\"mcp_server_name\":\"(?P<mcp_server>[^\"]*)\"` | regexp `\"mcp_tool_name\":\"(?P<mcp_tool>[^\"]*)\"` | label_format tool=`{{ if .mcp_tool }}{{ .mcp_server }} · {{ .mcp_tool }}{{ else }}{{ .tool_name }}{{ end }}` [$__range]))))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 9
+      },
+      "description": "Liczba wywołań modelu, malejąco. Narzędzia LoadCraft mają przedrostek plugin_loadcraft_lc.",
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Last \\*$/",
+          "values": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "maxDataPoints": 1,
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": ["lastNotNull"],
+            "mode": "seriesToRows"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Last *",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 108,
+      "type": "bargauge",
+      "title": "Najwolniejsze (P95 czasu, model)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sort_desc(topk(10, quantile_over_time(0.95, {service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | line_format \"{{.tool_parameters}}\" | regexp `\"mcp_server_name\":\"(?P<mcp_server>[^\"]*)\"` | regexp `\"mcp_tool_name\":\"(?P<mcp_tool>[^\"]*)\"` | label_format tool=`{{ if .mcp_tool }}{{ .mcp_server }} · {{ .mcp_tool }}{{ else }}{{ .tool_name }}{{ end }}` | unwrap duration_ms [$__range]) by (tool)))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 9
+      },
+      "description": "95. percentyl czasu wywołania, malejąco. Narzędzia LoadCraft mają przedrostek plugin_loadcraft_lc.",
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Last \\*$/",
+          "values": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "unit": "ms",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "maxDataPoints": 1,
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": ["lastNotNull"],
+            "mode": "seriesToRows"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Last *",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 109,
+      "type": "bargauge",
+      "title": "Najczęściej zawodzące (model)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sort_desc(topk(10, sum by (tool) (count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | success=\"false\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | line_format \"{{.tool_parameters}}\" | regexp `\"mcp_server_name\":\"(?P<mcp_server>[^\"]*)\"` | regexp `\"mcp_tool_name\":\"(?P<mcp_tool>[^\"]*)\"` | label_format tool=`{{ if .mcp_tool }}{{ .mcp_server }} · {{ .mcp_tool }}{{ else }}{{ .tool_name }}{{ end }}` [$__range]))))",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{tool}}"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 4
+      },
+      "description": "Liczba wywołań z success=false, malejąco. Pusty panel znaczy: bez błędów w zakresie.",
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "reduceOptions": {
+          "calcs": [],
+          "fields": "/^Last \\*$/",
+          "values": true
+        },
+        "maxVizHeight": 32
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "red"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "maxDataPoints": 1,
+      "transformations": [
+        {
+          "id": "reduce",
+          "options": {
+            "reducers": ["lastNotNull"],
+            "mode": "seriesToRows"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Last *",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 110,
+      "type": "heatmap",
+      "title": "Czasy narzędzi LoadCraft w czasie (model)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | tool_parameters=~\".*\\\"mcp_server_name\\\":\\\"plugin_loadcraft_lc\\\".*\"",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 5000
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 8
+      },
+      "description": "Każde wywołanie modelu serwera plugin_loadcraft_lc to jeden punkt; kolor to liczba wywołań w przedziale czasu i czasu trwania.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "keepTime": false,
+            "replace": false
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "duration_ms",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "includeByName": {
+              "Time": true,
+              "duration_ms": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "duration_ms": 1
+            },
+            "renameByName": {
+              "Time": "Czas",
+              "duration_ms": "Czas [ms]"
+            }
+          }
+        }
+      ],
+      "options": {
+        "calculate": true,
+        "color": {
+          "mode": "scheme",
+          "scheme": "Purples",
+          "fill": "dark-purple",
+          "scale": "exponential",
+          "exponent": 0.5,
+          "steps": 64,
+          "reverse": false
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "unit": "ms"
+        },
+        "cellGap": 1,
+        "legend": {
+          "show": true
+        },
+        "tooltip": {
+          "show": true,
+          "yHistogram": false
+        },
+        "showValue": "never",
+        "calculation": {
+          "yBuckets": {
+            "scale": {
+              "type": "log",
+              "log": 2
+            }
+          }
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "scaleDistribution": {
+              "type": "linear"
+            }
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 111,
+      "type": "table",
+      "title": "Sesje (ostatnie w zakresie czasu)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=\"claude-code\"} | event_name=~\"tool_result|api_request\" | tool_input!~\".*\\\"from_panel\\\":true.*\" | (event_name!=\"tool_decision\" or tool_name!=\"mcp_tool\" or source!=\"config\") | label_format calls=`{{ if eq .event_name \"tool_result\" }}1{{ else }}0{{ end }}`, errors=`{{ if eq .success \"false\" }}1{{ else }}0{{ end }}`, cost=`{{ if .cost_usd }}{{ .cost_usd }}{{ else }}0{{ end }}`",
+          "queryType": "range",
+          "instant": false,
+          "range": true,
+          "maxLines": 5000
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 41,
+        "w": 24,
+        "h": 9
+      },
+      "description": "Jedna sesja w wierszu: początek, długość (od pierwszego do ostatniego zdarzenia), koszt, wywołania i błędy modelu. Kliknięcie sesji otwiera „Claude Code — sesja”.",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "labels",
+            "format": "json",
+            "keepTime": false,
+            "replace": false
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "calls",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "errors",
+                "destinationType": "number"
+              },
+              {
+                "targetField": "cost",
+                "destinationType": "number"
+              }
+            ]
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "session_id": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "Time": {
+                "aggregations": ["min", "max"],
+                "operation": "aggregate"
+              },
+              "calls": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              },
+              "errors": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              },
+              "cost": {
+                "aggregations": ["sum"],
+                "operation": "aggregate"
+              }
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": {
+              "left": "Time (max)",
+              "operator": "-",
+              "right": "Time (min)"
+            },
+            "alias": "length",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "includeByName": {
+              "session_id": true,
+              "Time (min)": true,
+              "length": true,
+              "cost (sum)": true,
+              "calls (sum)": true,
+              "errors (sum)": true
+            },
+            "indexByName": {
+              "session_id": 0,
+              "Time (min)": 1,
+              "length": 2,
+              "cost (sum)": 3,
+              "calls (sum)": 4,
+              "errors (sum)": 5
+            },
+            "renameByName": {
+              "session_id": "Sesja",
+              "Time (min)": "Początek",
+              "length": "Długość",
+              "cost (sum)": "Koszt",
+              "calls (sum)": "Wywołania",
+              "errors (sum)": "Błędy"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Początek",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Sesja"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Otwórz sesję",
+                    "url": "/d/claude-code-session?var-session=${__value.raw}&${__url_time_range}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "blue"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Początek"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsLocal"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Długość"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Koszt"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Błędy"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "red",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 116,
+      "type": "row",
+      "title": "Odczyty panelu moda w tle (nie wywołania modelu)",
+      "collapsed": true,
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 1
+      },
+      "panels": [
+        {
+          "id": 114,
+          "type": "stat",
+          "title": "Odczyty panelu w tle",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input=~\".*\\\"from_panel\\\":true.*\" [$__range]))",
+              "queryType": "instant",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "gridPos": {
+            "x": 0,
+            "y": 46,
+            "w": 4,
+            "h": 6
+          },
+          "description": "Wywołania z from_panel=true: panel moda czyta stan przez $.mcp.call, model ich nie wywołuje.",
+          "options": {
+            "reduceOptions": {
+              "calcs": ["lastNotNull"],
+              "fields": "",
+              "values": false
+            },
+            "colorMode": "value",
+            "graphMode": "none",
+            "textMode": "auto"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 115,
+          "type": "timeseries",
+          "title": "Odczyty panelu moda w tle (na minutę)",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum(count_over_time({service_name=\"claude-code\"} | event_name=\"tool_result\" | tool_input=~\".*\\\"from_panel\\\":true.*\" [1m]))",
+              "queryType": "range",
+              "instant": false,
+              "range": true,
+              "legendFormat": "odczyty / min",
+              "step": "1m"
+            }
+          ],
+          "gridPos": {
+            "x": 4,
+            "y": 46,
+            "w": 20,
+            "h": 6
+          },
+          "description": "Liczba wywołań z from_panel=true w minucie, wszystkie sesje.",
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom"
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 60,
+                "lineWidth": 1,
+                "stacking": {
+                  "mode": "none",
+                  "group": "A"
+                }
+              },
+              "unit": "short",
+              "color": {
+                "mode": "palette-classic"
+              }
+            },
+            "overrides": []
+          }
+        }
+      ]
+    }
+  ]
+}
