@@ -11,7 +11,7 @@ import type { ClampNote, EnvironmentCaps } from '../../profiles/caps.js';
 import type { Profile } from '../../profiles/presets.js';
 import type { CardView } from '../consentCard.js';
 import { inline, num } from '../primitives.js';
-import { amount, capsText, shape, type RunDataSlot } from '../views/run.js';
+import { amount, capsText, isRateProfile, shape, type RunDataSlot } from '../views/run.js';
 
 /** What the card froze. `target` and `env` are also the slots of the log entry. */
 export interface RunStartFacts {
@@ -46,6 +46,24 @@ function thresholdText(threshold: SlaThreshold, t: Translator): string {
   return threshold.type === 'responseTime'
     ? t('run_start.card.threshold.p95', { ms: num(threshold.max_ms, t.locale) })
     : t('run_start.card.threshold.errors', { percent: String(threshold.max_percent) });
+}
+
+/** One slot of the data check: enough rows say how many there are, too few say how many of the needed ones. */
+function dataSlotText(slot: string, have: number, need: number, t: Translator): string {
+  return have >= need
+    ? t.plural('run_start.card.data.slot.enough', have, { slot, need: num(need, t.locale) })
+    : t.plural('run_start.card.data.slot.short', need, { slot, have: num(have, t.locale) });
+}
+
+/** The cost line: the users (a rate load has no count of users, only new users per second) for the planned time. */
+function costText(facts: RunStartFacts, t: Translator): string {
+  const duration =
+    facts.planned_s === null
+      ? t('run_start.card.duration.unknown')
+      : t('run_start.card.duration', { minutes: String(Math.ceil(facts.planned_s / 60)) });
+  return isRateProfile(facts.effective)
+    ? t('run_start.card.cost.rate', { rate: amount(facts.effective, t), duration })
+    : t.plural('run_start.card.cost', facts.effective.vusers, { duration });
 }
 
 export function cardViewRunStart(facts: RunStartFacts, t: Translator): CardView {
@@ -89,11 +107,7 @@ export function cardViewRunStart(facts: RunStartFacts, t: Translator): CardView 
             .map((slot) =>
               slot.need === null
                 ? inline(slot.slot, 60)
-                : t('run_start.card.data.slot', {
-                    slot: inline(slot.slot, 60),
-                    have: num(slot.have ?? 0, t.locale),
-                    need: num(slot.need, t.locale),
-                  }),
+                : dataSlotText(inline(slot.slot, 60), slot.have ?? 0, slot.need, t),
             )
             .join(' · '),
         }),
@@ -102,13 +116,7 @@ export function cardViewRunStart(facts: RunStartFacts, t: Translator): CardView 
   return {
     title: t('run_start.card.title', { target, env }),
     lines,
-    cost: t('run_start.card.cost', {
-      vusers: amount(facts.effective, t),
-      duration:
-        facts.planned_s === null
-          ? t('run_start.card.duration.unknown')
-          : t('run_start.card.duration', { minutes: String(Math.ceil(facts.planned_s / 60)) }),
-    }),
+    cost: costText(facts, t),
     undo: t('run_start.card.undo'),
   };
 }

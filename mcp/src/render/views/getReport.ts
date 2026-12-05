@@ -16,6 +16,7 @@ import {
 } from '../../report/compare.js';
 import type { VerdictState } from '../../report/verdict.js';
 import { clock, columns, decimal, inline, ms, num, VIEW_WIDTH, wrap } from '../primitives.js';
+import { minute } from '../traffic/time.js';
 import { shape } from './run.js';
 
 /** A threshold of the whole test, as the exact SLA verdict judged it. */
@@ -107,8 +108,10 @@ export interface ReportData {
   readonly breach?: { readonly offsetS: number; readonly sustained: boolean };
   /** The series are gone or were never measured: the estimated sections are one sentence. */
   readonly seriesAbsent?: 'retention' | 'unmeasured' | 'unreachable';
-  /** The comparison with an earlier run, when one was asked for. */
+  /** The comparison with another run (the baseline or a named run), when one was asked for. */
   readonly comparison?: ComparisonData;
+  /** A comparison was asked for and none exists: the run is its own baseline. */
+  readonly noComparison?: 'is_baseline';
 }
 
 /** The label column: 14 characters and a space, as in every golden text with labels. */
@@ -500,9 +503,24 @@ function comparisonRow(row: ComparisonRow, t: Translator): [string, string, stri
   ];
 }
 
+/** Who is compared with whom: the baseline by handle and date, and which side is `was` and which `is`. */
+function withLine(comparison: ComparisonData, previous: string, t: Translator): string {
+  if (comparison.baseline !== true) return t('report.compare.with', { previous });
+  return comparison.previousStartedAt === undefined
+    ? t('report.compare.with.baseline', { previous })
+    : t('report.compare.with.baseline.dated', {
+        previous,
+        date: minute(comparison.previousStartedAt),
+      });
+}
+
 function comparisonLines(data: ReportData, t: Translator): string[] {
   const { comparison } = data;
-  if (comparison === undefined) return [];
+  if (comparison === undefined) {
+    return data.noComparison === undefined
+      ? []
+      : fieldLines(t('report.label.comparison'), wrap(t('report.compare.isBaseline'), VALUE_WIDTH));
+  }
   const previous = inline(comparison.previous, HANDLE_LIMIT);
   if (comparison.state === 'not_comparable') {
     const reasons = comparison.differences.map((difference) => differenceText(difference, t));
@@ -527,7 +545,7 @@ function comparisonLines(data: ReportData, t: Translator): string[] {
           points: decimal(NOISE_ERROR_POINTS, 1, t.locale),
         });
   const lines = [
-    t('report.compare.with', { previous }),
+    ...wrap(withLine(comparison, previous, t), VALUE_WIDTH),
     ...comparison.notes.flatMap((note) => wrap(noteText(note, t), VALUE_WIDTH)),
     ...rows,
     ...wrap(footer, VALUE_WIDTH),

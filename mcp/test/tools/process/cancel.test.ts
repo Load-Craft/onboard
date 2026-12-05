@@ -29,7 +29,8 @@ describe('process_cancel', () => {
     expect(processCancel.module).toBe('process');
     expect(processCancel.catalog.name).toBe('process_cancel');
     expect(processCancel.annotations).toEqual({ destructiveHint: true });
-    expect(processCancel.meta).toBeUndefined();
+    // the catalog asks for a person: the mark comes from it, as for a module tool
+    expect(processCancel.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
     const r = await toolRig({
       tools: [processCancel],
       world,

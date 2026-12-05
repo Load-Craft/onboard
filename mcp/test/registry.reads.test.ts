@@ -156,12 +156,12 @@ describe('the panel arguments of the real tools', () => {
     expect(tool?.input.safeParse({ from_panel: 'yes' }).success).toBe(false);
   });
 
-  it('a cancel from the panel is logged with origin panel; one from the model with origin model', async () => {
+  it('a cancel is logged with origin model, from_panel or not: the server cannot tell the panel from the model', async () => {
     const b = await bench([READ, WRITE, CANCEL]);
     await b.session.call('process_cancel', { from_panel: true });
     await b.session.call('process_cancel', {});
     expect(b.process().log.map((entry) => [entry.tool, entry.origin])).toEqual([
-      ['process_cancel', 'panel'],
+      ['process_cancel', 'model'],
       ['process_cancel', 'model'],
     ]);
   });

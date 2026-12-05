@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { dataUpdateDataset } from '../../../src/tools/data/updateDataset.js';
+import { seedFeederUsers } from '../../fake-backend/routes/dataWrites.js';
 import { SHOP_COLLECTIONS, type ShopFeeder } from '../../fake-backend/worlds/shop.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH, FILE_CANARY } from '../../helpers/canary.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
@@ -422,5 +423,210 @@ describe('data_update_dataset: secrets', () => {
       why: 'secret_ref',
       card: { dataset_id: target.id, file: { path: 'rows.csv', rows: 2, columnCount: 2 } },
     });
+  });
+});
+
+describe('data_update_dataset: a dataset several consumers read is copied', () => {
+  const SHARED = [
+    { id: 'scenario-1', kind: 'scenario' as const, name: 'browse' },
+    { id: 'composition-1', kind: 'composition' as const, name: 'checkout' },
+  ];
+  async function sharedRig(options: Options = {}): Promise<ToolRig> {
+    const r = await rig(options);
+    seedFeederUsers(r.fake.store, firstFeeder(r).id, SHARED);
+    return r;
+  }
+  /** The dataset the backend made last, when it is not the original: the copy. */
+  const copyOf = (r: ToolRig, original: ShopFeeder): ShopFeeder | undefined => {
+    const last = feeders(r).list().at(-1);
+    return last?.id === original.id ? undefined : last;
+  };
+  const datasetIds = (r: ToolRig): string[] => {
+    const state = JSON.parse(
+      readFileSync(join(r.workspace, 'loadcraft', '.cache', 'state.json'), 'utf8'),
+    ) as { process: Record<string, { ids: { dataset_ids: string[] } }> };
+    return state.process[PROJECT]?.ids.dataset_ids ?? [];
+  };
+
+  it('a new definition leaves the original and names the copy; nothing is rebound, so the advice is to delete the copy', async () => {
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const before = feeders(r).list().length;
+    const args = { dataset_id: target.id, name: 'Accounts v2' };
+    await r.call(TOOL, args);
+    const done = await r.call(TOOL, args);
+    expect(done.isError, done.text).toBe(false);
+    expect(writes(r)).toEqual([`PUT /gatling/feeders/${target.id}`]);
+    expect(feeders(r).list()).toHaveLength(before + 1);
+    expect(feeders(r).get(target.id)?.name).toBe(target.name);
+    const copy = copyOf(r, target);
+    expect(copy?.name).toBe('Accounts v2');
+    expect(done.text).toBe(
+      [
+        `Dataset "${target.name}" has several consumers, so it stays as it was: the change (name) went to a copy "Accounts v2" (${copy?.id ?? ''}).`,
+        'Nothing uses the copy yet. To undo, delete the copy (data_delete).',
+      ].join('\n'),
+    );
+    const entry = loggedCalls(r).at(-1);
+    expect(entry).toMatchObject({ status: 'ok', result: 'dataset Accounts v2 updated' });
+    expect(entry?.undo).toBeUndefined();
+    expect(datasetIds(r)).toContain(copy?.id);
+  });
+
+  it('new rows go to a copy the compositions now read: the advice is to bind them back first', async () => {
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const args = { dataset_id: target.id, file: 'rows.csv' };
+    await r.call(TOOL, args);
+    const done = await r.call(TOOL, args);
+    expect(done.isError, done.text).toBe(false);
+    expect(writes(r)).toEqual([`PUT /gatling/feeders/${target.id}/content`]);
+    expect(feeders(r).get(target.id)?.content).toBe(target.content);
+    const copy = copyOf(r, target);
+    expect(copy?.name).toMatch(new RegExp(`^${target.name}_edit_\\d{14}$`, 'u'));
+    // the whole name of the copy, its time stamp too: the mask does not take the stamp for a card number
+    expect(done.text).toBe(
+      [
+        `Dataset "${target.name}" has several consumers, so it stays as it was: the change (rows) went to a copy "${copy?.name ?? ''}" (${copy?.id ?? ''}).`,
+        'now 2 rows, 2 columns',
+        'Compositions checkout now use the copy. To undo: bind them back to the original, then delete the copy (data_delete).',
+      ].join('\n'),
+    );
+    expect(loggedCalls(r).at(-1)?.undo).toBeUndefined();
+    expect(datasetIds(r)).toContain(copy?.id);
+  });
+
+  it('the definition and the rows in one call make one copy: the rows go to the copy the definition made', async () => {
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const before = feeders(r).list().length;
+    const args = { dataset_id: target.id, name: 'Accounts v2', file: 'rows.csv' };
+    await r.call(TOOL, args);
+    const done = await r.call(TOOL, args);
+    expect(done.isError, done.text).toBe(false);
+    expect(feeders(r).list()).toHaveLength(before + 1);
+    const copy = copyOf(r, target);
+    expect(writes(r)).toEqual([
+      `PUT /gatling/feeders/${target.id}`,
+      `PUT /gatling/feeders/${copy?.id ?? ''}/content`,
+    ]);
+    expect(copy?.content).toBe(ROWS.join('\n').replaceAll('FILE', FILE_CANARY));
+    expect(feeders(r).get(target.id)).toMatchObject({ name: target.name, content: target.content });
+    expect(done.text).toContain(`went to a copy "Accounts v2" (${copy?.id ?? ''})`);
+    expect(done.text).toContain(
+      'Nothing uses the copy yet. To undo, delete the copy (data_delete).',
+    );
+  });
+
+  it('the card of a new definition says a copy is made and how to undo it', async () => {
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, { dataset_id: target.id, name: 'Accounts v2' });
+    expect(card.text.split('\n').slice(0, 5)).toEqual([
+      `Consent needed (level 2) · Update dataset "${target.name}"`,
+      `  rename: "${target.name}" -> "Accounts v2"`,
+      '  the dataset is used in 2 places: LoadCraft saves the change as a copy "Accounts v2" and leaves the original as it is',
+      'Cost: nothing is uploaded; only the definition changes',
+      'Can be undone: delete the copy (data_delete); nothing is bound to it',
+    ]);
+    expect(writes(r)).toEqual([]);
+  });
+
+  it('the card of new rows says a copy is made, the compositions move to it, and how to undo it', async () => {
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, { dataset_id: target.id, file: 'rows.csv' });
+    const lines = card.text.split('\n');
+    expect(lines).toContain(
+      `  the dataset is used in 2 places: LoadCraft saves the change as a copy "${target.name}_edit_<time of the save>" and leaves the original as it is`,
+    );
+    expect(lines).toContain('  the sequential compositions that read it are bound to the copy');
+    expect(lines).toContain(
+      'Can be undone: bind the compositions back to the original, then delete the copy (data_delete)',
+    );
+    expect(writes(r)).toEqual([]);
+  });
+
+  it('the card of a new definition and new rows in one call says nothing is bound to the copy', async () => {
+    // The definition PUT makes the copy and rebinds nothing; the rows then go to that copy, which
+    // nothing reads, so no composition moves: every place keeps the original's rows.
+    const r = await sharedRig();
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, {
+      dataset_id: target.id,
+      name: 'Accounts v2',
+      file: 'rows.csv',
+    });
+    const lines = card.text.split('\n');
+    expect(lines).toContain(
+      '  the dataset is used in 2 places: LoadCraft saves the change as a copy "Accounts v2" and leaves the original as it is',
+    );
+    expect(lines).toContain(
+      '  nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there',
+    );
+    expect(lines).not.toContain('  the sequential compositions that read it are bound to the copy');
+    expect(lines).toContain('Can be undone: delete the copy (data_delete); nothing is bound to it');
+    expect(writes(r)).toEqual([]);
+  });
+
+  it('says in Polish that nothing is bound to a copy made by a new name and new rows', async () => {
+    const r = await sharedRig({ locale: 'pl' });
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, { dataset_id: target.id, name: 'Konta v2', file: 'rows.csv' });
+    expect(card.text).toContain(
+      '  nic nie jest przypięte do kopii: każde miejsce, które czyta zbiór, zostaje przy obecnych wierszach, dopóki tam nie przypniesz kopii',
+    );
+    expect(card.text).toContain(
+      'Da się cofnąć: usuń kopię (data_delete); nic nie jest do niej przypięte',
+    );
+  });
+
+  it('says on the card in Polish that a copy is made', async () => {
+    const r = await sharedRig({ locale: 'pl' });
+    const target = firstFeeder(r);
+    const card = await r.call(TOOL, { dataset_id: target.id, name: 'Konta v2' });
+    expect(card.text).toContain(
+      '  zbiór jest używany w 2 miejscach: LoadCraft zapisze zmianę jako kopię „Konta v2”, a oryginał zostawi bez zmian',
+    );
+    expect(card.text).toContain(
+      'Da się cofnąć: usuń kopię (data_delete); nic nie jest do niej przypięte',
+    );
+  });
+
+  it('a dataset with one consumer is changed in place, with no copy', async () => {
+    const r = await rig();
+    const target = firstFeeder(r);
+    seedFeederUsers(r.fake.store, target.id, [SHARED[0] as (typeof SHARED)[number]]);
+    const before = feeders(r).list().length;
+    const args = { dataset_id: target.id, name: 'Accounts v2' };
+    const card = await r.call(TOOL, args);
+    expect(card.text).not.toContain('copy');
+    expect(card.text).toContain(
+      'Can be undone: data_update_dataset with the previous name and description',
+    );
+    const done = await r.call(TOOL, args);
+    expect(done.text).toContain('Dataset "Accounts v2" updated: name.');
+    expect(feeders(r).list()).toHaveLength(before);
+    expect(loggedCalls(r).at(-1)?.undo).toMatchObject({ tool: TOOL });
+  });
+
+  it('says both pieces of advice in Polish', async () => {
+    const one = await sharedRig({ locale: 'pl' });
+    const first = firstFeeder(one);
+    await one.call(TOOL, { dataset_id: first.id, name: 'Konta v2' });
+    const named = await one.call(TOOL, { dataset_id: first.id, name: 'Konta v2' });
+    expect(named.text).toContain(
+      `Zbiór danych „${first.name}” ma kilku konsumentów, więc został bez zmian: zmiana (nazwa) trafiła do kopii „Konta v2”`,
+    );
+    expect(named.text).toContain(
+      'Kopii nic jeszcze nie używa. Żeby cofnąć, usuń kopię (data_delete).',
+    );
+    const two = await sharedRig({ locale: 'pl' });
+    const second = firstFeeder(two);
+    await two.call(TOOL, { dataset_id: second.id, file: 'rows.csv' });
+    const rows = await two.call(TOOL, { dataset_id: second.id, file: 'rows.csv' });
+    expect(rows.text).toContain(
+      'Kompozycje checkout używają teraz kopii. Żeby cofnąć: przepnij je z powrotem na oryginał, potem usuń kopię (data_delete).',
+    );
   });
 });

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { ToolError } from '../errors.js';
@@ -123,6 +124,19 @@ export interface StateCache {
   revision(): number;
   /** The `epoch` of the state file: its id, made when the file was created; undefined until the first write. */
   epoch(): string | undefined;
+  /**
+   * A digest of what the state file holds besides the progress: without the bars of the calls (`callProgress`,
+   * `callEnded`), the progress and the time of change of the operation rows, the views of a running self-check
+   * (`selfCheckViews`), the counters of a write (`revision`, a process's `rev` and `updated_at`). Two files with the
+   * same digest differ only in progress, which is all a write of `setProgress` or of a self-check view changes.
+   */
+  contentDigest(): string;
+  /**
+   * One reading of the state file for a reader that needs several of its parts together (an observation of
+   * `process_watch`): the readers below answer from that one read, so the revision, the operations, the bars and the
+   * digest belong to the same file, and the file is parsed once.
+   */
+  snapshot(): StateView;
   /**
    * Notes the end of an operation: its row as it ends (`done`, `failed`, `cancelled`, `lost`). From then on
    * this call no longer sees the operation in the `operations` section, and the registry writes the row
@@ -314,6 +328,85 @@ function withEnded(state: State, call: string, handles: readonly string[]): Stat
 /** The state file of the workspace at `root`. */
 export function stateFilePath(root: string): string {
   return join(root, 'loadcraft', '.cache', 'state.json');
+}
+
+/** The readers of the state file that a snapshot answers from one read. */
+export type StateView = Pick<
+  StateCache,
+  | 'process'
+  | 'revision'
+  | 'epoch'
+  | 'contentDigest'
+  | 'runningOperations'
+  | 'finishedOperations'
+  | 'progressRows'
+> & {
+  /** The self-check views (`selfCheckViews`), as the file holds them: what a running check writes as it goes. */
+  readonly selfCheckViews: () => State['selfCheckViews'];
+};
+
+/**
+ * The digest of `contentDigest`: the state without its progress and the counters of a write. The self-check views
+ * are progress too: a check writes its view as it goes, and its end goes in the same write as the end of its
+ * operation and the entry of the journal, which change the digest.
+ */
+function digestOf(state: State): string {
+  const process = Object.fromEntries(
+    Object.entries(state.process).map(([key, p]) => [
+      key,
+      {
+        ...p,
+        // counters of a write of the process: they move with the progress of a row as with any change
+        rev: undefined,
+        updated_at: undefined,
+        operations: p.operations.map((row) => ({
+          ...row,
+          progress: undefined,
+          updated_at: undefined,
+        })),
+      },
+    ]),
+  );
+  const rest = {
+    ...state,
+    process,
+    revision: undefined,
+    callProgress: undefined,
+    callEnded: undefined,
+    selfCheckViews: undefined,
+  };
+  return createHash('sha256').update(JSON.stringify(rest)).digest('hex');
+}
+
+/** The readers of one state as read (`owner`: the key of this workspace's process). */
+function viewOf(state: State, owner: string): StateView {
+  return {
+    process: () => state.process[owner],
+    revision: () => state.revision,
+    epoch: () => state.epoch,
+    contentDigest: () => digestOf(state),
+    selfCheckViews: () => state.selfCheckViews,
+    runningOperations: () =>
+      Object.values(state.process).flatMap((p) =>
+        p.operations.filter((o) => !OP_ENDED.has(o.status)),
+      ),
+    finishedOperations: () =>
+      Object.values(state.process).flatMap((p) =>
+        p.operations.filter((o) => OP_ENDED.has(o.status)),
+      ),
+    progressRows: () =>
+      Object.entries(state.callProgress).map(([call, bar]) => ({
+        key: call,
+        tool: bar.tool,
+        ...(bar.handle === undefined ? {} : { handle: bar.handle }),
+        stage: bar.stage,
+        ...(bar.percent === undefined ? {} : { percent: bar.percent }),
+        ...(bar.counter === undefined ? {} : { counter: bar.counter }),
+        startedAt: Date.parse(bar.startedAt),
+        updatedAt: Date.parse(bar.updatedAt),
+        ...(state.callEnded?.[call] === undefined ? {} : { ended: [...state.callEnded[call]] }),
+      })),
+  };
 }
 
 export function createStateCache(root: string, options: StateCacheOptions): StateCache {
@@ -584,35 +677,18 @@ export function createStateCache(root: string, options: StateCacheOptions): Stat
         return withEnded({ ...state, callProgress: rest }, call, []);
       }, how);
     },
-    process: () => load().process[owner()],
+    process: () => viewOf(load(), owner()).process(),
     revision: () => load().revision,
     epoch: () => load().epoch,
+    contentDigest: () => digestOf(load()),
+    snapshot: () => viewOf(load(), owner()),
     endOperation: (row) => {
       ends.set(row.handle, row);
     },
     endOf: (handle) => ends.get(handle),
     endedOperations: () => (ends.size === 0 ? undefined : { operations: [...ends.values()] }),
-    runningOperations: () =>
-      Object.values(load().process).flatMap((p) =>
-        p.operations.filter((o) => !OP_ENDED.has(o.status)),
-      ),
-    finishedOperations: () =>
-      Object.values(load().process).flatMap((p) =>
-        p.operations.filter((o) => OP_ENDED.has(o.status)),
-      ),
-    progressRows: () => {
-      const state = load();
-      return Object.entries(state.callProgress).map(([call, bar]) => ({
-        key: call,
-        tool: bar.tool,
-        ...(bar.handle === undefined ? {} : { handle: bar.handle }),
-        stage: bar.stage,
-        ...(bar.percent === undefined ? {} : { percent: bar.percent }),
-        ...(bar.counter === undefined ? {} : { counter: bar.counter }),
-        startedAt: Date.parse(bar.startedAt),
-        updatedAt: Date.parse(bar.updatedAt),
-        ...(state.callEnded?.[call] === undefined ? {} : { ended: [...state.callEnded[call]] }),
-      }));
-    },
+    runningOperations: () => viewOf(load(), owner()).runningOperations(),
+    finishedOperations: () => viewOf(load(), owner()).finishedOperations(),
+    progressRows: () => viewOf(load(), owner()).progressRows(),
   };
 }

@@ -103,9 +103,13 @@ describe('the shipped plugin', () => {
   });
 
   it('is not named by the development plugin folder: that folder is not committed', () => {
-    const ignored = execFileSync('git', ['-C', REPO, 'check-ignore', 'dev/plugin/.mcp.json'], {
-      encoding: 'utf8',
-    });
+    const ignored = execFileSync(
+      'git',
+      ['-C', REPO, 'check-ignore', 'dev/plugin/mcp/servers.json'],
+      {
+        encoding: 'utf8',
+      },
+    );
     expect(ignored).toContain('dev/plugin');
   });
 });
@@ -271,7 +275,7 @@ describe('npm run build:dev', () => {
   it('writes the layout Claude Code loads with --plugin-dir', () => {
     for (const path of [
       '.claude-plugin/plugin.json',
-      '.mcp.json',
+      'mcp/servers.json',
       'hooks/hooks.json',
       'hooks/session-start.mjs',
       'mod/register.js',
@@ -288,8 +292,8 @@ describe('npm run build:dev', () => {
     expect(manifest.name).toBe('loadcraft');
   });
 
-  it('points .mcp.json at its own server and adds the switch, with every other value a placeholder', () => {
-    const config = JSON.parse(readFileSync(join(out, '.mcp.json'), 'utf8')) as {
+  it('points the server file at its own server and adds the switch, with every other value a placeholder', () => {
+    const config = JSON.parse(readFileSync(join(out, 'mcp', 'servers.json'), 'utf8')) as {
       mcpServers: Record<string, { args: string[]; env: Record<string, string> }>;
     };
     const [name, server] = Object.entries(config.mcpServers)[0] ?? [];
@@ -315,12 +319,12 @@ describe('npm run build:dev', () => {
     expect(readFileSync(join(out, 'mcp', 'dist', 'server.mjs'), 'utf8')).toContain(
       '@opentelemetry',
     );
-    expect(readFileSync(join(out, '.mcp.json'), 'utf8')).not.toMatch(
+    expect(readFileSync(join(out, 'mcp', 'servers.json'), 'utf8')).not.toMatch(
       /https?:\/\/(?!127\.0\.0\.1)[a-z0-9.-]*:\d+/u,
     );
   });
 
   it('leaves the shipped files as they were', () => {
-    expect(readFileSync(join(REPO, '.mcp.json'), 'utf8')).not.toContain('LOADCRAFT_OTEL');
+    expect(readFileSync(join(REPO, 'mcp', 'servers.json'), 'utf8')).not.toContain('LOADCRAFT_OTEL');
   });
 });

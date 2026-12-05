@@ -222,6 +222,8 @@ export const CANARY_CASES: readonly Case[] = [
     label: 'log server',
     stage: 'project',
     args: () => ({ label: 'shop-logs', url: 'https://logs-mcp.perf.example.com/mcp' }),
+    // the source is saved only after the person's yes in the dialog of the client
+    personSaysYes: true,
   },
   {
     tool: 'project_update_note',

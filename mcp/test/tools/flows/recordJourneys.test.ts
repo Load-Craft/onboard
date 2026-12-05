@@ -244,7 +244,8 @@ describe('flows_record_journeys: run 3', () => {
       destructiveHint: false,
       openWorldHint: true,
     });
-    expect(flowsRecordJourneys.meta).toBeUndefined();
+    // the catalog asks for a person: the mark comes from it, as for a module tool
+    expect(flowsRecordJourneys.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
     const { r } = await rig();
     await planned(r);
     const result = await call(r, 'flows_record_journeys', { plan: PLAN, paths: 'all' });

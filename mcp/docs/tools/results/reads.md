@@ -58,6 +58,12 @@ New error codes (texts in `render/i18n/en.ts`, `pl.ts`): `report_not_archived {r
 `no_baseline {run}`, `report_exists {run, path}`. Otherwise existing codes: `not_found`, `missing_argument`, `compare_same_run`,
 `compare_no_result`, and the registry's mapping of API errors.
 
+`compare_same_run` carries `rule`: `baseline` (the run is the baseline of its pair) or `explicit` (`compare_to` named the run
+itself); the text says which. `results_get_report` answers the `baseline` case with the report and a note under the comparison
+label (`noComparison: 'is_baseline'` in the data, no comparison, no compare link); `results_compare_runs` refuses it. Both tools
+name the sides of the figures: `was` is the run compared with (the baseline, by handle and start date), `now` is the run asked
+about, and the change is read from the first to the second (a smaller p95 or error rate is an improvement).
+
 ## format=data
 
 Numbers as the backend gave them (only the view and the log entry round: `results_get_request` logs p95 in whole ms).

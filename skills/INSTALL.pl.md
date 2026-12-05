@@ -55,7 +55,13 @@ Przeczytaj tę instrukcję i wykonaj opisany workflow dla tego projektu.
 
 ## Codex (OpenAI)
 
-Plugin jest dla Claude Code. W Codeksie skille przygotowania instaluje się przez kopiowanie, jak niżej.
+To repozytorium jest też pluginem Codexa (`.codex-plugin/`). Dostarcza wszystkie skille z `skills/`: cztery skille
+przygotowania działają od razu; skill prowadzący `loadcraft-test` potrzebuje jeszcze serwera MCP LoadCrafta, który
+dodajesz do Codexa samodzielnie ([sekcja Codex w instrukcji pluginu](../docs/plugin/INSTALL.pl.md#codex)); polecenia
+`status` i `doctor` są napisane dla Claude Code (sprawdzają jego ustawienia pluginu i nazywają jego narzędzia), więc
+w Codeksie je pomiń. Manifest Codexa wskazuje jeden katalog skilli, więc nie da się ich pominąć bez drugiej kopii skilli.
+
+Tylko skille przygotowania, bez serwera: skopiuj je, jak niżej.
 
 ```bash
 rm -rf /tmp/onboard

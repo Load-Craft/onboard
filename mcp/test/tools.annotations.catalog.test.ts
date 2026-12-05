@@ -14,7 +14,13 @@ import { toolRig } from './helpers/rig.js';
 interface CatalogTool {
   name: string;
   class: string;
-  consent: { level: number; level3_reason: string | null; target_traffic: string | null };
+  consent: {
+    level: number;
+    level3_reason: string | null;
+    target_traffic: string | null;
+    cost: string | null;
+  };
+  requires_user_interaction: boolean | null;
 }
 interface Catalog {
   modules: Array<{ tools: CatalogTool[] }>;
@@ -77,6 +83,44 @@ describe('tool annotations agree with the catalog', () => {
       if (tool.meta?.['anthropic/requiresUserInteraction'] !== true) {
         offenders.push(`${tool.name}: no anthropic/requiresUserInteraction`);
       }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('a tool the catalog marks as needing a person carries the human-interaction mark', async () => {
+    // Read from the catalog itself: the flag, or no flag stated and a cost. Module and transitional
+    // tools alike; a tool written in the transitional consent mode is no exception.
+    const offenders: string[] = [];
+    for (const tool of await liveTools()) {
+      const needsPerson = entriesOf(tool.name).some(
+        (e) =>
+          e.requires_user_interaction === true ||
+          (e.requires_user_interaction === null && e.consent.cost !== null),
+      );
+      if (needsPerson && tool.meta?.['anthropic/requiresUserInteraction'] !== true) {
+        offenders.push(tool.name);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it('the human-interaction mark is there exactly when the catalog rule asks for it', async () => {
+    // The rule written out from the catalog's own fields, not through requiresUserInteraction (the
+    // function that sets the mark): a mistake in that function cannot agree with itself here.
+    const needsPerson = (e: CatalogTool): boolean =>
+      e.requires_user_interaction === true ||
+      e.class.split('+')[0] === 'destructive' ||
+      e.consent.target_traffic !== null ||
+      e.consent.level3_reason === 'traffic' ||
+      e.consent.level3_reason === 'external' ||
+      (e.requires_user_interaction === null && e.consent.cost !== null);
+    const offenders: string[] = [];
+    for (const tool of await liveTools()) {
+      const entries = entriesOf(tool.name);
+      const expected = entries.some(needsPerson);
+      const marked = tool.meta?.['anthropic/requiresUserInteraction'] === true;
+      if (marked !== expected)
+        offenders.push(`${tool.name}: mark ${marked}, catalog rule ${expected}`);
     }
     expect(offenders).toEqual([]);
   });

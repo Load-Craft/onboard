@@ -122,6 +122,16 @@ export const dataEn = {
     'replace the rows with the file {file}: {rows} rows, {size} bytes, sha256 {sha}…; columns: {columns}',
   'data_update_dataset.card.cost.none': 'nothing is uploaded; only the definition changes',
   'data_update_dataset.card.cost.upload': 'uploads the file ({size} bytes) to LoadCraft',
+  'data_update_dataset.card.copy':
+    'the dataset is used in {consumers} places: LoadCraft saves the change as a copy "{copy}" and leaves the original as it is',
+  'data_update_dataset.card.copy_name': '{name}_edit_<time of the save>',
+  'data_update_dataset.card.copy_rebound':
+    'the sequential compositions that read it are bound to the copy',
+  'data_update_dataset.card.copy_unbound':
+    'nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there',
+  'data_update_dataset.card.undo.copy': 'delete the copy (data_delete); nothing is bound to it',
+  'data_update_dataset.card.undo.copy_rows':
+    'bind the compositions back to the original, then delete the copy (data_delete)',
   'data_update_dataset.card.undo.definition':
     'data_update_dataset with the previous name and description',
   'data_update_dataset.card.undo.rows':
@@ -143,6 +153,12 @@ export const dataEn = {
   'data_update_dataset.undo.withheld':
     'This change cannot be undone from the log: a previous value holds a secret.',
   'data_update_dataset.undo.none': 'Nothing to undo.',
+  'data_update_dataset.copy':
+    'Dataset "{original}" has several consumers, so it stays as it was: the change ({parts}) went to a copy "{name}" ({id}).',
+  'data_update_dataset.copy_unused':
+    'Nothing uses the copy yet. To undo, delete the copy (data_delete).',
+  'data_update_dataset.copy_rebound':
+    'Compositions {names} now use the copy. To undo: bind them back to the original, then delete the copy (data_delete).',
   // data_regenerate_dataset
   'data_regenerate_dataset.card.title': 'Regenerate rows of dataset "{name}"',
   'data_regenerate_dataset.card.mode.expand':

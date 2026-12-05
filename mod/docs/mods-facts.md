@@ -161,7 +161,7 @@ npm run test:mod    # hook tests (mod/tests/*.test.ts) through `claude plugin te
 ```
 
 `npm run test:mod` needs Claude Code 2.1.287 or later on `PATH` (`claude --version`) and is not part
-of CI. It copies `.claude-plugin/plugin.json`, `.mcp.json`, `hooks/`, `mod/register.js` and
+of CI. It copies `.claude-plugin/plugin.json`, `mcp/servers.json`, `hooks/`, `mod/register.js` and
 `mod/tests` into a temporary folder named `loadcraft` and runs `claude plugin test` there; it needs
 no sign-in and writes no settings. Run `npm run build:mod` first: the hook tests load the built file.
 Each test that loads the mod passes `{ options: { api_token: … } }` (see "Other facts").

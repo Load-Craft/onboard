@@ -6,7 +6,6 @@
 
 export const panelWordsEn = {
   'panel.footer.move': '↑↓ select',
-  'panel.footer.tab': 'Tab next section',
   'panel.footer.enterAll': 'Enter show all',
   'panel.footer.enterBack': 'Enter collapse',
   'panel.footer.escBack': 'Esc back to all sections',
@@ -490,7 +489,6 @@ export const panelWordsEn = {
 
 export const panelWordsPl = {
   'panel.footer.move': '↑↓ wybierz',
-  'panel.footer.tab': 'Tab następna sekcja',
   'panel.footer.enterAll': 'Enter pokaż wszystkie',
   'panel.footer.enterBack': 'Enter zwiń',
   'panel.footer.escBack': 'Esc wróć do wszystkich sekcji',

@@ -435,7 +435,10 @@ export function buildLogEntry(call: LogEntryCall): LogEntryInput {
     tool: cut(call.tool, 64),
     level: meta.level,
     effect,
-    origin: originOf(call.args, call.fromPanel === true),
+    // The server cannot tell the mod from the model: `from_panel` is an argument either may send. It marks a read
+    // (which then leaves no entry); a change is signed by the model whatever it carries, so a cancel the model
+    // sends with `from_panel` is never put down to the panel.
+    origin: effect === 'read' ? originOf(call.args, call.fromPanel === true) : 'model',
     args: masked(args),
     result: masked(result),
     status,

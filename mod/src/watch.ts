@@ -14,8 +14,9 @@
  *   back to the poll;
  * - no answer after `timeout_s` + 10 s: the call is let go (nothing can abort it), the poll, and the
  *   next try after a minute; the answer of the call let go, if it ever comes, is dropped;
- * - more than `FLOOD_ANSWERS` answers in `FLOOD_WINDOW_MS` with no live frame among them: the poll
- *   for a minute (answers of live frames are the rate of a test, not a flood);
+ * - more than `FLOOD_ANSWERS` answers in `FLOOD_WINDOW_MS` with no live frame and no progress among them:
+ *   the poll for a minute (answers of live frames are the rate of a test, answers of progress the rate of the
+ *   bars of calls that run, several at once; neither is a flood, and `MIN_GAP_MS` bounds both);
  * - no project bound: the loop ends, and starts again when the state says one is.
  */
 
@@ -73,7 +74,7 @@ export interface WatchAnswer {
   readonly operation?: unknown;
   /** The bars, in the shape of `process_get_status` with `progress`. */
   readonly progress?: unknown;
-  /** What the mod is to read again: `status`, or `panel:<section>`. */
+  /** What the mod is to read again: `status` (the only item the server sends). */
   readonly read: readonly string[];
 }
 
@@ -192,9 +193,9 @@ export function createWatchLoop(env: WatchEnv): WatchLoop {
     notBefore = now + ms;
   };
 
-  /** Counts an answer toward the flood; true when they are one. */
+  /** Counts an answer toward the flood; true when they are one. A live frame or a bar that moved is not counted. */
   const flooded = (now: number, answer: WatchAnswer): boolean => {
-    if (answer.live !== undefined) return false;
+    if (answer.live !== undefined || answer.reasons.includes('progress')) return false;
     stamps = [...stamps.filter((at) => now - at < FLOOD_WINDOW_MS), now];
     return stamps.length > FLOOD_ANSWERS;
   };
@@ -319,36 +320,33 @@ export const wantsStatus = (answer: WatchAnswer): boolean =>
   answer.full || answer.read.includes('status');
 
 /**
- * True when a read of the status that runs, began, or ended near `answerAt` already shows what the
- * answer announces: the server wrote the file about `STATUS_COVER_MS` before the answer came, so a
- * read that began or ended after that point read it. Judged when the wait is over, so a read that begins
- * after the answer covers it too.
+ * True when a read of the status already shows what the answer announces: one that began after the
+ * write. The server wrote the file about `STATUS_COVER_MS` before the answer came, so only a read that
+ * began after that point read the new file. One that began earlier may have read the file as it was,
+ * however long it ran after, so it covers nothing: the status is read again (behind a read still
+ * running, the gate queues it for when that one ends). Judged when the wait is over, so a read that
+ * begins after the answer covers it too.
  */
 export function statusCovered(answerAt: number, reads: StatusReads): boolean {
-  if (reads.running) return true;
-  const since = answerAt - STATUS_COVER_MS;
-  return (
-    (reads.began ?? Number.NEGATIVE_INFINITY) >= since ||
-    (reads.ended ?? Number.NEGATIVE_INFINITY) >= since
-  );
+  return (reads.began ?? Number.NEGATIVE_INFINITY) >= answerAt - STATUS_COVER_MS;
 }
 
 const ALL_SECTIONS: readonly Section[] = Object.values(SECTIONS).flat();
 
-/** The reasons after which what a section lists may have changed: the file was written, an operation or a run ended. */
+/**
+ * The reasons after which what a section lists may have changed: the state file changed besides the progress
+ * (`state`; the server leaves it out of a write of a bar or of the progress of a row, which a long call makes
+ * about once a second), an operation ended (`ended`) or a test run did (`runs`).
+ */
 const SECTION_REASONS: ReadonlySet<string> = new Set(['state', 'ended', 'runs']);
 
 /**
- * The sections of the panel that an answer makes stale: all of them for a whole picture or a write of
- * the state, an end or a run; one for each `panel:<section>` of `read`. A frame, a bar and a number of
- * the tracked operation change none. The panel reads a stale section again when it is entered.
+ * The sections of the panel that an answer makes stale: all of them for a whole picture, a change of the
+ * state, an end or a run. A frame (`live`), a bar (`progress`) and a number of the tracked operation
+ * (`operation`) change none. The panel reads a stale section again when it is entered.
  */
 export function staleSections(answer: WatchAnswer): readonly Section[] {
-  const all =
-    answer.full || answer.reasons.some((reason) => SECTION_REASONS.has(reason)) ? ALL_SECTIONS : [];
-  const named = answer.read.flatMap((item) => {
-    const section = ALL_SECTIONS.find((known) => `panel:${known}` === item);
-    return section === undefined ? [] : [section];
-  });
-  return [...new Set([...all, ...named])];
+  return answer.full || answer.reasons.some((reason) => SECTION_REASONS.has(reason))
+    ? ALL_SECTIONS
+    : [];
 }

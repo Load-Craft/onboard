@@ -50,7 +50,7 @@ import {
 } from '../kit/transitional.js';
 import { fromState } from '../moduleState.js';
 import { moduleTool } from '../moduleTool.js';
-import { COMPARE_TO, otherOf } from './compareRuns.js';
+import { COMPARE_TO, otherOf, type Other } from './compareRuns.js';
 import { RESULTS_GET_REPORT } from './meta.generated.js';
 
 /** Requests listed under the per-request p95. */
@@ -318,16 +318,30 @@ async function comparisonOf(
     result: RunResult | null;
   },
   compareTo: string,
-): Promise<{ data: ComparisonData; previousId: string }> {
-  const { id: previousId } = await otherOf(
-    ctx,
-    projectId,
-    { id: current.id, run: resolver.shortExecution(current.id) },
-    compareTo,
-  );
+): Promise<{ data: ComparisonData; previousId: string } | 'is_baseline'> {
+  let other: Other;
+  try {
+    other = await otherOf(
+      ctx,
+      projectId,
+      { id: current.id, run: resolver.shortExecution(current.id) },
+      compareTo,
+    );
+  } catch (error) {
+    // The run is the baseline of its own pair: the report still stands, with a note in place of the comparison.
+    if (
+      error instanceof ToolError &&
+      error.code === 'compare_same_run' &&
+      error.params?.['rule'] === 'baseline'
+    ) {
+      return 'is_baseline';
+    }
+    throw error;
+  }
+  const previousId = other.id;
   if (previousId === current.id) {
     throw new ToolError('compare_same_run', {
-      params: { execution: resolver.shortExecution(current.id) },
+      params: { execution: resolver.shortExecution(current.id), rule: 'explicit' },
     });
   }
   // The run being reported left no result, so the route cannot hold one for it either.
@@ -371,12 +385,19 @@ async function comparisonOf(
       ...(capped === undefined ? {} : { capped }),
     };
   };
-  const data = buildComparison({
+  const built = buildComparison({
     previous: resolver.shortExecution(previousId),
     was: side(previousId, previousFacts, previousVerdict.state, previousResult),
     is: side(current.id, current.facts, current.state, current.result),
     comparison,
   });
+  const data: ComparisonData = other.baseline
+    ? {
+        ...built,
+        baseline: true,
+        ...(other.startedAt === undefined ? {} : { previousStartedAt: other.startedAt }),
+      }
+    : built;
   return { data, previousId };
 }
 
@@ -459,14 +480,15 @@ export async function reportOf(
     ...(moreEndpoints > 0 ? { moreEndpoints } : {}),
     ...(breach === undefined ? {} : { breach }),
     ...(absent === undefined ? {} : { seriesAbsent: absent }),
-    ...(compared === undefined ? {} : { comparison: compared.data }),
+    ...(compared === undefined || compared === 'is_baseline' ? {} : { comparison: compared.data }),
+    ...(compared === 'is_baseline' ? { noComparison: 'is_baseline' as const } : {}),
   };
   const done: DoneOutcome<ReportData> = {
     status: 'done',
     data,
     links: [
       ctx.services.links.executionResults(projectId, executionId, 'Overview'),
-      ...(compared === undefined
+      ...(compared === undefined || compared === 'is_baseline'
         ? []
         : [ctx.services.links.compare(projectId, compared.previousId, executionId)]),
     ],

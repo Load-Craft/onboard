@@ -58,9 +58,12 @@ const NAME_LIMIT = 80;
 const SENTENCE_LIMIT = 300;
 
 /** `2 000` for a number of users, `4 nowych/s` for an arrival rate. */
+/** Whether the `vusers` of the profile is an arrival rate, not a number of users. */
+export const isRateProfile = (profile: Profile): boolean => RATE_TYPES.has(profile.type);
+
 export function amount(profile: Profile, t: Translator): string {
   const value = num(profile.vusers, t.locale);
-  return RATE_TYPES.has(profile.type) ? t('profiles.cap.rate', { value }) : value;
+  return isRateProfile(profile) ? t('profiles.cap.rate', { value }) : value;
 }
 
 /** `100 użytkowników / 20 nowych/s`: the limits the environment sets. */
@@ -352,6 +355,9 @@ export interface DryRunBusy {
  * What `run_start` answers with `dry_run: true`. The data is language-free (it is also what
  * `format: "data"` returns, as it is); the view below draws the one line from it.
  */
+/** What makes a real start ask the person. */
+export type DryRunConsentReason = 'traffic' | 'protected' | 'clamped';
+
 export interface DryRunData {
   readonly dry_run: true;
   readonly target: { readonly kind: 'composition' | 'scenario'; readonly name: string };
@@ -367,8 +373,10 @@ export interface DryRunData {
   /** What a real run would start with after the limits of the environment. */
   readonly profile_effective: Profile;
   readonly capped: boolean;
-  /** A real call would first ask the user (a protected environment or a clamped profile). */
+  /** A real call would first ask the user: the consent rule of `run_start`, not a rule of its own. */
   readonly consent_required: boolean;
+  /** Why it asks: the load it sends, then a protected environment and a profile the limits lowered. */
+  readonly consent_reasons: readonly DryRunConsentReason[];
   readonly data: {
     /** Rows needed and rows there are, of the slot with the least to spare; null with no such slot. */
     readonly needed: number | null;
@@ -457,7 +465,13 @@ export function renderRunDryRun(data: DryRunData, t: Translator): string {
     }),
     environment,
     load,
-    t(data.consent_required ? 'status.preflight.consent' : 'status.preflight.noConsent'),
+    data.consent_required
+      ? t('status.preflight.consent', {
+          reasons: data.consent_reasons
+            .map((reason) => t(`status.preflight.consentReason.${reason}`))
+            .join(', '),
+        })
+      : t('status.preflight.noConsent'),
     data.data.ready
       ? t('status.preflight.dataReady')
       : t('status.preflight.dataShort', { rows: dryRunShortage(data.data, t) }),

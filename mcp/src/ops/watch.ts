@@ -29,6 +29,16 @@ export const REST_MS = 5000;
 const RING = 32;
 /** The runs whose last frame is kept. */
 const FRAMES_KEPT = 8;
+/**
+ * The operations whose last REST reading is kept. The mod follows one operation at a time (the one the state names);
+ * a few more cover a switch back and forth. An older one is read again when it is followed again.
+ */
+export const REST_KEPT = 8;
+
+/** Drops the oldest entries of `map` (in the order they were set) beyond `keep`. */
+export function keepNewest<K, V>(map: Map<K, V>, keep: number): void {
+  for (const old of [...map.keys()].slice(0, Math.max(0, map.size - keep))) map.delete(old);
+}
 /** A running test whose row is older than its expected length plus this is no longer followed. */
 const OVERRUN_MS = 600_000;
 const UNPLANNED_S = 3600;
@@ -78,8 +88,10 @@ export function parseCursor(text: string): Cursor | undefined {
 /** What a look at the file found, kept to tell what a later one changed. */
 export interface Observation {
   readonly cursor: Cursor;
-  /** The bars and the bars that ended, as text: a change of it is a change of the progress. */
+  /** The bars, the bars that ended and the self-check views, as text: a change of it is a change of the progress. */
   readonly bars: string;
+  /** The digest of the file besides the progress (`contentDigest`): a change of it is a change of the state. */
+  readonly content: string;
   /** `status|stage` of every operation row, by handle. */
   readonly operations: ReadonlyMap<string, string>;
   /** Rows of test runs that ended. */
@@ -97,7 +109,8 @@ export function observe(
   ctx: ToolContext,
   server: { readonly start: string; readonly seq: number },
 ): Observation {
-  const { state } = ctx;
+  // one read of the file: the cursor, the operations, the bars and the digest all come from it
+  const state = ctx.state.snapshot();
   const now = ctx.clock.now();
   const finished = state.finishedOperations();
   const operations = new Map<string, string>();
@@ -105,20 +118,25 @@ export function observe(
     operations.set(row.handle, rowKey(row));
   return {
     cursor: { epoch: state.epoch(), revision: state.revision(), ...server },
-    bars: JSON.stringify([listLive(state, now), listEnded(state, now)]),
+    bars: JSON.stringify([listLive(state, now), listEnded(state, now), state.selfCheckViews()]),
+    content: state.contentDigest(),
     operations,
     runsEnded: finished.filter((row) => row.kind === 'test_run').length,
     lastEntry: state.process()?.log.at(-1)?.id,
   };
 }
 
-/** Why the state of `next` is not the one of `previous`, and whether the status is to be read again. */
+/**
+ * Why the state of `next` is not the one of `previous`, and whether the status is to be read again. `state` only
+ * when the file changed besides the progress: a long call writes its bar about once a second, and `state` makes
+ * every section of the mod's panel stale (read again from the backend while the panel is open).
+ */
 export function difference(
   previous: Observation,
   next: Observation,
   tracked: string | undefined,
 ): { reasons: WatchReason[]; read: boolean } {
-  const reasons: WatchReason[] = ['state'];
+  const reasons: WatchReason[] = previous.content === next.content ? [] : ['state'];
   if (previous.bars !== next.bars) reasons.push('progress');
   if (tracked !== undefined && previous.operations.get(tracked) !== next.operations.get(tracked)) {
     reasons.push('operation');
@@ -223,11 +241,7 @@ function hubOf(connection: object): Hub {
           rps: frame.rps,
           at: frame.at,
         });
-        for (const old of [...made.frames.keys()].slice(
-          0,
-          Math.max(0, made.frames.size - FRAMES_KEPT),
-        ))
-          made.frames.delete(old);
+        keepNewest(made.frames, FRAMES_KEPT);
         notify(made);
       },
     };
@@ -383,6 +397,7 @@ function readTracked(ctx: ToolContext, hub: Hub, request: WatchRequest): void {
   if (reading === undefined) {
     reading = { at: undefined, inflight: false, json: undefined, snapshot: undefined, seq: 0 };
     hub.rest.set(handle, reading);
+    keepNewest(hub.rest, REST_KEPT);
   }
   const now = ctx.clock.now();
   if (reading.inflight || (reading.at !== undefined && now - reading.at < REST_MS)) return;

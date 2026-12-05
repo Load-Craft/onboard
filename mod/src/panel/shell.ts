@@ -678,14 +678,7 @@ function footerRow(input: ShellInput, t: Texts, focus: Block | undefined): Panel
   } else {
     if (focus?.editor !== undefined) items.push(hint(t('panel.footer.editing')));
     else if (hasRows) items.push(hint(t('panel.footer.move')));
-    if (
-      focus?.editor === undefined &&
-      hasRows &&
-      input.full === undefined &&
-      input.blocks.length > 1
-    ) {
-      items.push(hint(t('panel.footer.tab')));
-    }
+    // No Tab: the ring of the surface moves on it like ↓, and the panel cannot make it jump to the next section.
     if (hasRows && opened) {
       items.push(
         hint(t(sample?.more === true ? 'panel.footer.enterMore' : 'panel.footer.enterBack')),

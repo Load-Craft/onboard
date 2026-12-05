@@ -43,7 +43,7 @@ export interface RunSeriesPoint {
   readonly p95_ms: number | null;
   /** The share of the requests that failed, in percent, as counted from the backend's figures. */
   readonly error_pct: number | null;
-  readonly verdict: 'passed' | 'failed' | 'refused' | 'not_judged' | null;
+  readonly verdict: 'passed' | 'failed' | 'refused' | null;
   /** The run is the pair's baseline. */
   readonly baseline?: true;
 }

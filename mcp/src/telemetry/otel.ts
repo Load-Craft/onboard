@@ -217,6 +217,10 @@ export function createTelemetry(options: TelemetryOptions): OtelTelemetry {
         await provider.shutdown();
       } catch {
         // as above
+      } finally {
+        // Node 22's AsyncLocalStorage stays on the list every asynchronous step walks until it is
+        // disabled, and only a disabled one can be collected.
+        current.disable();
       }
     },
     stats: () => ({ rejectedAttributes: allowList.rejected, droppedSpans }),

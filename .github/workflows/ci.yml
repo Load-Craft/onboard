@@ -30,8 +30,10 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run test:skills
-      - run: npm run build
+      # No build before the checks: check:dist and check:mod build into a temporary folder and compare
+      # with the committed files; a build here would overwrite them and the checks could not fail.
       - run: npm run check:dist
+      - run: npm run check:mod
       # The two generated clients are checked apart, and each runs even when an earlier step failed,
       # so one run shows which client is stale.
       - name: check REST client

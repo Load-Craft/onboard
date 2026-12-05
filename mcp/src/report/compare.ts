@@ -55,8 +55,12 @@ export type ComparisonNote =
   | { readonly kind: 'backend'; readonly text: string };
 
 export interface ComparisonData {
-  /** Short handle of the earlier run. */
+  /** Short handle of the run compared with (the `was` side). */
   readonly previous: string;
+  /** The run compared with is the baseline of the run reported. */
+  readonly baseline?: true;
+  /** When the baseline run started (ISO, as the backend wrote it); present only against the baseline. */
+  readonly previousStartedAt?: string;
   readonly state: 'comparable' | 'unverified' | 'not_comparable';
   readonly differences: readonly ComparisonDifference[];
   readonly notes: readonly ComparisonNote[];

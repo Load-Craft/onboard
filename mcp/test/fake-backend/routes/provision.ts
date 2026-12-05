@@ -25,6 +25,7 @@ import {
   registerOperationOf,
 } from '../worlds/document.js';
 import { DATA_SENTINEL, registerDataRoutes } from './data.js';
+import { cloneWhenShared } from './dataWrites.js';
 import { documentIsForeign } from './suggestions.js';
 import { idleWhile } from '../../helpers/clock.js';
 import { effectiveOfEnvironment, type StoredEnvironment } from '../environmentView.js';
@@ -452,6 +453,19 @@ export function registerProvisionRoutes(fake: Fake): void {
       store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const feeder = feederOf(store, req.params.feeder_id);
       const body = req.body as { content: string; file_name?: string | null };
+      // a dataset several consumers read stays as it is: the rows go to a clone, and the compositions
+      // move to it (the backend rebinds the sequential ones; the fake knows no other kind of composition)
+      const cloned = cloneWhenShared(
+        store,
+        feeder,
+        {
+          content: body.content,
+          record_count: dataRows(body.content),
+          ...(body.file_name == null ? {} : { file_name: body.file_name }),
+        },
+        (user) => user.kind === 'composition',
+      );
+      if (cloned !== undefined) return cloned;
       const revisions = store.collection<FeederRevision>(FEEDER_REVISIONS);
       revisions.insert({
         id: `revision-${String(revisions.list().length + 1)}`,

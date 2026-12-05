@@ -981,7 +981,8 @@ describe('scenario_generate in the transitional consent mode', () => {
     expect(scenarioGenerate.module).toBe('scenario');
     expect(scenarioGenerate.catalog.name).toBe('scenario_generate');
     expect(scenarioGenerate.annotations).toEqual({ openWorldHint: true });
-    expect(scenarioGenerate.meta).toBeUndefined();
+    // the catalog asks for a person: the mark comes from it, as for a module tool
+    expect(scenarioGenerate.meta).toEqual({ 'anthropic/requiresUserInteraction': true });
     const r = await rig({ locale: 'en' });
     const result = await generate(r);
     expect(result.isError, result.text).toBe(false);

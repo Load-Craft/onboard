@@ -11,8 +11,8 @@ These rules hold in every step of a LoadCraft session. Each one exists because b
 
 ## Tool names and loading
 
-- Every LoadCraft tool's full name is `mcp__plugin_loadcraft_lc__<tool>`, for example `mcp__plugin_loadcraft_lc__run_start`. Skill files use the short name (`run_start`).
-- The tools are deferred: load them all in one tool search by full name before the first call (the query is in `SKILL.md`). Loading them one by one costs a round trip each.
+- Skill files use the short name of a tool (`run_start`): the server's own name. The host puts its prefix before it: in Claude Code the full name is `mcp__plugin_loadcraft_lc__<tool>`, for example `mcp__plugin_loadcraft_lc__run_start`; in Codex it is `mcp__<server>__<tool>`, with the name the server has in the Codex configuration (`mcp__loadcraft__run_start` for a server named `loadcraft`).
+- In Claude Code the tools are deferred: load them all in one tool search by full name before the first call (the query is in `SKILL.md`). Loading them one by one costs a round trip each. In Codex there is nothing to load: the tools are listed from the start.
 - If the tools cannot be found after loading, the plugin's server is not connected. Send the user to `/loadcraft:doctor` instead of improvising with other tools.
 - The connection state of other MCP servers in the user's Claude Code, such as a log server that failed to connect, describes the user's machine, not LoadCraft: do not conclude from it that LoadCraft cannot reach that server or that the diagnosis runs without logs. Step 2 connects the logs and reads LoadCraft's own answer.
 - Use the parameters from each tool's schema. Never invent a tool, a parameter or an identifier; take identifiers from earlier results.

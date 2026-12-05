@@ -20,7 +20,7 @@ export interface SeriesRun {
   /** Requests that failed and requests in all, as the backend gave them. */
   readonly ko: number | null;
   readonly requests: number | null;
-  readonly verdict: 'passed' | 'failed' | 'refused' | 'not_judged' | null;
+  readonly verdict: 'passed' | 'failed' | 'refused' | null;
 }
 
 const mean = (values: readonly number[]): number =>

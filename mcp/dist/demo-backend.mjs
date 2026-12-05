@@ -17917,6 +17917,43 @@ function selfCheckRun(input) {
   return { execution, result: resultOf(input.id, rows2, durationS, [], []), window };
 }
 
+// test/fake-backend/routes/dataWrites.ts
+var USERS = "data_write_feeder_users";
+function put(store, collection, id, value) {
+  const records = store.collection(collection);
+  records.delete(id);
+  records.insert({ id, value });
+}
+function read(store, collection, id) {
+  return store.collection(collection).get(id)?.value;
+}
+function cloneName(name) {
+  const stamp = (/* @__PURE__ */ new Date()).toISOString().replaceAll(/[-:T]/gu, "").slice(0, 14);
+  return `${name}_edit_${stamp}`;
+}
+function cloneWhenShared(store, feeder, edit, rebind) {
+  const users = read(store, USERS, feeder.id) ?? [];
+  if (users.length <= 1) return void 0;
+  const clone = store.collection(SHOP_COLLECTIONS.feeders).insert({
+    ...feeder,
+    name: cloneName(feeder.name),
+    ...edit,
+    id: store.newId(),
+    manually_edited: true
+  });
+  put(
+    store,
+    USERS,
+    feeder.id,
+    users.filter((user) => !rebind(user))
+  );
+  put(store, USERS, clone.id, users.filter(rebind));
+  return {
+    status: 201,
+    body: { ...clone, rebinding_patch: { old_feeder_id: feeder.id, new_feeder_id: clone.id } }
+  };
+}
+
 // test/fake-backend/routes/suggestions.ts
 var registeredOpenapi = /* @__PURE__ */ new WeakSet();
 var registeredSuggestions = /* @__PURE__ */ new WeakMap();
@@ -18530,6 +18567,17 @@ function registerProvisionRoutes(fake) {
       store.collection(SHOP_COLLECTIONS.projects).require(req.params.project_id);
       const feeder = feederOf(store, req.params.feeder_id);
       const body = req.body;
+      const cloned = cloneWhenShared(
+        store,
+        feeder,
+        {
+          content: body.content,
+          record_count: dataRows(body.content),
+          ...body.file_name == null ? {} : { file_name: body.file_name }
+        },
+        (user) => user.kind === "composition"
+      );
+      if (cloned !== void 0) return cloned;
       const revisions = store.collection(FEEDER_REVISIONS);
       revisions.insert({
         id: `revision-${String(revisions.list().length + 1)}`,
@@ -19425,7 +19473,7 @@ function requireExecution(store, executionId, projectId) {
 
 // test/fake-backend/routes/run.ts
 var RUN_MODULE_COLLECTIONS = "run_module_reads";
-function read(store, key) {
+function read2(store, key) {
   return store.collection(RUN_MODULE_COLLECTIONS).get(key)?.value;
 }
 
@@ -19519,7 +19567,7 @@ function registerExecutionRoutes(fake) {
     "/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/execute",
     (req, store) => {
       requireProject5(fake, req.params.project_id);
-      const saved = read(store, "saved");
+      const saved = read2(store, "saved");
       const runs = Array.isArray(saved) ? saved : [];
       const found = runs.find((run2) => run2.id === req.params.saved_run_id);
       if (found === void 0) throw new FakeHttpError(404, { detail: "Saved run not found" });
@@ -20425,7 +20473,7 @@ var RESULT_MODULE_COLLECTIONS = {
   baselinePairs: "results_baseline_pairs",
   reportDelays: "results_report_delays"
 };
-function put(store, collection, id, value) {
+function put2(store, collection, id, value) {
   const records = store.collection(collection);
   records.delete(id);
   records.insert({ id, value });
@@ -20436,7 +20484,7 @@ function seeded(store, collection, id) {
 var THE_PAIR = "pair";
 function seedBaselinePair(store, executionId, baselineId) {
   requireExecution(store, executionId);
-  put(store, RESULT_MODULE_COLLECTIONS.baselinePairs, THE_PAIR, baselineId);
+  put2(store, RESULT_MODULE_COLLECTIONS.baselinePairs, THE_PAIR, baselineId);
 }
 function pinnedBaselineOf(store, executionId) {
   requireExecution(store, executionId);

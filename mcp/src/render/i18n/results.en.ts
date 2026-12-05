@@ -70,6 +70,10 @@ export const resultsEn = {
     ' The run {run} is not a run of this project; list the runs with process_get_status.',
   'results_compare_runs.columns': 'metric|was|now|change',
   'results_compare_runs.header': 'run {run} against {other}',
+  'results_compare_runs.legend': 'was = {other}, now = {run}',
+  'results_compare_runs.legend.baseline': 'was = baseline {other}, now = {run}',
+  'results_compare_runs.legend.baseline.dated':
+    'was = baseline {other} (started {date}), now = {run}',
   'results_compare_runs.header.baseline': 'run {run} against its baseline {other}',
   'results_compare_runs.comparable.yes': 'comparable: the same load, target and build',
   'results_compare_runs.comparable.unknown':

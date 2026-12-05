@@ -3,7 +3,7 @@
 // switch on towards the stack in dev/obs. The shipped plugin is untouched: nothing here is in dist/.
 //
 // The folder holds: the manifest (as the shipped one; the options are asked for as usual, no value
-// is written here), `.mcp.json` pointing at the server of this folder with the two variables of the
+// is written here), `mcp/servers.json` pointing at the server of this folder with the two variables of the
 // switch added, hooks/ and the production mod (mod/register.js, mod/types), skills/, and
 // mcp/dist/server.mjs (with telemetry) plus mcp/dist/demo-backend.mjs (for the demonstration mode).
 // The folder is generated and not committed (.gitignore).
@@ -21,7 +21,7 @@ export const DEV_PLUGIN = resolve(REPO, 'dev', 'plugin');
 /** The endpoint of the container of dev/obs (OTLP over HTTP, on this machine only). */
 export const OBS_ENDPOINT = 'http://127.0.0.1:4320';
 
-/** The `.mcp.json` of the development plugin: the shipped one, with the switch of the telemetry added to the server's environment. */
+/** The `mcp/servers.json` of the development plugin: the shipped one, with the switch of the telemetry added to the server's environment. */
 export function devMcpConfig(shipped) {
   const servers = Object.fromEntries(
     Object.entries(shipped.mcpServers).map(([name, server]) => [
@@ -46,8 +46,11 @@ export async function buildDev(out = DEV_PLUGIN) {
   await buildDemoBackendTo(join(out, 'mcp', 'dist', 'demo-backend.mjs'));
 
   await cp(join(REPO, '.claude-plugin', 'plugin.json'), join(out, '.claude-plugin', 'plugin.json'));
-  const shipped = JSON.parse(await readFile(join(REPO, '.mcp.json'), 'utf8'));
-  await writeFile(join(out, '.mcp.json'), `${JSON.stringify(devMcpConfig(shipped), null, 2)}\n`);
+  const shipped = JSON.parse(await readFile(join(MCP, 'servers.json'), 'utf8'));
+  await writeFile(
+    join(out, 'mcp', 'servers.json'),
+    `${JSON.stringify(devMcpConfig(shipped), null, 2)}\n`,
+  );
   await cp(join(REPO, 'hooks'), join(out, 'hooks'), { recursive: true });
   await cp(join(REPO, 'skills'), join(out, 'skills'), { recursive: true });
   await cp(join(REPO, 'mod', 'register.js'), join(out, 'mod', 'register.js'));

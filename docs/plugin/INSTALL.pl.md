@@ -302,7 +302,10 @@ Codex: zobacz [sekcję Codex](#codex) (skille plus ręcznie skonfigurowany serwe
 
 ## Codex
 
-Plugin Codexa dostarcza skille. Nie uruchamia za Ciebie serwera MCP: dokumentacja pluginów Codexa nie opisuje
+Plugin Codexa dostarcza wszystkie skille z `skills/`: cztery skille przygotowania, skill prowadzący `loadcraft-test`
+oraz polecenia `status` i `doctor`. Oba polecenia są napisane dla Claude Code (sprawdzają jego ustawienia pluginu i
+nazywają jego narzędzia); w Codeksie je pomiń. Manifest Codexa wskazuje jeden katalog skilli, więc nie da się ich
+pominąć bez drugiej kopii skilli. Plugin nie uruchamia za Ciebie serwera MCP: dokumentacja pluginów Codexa nie opisuje
 sposobu, w jaki plugin przekazałby sekret (token API) dołączonemu serwerowi stdio, więc manifest nie deklaruje
 serwera i dodajesz serwer LoadCraft do Codexa samodzielnie. To ten sam `mcp/dist/server.mjs`, którego używa plugin
 Claude Code.
@@ -335,5 +338,8 @@ Claude Code.
 
 4. Uruchom Codexa ponownie i sprawdź, czy serwer `loadcraft` jest na liście (`/mcp` w interfejsie terminala).
 
-Skill prowadzący zadaje pytania przez `AskUserQuestion`, gdy to narzędzie istnieje, a w przeciwnym razie zwykłym
-tekstem z ponumerowanymi opcjami, więc w Codeksie działa tak samo.
+Skill prowadzący nazywa narzędzia krótkimi nazwami; Codex pokazuje je pod nazwą serwera, dla serwera powyżej jako
+`mcp__loadcraft__<narzędzie>` (na przykład `mcp__loadcraft__run_start`). Jego pierwszy krok, wczytanie narzędzi jednym
+wyszukiwaniem, dotyczy Claude Code i w Codeksie jest pomijany, bo tam narzędzia są dostępne od początku. Pytania zadaje
+przez `AskUserQuestion`, gdy to narzędzie istnieje, a w przeciwnym razie zwykłym tekstem z ponumerowanymi opcjami.
+Polecenia `status` i `doctor` są napisane dla Claude Code.

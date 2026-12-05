@@ -2295,7 +2295,7 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes13, createHash: createHash20 } = __require("crypto");
+    var { randomBytes: randomBytes13, createHash: createHash21 } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2986,7 +2986,7 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, socket, "Invalid Upgrade header");
           return;
         }
-        const digest3 = createHash20("sha1").update(key2 + GUID).digest("base64");
+        const digest3 = createHash21("sha1").update(key2 + GUID).digest("base64");
         if (res.headers["sec-websocket-accept"] !== digest3) {
           abortHandshake(websocket, socket, "Invalid Sec-WebSocket-Accept header");
           return;
@@ -3371,7 +3371,7 @@ var require_websocket_server = __commonJS({
     var EventEmitter = __require("events");
     var http = __require("http");
     var { Duplex } = __require("stream");
-    var { createHash: createHash20 } = __require("crypto");
+    var { createHash: createHash21 } = __require("crypto");
     var extension2 = require_extension();
     var PerMessageDeflate2 = require_permessage_deflate();
     var subprotocol2 = require_subprotocol();
@@ -3681,7 +3681,7 @@ var require_websocket_server = __commonJS({
           );
         }
         if (this._state > RUNNING6) return abortHandshake(socket, 503);
-        const digest3 = createHash20("sha1").update(key2 + GUID).digest("base64");
+        const digest3 = createHash21("sha1").update(key2 + GUID).digest("base64");
         const headers = [
           "HTTP/1.1 101 Switching Protocols",
           "Upgrade: websocket",
@@ -28234,6 +28234,11 @@ async function follow(ctx, feed, projectId, id) {
       }
     }
     ctx.log.debug("live feed ended", { execution: id });
+    if (feed.stop.signal.aborted) return;
+    feed.handle = void 0;
+    feed.frame = void 0;
+    feed.state = "ended";
+    return;
   } catch (error2) {
     if (feed.stop.signal.aborted) return;
     ctx.log.info("live feed unavailable, the numbers come from REST", { execution: id, error: error2 });
@@ -29180,6 +29185,12 @@ var JWT = /\beyJ[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]*/gu;
 var TOKEN_RUN = /[A-Za-z0-9_+/=-]{32,}/gu;
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var HEX = /^[0-9a-f]+$/iu;
+var DIGEST_LENGTHS = /* @__PURE__ */ new Set([40, 64, 128]);
+var DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
+var DIGEST_CONTEXT = 48;
+var NAMED_VALUE = /^([A-Za-z][A-Za-z0-9_-]*=)([^=].*)$/u;
+var NAME_LIMIT = 33;
+var CREDENTIAL_WORD = /key|token|secret|session|passw|auth|bearer|cookie|cred|sign/iu;
 function entropy(text13) {
   const counts = /* @__PURE__ */ new Map();
   for (const ch of text13) counts.set(ch, (counts.get(ch) ?? 0) + 1);
@@ -29215,12 +29226,43 @@ function passesLuhn(digits) {
   });
   return sum % 10 === 0;
 }
+var COPY_STAMP_PREFIX = "_edit_";
+var COPY_STAMP_FIRST_YEAR = 2e3;
+var COPY_STAMP_LAST_YEAR = 2099;
+function copyStamp(digits, before) {
+  if (digits.length !== 14 || !before.endsWith(COPY_STAMP_PREFIX)) return false;
+  const [year, month, day6, hour, minute8, second] = [0, 4, 6, 8, 10, 12].map(
+    (at2, index) => Number(digits.slice(at2, index === 0 ? 4 : at2 + 2))
+  );
+  if (year === void 0 || year < COPY_STAMP_FIRST_YEAR || year > COPY_STAMP_LAST_YEAR)
+    return false;
+  const at = new Date(Date.UTC(year, (month ?? 0) - 1, day6, hour, minute8, second));
+  return at.getUTCFullYear() === year && at.getUTCMonth() + 1 === month && at.getUTCDate() === day6 && at.getUTCHours() === hour && at.getUTCMinutes() === minute8 && at.getUTCSeconds() === second;
+}
+function namedDigest(run, before) {
+  if (!HEX.test(run) || !DIGEST_LENGTHS.has(run.length)) return false;
+  const line2 = before.slice(before.lastIndexOf("\n") + 1);
+  const label3 = DIGEST_LABEL.exec(line2);
+  return label3 !== null && !CREDENTIAL_WORD.test(line2.slice(0, label3.index));
+}
 function maskShapes(text13, found) {
   const replace = (value2) => {
     found.add(value2);
     return REDACTED;
   };
-  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(TOKEN_RUN, (run) => looksGenerated(run, 32) ? replace(run) : run).replace(DIGIT_RUN, (digits) => passesLuhn(digits) ? replace(digits) : digits);
+  return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(TOKEN_RUN, (run, offset, whole) => {
+    const before = (at) => whole.slice(Math.max(0, at - DIGEST_CONTEXT), at);
+    const named3 = NAMED_VALUE.exec(run);
+    const name2 = named3?.[1] ?? "";
+    const value2 = named3?.[2] ?? "";
+    if (name2.length > 1 && name2.length <= NAME_LIMIT && !looksGenerated(name2.slice(0, -1), 16) && looksGenerated(value2, 32) && !namedDigest(value2, before(offset + name2.length))) {
+      return name2 + replace(value2);
+    }
+    return looksGenerated(run, 32) && !namedDigest(run, before(offset)) ? replace(run) : run;
+  }).replace(
+    DIGIT_RUN,
+    (digits, offset, whole) => passesLuhn(digits) && !copyStamp(digits, whole.slice(Math.max(0, offset - COPY_STAMP_PREFIX.length), offset)) ? replace(digits) : digits
+  );
 }
 var JSON_PAIR = /"((?:[^"\\]|\\.)*)"(\s*:\s*)("(?:[^"\\]|\\.)*(?:"|$)|-?\d[\d.eE+-]*)/gu;
 var QUOTED = String.raw`"(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?`;
@@ -36587,7 +36629,10 @@ var en = {
   "error.analysis_series_expired.hint": "Do not retry. results_get_report still shows the results stored after the test.",
   "error.analysis_not_produced.message": "The AI analysis was not produced within 5 minutes; the cause is unknown.",
   "error.analysis_not_produced.hint": "Run results_analyze_run again with force: true.",
-  "report.compare.with": "with {previous}",
+  "report.compare.with": "with {previous}; was = {previous}, now = this run",
+  "report.compare.with.baseline": "with the baseline {previous}; was = baseline, now = this run",
+  "report.compare.with.baseline.dated": "with the baseline {previous} (started {date}); was = baseline, now = this run",
+  "report.compare.isBaseline": "this run is the baseline \u2014 nothing to compare with; name another run in compare_to or set another baseline",
   "report.compare.incomparable": "not comparable with {previous}: {reasons}",
   "report.compare.noFigures": "no figures side by side: the difference would measure the conditions, not the code",
   "report.compare.diff.profile": "different load (was {was}, now {is})",
@@ -36595,15 +36640,15 @@ var en = {
   "report.compare.diff.environment": "different environment",
   "report.compare.diff.scope": "different scenario or composition",
   "report.compare.diff.unspecified": "LoadCraft reports the runs as not comparable",
-  "report.compare.diff.cancelled.previous": "the earlier run was cancelled",
-  "report.compare.diff.cancelled.current": "this run was cancelled",
-  "report.compare.diff.run_failed.previous": "the earlier run failed",
-  "report.compare.diff.run_failed.current": "this run failed",
+  "report.compare.diff.cancelled.previous": "the run compared with (was) was cancelled",
+  "report.compare.diff.cancelled.current": "this run (now) was cancelled",
+  "report.compare.diff.run_failed.previous": "the run compared with (was) failed",
+  "report.compare.diff.run_failed.current": "this run (now) failed",
   "report.compare.note.unverified": "it is not known whether the conditions were the same: LoadCraft recorded too little about one of the runs (load, target or build)",
-  "report.compare.note.capped.previous": "the earlier run was limited by the environment ({to} of {from})",
-  "report.compare.note.capped.current": "this run was limited by the environment ({to} of {from})",
-  "report.compare.note.capped.unknown.previous": "the earlier run was limited by the environment",
-  "report.compare.note.capped.unknown.current": "this run was limited by the environment",
+  "report.compare.note.capped.previous": "the run compared with (was) was limited by the environment ({to} of {from})",
+  "report.compare.note.capped.current": "this run (now) was limited by the environment ({to} of {from})",
+  "report.compare.note.capped.unknown.previous": "the run compared with (was) was limited by the environment",
+  "report.compare.note.capped.unknown.current": "this run (now) was limited by the environment",
   "report.compare.note.durations": "the runs lasted differently ({was} and {is})",
   "report.compare.note.p95Sources": "the p95 of the two runs comes from different (or unknown) estimators: shown as \u2248 and not assessed",
   "report.compare.row.p95": "p95",
@@ -36616,8 +36661,10 @@ var en = {
   "report.compare.unknown": "not measured in one of the runs",
   "report.compare.threshold": "p95 of the whole test; a change under {pct}% is noise (errors: also one under {points} percentage points)",
   "report.compare.composition": "composition: the figures and their change, no assessment of it",
-  "error.compare_same_run.message": "compare_to names the test being reported ({execution}).",
-  "error.compare_same_run.hint": "Give the earlier run to compare with: its handle from process_get_status or an earlier run_start.",
+  "error.compare_same_run.message": "{reason}",
+  "error.compare_same_run.rule.baseline": "run {execution} is the baseline, so there is nothing to compare with.",
+  "error.compare_same_run.rule.explicit": "compare_to names the run being reported ({execution}), so there is nothing to compare with.",
+  "error.compare_same_run.hint": "Name another run in compare_to (its handle from run_list, process_get_status or an earlier run_start), or set another baseline with results_set_baseline.",
   "error.compare_no_result.message": "LoadCraft holds no result for {execution}, so it cannot be compared.",
   "error.compare_no_result.hint": "Compare with a run that finished and left a result; process_get_status lists the recent ones.",
   "error.result_needs_data.message": "The data of a result is only given in the data format.",
@@ -36772,6 +36819,12 @@ var en = {
   "initProject.connection.next": "\u2192 LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged",
+  "project_connect_telemetry.question": 'Connect a log server to the diagnosis of project "{project}"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
+  "project_connect_telemetry.question.server": 'server: {origin} ("{label}")',
+  "project_connect_telemetry.question.replaces": 'replaces the current server: {origin} ("{label}")',
+  "project_connect_telemetry.question.tools": "tools it may call: {tools}",
+  "project_connect_telemetry.question.no_tools": "tools it may call: none for now",
+  "project_connect_telemetry.question.no_credentials": "No sign-in details are sent with the calls.",
   "project_save_env.question": "Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} from {variable}",
@@ -37141,8 +37194,11 @@ var en = {
   "status.preflight.noLimit": "no limit",
   "status.preflight.load": "{label} {requested}",
   "status.preflight.loadClamped": "{label} {requested} \u2192 {effective} (clamped)",
-  "status.preflight.consent": "consent needed before a real test",
-  "status.preflight.noConsent": "no consent needed",
+  "status.preflight.consent": "the start will ask for your consent ({reasons})",
+  "status.preflight.consentReason.traffic": "it sends load",
+  "status.preflight.consentReason.protected": "protected environment",
+  "status.preflight.consentReason.clamped": "profile clamped to the limits",
+  "status.preflight.noConsent": "the start will not ask for consent",
   "status.preflight.dataReady": "data ready",
   "status.preflight.dataShort": "data short: {rows}",
   "status.preflight.planned": "planned {time}",
@@ -38046,7 +38102,10 @@ var pl = {
   "error.analysis_series_expired.hint": "Nie ponawiaj. results_get_report nadal poka\u017Ce wyniki zapisane po te\u015Bcie.",
   "error.analysis_not_produced.message": "Analiza AI nie powsta\u0142a w ci\u0105gu 5 minut, przyczyna nieznana.",
   "error.analysis_not_produced.hint": "Wywo\u0142aj results_analyze_run ponownie z force: true.",
-  "report.compare.with": "z {previous}",
+  "report.compare.with": "z {previous}; by\u0142o = {previous}, jest = ten run",
+  "report.compare.with.baseline": "z baz\u0105 {previous}; by\u0142o = baza, jest = ten run",
+  "report.compare.with.baseline.dated": "z baz\u0105 {previous} (start {date}); by\u0142o = baza, jest = ten run",
+  "report.compare.isBaseline": "ten run jest baz\u0105 \u2014 nie ma z czym por\xF3wna\u0107; wska\u017C w compare_to inny run albo ustaw inn\u0105 baz\u0119",
   "report.compare.incomparable": "niepor\xF3wnywalne z {previous}: {reasons}",
   "report.compare.noFigures": "liczb nie zestawiam: r\xF3\u017Cnica mierzy\u0142aby warunki, nie kod",
   "report.compare.diff.profile": "inny profil (by\u0142o {was}, jest {is})",
@@ -38054,15 +38113,15 @@ var pl = {
   "report.compare.diff.environment": "inne \u015Brodowisko",
   "report.compare.diff.scope": "inny scenariusz albo inna kompozycja",
   "report.compare.diff.unspecified": "LoadCraft uznaje wykonania za niepor\xF3wnywalne",
-  "report.compare.diff.cancelled.previous": "poprzednie wykonanie anulowano",
-  "report.compare.diff.cancelled.current": "to wykonanie anulowano",
-  "report.compare.diff.run_failed.previous": "poprzednie wykonanie pad\u0142o",
-  "report.compare.diff.run_failed.current": "to wykonanie pad\u0142o",
+  "report.compare.diff.cancelled.previous": "por\xF3wnywany run (by\u0142o) anulowano",
+  "report.compare.diff.cancelled.current": "ten run (jest) anulowano",
+  "report.compare.diff.run_failed.previous": "por\xF3wnywany run (by\u0142o) pad\u0142",
+  "report.compare.diff.run_failed.current": "ten run (jest) pad\u0142",
   "report.compare.note.unverified": "nie wiadomo, czy warunki by\u0142y te same: LoadCraft zapisa\u0142 za ma\u0142o o jednym z wykona\u0144 (obci\u0105\u017Cenie, cel albo wersj\u0119)",
-  "report.compare.note.capped.previous": "poprzednie wykonanie ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
-  "report.compare.note.capped.current": "to wykonanie ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
-  "report.compare.note.capped.unknown.previous": "poprzednie wykonanie ograniczy\u0142 limit \u015Brodowiska",
-  "report.compare.note.capped.unknown.current": "to wykonanie ograniczy\u0142 limit \u015Brodowiska",
+  "report.compare.note.capped.previous": "por\xF3wnywany run (by\u0142o) ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
+  "report.compare.note.capped.current": "ten run (jest) ograniczy\u0142 limit \u015Brodowiska ({to} z {from})",
+  "report.compare.note.capped.unknown.previous": "por\xF3wnywany run (by\u0142o) ograniczy\u0142 limit \u015Brodowiska",
+  "report.compare.note.capped.unknown.current": "ten run (jest) ograniczy\u0142 limit \u015Brodowiska",
   "report.compare.note.durations": "wykonania trwa\u0142y r\xF3\u017Cnie ({was} i {is})",
   "report.compare.note.p95Sources": "p95 obu wykona\u0144 pochodzi z r\xF3\u017Cnych (lub nieznanych) estymator\xF3w: pokazane jako \u2248, bez oceny",
   "report.compare.row.p95": "p95",
@@ -38075,8 +38134,10 @@ var pl = {
   "report.compare.unknown": "brak pomiaru w jednym z wykona\u0144",
   "report.compare.threshold": "p95 ca\u0142ego testu; zmiana poni\u017Cej {pct}% to szum (b\u0142\u0119dy: tak\u017Ce poni\u017Cej {points} p.p.)",
   "report.compare.composition": "kompozycja: liczby i ich zmiana, bez oceny zmiany",
-  "error.compare_same_run.message": "compare_to wskazuje ten sam test, kt\xF3rego raport powstaje ({execution}).",
-  "error.compare_same_run.hint": "Podaj wcze\u015Bniejsze wykonanie do por\xF3wnania: jego uchwyt z process_get_status albo z wcze\u015Bniejszego run_start.",
+  "error.compare_same_run.message": "{reason}",
+  "error.compare_same_run.rule.baseline": "ten run ({execution}) jest baz\u0105 \u2014 nie ma z czym por\xF3wna\u0107.",
+  "error.compare_same_run.rule.explicit": "compare_to wskazuje ten sam run ({execution}) \u2014 nie ma z czym por\xF3wna\u0107.",
+  "error.compare_same_run.hint": "Wska\u017C w compare_to inny run (uchwyt z run_list, process_get_status albo wcze\u015Bniejszego run_start) albo ustaw inn\u0105 baz\u0119 przez results_set_baseline.",
   "error.compare_no_result.message": "LoadCraft nie ma wyniku dla {execution}, wi\u0119c nie da si\u0119 go por\xF3wna\u0107.",
   "error.compare_no_result.hint": "Por\xF3wnaj z wykonaniem, kt\xF3re si\u0119 sko\u0144czy\u0142o i zostawi\u0142o wynik; process_get_status wymienia ostatnie.",
   "error.result_needs_data.message": "Dane wyniku podaj\u0119 tylko w formacie danych.",
@@ -38271,6 +38332,12 @@ var pl = {
   "initProject.connection.next": "\u2192 LoadCraft nie dosi\u0119gn\u0105\u0142 adresu powy\u017Cej: sprawd\u017A go z u\u017Cytkownikiem i popraw (adres zablokowany jest prywatny, wi\u0119c LoadCraft go nie dosi\u0119gnie), potem popraw go w ustawieniach \u015Brodowiska w LoadCraft (project_save_env dodaje \u015Brodowiska, nigdy nie zmienia adresu istniej\u0105cego) i wywo\u0142aj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym \u015Brodowisku testu ani nie zak\u0142adaj kont.",
   "initProject.status.other": "{status}",
   "initProject.env.differs": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian",
+  "project_connect_telemetry.question": "Pod\u0142\u0105czy\u0107 serwer log\xF3w do diagnozy projektu \u201E{project}\u201D? LoadCraft b\u0119dzie go wywo\u0142ywa\u0107 przy analizie ka\u017Cdego testu, a jego odpowiedzi trafi\u0105 do diagnozy.",
+  "project_connect_telemetry.question.server": "serwer: {origin} (\u201E{label}\u201D)",
+  "project_connect_telemetry.question.replaces": "zast\u0119puje obecny serwer: {origin} (\u201E{label}\u201D)",
+  "project_connect_telemetry.question.tools": "narz\u0119dzia, kt\xF3re mo\u017Ce wywo\u0142a\u0107: {tools}",
+  "project_connect_telemetry.question.no_tools": "narz\u0119dzia, kt\xF3re mo\u017Ce wywo\u0142a\u0107: na razie \u017Cadne",
+  "project_connect_telemetry.question.no_credentials": "Wywo\u0142ania nie nios\u0105 \u017Cadnych danych logowania.",
   "project_save_env.question": "Zapisa\u0107 te sta\u0142e nag\u0142\xF3wki? LoadCraft wy\u015Ble warto\u015B\u0107 ka\u017Cdego, odczytan\u0105 z {file}, w ka\u017Cdym \u017C\u0105daniu na adres jego \u015Brodowiska:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} z {variable}",
@@ -38403,7 +38470,7 @@ var pl = {
   "profiles.limit.protectedNoCaps": "\u015Arodowisko {environment} jest chronione i nie ma limit\xF3w obci\u0105\u017Cenia, wi\u0119c run_start odm\xF3wi uruchomienia.",
   "profiles.cap.users": {
     one: "{count} u\u017Cytkownik",
-    few: "{count} u\u017Cytkownik\xF3w",
+    few: "{count} u\u017Cytkownicy",
     many: "{count} u\u017Cytkownik\xF3w",
     other: "{count} u\u017Cytkownika"
   },
@@ -38706,8 +38773,11 @@ var pl = {
   "status.preflight.noLimit": "bez limitu",
   "status.preflight.load": "{label} {requested}",
   "status.preflight.loadClamped": "{label} {requested} \u2192 {effective} (przyci\u0119te)",
-  "status.preflight.consent": "przed prawdziwym testem potrzebna zgoda",
-  "status.preflight.noConsent": "zgoda niepotrzebna",
+  "status.preflight.consent": "start poprosi Ci\u0119 o zgod\u0119 ({reasons})",
+  "status.preflight.consentReason.traffic": "generuje ruch",
+  "status.preflight.consentReason.protected": "\u015Brodowisko chronione",
+  "status.preflight.consentReason.clamped": "profil przyci\u0119ty do limit\xF3w",
+  "status.preflight.noConsent": "start nie poprosi o zgod\u0119",
   "status.preflight.dataReady": "dane gotowe",
   "status.preflight.dataShort": "za ma\u0142o danych: {rows}",
   "status.preflight.planned": "plan {time}",
@@ -40943,6 +41013,12 @@ var dataEn = {
   "data_update_dataset.card.file": "replace the rows with the file {file}: {rows} rows, {size} bytes, sha256 {sha}\u2026; columns: {columns}",
   "data_update_dataset.card.cost.none": "nothing is uploaded; only the definition changes",
   "data_update_dataset.card.cost.upload": "uploads the file ({size} bytes) to LoadCraft",
+  "data_update_dataset.card.copy": 'the dataset is used in {consumers} places: LoadCraft saves the change as a copy "{copy}" and leaves the original as it is',
+  "data_update_dataset.card.copy_name": "{name}_edit_<time of the save>",
+  "data_update_dataset.card.copy_rebound": "the sequential compositions that read it are bound to the copy",
+  "data_update_dataset.card.copy_unbound": "nothing is bound to the copy: every place that reads the dataset keeps its current rows until you bind the copy there",
+  "data_update_dataset.card.undo.copy": "delete the copy (data_delete); nothing is bound to it",
+  "data_update_dataset.card.undo.copy_rows": "bind the compositions back to the original, then delete the copy (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset with the previous name and description",
   "data_update_dataset.card.undo.rows": "data_restore_dataset puts the previous rows back (a name or a description changed in the same call is not undone)",
   "data_update_dataset.unchanged": 'Dataset "{name}": nothing to change, the values are already as given.',
@@ -40958,6 +41034,9 @@ var dataEn = {
   "data_update_dataset.undo.rows": "To undo the rows: data_restore_dataset. A second call of it switches back.",
   "data_update_dataset.undo.withheld": "This change cannot be undone from the log: a previous value holds a secret.",
   "data_update_dataset.undo.none": "Nothing to undo.",
+  "data_update_dataset.copy": 'Dataset "{original}" has several consumers, so it stays as it was: the change ({parts}) went to a copy "{name}" ({id}).',
+  "data_update_dataset.copy_unused": "Nothing uses the copy yet. To undo, delete the copy (data_delete).",
+  "data_update_dataset.copy_rebound": "Compositions {names} now use the copy. To undo: bind them back to the original, then delete the copy (data_delete).",
   // data_regenerate_dataset
   "data_regenerate_dataset.card.title": 'Regenerate rows of dataset "{name}"',
   "data_regenerate_dataset.card.mode.expand": "add new rows up to {after} (now {now}); the existing rows stay",
@@ -41262,6 +41341,12 @@ var dataPl = {
   "data_update_dataset.card.file": "wiersze zast\u0105pi plik {file}: {rows} wierszy, {size} bajt\xF3w, sha256 {sha}\u2026; kolumny: {columns}",
   "data_update_dataset.card.cost.none": "nic nie jest wysy\u0142ane; zmienia si\u0119 tylko definicja",
   "data_update_dataset.card.cost.upload": "wysy\u0142a plik ({size} bajt\xF3w) do LoadCraft",
+  "data_update_dataset.card.copy": "zbi\xF3r jest u\u017Cywany w {consumers} miejscach: LoadCraft zapisze zmian\u0119 jako kopi\u0119 \u201E{copy}\u201D, a orygina\u0142 zostawi bez zmian",
+  "data_update_dataset.card.copy_name": "{name}_edit_<czas zapisu>",
+  "data_update_dataset.card.copy_rebound": "kompozycje sekwencyjne, kt\xF3re go czytaj\u0105, zostan\u0105 przepi\u0119te na kopi\u0119",
+  "data_update_dataset.card.copy_unbound": "nic nie jest przypi\u0119te do kopii: ka\u017Cde miejsce, kt\xF3re czyta zbi\xF3r, zostaje przy obecnych wierszach, dop\xF3ki tam nie przypniesz kopii",
+  "data_update_dataset.card.undo.copy": "usu\u0144 kopi\u0119 (data_delete); nic nie jest do niej przypi\u0119te",
+  "data_update_dataset.card.undo.copy_rows": "przepnij kompozycje z powrotem na orygina\u0142, potem usu\u0144 kopi\u0119 (data_delete)",
   "data_update_dataset.card.undo.definition": "data_update_dataset z poprzedni\u0105 nazw\u0105 i opisem",
   "data_update_dataset.card.undo.rows": "data_restore_dataset przywraca poprzednie wiersze (nazwa albo opis zmienione w tym samym wywo\u0142aniu nie s\u0105 cofane)",
   "data_update_dataset.unchanged": "Zbi\xF3r danych \u201E{name}\u201D: nic do zmiany, warto\u015Bci s\u0105 ju\u017C takie, jak podano.",
@@ -41277,6 +41362,9 @@ var dataPl = {
   "data_update_dataset.undo.rows": "Cofni\u0119cie wierszy: data_restore_dataset. Jego drugie wywo\u0142anie wraca do poprzedniego stanu.",
   "data_update_dataset.undo.withheld": "Tej zmiany nie da si\u0119 cofn\u0105\u0107 z dziennika: poprzednia warto\u015B\u0107 zawiera sekret.",
   "data_update_dataset.undo.none": "Nie ma czego cofa\u0107.",
+  "data_update_dataset.copy": "Zbi\xF3r danych \u201E{original}\u201D ma kilku konsument\xF3w, wi\u0119c zosta\u0142 bez zmian: zmiana ({parts}) trafi\u0142a do kopii \u201E{name}\u201D ({id}).",
+  "data_update_dataset.copy_unused": "Kopii nic jeszcze nie u\u017Cywa. \u017Beby cofn\u0105\u0107, usu\u0144 kopi\u0119 (data_delete).",
+  "data_update_dataset.copy_rebound": "Kompozycje {names} u\u017Cywaj\u0105 teraz kopii. \u017Beby cofn\u0105\u0107: przepnij je z powrotem na orygina\u0142, potem usu\u0144 kopi\u0119 (data_delete).",
   // data_regenerate_dataset
   "data_regenerate_dataset.card.title": "Ponowne wygenerowanie wierszy zbioru \u201E{name}\u201D",
   "data_regenerate_dataset.card.mode.expand": "dopisanie nowych wierszy do {after} (teraz {now}); istniej\u0105ce wiersze zostaj\u0105",
@@ -41631,10 +41719,21 @@ var runEn = {
   "run_start.card.threshold.p95": "p95 under {ms} ms",
   "run_start.card.threshold.errors": "errors under {percent}%",
   "run_start.card.data": "Data check passed: {slots}",
-  "run_start.card.data.slot": "{slot}: {have} of {need} rows",
+  "run_start.card.data.slot.enough": {
+    one: "{slot}: enough: {count} row, {need} needed",
+    other: "{slot}: enough: {count} rows, {need} needed"
+  },
+  "run_start.card.data.slot.short": {
+    one: "{slot}: too few: {have} of {count} row needed",
+    other: "{slot}: too few: {have} of {count} rows needed"
+  },
   "run_start.card.data.none": "Data check passed: the target needs no rows",
   "run_start.card.running": "A run of this target with this load is already under way ({handle}): the yes joins it and starts no second run.",
-  "run_start.card.cost": "{vusers} virtual users for {duration}",
+  "run_start.card.cost": {
+    one: "{count} virtual user for {duration}",
+    other: "{count} virtual users for {duration}"
+  },
+  "run_start.card.cost.rate": "{rate} for {duration}",
   "run_start.card.duration": "about {minutes} min",
   "run_start.card.duration.unknown": "the length of the profile",
   "run_start.card.undo": "process_cancel stops it; sent traffic stays",
@@ -41926,10 +42025,28 @@ var runPl = {
   "run_start.card.threshold.p95": "p95 poni\u017Cej {ms} ms",
   "run_start.card.threshold.errors": "b\u0142\u0119dy poni\u017Cej {percent}%",
   "run_start.card.data": "Sprawdzenie danych przesz\u0142o: {slots}",
-  "run_start.card.data.slot": "{slot}: {have} z {need} wierszy",
+  // Enough rows: the count of rows there are takes the form. Too few: "z N potrzebnych wierszy" by the needed count.
+  "run_start.card.data.slot.enough": {
+    one: "{slot}: wystarczy: {count} wiersz, potrzeba {need}",
+    few: "{slot}: wystarczy: {count} wiersze, potrzeba {need}",
+    many: "{slot}: wystarczy: {count} wierszy, potrzeba {need}",
+    other: "{slot}: wystarczy: {count} wiersza, potrzeba {need}"
+  },
+  "run_start.card.data.slot.short": {
+    one: "{slot}: za ma\u0142o: {have} z {count} potrzebnego wiersza",
+    few: "{slot}: za ma\u0142o: {have} z {count} potrzebnych wierszy",
+    many: "{slot}: za ma\u0142o: {have} z {count} potrzebnych wierszy",
+    other: "{slot}: za ma\u0142o: {have} z {count} potrzebnego wiersza"
+  },
   "run_start.card.data.none": "Sprawdzenie danych przesz\u0142o: cel nie potrzebuje wierszy",
   "run_start.card.running": "Test tego celu z tym obci\u0105\u017Ceniem ju\u017C trwa ({handle}): \u201Etak\u201D do\u0142\u0105cza do niego i nie uruchamia drugiego.",
-  "run_start.card.cost": "{vusers} wirtualnych u\u017Cytkownik\xF3w przez {duration}",
+  "run_start.card.cost": {
+    one: "{count} wirtualny u\u017Cytkownik przez {duration}",
+    few: "{count} wirtualni u\u017Cytkownicy przez {duration}",
+    many: "{count} wirtualnych u\u017Cytkownik\xF3w przez {duration}",
+    other: "{count} wirtualnego u\u017Cytkownika przez {duration}"
+  },
+  "run_start.card.cost.rate": "{rate} przez {duration}",
   "run_start.card.duration": "oko\u0142o {minutes} min",
   "run_start.card.duration.unknown": "czas trwania profilu",
   "run_start.card.undo": "process_cancel go zatrzymuje; wys\u0142any ruch zostaje",
@@ -42041,6 +42158,9 @@ var resultsEn2 = {
   "results_compare_runs.not_found": " The run {run} is not a run of this project; list the runs with process_get_status.",
   "results_compare_runs.columns": "metric|was|now|change",
   "results_compare_runs.header": "run {run} against {other}",
+  "results_compare_runs.legend": "was = {other}, now = {run}",
+  "results_compare_runs.legend.baseline": "was = baseline {other}, now = {run}",
+  "results_compare_runs.legend.baseline.dated": "was = baseline {other} (started {date}), now = {run}",
   "results_compare_runs.header.baseline": "run {run} against its baseline {other}",
   "results_compare_runs.comparable.yes": "comparable: the same load, target and build",
   "results_compare_runs.comparable.unknown": "comparable as far as LoadCraft knows: {what} is not recorded",
@@ -42163,6 +42283,9 @@ var resultsPl2 = {
   "results_compare_runs.not_found": " Przebieg {run} nie nale\u017Cy do tego projektu; przebiegi wypisze process_get_status.",
   "results_compare_runs.columns": "metryka|by\u0142o|jest|zmiana",
   "results_compare_runs.header": "przebieg {run} wobec {other}",
+  "results_compare_runs.legend": "by\u0142o = {other}, jest = {run}",
+  "results_compare_runs.legend.baseline": "by\u0142o = baza {other}, jest = {run}",
+  "results_compare_runs.legend.baseline.dated": "by\u0142o = baza {other} (start {date}), jest = {run}",
   "results_compare_runs.header.baseline": "przebieg {run} wobec swojej linii bazowej {other}",
   "results_compare_runs.comparable.yes": "por\xF3wnywalne: to samo obci\u0105\u017Cenie, cel i wersja",
   "results_compare_runs.comparable.unknown": "por\xF3wnywalne, o ile LoadCraft wie: nie zapisano {what}",
@@ -43784,6 +43907,7 @@ function createTranslator(locale, options3 = {}) {
 }
 
 // src/workspace/cache.ts
+import { createHash as createHash3 } from "node:crypto";
 import { existsSync as existsSync5, readFileSync as readFileSync5, renameSync as renameSync3 } from "node:fs";
 import { join as join6 } from "node:path";
 
@@ -44279,6 +44403,7 @@ function invalidateChecks(steps, targets, now) {
 
 // src/workspace/lock.ts
 import { randomBytes as randomBytes2 } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
 import * as nodeFs from "node:fs";
 import { hostname } from "node:os";
 import { setTimeout as sleep2 } from "node:timers/promises";
@@ -44439,7 +44564,32 @@ async function releaseLock(handle2, options3 = {}) {
     await sleep2(s.pollMs + Math.floor(Math.random() * s.pollMs));
   }
 }
+var queues = /* @__PURE__ */ new Map();
+var holding = new AsyncLocalStorage();
 async function withFileLock(path, fn, options3 = {}) {
+  const held = holding.getStore();
+  if (held?.has(path) === true) {
+    throw new Error(`withFileLock: a nested lock of ${path} would wait for itself`);
+  }
+  const before = queues.get(path) ?? Promise.resolve();
+  let done2 = () => void 0;
+  const mine2 = new Promise((resolve5) => {
+    done2 = resolve5;
+  });
+  const tail = before.then(() => mine2);
+  queues.set(path, tail);
+  try {
+    await before;
+    return await holding.run(
+      /* @__PURE__ */ new Set([...held ?? [], path]),
+      () => withLockFile(path, fn, options3)
+    );
+  } finally {
+    done2();
+    if (queues.get(path) === tail) queues.delete(path);
+  }
+}
+async function withLockFile(path, fn, options3) {
   const s = settingsOf(options3);
   const timeoutMs = options3.timeoutMs ?? LOCK_DEFAULTS.timeoutMs;
   await Promise.resolve();
@@ -44970,6 +45120,59 @@ function withEnded(state, call, handles) {
 function stateFilePath(root) {
   return join6(root, "loadcraft", ".cache", "state.json");
 }
+function digestOf(state) {
+  const process3 = Object.fromEntries(
+    Object.entries(state.process).map(([key2, p]) => [
+      key2,
+      {
+        ...p,
+        // counters of a write of the process: they move with the progress of a row as with any change
+        rev: void 0,
+        updated_at: void 0,
+        operations: p.operations.map((row3) => ({
+          ...row3,
+          progress: void 0,
+          updated_at: void 0
+        }))
+      }
+    ])
+  );
+  const rest2 = {
+    ...state,
+    process: process3,
+    revision: void 0,
+    callProgress: void 0,
+    callEnded: void 0,
+    selfCheckViews: void 0
+  };
+  return createHash3("sha256").update(JSON.stringify(rest2)).digest("hex");
+}
+function viewOf(state, owner) {
+  return {
+    process: () => state.process[owner],
+    revision: () => state.revision,
+    epoch: () => state.epoch,
+    contentDigest: () => digestOf(state),
+    selfCheckViews: () => state.selfCheckViews,
+    runningOperations: () => Object.values(state.process).flatMap(
+      (p) => p.operations.filter((o) => !OP_ENDED.has(o.status))
+    ),
+    finishedOperations: () => Object.values(state.process).flatMap(
+      (p) => p.operations.filter((o) => OP_ENDED.has(o.status))
+    ),
+    progressRows: () => Object.entries(state.callProgress).map(([call, bar2]) => ({
+      key: call,
+      tool: bar2.tool,
+      ...bar2.handle === void 0 ? {} : { handle: bar2.handle },
+      stage: bar2.stage,
+      ...bar2.percent === void 0 ? {} : { percent: bar2.percent },
+      ...bar2.counter === void 0 ? {} : { counter: bar2.counter },
+      startedAt: Date.parse(bar2.startedAt),
+      updatedAt: Date.parse(bar2.updatedAt),
+      ...state.callEnded?.[call] === void 0 ? {} : { ended: [...state.callEnded[call]] }
+    }))
+  };
+}
 function createStateCache(root, options3) {
   const clock2 = options3.clock ?? systemClock2;
   const statePath = () => stateFilePath(root);
@@ -45199,34 +45402,19 @@ function createStateCache(root, options3) {
         return withEnded({ ...state, callProgress: rest2 }, call, []);
       }, how);
     },
-    process: () => load().process[owner()],
+    process: () => viewOf(load(), owner()).process(),
     revision: () => load().revision,
     epoch: () => load().epoch,
+    contentDigest: () => digestOf(load()),
+    snapshot: () => viewOf(load(), owner()),
     endOperation: (row3) => {
       ends.set(row3.handle, row3);
     },
     endOf: (handle2) => ends.get(handle2),
     endedOperations: () => ends.size === 0 ? void 0 : { operations: [...ends.values()] },
-    runningOperations: () => Object.values(load().process).flatMap(
-      (p) => p.operations.filter((o) => !OP_ENDED.has(o.status))
-    ),
-    finishedOperations: () => Object.values(load().process).flatMap(
-      (p) => p.operations.filter((o) => OP_ENDED.has(o.status))
-    ),
-    progressRows: () => {
-      const state = load();
-      return Object.entries(state.callProgress).map(([call, bar2]) => ({
-        key: call,
-        tool: bar2.tool,
-        ...bar2.handle === void 0 ? {} : { handle: bar2.handle },
-        stage: bar2.stage,
-        ...bar2.percent === void 0 ? {} : { percent: bar2.percent },
-        ...bar2.counter === void 0 ? {} : { counter: bar2.counter },
-        startedAt: Date.parse(bar2.startedAt),
-        updatedAt: Date.parse(bar2.updatedAt),
-        ...state.callEnded?.[call] === void 0 ? {} : { ended: [...state.callEnded[call]] }
-      }));
-    }
+    runningOperations: () => viewOf(load(), owner()).runningOperations(),
+    finishedOperations: () => viewOf(load(), owner()).finishedOperations(),
+    progressRows: () => viewOf(load(), owner()).progressRows()
   };
 }
 
@@ -45422,7 +45610,10 @@ function buildLogEntry(call) {
     tool: cut(call.tool, 64),
     level: meta2.level,
     effect,
-    origin: originOf(call.args, call.fromPanel === true),
+    // The server cannot tell the mod from the model: `from_panel` is an argument either may send. It marks a read
+    // (which then leaves no entry); a change is signed by the model whatever it carries, so a cancel the model
+    // sends with `from_panel` is never put down to the panel.
+    origin: effect === "read" ? originOf(call.args, call.fromPanel === true) : "model",
     args: masked2(args),
     result: masked2(result),
     status,
@@ -45443,8 +45634,8 @@ var TTL_MS2 = LIMITS.log_details.hours * 36e5;
 var REQUEST_BYTES = ENTRY_BYTES / 4;
 var MARK = "\u2026 [truncated]";
 var REDACTED2 = "[redacted]";
-var CREDENTIAL_WORD = "(?:password|passwd|pwd|passphrase|secret|token|credential|api[-_]?key|private[-_]?key|jwt|cookie|authorization|signature|session|sessid)";
-var CREDENTIAL_KEY = new RegExp(CREDENTIAL_WORD, "i");
+var CREDENTIAL_WORD2 = "(?:password|passwd|pwd|passphrase|secret|token|credential|api[-_]?key|private[-_]?key|jwt|cookie|authorization|signature|session|sessid)";
+var CREDENTIAL_KEY = new RegExp(CREDENTIAL_WORD2, "i");
 var SHORT_WORDS = /* @__PURE__ */ new Set(["pin", "otp", "sid"]);
 var SHORT_WORD = "(?:pin|otp|sid)";
 var NAME_PARTS = /[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
@@ -45467,7 +45658,7 @@ var HEADER_LINE_JSON = new RegExp(
 var CREDENTIAL_SCHEME = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g;
 var URL_USERINFO = /\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@"\\]+@/gi;
 var CREDENTIAL_PARAM = new RegExp(
-  `\\b([\\w.-]*${CREDENTIAL_WORD}[\\w.-]*|(?:[\\w.-]*[-_.])?${SHORT_WORD}(?:[-_.][\\w.-]*)?)=([^&\\s"'\\\\#]+)`,
+  `\\b([\\w.-]*${CREDENTIAL_WORD2}[\\w.-]*|(?:[\\w.-]*[-_.])?${SHORT_WORD}(?:[-_.][\\w.-]*)?)=([^&\\s"'\\\\#]+)`,
   "gi"
 );
 var DIGITS = /^\d+$/;
@@ -48735,7 +48926,7 @@ var DATA_PREFLIGHTS = [
 ];
 
 // src/tools/data/suggestion.ts
-import { createHash as createHash3 } from "node:crypto";
+import { createHash as createHash4 } from "node:crypto";
 
 // src/tools/data/steps.ts
 function datasetRef(datasets, id) {
@@ -48784,7 +48975,7 @@ var storedSchema = object({
   )
 });
 async function keepSuggestion(ctx, projectId, target, actions) {
-  const id = createHash3("sha256").update(JSON.stringify([projectId, target.id, ctx.clock.now(), actions])).digest("hex").slice(0, 8);
+  const id = createHash4("sha256").update(JSON.stringify([projectId, target.id, ctx.clock.now(), actions])).digest("hex").slice(0, 8);
   const rules = actions.flatMap(
     (action, index) => isRulesAction(action) ? [
       {
@@ -48889,7 +49080,7 @@ async function suggestionCalls(ctx, request, slots2, plan3, actions) {
 
 // src/resolve/handles.ts
 var LISTED = 10;
-var NAME_LIMIT = 120;
+var NAME_LIMIT2 = 120;
 var SHORT_LENGTH = 8;
 var UUID5 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var EXECUTION_PREFIX = /^(?:e-)?([0-9a-f][0-9a-f-]*)$/i;
@@ -48905,7 +49096,7 @@ function createResolver(ctx) {
     pending.catch(() => remembered.delete(key2));
     return pending;
   }
-  const shownName3 = (name2) => content(ctx, name2, NAME_LIMIT);
+  const shownName3 = (name2) => content(ctx, name2, NAME_LIMIT2);
   function listed2(names4, masked2 = false) {
     const shown5 = names4.slice(0, LISTED).map((name2) => masked2 ? name2 : shownName3(name2)).join(", ");
     const more2 = names4.length - LISTED;
@@ -49139,10 +49330,10 @@ function renderConsentQuestion(data, view, t) {
 }
 
 // src/tools/kit/consent.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash6 } from "node:crypto";
 
 // src/consent/confirmCard.ts
-import { createHash as createHash4, randomBytes as randomBytes5 } from "node:crypto";
+import { createHash as createHash5, randomBytes as randomBytes5 } from "node:crypto";
 var CARD_TTL_MINUTES = 30;
 var TOKEN_LENGTH = 16;
 var cardSchema = object({
@@ -49178,7 +49369,7 @@ function canonical(value2) {
 }
 async function issueCard(ctx, scope, projectId, frozen) {
   const issuedAt = ctx.clock.now();
-  const token = createHash4("sha256").update(
+  const token = createHash5("sha256").update(
     canonical({ scope, projectId, frozen, issuedAt, nonce: randomBytes5(8).toString("hex") })
   ).digest("hex").slice(0, TOKEN_LENGTH);
   await changeCards(ctx, scope, projectId, (cards) => [
@@ -49304,7 +49495,7 @@ function projectKey(ctx) {
     throw error2;
   }
 }
-var digest = (value2) => createHash5("sha256").update(canonical(value2)).digest("hex");
+var digest = (value2) => createHash6("sha256").update(canonical(value2)).digest("hex");
 function boundArguments(args) {
   if (typeof args !== "object" || args === null) return args;
   return Object.fromEntries(Object.entries(args).filter(([name2]) => name2 !== "format"));
@@ -50747,8 +50938,13 @@ function transitionalModuleTool(meta2, spec) {
       `${meta2.name} asks nothing: write it with moduleTool, not the transitional mode`
     );
   }
+  const extra = toolMetaOf(meta2);
   return {
-    ...defineTool({ ...spec, name: meta2.name }),
+    ...defineTool({
+      ...spec,
+      name: meta2.name,
+      ...extra === void 0 ? {} : { meta: { ...spec.meta, ...extra } }
+    }),
     module: meta2.module,
     catalog: meta2,
     implemented: true,
@@ -51378,7 +51574,7 @@ function renderCancel(data, t) {
 }
 
 // src/tools/flows/describeJourneys.ts
-import { createHash as createHash8 } from "node:crypto";
+import { createHash as createHash9 } from "node:crypto";
 import { isIP } from "node:net";
 
 // src/tools/flows/meta.generated.ts
@@ -54636,7 +54832,7 @@ function cardViewRecordJourneys(facts, t) {
 import { readdirSync } from "node:fs";
 
 // src/workspace/envFile.ts
-import { createHash as createHash6 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 import { basename } from "node:path";
 var DEFAULT_EMAIL_KEY = "TEST_USER_EMAIL";
 var DEFAULT_PASSWORD_KEY = "TEST_USER_PASSWORD";
@@ -54808,7 +55004,7 @@ async function readEnvEntries(root, relPath, scope) {
     entries,
     shown: shown5,
     size: Buffer.byteLength(text13, "utf8"),
-    sha256: createHash6("sha256").update(text13).digest("hex")
+    sha256: createHash7("sha256").update(text13).digest("hex")
   };
 }
 
@@ -55000,7 +55196,7 @@ async function appContextFor(root, projectDescription2, scope) {
 }
 
 // src/tools/flows/fromSuggestions.ts
-import { createHash as createHash7, randomUUID as randomUUID2 } from "node:crypto";
+import { createHash as createHash8, randomUUID as randomUUID2 } from "node:crypto";
 
 // src/api/suggestions.ts
 var basketSchema = looseObject({
@@ -55246,9 +55442,9 @@ function openNeedsInput(process3) {
 }
 
 // src/flow/maskOutline.ts
-var NAME_LIMIT2 = 200;
+var NAME_LIMIT3 = 200;
 var TEXT_LIMIT = 300;
-var mask = (ctx, text13, max = NAME_LIMIT2, documentation2 = false, names4 = []) => content(ctx, text13, max, { documentation: documentation2, names: names4 });
+var mask = (ctx, text13, max = NAME_LIMIT3, documentation2 = false, names4 = []) => content(ctx, text13, max, { documentation: documentation2, names: names4 });
 function maskStep(ctx, step2) {
   return {
     ...step2,
@@ -56141,7 +56337,7 @@ function contentDigest(picked, specHash) {
   const rows = picked.map(
     (basket) => JSON.stringify([basket.name, basket.description, basket.endpoint_ids, basket.pattern_type])
   ).sort();
-  return createHash7("sha256").update([specHash ?? "", ...rows].join("\n")).digest("hex").slice(0, 16);
+  return createHash8("sha256").update([specHash ?? "", ...rows].join("\n")).digest("hex").slice(0, 16);
 }
 async function buildFromSuggestions(ctx, args) {
   const project = await createResolver(ctx).project(args.project?.trim() ?? "");
@@ -57248,7 +57444,7 @@ var recordRunOperation = defineOperationKind({
   )
 });
 function matchOf(parts) {
-  return createHash8("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
+  return createHash9("sha256").update(JSON.stringify(parts)).digest("hex").slice(0, 32);
 }
 var flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURNEYS, {
   title: "Plan flows from a description",
@@ -57323,7 +57519,7 @@ var flowsDescribeJourneys = transitionalModuleTool(FLOWS_DESCRIBE_JOURNEYS, {
 import { randomUUID as randomUUID3 } from "node:crypto";
 
 // src/api/har.ts
-import { createHash as createHash9 } from "node:crypto";
+import { createHash as createHash10 } from "node:crypto";
 
 // src/http/upload.ts
 import { randomBytes as randomBytes6 } from "node:crypto";
@@ -57447,7 +57643,7 @@ async function quietly(work) {
 async function fingerprintHar(file) {
   const { handle: handle2, size } = await openAllowedForUpload(file);
   try {
-    const hash = createHash9("sha256");
+    const hash = createHash10("sha256");
     if (size > 0) {
       for await (const chunk of handle2.createReadStream({
         start: 0,
@@ -59188,9 +59384,9 @@ async function readSelfCheckRequests(api, projectId, executionId) {
 
 // src/render/views/needsInput.ts
 var SHOWN = 10;
-var NAME_LIMIT3 = 60;
+var NAME_LIMIT4 = 60;
 function namesText(names4, more2, t) {
-  const shown5 = names4.slice(0, SHOWN).map((name2) => inline(name2, NAME_LIMIT3));
+  const shown5 = names4.slice(0, SHOWN).map((name2) => inline(name2, NAME_LIMIT4));
   const rest2 = names4.length - shown5.length + more2;
   const joined3 = shown5.join(", ");
   return rest2 > 0 ? t("oldDocs.more", { names: joined3, count: rest2 }) : joined3;
@@ -59225,9 +59421,9 @@ function needsInputRunLine(open3, t) {
 
 // src/render/views/oldDocs.ts
 var SHOWN2 = 10;
-var NAME_LIMIT4 = 60;
+var NAME_LIMIT5 = 60;
 function namesText2(names4, more2, t) {
-  const shown5 = names4.slice(0, SHOWN2).map((name2) => inline(name2, NAME_LIMIT4));
+  const shown5 = names4.slice(0, SHOWN2).map((name2) => inline(name2, NAME_LIMIT5));
   const rest2 = names4.length - shown5.length + more2;
   const joined3 = shown5.join(", ");
   return rest2 > 0 ? t("oldDocs.more", { names: joined3, count: rest2 }) : joined3;
@@ -59769,7 +59965,7 @@ function renderBuildScenario(data, t) {
     ...needsInputScenarioLines(data.needsInput, t)
   ].join("\n");
 }
-var NAME_LIMIT5 = 60;
+var NAME_LIMIT6 = 60;
 var REASON_LIMIT = 200;
 var INFRASTRUCTURE_REASON_LIMIT = 320;
 var STEP_LIMIT = 60;
@@ -59779,14 +59975,14 @@ function percentText(value2, t) {
 function splitRows(split, t) {
   return columns(
     split.map((row3) => [
-      inline(row3.flow, NAME_LIMIT5),
+      inline(row3.flow, NAME_LIMIT6),
       `${percentText(row3.percent, t).padStart(3)}%`,
       bar(row3.percent / 100, BAR_WIDTH)
     ])
   );
 }
 function headline(data, t) {
-  const name2 = inline(data.name, NAME_LIMIT5);
+  const name2 = inline(data.name, NAME_LIMIT6);
   if (data.composition === "updated" && !data.regenerated) {
     return t("buildScenario.weightsOnly", { name: name2 });
   }
@@ -59795,7 +59991,7 @@ function headline(data, t) {
   return `${t.plural(key2, data.scenarios, { name: name2 })} \xB7 ${compiled}`;
 }
 function shareText(share, t) {
-  const label3 = share.role === null ? inline(share.label, NAME_LIMIT5) : t(`buildScenario.data.${share.role}`);
+  const label3 = share.role === null ? inline(share.label, NAME_LIMIT6) : t(`buildScenario.data.${share.role}`);
   return `${percentText(share.percent, t)}% ${label3}`;
 }
 function dataLine(mix, t) {
@@ -59838,15 +60034,15 @@ function failureText(failure3, t) {
 }
 function renderGenerationFailures(failed2, t) {
   return failed2.flatMap(
-    (item) => wrap(`- ${inline(item.flow, NAME_LIMIT5)}: ${failureText(item.failure, t)}`, VIEW_WIDTH, 2)
+    (item) => wrap(`- ${inline(item.flow, NAME_LIMIT6)}: ${failureText(item.failure, t)}`, VIEW_WIDTH, 2)
   ).join("\n");
 }
 function renderFlowNames(flows) {
-  return flows.map((flow) => inline(flow, NAME_LIMIT5)).join(", ");
+  return flows.map((flow) => inline(flow, NAME_LIMIT6)).join(", ");
 }
 function renderGenerationProgress(progress, t) {
   const params = {
-    flow: inline(progress.flow, NAME_LIMIT5),
+    flow: inline(progress.flow, NAME_LIMIT6),
     index: progress.index,
     total: progress.total
   };
@@ -59857,12 +60053,12 @@ function renderGenerationProgress(progress, t) {
   });
 }
 function renderGenerationEnd(end, t) {
-  const flow = inline(end.flow, NAME_LIMIT5);
+  const flow = inline(end.flow, NAME_LIMIT6);
   return end.status === "completed" ? t("buildScenario.generationDone", { flow }) : t("buildScenario.generationFailed", { flow, reason: failureText(end.failure, t) });
 }
 
 // src/tools/scenario/checkSelf.ts
-import { createHash as createHash11 } from "node:crypto";
+import { createHash as createHash12 } from "node:crypto";
 
 // src/tools/scenario/meta.generated.ts
 var SCENARIO_LIST = {
@@ -62672,7 +62868,7 @@ function tenth(value2) {
 }
 
 // src/tools/kit/operation.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 function startOperation(ctx, kind2, plan3, options3 = {}) {
   return startOrJoin(ctx, kind2, {
     maxWaitS: callWaitS(options3.maxWaitS ?? Number.POSITIVE_INFINITY),
@@ -62685,7 +62881,7 @@ function startOperation(ctx, kind2, plan3, options3 = {}) {
 }
 function operationId(ctx, prefix, ...parts) {
   const key2 = [...parts, String(ctx.clock.now())].join("|");
-  return `${prefix}-${createHash10("sha256").update(key2).digest("hex").slice(0, 12)}`;
+  return `${prefix}-${createHash11("sha256").update(key2).digest("hex").slice(0, 12)}`;
 }
 function renderOperation(kind2) {
   return kind2.spec.view;
@@ -62941,7 +63137,7 @@ function checkOf(scenario) {
     }))
   };
 }
-async function viewOf(scenario, readRun2, readFailed, short) {
+async function viewOf2(scenario, readRun2, readFailed, short) {
   const state = scenario.state;
   const base3 = checkOf(scenario);
   if (state === null) return base3;
@@ -63131,7 +63327,7 @@ var selfCheckOperation = defineOperationKind({
     const resolver = createResolver(ctx);
     const short = (id2) => resolver.shortExecution(id2);
     const scenarios = await settleAll(
-      state.scenarios.map((scenario) => viewOf(scenario, readRun2, readFailed, short))
+      state.scenarios.map((scenario) => viewOf2(scenario, readRun2, readFailed, short))
     );
     await writeSelfCheckView(ctx, id, stateViewOf(state, scenarios));
     const run = lastRunOf(state.scenarios);
@@ -63152,7 +63348,7 @@ var selfCheckOperation = defineOperationKind({
 });
 function operationId2(ctx, projectId, scenarioIds) {
   const key2 = [projectId, ...scenarioIds, String(ctx.clock.now())].join("|");
-  return `sc-${createHash11("sha256").update(key2).digest("hex").slice(0, 12)}`;
+  return `sc-${createHash12("sha256").update(key2).digest("hex").slice(0, 12)}`;
 }
 var scenarioCheckSelf = transitionalModuleTool(SCENARIO_CHECK_SELF, {
   title: "Check scenarios again",
@@ -65148,7 +65344,7 @@ var resultsAnalyzeRun = transitionalModuleTool(RESULTS_ANALYZE_RUN, {
 });
 
 // src/tools/project/setup.ts
-import { createHash as createHash13 } from "node:crypto";
+import { createHash as createHash14 } from "node:crypto";
 
 // src/api/apiMap.ts
 async function getApiMap(api, projectId) {
@@ -65581,7 +65777,7 @@ async function autoProvision(api, projectId) {
 
 // src/render/views/projectProfile.ts
 var INDENT8 = "  ";
-var NAME_LIMIT6 = 80;
+var NAME_LIMIT7 = 80;
 var VALUE_LIMIT = 80;
 var FIELDS_LIMIT = 400;
 function valueText(value2, t) {
@@ -65653,7 +65849,7 @@ function provenanceLines(provenance, t) {
       ];
       const why = item.rationale === void 0 ? "" : ` \u2014 ${inline(item.rationale, RATIONALE_LIMIT)}`;
       return wrap(
-        `${INDENT8}${inline(item.field, NAME_LIMIT6)}: ${parts.join(" \xB7 ")}${why}`,
+        `${INDENT8}${inline(item.field, NAME_LIMIT7)}: ${parts.join(" \xB7 ")}${why}`,
         VIEW_WIDTH,
         4
       );
@@ -65662,7 +65858,7 @@ function provenanceLines(provenance, t) {
 }
 function renderProjectGet(data, t) {
   const lines2 = [
-    t("projectProfile.header", { name: inline(data.project.name, NAME_LIMIT6) }),
+    t("projectProfile.header", { name: inline(data.project.name, NAME_LIMIT7) }),
     ...profileLines(data.profile, data.uncertain, t),
     ...provenanceLines(data.provenance ?? [], t)
   ];
@@ -65694,13 +65890,13 @@ function renderProjectGet(data, t) {
   }
   if (data.telemetry !== void 0) {
     lines2.push(
-      data.telemetry === null ? t("projectProfile.telemetry.off") : t("projectProfile.telemetry.on", { label: inline(data.telemetry.label, NAME_LIMIT6) })
+      data.telemetry === null ? t("projectProfile.telemetry.off") : t("projectProfile.telemetry.on", { label: inline(data.telemetry.label, NAME_LIMIT7) })
     );
   }
   return lines2.join("\n");
 }
 var changeLine = (item, t) => `${INDENT8}${t("projectProfile.change", {
-  field: inline(item.field, NAME_LIMIT6),
+  field: inline(item.field, NAME_LIMIT7),
   current: valueText(item.current, t),
   value: valueText(item.value, t)
 })}`;
@@ -65717,14 +65913,14 @@ function tailLines(data, t) {
 function cardViewSetProfile(facts, t) {
   return {
     title: t.plural("project_set_profile.card.title", facts.changes.length, {
-      name: inline(facts.project.name, NAME_LIMIT6)
+      name: inline(facts.project.name, NAME_LIMIT7)
     }),
     lines: [...facts.changes.map((item) => changeLine(item, t).trim()), ...tailLines(facts, t)],
     undo: t("project_set_profile.card.undo")
   };
 }
 function renderSetProfile(data, t) {
-  const name2 = inline(data.project.name, NAME_LIMIT6);
+  const name2 = inline(data.project.name, NAME_LIMIT7);
   const tail = tailLines(data, t);
   if (data.n === 0) {
     return [...wrap(t("projectProfile.set.nothing", { name: name2 }), VIEW_WIDTH, 2), ...tail].join("\n");
@@ -65743,7 +65939,7 @@ function uncertainLines(uncertain, t) {
     ...wrap(t.plural("projectProfile.analysis.uncertain", uncertain.length), VIEW_WIDTH, 2),
     ...uncertain.map((item) => {
       const why = item.field === "app_architecture" && item.value === "unknown" ? t("projectProfile.architecture.unknown") : item.conflicted ? t("projectProfile.analysis.conflicted") : item.needsConfirmation === true ? t("projectProfile.analysis.needsConfirmation", { confidence: confidence2(item) }) : confidence2(item);
-      return `${INDENT8}${inline(item.field, NAME_LIMIT6)}: ${valueText(item.value, t)} (${why})`;
+      return `${INDENT8}${inline(item.field, NAME_LIMIT7)}: ${valueText(item.value, t)} (${why})`;
     }),
     ...uncertain.some((item) => item.needsConfirmation === true) ? wrap(t("projectProfile.analysis.confirm"), VIEW_WIDTH, 2) : [],
     t("projectProfile.analysis.fix")
@@ -66091,7 +66287,7 @@ function renderApplySetup(data, t) {
 }
 
 // src/tools/project/profile.ts
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash13 } from "node:crypto";
 var PROFILE_CONFIDENCE_MIN = 0.7;
 var UNCERTAIN_CODE = "profile_fields_uncertain";
 var FIELD_PATHS_MAX = 40;
@@ -66226,7 +66422,7 @@ function canonical2(value2) {
   return value2;
 }
 function profileHash(profile) {
-  return createHash12("sha256").update(JSON.stringify(canonical2(profile))).digest("hex").slice(0, 16);
+  return createHash13("sha256").update(JSON.stringify(canonical2(profile))).digest("hex").slice(0, 16);
 }
 function warningUpdate(process3, named3) {
   const open3 = openUncertain(process3);
@@ -66491,7 +66687,7 @@ function requestDigest(input26) {
     input26.openapi ?? null,
     input26.asyncapi ?? null
   ]);
-  return createHash13("sha256").update(material).digest("hex").slice(0, 16);
+  return createHash14("sha256").update(material).digest("hex").slice(0, 16);
 }
 async function analysisInput(ctx, input26) {
   let openapi = input26.openapi;
@@ -66792,7 +66988,7 @@ function countsOf(have, need, facts, t) {
   return need === null ? t("data.cause.spent", { have, free, by }) : t("data.cause.spentNeed", { have, free, by, need: num(need, t.locale) });
 }
 var CAUSE_LIMIT = 520;
-var NAME_LIMIT7 = 120;
+var NAME_LIMIT8 = 120;
 function slotCause(slot, t, labelLimit) {
   if (slot.status !== "short_rows") return null;
   const spent = slot.regenerate ?? null;
@@ -66805,11 +67001,11 @@ function slotCause(slot, t, labelLimit) {
   const facts = slot.spent ?? null;
   const have = slot.dataset !== null && slot.have !== null ? num(slot.have, t.locale) : null;
   const counts = have === null ? "" : countsOf(have, slot.need, facts, t);
-  const message2 = t.locale === "en" ? backend : facts !== null ? facts.rereads === null ? "" : t("data.cause.rereads", { strategy: inline(facts.rereads, NAME_LIMIT7) }) : backend === "" ? "" : t("data.cause.backend", { message: backend });
+  const message2 = t.locale === "en" ? backend : facts !== null ? facts.rereads === null ? "" : t("data.cause.rereads", { strategy: inline(facts.rereads, NAME_LIMIT8) }) : backend === "" ? "" : t("data.cause.backend", { message: backend });
   const fresh = slot.identityKind === "fresh";
   const kind2 = spent !== null ? fresh ? t("data.cause.identity", { identity: t("data.identity.fresh") }) : "" : fresh ? t("data.cause.fresh", { identity: t("data.identity.fresh") }) : "";
   const fix = spent === null ? "" : t("data.cause.regenerate", {
-    dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT7),
+    dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT8),
     id: spent.datasetId
   });
   const whole = t("data.cause", {
@@ -66824,11 +67020,12 @@ function slotCause(slot, t, labelLimit) {
 // src/render/views/run.ts
 var RATE_TYPES = /* @__PURE__ */ new Set(["constant", "stress"]);
 var STRESS_LEVELS = 5;
-var NAME_LIMIT8 = 80;
+var NAME_LIMIT9 = 80;
 var SENTENCE_LIMIT = 300;
+var isRateProfile = (profile) => RATE_TYPES.has(profile.type);
 function amount(profile, t) {
   const value2 = num(profile.vusers, t.locale);
-  return RATE_TYPES.has(profile.type) ? t("profiles.cap.rate", { value: value2 }) : value2;
+  return isRateProfile(profile) ? t("profiles.cap.rate", { value: value2 }) : value2;
 }
 function capsText2(caps, t) {
   return [
@@ -66838,11 +67035,11 @@ function capsText2(caps, t) {
 }
 function dataShortage(demand, t) {
   const short = demand.slots.filter((slot) => slot.blocking).map(
-    (slot) => slotCause(slot, t, NAME_LIMIT8) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
-      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT8),
+    (slot) => slotCause(slot, t, NAME_LIMIT9) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
+      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       status: slot.status
     }) : t("runStart.data.slotShort", {
-      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT8),
+      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
     }))
@@ -66879,7 +67076,7 @@ function clampLine(data, t) {
   if (!data.clamped) return [];
   const params = {
     to: amount(data.effective, t),
-    environment: inline(data.environment.name, NAME_LIMIT8)
+    environment: inline(data.environment.name, NAME_LIMIT9)
   };
   const key2 = data.note === "second_burst_doubles" ? "runStart.clamped.spike" : "runStart.clamped";
   return wrap(t(key2, params), VIEW_WIDTH, 2);
@@ -66890,7 +67087,7 @@ function dataLine2(data, t) {
       // the inequality as the numbers have it: a slot the check lets run with fewer rows than the
       // load reads (rows read again) is not said to have enough (plugin 6.7)
       t((slot.have ?? 0) >= (slot.need ?? 0) ? "runStart.data.slot" : "runStart.data.slotBelow", {
-        name: inline(slot.dataset ?? slot.slot, NAME_LIMIT8),
+        name: inline(slot.dataset ?? slot.slot, NAME_LIMIT9),
         have: num(slot.have ?? 0, t.locale),
         need: num(slot.need ?? 0, t.locale)
       })
@@ -66978,7 +67175,7 @@ function renderRunDone(data, t) {
     ...chart === "" ? [] : [chart],
     ...data.clamped ? wrap(t("runStart.done.clamped", { to: amount(data.effective, t) }), VIEW_WIDTH, 2) : [],
     ...wrap(
-      t(`runStart.done.${data.end.outcome}`, { handle: inline(data.execution.handle, NAME_LIMIT8) }),
+      t(`runStart.done.${data.end.outcome}`, { handle: inline(data.execution.handle, NAME_LIMIT9) }),
       VIEW_WIDTH,
       2
     )
@@ -67000,12 +67197,12 @@ function dryRunShortage(data, t) {
         spent: slot.spent ?? null
       },
       t,
-      NAME_LIMIT8
+      NAME_LIMIT9
     ) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
-      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT8),
-      status: inline(slot.status, NAME_LIMIT8)
+      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT9),
+      status: inline(slot.status, NAME_LIMIT9)
     }) : t("runStart.data.slotShort", {
-      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT8),
+      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT9),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
     }))
@@ -67030,15 +67227,17 @@ function renderRunDryRun(data, t) {
   });
   return [
     t("status.preflight.head", {
-      target: inline(data.target.name, NAME_LIMIT8),
-      environment: inline(data.environment.name, NAME_LIMIT8)
+      target: inline(data.target.name, NAME_LIMIT9),
+      environment: inline(data.environment.name, NAME_LIMIT9)
     }),
     environment,
     load,
-    t(data.consent_required ? "status.preflight.consent" : "status.preflight.noConsent"),
+    data.consent_required ? t("status.preflight.consent", {
+      reasons: data.consent_reasons.map((reason) => t(`status.preflight.consentReason.${reason}`)).join(", ")
+    }) : t("status.preflight.noConsent"),
     data.data.ready ? t("status.preflight.dataReady") : t("status.preflight.dataShort", { rows: dryRunShortage(data.data, t) }),
     ...data.planned_s === null ? [] : [t("status.preflight.planned", { time: clock(data.planned_s) })],
-    data.busy === null ? t("status.preflight.free") : t("status.preflight.busy", { handle: inline(data.busy.handle, NAME_LIMIT8) })
+    data.busy === null ? t("status.preflight.free") : t("status.preflight.busy", { handle: inline(data.busy.handle, NAME_LIMIT9) })
   ].join(" \xB7 ");
 }
 
@@ -67046,7 +67245,7 @@ function renderRunDryRun(data, t) {
 var SHORT_LENGTH2 = 8;
 var UUID8 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var LISTED3 = 10;
-var NAME_LIMIT9 = 120;
+var NAME_LIMIT10 = 120;
 var handleOf = (id) => `e-${id.slice(0, SHORT_LENGTH2).toLowerCase()}`;
 var same3 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
 function pickNamed2(ctx, kind2, input26, items) {
@@ -67054,8 +67253,8 @@ function pickNamed2(ctx, kind2, input26, items) {
   const byId = UUID8.test(wanted) ? items.filter((item) => same3(item.id, wanted)) : [];
   const found = byId.length > 0 ? byId : items.filter((item) => same3(item.name, wanted));
   if (found.length === 1 && found[0] !== void 0) return found[0];
-  const names4 = (list8) => list8.slice(0, LISTED3).map((item) => `"${content(ctx, item.name, NAME_LIMIT9)}"`).join(", ");
-  const quoted7 = inline(wanted, NAME_LIMIT9);
+  const names4 = (list8) => list8.slice(0, LISTED3).map((item) => `"${content(ctx, item.name, NAME_LIMIT10)}"`).join(", ");
+  const quoted7 = inline(wanted, NAME_LIMIT10);
   if (found.length > 1) {
     throw new ToolError("ambiguous", {
       message: `More than one ${kind2} matches "${quoted7}".`,
@@ -71539,7 +71738,7 @@ function downloadGeneratedPayloads(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT10 = 120;
+var NAME_LIMIT11 = 120;
 var SHOWN3 = 20;
 var MAX_ITEMS = 50;
 var GIVE_UP_MS3 = 15 * 6e4;
@@ -71676,9 +71875,9 @@ var functionalGeneratePayloads = moduleTool(FUNCTIONAL_GENERATE_PAYLOADS, {
     const perFlow = Object.values(args.test_types).reduce((sum, cases) => sum + cases, 0);
     const facts = {
       n: flowIds.length,
-      flows: flows.map((flow) => thirdParty(ctx, flow.name, NAME_LIMIT10)),
+      flows: flows.map((flow) => thirdParty(ctx, flow.name, NAME_LIMIT11)),
       types: types.map((type, at) => ({
-        name: thirdParty(ctx, type.effective_name, NAME_LIMIT10),
+        name: thirdParty(ctx, type.effective_name, NAME_LIMIT11),
         cases: shownTypes[at]?.[1] ?? 0
       })),
       types_count: typeIds.length,
@@ -71721,7 +71920,7 @@ var functionalGeneratePayloads = moduleTool(FUNCTIONAL_GENERATE_PAYLOADS, {
 });
 
 // src/tools/functional/startRun.ts
-import { createHash as createHash14 } from "node:crypto";
+import { createHash as createHash15 } from "node:crypto";
 
 // src/render/functional/startRun.ts
 var NAMES_SHOWN = 10;
@@ -74776,7 +74975,7 @@ function getEffectiveEnvironment(ctx, path) {
 }
 var ENVS_SHOWN = 50;
 var NAMES_SHOWN2 = 30;
-var NAME_LIMIT11 = 100;
+var NAME_LIMIT12 = 100;
 var KEYS_SHOWN = 20;
 var ENV_ARGUMENT = /^(?:default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/iu;
 function addressOf2(ctx, raw) {
@@ -74791,7 +74990,7 @@ function addressOf2(ctx, raw) {
 function namesOf2(ctx, names4) {
   return {
     list: names4.slice(0, NAMES_SHOWN2).map((entry) => ({
-      name: thirdParty(ctx, entry.name, NAME_LIMIT11),
+      name: thirdParty(ctx, entry.name, NAME_LIMIT12),
       ...entry.inherited === void 0 ? {} : { inherited: entry.inherited }
     })),
     count: names4.length
@@ -74799,10 +74998,10 @@ function namesOf2(ctx, names4) {
 }
 var plain2 = (keys) => keys.map((name2) => ({ name: name2 }));
 function keysOf(ctx, record5) {
-  return Object.keys(record5).slice(0, KEYS_SHOWN).map((key2) => thirdParty(ctx, key2, NAME_LIMIT11));
+  return Object.keys(record5).slice(0, KEYS_SHOWN).map((key2) => thirdParty(ctx, key2, NAME_LIMIT12));
 }
 function shownType(ctx, type) {
-  const shown5 = thirdParty(ctx, type, NAME_LIMIT11);
+  const shown5 = thirdParty(ctx, type, NAME_LIMIT12);
   return shown5 === REDACTED ? null : shown5;
 }
 function capsOf(caps) {
@@ -74832,7 +75031,7 @@ function itemOf(ctx, env, currentId, panel) {
   const held = heldTo(env);
   return {
     id: env.id,
-    name: thirdParty(ctx, env.name, NAME_LIMIT11),
+    name: thirdParty(ctx, env.name, NAME_LIMIT12),
     base_url: shownAddress(ctx, env.base_url, panel),
     frontend_url: env.frontend_url === null || env.frontend_url === void 0 ? null : shownAddress(ctx, env.frontend_url, panel),
     proxy: env.proxy_url !== null && env.proxy_url !== void 0 && env.proxy_url !== "",
@@ -74864,7 +75063,7 @@ function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
   );
   return {
     id: env.environment_id,
-    name: thirdParty(ctx, env.name, NAME_LIMIT11),
+    name: thirdParty(ctx, env.name, NAME_LIMIT12),
     base_url: shownAddress(ctx, env.targets.api, panel),
     frontend_url: env.targets.ui === null || env.targets.ui === void 0 ? null : shownAddress(ctx, env.targets.ui, panel),
     proxy: env.targets.proxy !== null && env.targets.proxy !== void 0 && env.targets.proxy !== "",
@@ -74989,9 +75188,9 @@ function lowestLimit(caps) {
 }
 function unheld(type, caps) {
   if (caps.maxVu === void 0 && caps.maxRps === void 0) return void 0;
-  const holding = HOLDING_CAPS[type];
-  if (holding.some((key2) => caps[key2] !== void 0)) return void 0;
-  return holding[0] === "maxVu" ? "needs_max_vu" : "needs_max_rps";
+  const holding2 = HOLDING_CAPS[type];
+  if (holding2.some((key2) => caps[key2] !== void 0)) return void 0;
+  return holding2[0] === "maxVu" ? "needs_max_vu" : "needs_max_rps";
 }
 function clampProfile(profile, caps) {
   const refusal2 = unheld(profile.type, caps);
@@ -75387,7 +75586,7 @@ function cancelExecution(ctx, path, body2) {
   );
 }
 var MAX_IDS = 50;
-var NAME_LIMIT12 = 120;
+var NAME_LIMIT13 = 120;
 var ERROR_LIMIT = 300;
 var WARNING_LIMIT = 300;
 var ITEMS_SHOWN4 = 20;
@@ -75514,7 +75713,7 @@ function wantedOf(ctx, args) {
   };
 }
 var unknownIds2 = (kind2, ids) => new ToolError("functional_run_unknown", { params: { kind: kind2, ids: ids.join(", ") } });
-var digest2 = (value2) => createHash14("sha256").update(canonical(value2)).digest("hex").slice(0, 16);
+var digest2 = (value2) => createHash15("sha256").update(canonical(value2)).digest("hex").slice(0, 16);
 async function assess(ctx, wanted) {
   const projectId = projectIdOf(ctx, void 0);
   const path = { project_id: projectId };
@@ -75572,7 +75771,7 @@ async function assess(ctx, wanted) {
     (flow) => flow === null ? [] : [
       {
         id: flow.id,
-        name: thirdParty(ctx, flow.name, NAME_LIMIT12),
+        name: thirdParty(ctx, flow.name, NAME_LIMIT13),
         fp: digest2({ version: flow.version, updated_at: flow.updated_at })
       }
     ]
@@ -75584,7 +75783,7 @@ async function assess(ctx, wanted) {
       return null;
     }
   })();
-  const envName = thirdParty(ctx, environment.name, NAME_LIMIT12);
+  const envName = thirdParty(ctx, environment.name, NAME_LIMIT13);
   const facts = {
     n: shownFlows.length,
     env: envName,
@@ -75602,7 +75801,7 @@ async function assess(ctx, wanted) {
       count: typeIds.length,
       names: typeIds.flatMap((id) => {
         const type = known.get(id);
-        return type === void 0 ? [] : [thirdParty(ctx, type.effective_display_name, NAME_LIMIT12)];
+        return type === void 0 ? [] : [thirdParty(ctx, type.effective_display_name, NAME_LIMIT13)];
       })
     },
     retry,
@@ -75830,7 +76029,7 @@ function getTestTypesRunResult(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT13 = 120;
+var NAME_LIMIT14 = 120;
 var TEXT_LIMIT2 = 600;
 var SHOWN4 = 20;
 var GIVE_UP_MS4 = 15 * 6e4;
@@ -75944,8 +76143,8 @@ function finished(ctx, state, run) {
   const result = state.result;
   const shown5 = (value2, max) => content(ctx, text3(value2), max);
   const suggestions = (result?.suggestions ?? []).slice(0, SHOWN4).map((item) => ({
-    name: shown5(item["name"], NAME_LIMIT13),
-    display_name: shown5(item["display_name"], NAME_LIMIT13),
+    name: shown5(item["name"], NAME_LIMIT14),
+    display_name: shown5(item["display_name"], NAME_LIMIT14),
     category: shown5(item["category"], 60),
     description: shown5(item["description"], TEXT_LIMIT2),
     expected_outcome: maybeText(item["expected_outcome"]) === null ? null : shown5(item["expected_outcome"], 60),
@@ -75955,7 +76154,7 @@ function finished(ctx, state, run) {
   }));
   const types = (result?.types ?? []).slice(0, SHOWN4).map((item) => ({
     id: text3(item["id"]),
-    name: shown5(item["effective_name"], NAME_LIMIT13)
+    name: shown5(item["effective_name"], NAME_LIMIT14)
   }));
   const data = {
     mode: run.mode,
@@ -77976,14 +78175,14 @@ function listFeeders(ctx, path) {
 }
 var DATASETS_SHOWN = 50;
 var COLUMNS_SHOWN = 30;
-var NAME_LIMIT14 = 120;
+var NAME_LIMIT15 = 120;
 var COLUMN_LIMIT = 60;
 function itemOf2(ctx, feeder) {
   const semantics = feeder.column_semantics ?? {};
   return {
     id: feeder.id,
-    name: content(ctx, feeder.name, NAME_LIMIT14),
-    file_name: content(ctx, feeder.file_name, NAME_LIMIT14),
+    name: content(ctx, feeder.name, NAME_LIMIT15),
+    file_name: content(ctx, feeder.file_name, NAME_LIMIT15),
     type: feeder.feeder_type,
     strategy: feeder.strategy,
     consumption: feeder.consumption,
@@ -78019,7 +78218,7 @@ var dataListDatasets = moduleTool(DATA_LIST_DATASETS, {
 });
 
 // src/tools/data/updateDataset.ts
-import { createHash as createHash16 } from "node:crypto";
+import { createHash as createHash17 } from "node:crypto";
 
 // src/render/data/updateDataset.ts
 function cardViewUpdateDataset(facts, t) {
@@ -78033,6 +78232,7 @@ function cardViewUpdateDataset(facts, t) {
     );
   }
   const { file } = facts;
+  const definitionChanges = facts.to_name !== void 0 || facts.to_description !== void 0;
   if (file !== void 0) {
     lines2.push(
       t("data_update_dataset.card.file", {
@@ -78044,6 +78244,22 @@ function cardViewUpdateDataset(facts, t) {
       })
     );
   }
+  if (facts.consumers !== void 0) {
+    lines2.push(
+      t("data_update_dataset.card.copy", {
+        consumers: num(facts.consumers, t.locale),
+        copy: facts.to_name ?? t("data_update_dataset.card.copy_name", { name: facts.name })
+      })
+    );
+    if (file !== void 0) {
+      lines2.push(
+        t(
+          definitionChanges ? "data_update_dataset.card.copy_unbound" : "data_update_dataset.card.copy_rebound"
+        )
+      );
+    }
+  }
+  const undo = facts.consumers === void 0 ? file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows" : file === void 0 || definitionChanges ? "data_update_dataset.card.undo.copy" : "data_update_dataset.card.undo.copy_rows";
   return {
     title: t("data_update_dataset.card.title", { name: facts.name }),
     lines: lines2,
@@ -78051,14 +78267,37 @@ function cardViewUpdateDataset(facts, t) {
       file === void 0 ? "data_update_dataset.card.cost.none" : "data_update_dataset.card.cost.upload",
       { size: num(file?.size ?? 0, t.locale) }
     ),
-    undo: t(
-      file === void 0 ? "data_update_dataset.card.undo.definition" : "data_update_dataset.card.undo.rows"
-    )
+    undo: t(undo)
   };
 }
 function renderUpdateDataset(data, t) {
   if (data.changed.length === 0) return t("data_update_dataset.unchanged", { name: data.name });
   const parts = data.changed.map((part) => t(`data_update_dataset.part.${part}`)).join(", ");
+  const { copy } = data;
+  if (copy !== void 0) {
+    const lines3 = [
+      t("data_update_dataset.copy", {
+        original: copy.original,
+        parts,
+        name: data.name,
+        id: data.dataset_id
+      })
+    ];
+    if (data.changed.includes("rows")) {
+      lines3.push(
+        t("data_update_dataset.rows_now", {
+          rows: num(data.rows, t.locale),
+          columns: num(data.columnCount, t.locale)
+        })
+      );
+    }
+    lines3.push(
+      copy.reboundCount === 0 ? t("data_update_dataset.copy_unused") : t("data_update_dataset.copy_rebound", {
+        names: copy.rebound.join(", ") + (copy.reboundCount > copy.rebound.length ? ", \u2026" : "")
+      })
+    );
+    return lines3.join("\n");
+  }
   const lines2 = [t("data_update_dataset.done", { name: data.name, parts })];
   if (data.previous.name !== void 0) {
     lines2.push(t("data_update_dataset.was_name", { previous: data.previous.name }));
@@ -78081,7 +78320,7 @@ function renderUpdateDataset(data, t) {
 }
 
 // src/tools/data/accountsFile.ts
-import { createHash as createHash15 } from "node:crypto";
+import { createHash as createHash16 } from "node:crypto";
 var CONTENT_LIMIT = { bytes: 2e6, label: "2 000 000 characters" };
 var sameColumns3 = (a, b) => a.length === b.length && a.every((column) => b.includes(column));
 function separatorOf(text13) {
@@ -78161,7 +78400,7 @@ async function prepareAccountsFile(ctx, args) {
     strategy: isDatasetStrategy(spec.strategy) ? spec.strategy : "queue",
     existing,
     size: Buffer.byteLength(text13, "utf8"),
-    sha256: createHash15("sha256").update(text13).digest("hex"),
+    sha256: createHash16("sha256").update(text13).digest("hex"),
     slots: slots2,
     content: content2
   };
@@ -78197,6 +78436,13 @@ function getFeeder(ctx, path) {
     }
   );
 }
+function getFeederUsedIn(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
+    { path }
+  );
+}
 function updateFeeder(ctx, path, body2) {
   return callBackend(
     ctx,
@@ -78211,8 +78457,12 @@ function replaceFeederContent(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT15 = 120;
+var NAME_LIMIT16 = 120;
 var COLUMNS_SHOWN2 = 20;
+var REBOUND_SHOWN = 10;
+function copyIdOf(saved8) {
+  return saved8.rebinding_patch?.new_feeder_id;
+}
 var EDITABLE_TYPES = ["csv", "tsv", "ssv", "json"];
 async function prepareFile(ctx, given) {
   const root = ctx.config.workspaceRoot;
@@ -78233,9 +78483,9 @@ async function prepareFile(ctx, given) {
     facts: {
       path: thirdParty(ctx, shown5, LIMITS2.name),
       size: Buffer.byteLength(text13, "utf8"),
-      sha256: createHash16("sha256").update(text13).digest("hex"),
+      sha256: createHash17("sha256").update(text13).digest("hex"),
       rows: rows.length,
-      columns: columns2.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT15)),
+      columns: columns2.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT16)),
       columnCount: columns2.length
     },
     fileName: file.name,
@@ -78250,7 +78500,7 @@ async function readDataset(ctx, datasetId) {
   const feeder = await getFeeder(ctx, path);
   if (!EDITABLE_TYPES.includes(feeder.feeder_type)) {
     throw new ToolError("data_update_kind", {
-      params: { name: thirdParty(ctx, feeder.name, NAME_LIMIT15), type: feeder.feeder_type }
+      params: { name: thirdParty(ctx, feeder.name, NAME_LIMIT16), type: feeder.feeder_type }
     });
   }
   return { path, feeder };
@@ -78263,10 +78513,10 @@ function definitionChange(args, feeder) {
 }
 var dataOf2 = (ctx, datasetId, now, rest2) => ({
   dataset_id: datasetId,
-  name: thirdParty(ctx, now.name, NAME_LIMIT15),
+  name: thirdParty(ctx, now.name, NAME_LIMIT16),
   description: thirdPartyOrNull(ctx, now.description, LIMITS2.sentence),
   rows: now.record_count,
-  columns: now.columns.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT15)),
+  columns: now.columns.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT16)),
   columnCount: now.columns.length,
   ...rest2
 });
@@ -78284,7 +78534,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     if (args.name === void 0 && args.description === void 0 && args.file === void 0) {
       refuseRule("update_dataset_at_least_one");
     }
-    const { feeder } = await readDataset(ctx, args.dataset_id);
+    const { path, feeder } = await readDataset(ctx, args.dataset_id);
     const change3 = definitionChange(args, feeder);
     const file = args.file === void 0 ? void 0 : await prepareFile(ctx, args.file);
     if (change3.name === void 0 && change3.description === void 0 && file === void 0) {
@@ -78297,12 +78547,15 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         )
       };
     }
+    const consumers = (await getFeederUsedIn(ctx, path)).consumers.length;
     const facts = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT15),
-      ...change3.name === void 0 ? {} : { to_name: thirdParty(ctx, change3.name, NAME_LIMIT15) },
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT16),
+      ...change3.name === void 0 ? {} : { to_name: thirdParty(ctx, change3.name, NAME_LIMIT16) },
       ...change3.description === void 0 ? {} : { to_description: thirdParty(ctx, change3.description, LIMITS2.sentence) },
-      ...file === void 0 ? {} : { file: file.facts }
+      ...file === void 0 ? {} : { file: file.facts },
+      // read by more than one consumer: the backend will leave the dataset as it is and save the change to a copy
+      ...consumers > 1 ? { consumers } : {}
     };
     return file === void 0 ? { facts } : { facts, escalation: "secret_ref" };
   },
@@ -78316,10 +78569,12 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     }
     let now = feeder;
     let datasetId = feeder.id;
+    let target = path;
+    let copied;
     const changed2 = [];
     const previous = {};
     if (change3.name !== void 0 || change3.description !== void 0) {
-      const updated = await updateFeeder(ctx, path, {
+      const updated = await updateFeeder(ctx, target, {
         name: change3.name ?? feeder.name,
         description: change3.description === void 0 ? feeder.description : change3.description || null,
         feeder_type: feeder.feeder_type,
@@ -78333,9 +78588,15 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
         feeder_options: feeder.feeder_options
       });
       now = updated;
+      const copy = copyIdOf(updated);
+      if (copy !== void 0) {
+        copied = "definition";
+        datasetId = copy;
+        target = { ...path, feeder_id: copy };
+      }
       if (change3.name !== void 0) {
         changed2.push("name");
-        previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT15);
+        previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT16);
       }
       if (change3.description !== void 0) {
         changed2.push("description");
@@ -78343,17 +78604,40 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       }
     }
     if (file !== void 0) {
-      const saved8 = await replaceFeederContent(ctx, path, {
+      const saved8 = await replaceFeederContent(ctx, target, {
         content: file.text,
         file_name: file.fileName
       });
-      datasetId = saved8.id;
+      const copy = copyIdOf(saved8);
+      if (copy !== void 0) copied = "rows";
+      datasetId = copy ?? saved8.id;
       changed2.push("rows");
       now = {
         name: saved8.name,
         description: now.description,
         record_count: saved8.record_count,
         columns: file.facts.columns
+      };
+    }
+    if (copied !== void 0) {
+      const rebound = copied === "rows" ? (await getFeederUsedIn(ctx, { ...path, feeder_id: datasetId })).consumers.map(
+        (consumer) => thirdParty(ctx, consumer.name, NAME_LIMIT16)
+      ) : [];
+      const data2 = dataOf2(ctx, datasetId, now, {
+        changed: changed2,
+        previous: {},
+        undo: "copy",
+        copy: {
+          original: thirdParty(ctx, feeder.name, NAME_LIMIT16),
+          original_id: feeder.id,
+          rebound: rebound.slice(0, REBOUND_SHOWN),
+          reboundCount: rebound.length
+        }
+      });
+      return {
+        status: "done",
+        data: data2,
+        update: { add: { dataset_ids: [datasetId] }, log: { values: { name: data2.name } } }
       };
     }
     const undoArgs = file !== void 0 ? { undo_tool: "data_restore_dataset", dataset_id: datasetId } : {
@@ -78401,7 +78685,7 @@ function generateSlotFeeder(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT16 = 120;
+var NAME_LIMIT17 = 120;
 var COLUMNS_SHOWN3 = 20;
 var GIVE_UP_MS5 = 10 * 6e4;
 var saved6 = object({
@@ -78482,7 +78766,7 @@ function doneOf(ctx, kind2, targetId, target, asked, feeder, created3 = null) {
     kind: kind2,
     target_id: targetId,
     dataset_id: feeder.id,
-    name: thirdParty(ctx, feeder.name, NAME_LIMIT16),
+    name: thirdParty(ctx, feeder.name, NAME_LIMIT17),
     rows: feeder.record_count,
     rows_requested: asked,
     columns: feeder.columns.slice(0, COLUMNS_SHOWN3).map((column) => thirdParty(ctx, column, LIMITS2.label)),
@@ -78530,7 +78814,7 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     }
     const kind2 = flowRef !== void 0 ? "flow" : args.slot === void 0 ? "scenario" : "slot";
     const handle2 = flowRef !== void 0 ? await resolver.flow(projectId, flowRef) : await resolver.scenario(projectId, scenarioRef ?? "");
-    const target = thirdParty(ctx, handle2.name, NAME_LIMIT16);
+    const target = thirdParty(ctx, handle2.name, NAME_LIMIT17);
     const facts = {
       kind: kind2,
       target_id: handle2.id,
@@ -78611,7 +78895,7 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
 var DRIFT_PROBLEM = "scenario_drifted";
 
 // src/tools/scenario/checkDrift.ts
-import { createHash as createHash17 } from "node:crypto";
+import { createHash as createHash18 } from "node:crypto";
 
 // src/render/scenario/moment.ts
 var ISO = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/u;
@@ -78747,7 +79031,7 @@ function listScenarios2(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT17 = 120;
+var NAME_LIMIT18 = 120;
 var MOST_SCENARIOS = 200;
 var SCENARIO_OPERATIONS = ["scenario_generation", "self_check", "drift_check"];
 function statusOf(scenario, name2, facts) {
@@ -78773,7 +79057,7 @@ function statusOf(scenario, name2, facts) {
 }
 function itemOf3(ctx, scenario, panel) {
   const check = scenario.self_check;
-  const name2 = content(ctx, scenario.name, NAME_LIMIT17);
+  const name2 = content(ctx, scenario.name, NAME_LIMIT18);
   return {
     id: scenario.id,
     name: name2,
@@ -79115,9 +79399,9 @@ function triggerHealthCheck(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT18 = 120;
+var NAME_LIMIT19 = 120;
 function driftSessionOf(id) {
-  const hex = createHash17("sha256").update(`drift-check:${id}`).digest("hex");
+  const hex = createHash18("sha256").update(`drift-check:${id}`).digest("hex");
   return [
     hex.slice(0, 8),
     hex.slice(8, 12),
@@ -79134,7 +79418,7 @@ var GIVE_UP_MS6 = 10 * 6e4;
 var saved7 = object({
   scenarioId: string2().min(1).max(64),
   /** The name the call showed on its card, already masked. */
-  name: string2().max(NAME_LIMIT18),
+  name: string2().max(NAME_LIMIT19),
   referenceSource: _enum(["har", "openapi"]),
   referenceId: string2().min(1).max(128),
   startedAt: number2()
@@ -79295,7 +79579,7 @@ var scenarioCheckDrift = moduleTool(SCENARIO_CHECK_DRIFT, {
     if (scenario === void 0) throw new ToolError("not_found", { params: { available: "" } });
     const facts = {
       scenario_id: scenario.id,
-      name: content(ctx, scenario.name, NAME_LIMIT18),
+      name: content(ctx, scenario.name, NAME_LIMIT19),
       reference_source: args.reference_source,
       reference_id: content(ctx, args.reference_id.trim(), 128)
     };
@@ -79504,141 +79788,6 @@ var processCancel = transitionalModuleTool(PROCESS_CANCEL, {
   },
   render: renderCancel
 });
-
-// src/tools/run/dryRun.ts
-var NAME_LIMIT19 = 120;
-function tightest(slots2) {
-  let found = null;
-  for (const slot of slots2) {
-    if (slot.have === null || slot.need === null) continue;
-    if (found === null || slot.have - slot.need < found.available - found.needed) {
-      found = { needed: slot.need, available: slot.have };
-    }
-  }
-  return found;
-}
-async function dryRunStart(ctx, args) {
-  await getCompat(ctx);
-  const resolver = createResolver(ctx);
-  const project = await resolver.project(void 0);
-  const [target, environmentHandle] = await settleAll([
-    resolver.runScenarioTarget(project.id, args.target),
-    resolver.environment(project.id, args.environmentId)
-  ]);
-  const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
-  const requested = asProfile(args.profile);
-  const { caps, result } = clampToEnvironment(ctx, environment, requested);
-  const effective = result.profile;
-  const live = await liveRunsOn(ctx, project.id, environment.id);
-  let busy2 = null;
-  const running2 = live[0];
-  if (running2 !== void 0) {
-    busy2 = { handle: `test_run:${running2.executionId}` };
-  } else {
-    const elsewhere = await listActiveRuns(ctx, project.id, environment.id, ctx.clock.now());
-    const other = elsewhere.find((run) => run.onEnvironment) ?? elsewhere[0];
-    if (other !== void 0) busy2 = { handle: resolver.shortExecution(other.id) };
-  }
-  const demand = await checkData(ctx, project.id, target, environment.id, effective);
-  const slots2 = demand.slots.map((slot) => ({
-    slot: slot.label,
-    key: slot.slot,
-    dataset: slot.dataset,
-    have: slot.have,
-    need: slot.need,
-    status: slot.status,
-    blocking: slot.blocking,
-    message: slot.message ?? null,
-    identity_kind: slot.identityKind ?? null,
-    ...slot.regenerate == null ? {} : {
-      regenerate: { dataset_id: slot.regenerate.datasetId, dataset: slot.regenerate.dataset }
-    },
-    ...slot.spent == null ? {} : { spent: slot.spent }
-  }));
-  const tight = tightest(slots2);
-  return {
-    dry_run: true,
-    // names from the backend are shown masked, their secrets registered (FIX-76)
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT19) },
-    environment: {
-      name: content(ctx, environment.name, NAME_LIMIT19),
-      protected: environment.protected,
-      ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
-        limit: {
-          ...caps.maxVu === void 0 ? {} : { max_vu: caps.maxVu },
-          ...caps.maxRps === void 0 ? {} : { max_rps: caps.maxRps }
-        }
-      }
-    },
-    profile_label: labelOf2(requested.type),
-    profile_requested: requested,
-    profile_effective: effective,
-    capped: result.clamped,
-    consent_required: environment.protected || result.clamped,
-    data: {
-      needed: tight?.needed ?? null,
-      available: tight?.available ?? null,
-      ready: demand.ready,
-      slots: slots2,
-      refusal: demand.refusal
-    },
-    planned_s: plannedDurationSeconds(effective),
-    busy: busy2
-  };
-}
-
-// src/render/run/start.ts
-var hasCaps = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
-function thresholdText(threshold, t) {
-  return threshold.type === "responseTime" ? t("run_start.card.threshold.p95", { ms: num(threshold.max_ms, t.locale) }) : t("run_start.card.threshold.errors", { percent: String(threshold.max_percent) });
-}
-function cardViewRunStart(facts, t) {
-  const kind2 = t(`resolve.kind.${facts.target_kind}`);
-  const target = inline(facts.target, 80);
-  const env = inline(facts.env, 80);
-  const protection = t(`run_start.card.protection.${facts.protected ? "yes" : "no"}`);
-  const lines2 = [
-    ...facts.protected ? [t("run_start.card.protected", { environment: env })] : [],
-    facts.origin === null ? t("run_start.card.target_unknown_origin", { kind: kind2, target }) : t("run_start.card.target", { kind: kind2, target, origin: facts.origin }),
-    hasCaps(facts.caps) ? t("run_start.card.environment.limits", {
-      environment: env,
-      protection,
-      limits: capsText2(facts.caps, t)
-    }) : t("run_start.card.environment.open", { environment: env, protection }),
-    facts.clamped ? t("run_start.card.load.clamped", {
-      label: facts.label,
-      requested: amount(facts.requested, t),
-      effective: amount(facts.effective, t),
-      environment: env,
-      limit: capsText2(facts.caps, t),
-      shape: shape(facts.effective, t)
-    }) : t("run_start.card.load", { label: facts.label, shape: shape(facts.effective, t) }),
-    ...facts.thresholds.length === 0 ? [t("run_start.card.thresholds.none")] : [
-      t("run_start.card.thresholds", {
-        thresholds: facts.thresholds.map((threshold) => thresholdText(threshold, t)).join(", ")
-      })
-    ],
-    facts.dataCheck.length === 0 ? t("run_start.card.data.none") : t("run_start.card.data", {
-      slots: facts.dataCheck.map(
-        (slot) => slot.need === null ? inline(slot.slot, 60) : t("run_start.card.data.slot", {
-          slot: inline(slot.slot, 60),
-          have: num(slot.have ?? 0, t.locale),
-          need: num(slot.need, t.locale)
-        })
-      ).join(" \xB7 ")
-    }),
-    ...facts.running === null ? [] : [t("run_start.card.running", { handle: facts.running })]
-  ];
-  return {
-    title: t("run_start.card.title", { target, env }),
-    lines: lines2,
-    cost: t("run_start.card.cost", {
-      vusers: amount(facts.effective, t),
-      duration: facts.planned_s === null ? t("run_start.card.duration.unknown") : t("run_start.card.duration", { minutes: String(Math.ceil(facts.planned_s / 60)) })
-    }),
-    undo: t("run_start.card.undo")
-  };
-}
 
 // src/tools/run/meta.generated.ts
 var RUN_PLAN = {
@@ -81180,8 +81329,149 @@ var RUN_GET_USAGE = {
   known_debt: null
 };
 
+// src/tools/run/dryRun.ts
+var NAME_LIMIT20 = 120;
+function tightest(slots2) {
+  let found = null;
+  for (const slot of slots2) {
+    if (slot.have === null || slot.need === null) continue;
+    if (found === null || slot.have - slot.need < found.available - found.needed) {
+      found = { needed: slot.need, available: slot.have };
+    }
+  }
+  return found;
+}
+async function dryRunStart(ctx, args) {
+  await getCompat(ctx);
+  const resolver = createResolver(ctx);
+  const project = await resolver.project(void 0);
+  const [target, environmentHandle] = await settleAll([
+    resolver.runScenarioTarget(project.id, args.target),
+    resolver.environment(project.id, args.environmentId)
+  ]);
+  const environment = await getRunEnvironment(ctx, project.id, environmentHandle.id);
+  const requested = asProfile(args.profile);
+  const { caps, result } = clampToEnvironment(ctx, environment, requested);
+  const effective = result.profile;
+  const live = await liveRunsOn(ctx, project.id, environment.id);
+  let busy2 = null;
+  const running2 = live[0];
+  if (running2 !== void 0) {
+    busy2 = { handle: `test_run:${running2.executionId}` };
+  } else {
+    const elsewhere = await listActiveRuns(ctx, project.id, environment.id, ctx.clock.now());
+    const other = elsewhere.find((run) => run.onEnvironment) ?? elsewhere[0];
+    if (other !== void 0) busy2 = { handle: resolver.shortExecution(other.id) };
+  }
+  const demand = await checkData(ctx, project.id, target, environment.id, effective);
+  const slots2 = demand.slots.map((slot) => ({
+    slot: slot.label,
+    key: slot.slot,
+    dataset: slot.dataset,
+    have: slot.have,
+    need: slot.need,
+    status: slot.status,
+    blocking: slot.blocking,
+    message: slot.message ?? null,
+    identity_kind: slot.identityKind ?? null,
+    ...slot.regenerate == null ? {} : {
+      regenerate: { dataset_id: slot.regenerate.datasetId, dataset: slot.regenerate.dataset }
+    },
+    ...slot.spent == null ? {} : { spent: slot.spent }
+  }));
+  const tight = tightest(slots2);
+  const reasons = [
+    ...asksForRun(RUN_START) ? ["traffic"] : [],
+    ...environment.protected ? ["protected"] : [],
+    ...result.clamped ? ["clamped"] : []
+  ];
+  return {
+    dry_run: true,
+    // names from the backend are shown masked, their secrets registered (FIX-76)
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT20) },
+    environment: {
+      name: content(ctx, environment.name, NAME_LIMIT20),
+      protected: environment.protected,
+      ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
+        limit: {
+          ...caps.maxVu === void 0 ? {} : { max_vu: caps.maxVu },
+          ...caps.maxRps === void 0 ? {} : { max_rps: caps.maxRps }
+        }
+      }
+    },
+    profile_label: labelOf2(requested.type),
+    profile_requested: requested,
+    profile_effective: effective,
+    capped: result.clamped,
+    consent_required: reasons.length > 0,
+    consent_reasons: reasons,
+    data: {
+      needed: tight?.needed ?? null,
+      available: tight?.available ?? null,
+      ready: demand.ready,
+      slots: slots2,
+      refusal: demand.refusal
+    },
+    planned_s: plannedDurationSeconds(effective),
+    busy: busy2
+  };
+}
+
+// src/render/run/start.ts
+var hasCaps = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
+function thresholdText(threshold, t) {
+  return threshold.type === "responseTime" ? t("run_start.card.threshold.p95", { ms: num(threshold.max_ms, t.locale) }) : t("run_start.card.threshold.errors", { percent: String(threshold.max_percent) });
+}
+function dataSlotText(slot, have, need, t) {
+  return have >= need ? t.plural("run_start.card.data.slot.enough", have, { slot, need: num(need, t.locale) }) : t.plural("run_start.card.data.slot.short", need, { slot, have: num(have, t.locale) });
+}
+function costText(facts, t) {
+  const duration6 = facts.planned_s === null ? t("run_start.card.duration.unknown") : t("run_start.card.duration", { minutes: String(Math.ceil(facts.planned_s / 60)) });
+  return isRateProfile(facts.effective) ? t("run_start.card.cost.rate", { rate: amount(facts.effective, t), duration: duration6 }) : t.plural("run_start.card.cost", facts.effective.vusers, { duration: duration6 });
+}
+function cardViewRunStart(facts, t) {
+  const kind2 = t(`resolve.kind.${facts.target_kind}`);
+  const target = inline(facts.target, 80);
+  const env = inline(facts.env, 80);
+  const protection = t(`run_start.card.protection.${facts.protected ? "yes" : "no"}`);
+  const lines2 = [
+    ...facts.protected ? [t("run_start.card.protected", { environment: env })] : [],
+    facts.origin === null ? t("run_start.card.target_unknown_origin", { kind: kind2, target }) : t("run_start.card.target", { kind: kind2, target, origin: facts.origin }),
+    hasCaps(facts.caps) ? t("run_start.card.environment.limits", {
+      environment: env,
+      protection,
+      limits: capsText2(facts.caps, t)
+    }) : t("run_start.card.environment.open", { environment: env, protection }),
+    facts.clamped ? t("run_start.card.load.clamped", {
+      label: facts.label,
+      requested: amount(facts.requested, t),
+      effective: amount(facts.effective, t),
+      environment: env,
+      limit: capsText2(facts.caps, t),
+      shape: shape(facts.effective, t)
+    }) : t("run_start.card.load", { label: facts.label, shape: shape(facts.effective, t) }),
+    ...facts.thresholds.length === 0 ? [t("run_start.card.thresholds.none")] : [
+      t("run_start.card.thresholds", {
+        thresholds: facts.thresholds.map((threshold) => thresholdText(threshold, t)).join(", ")
+      })
+    ],
+    facts.dataCheck.length === 0 ? t("run_start.card.data.none") : t("run_start.card.data", {
+      slots: facts.dataCheck.map(
+        (slot) => slot.need === null ? inline(slot.slot, 60) : dataSlotText(inline(slot.slot, 60), slot.have ?? 0, slot.need, t)
+      ).join(" \xB7 ")
+    }),
+    ...facts.running === null ? [] : [t("run_start.card.running", { handle: facts.running })]
+  ];
+  return {
+    title: t("run_start.card.title", { target, env }),
+    lines: lines2,
+    cost: costText(facts, t),
+    undo: t("run_start.card.undo")
+  };
+}
+
 // src/tools/run/startSaved.ts
-import { createHash as createHash18 } from "node:crypto";
+import { createHash as createHash19 } from "node:crypto";
 
 // src/render/run/startSaved.ts
 var hasCaps2 = (caps) => caps.maxVu !== void 0 || caps.maxRps !== void 0;
@@ -81444,7 +81734,7 @@ function executeSavedRun(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT20 = 120;
+var NAME_LIMIT21 = 120;
 var CRON_LIMIT2 = 60;
 var ORIGIN_LIMIT = 200;
 var PREFLIGHTS = [
@@ -81484,7 +81774,7 @@ function originOf2(ctx, raw) {
   }
 }
 function bindingOf(saved8) {
-  return createHash18("sha256").update(
+  return createHash19("sha256").update(
     canonical({
       scenario_id: saved8.scenario_id,
       composite_id: saved8.composite_id,
@@ -81500,7 +81790,7 @@ function bindingOf(saved8) {
 }
 function unreadable(ctx, saved8, code = "run_saved_unreadable") {
   return new ToolError(code, {
-    params: { name: content(ctx, saved8.name, NAME_LIMIT20) }
+    params: { name: content(ctx, saved8.name, NAME_LIMIT21) }
   });
 }
 var START_CODES = {
@@ -81529,7 +81819,7 @@ async function weighSavedRun(ctx, savedRunId, codes = START_CODES) {
   const refuseOver = () => {
     throw new ToolError(codes.over, {
       params: {
-        name: content(ctx, saved8.name, NAME_LIMIT20),
+        name: content(ctx, saved8.name, NAME_LIMIT21),
         load: shape(profile, ctx.t),
         environment: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
         limit: limitsSentence(caps ?? {}, ctx.t)
@@ -81561,7 +81851,7 @@ async function assess2(ctx, savedRunId) {
   }
   const facts = {
     saved_run_id: saved8.id,
-    name: content(ctx, saved8.name, NAME_LIMIT20),
+    name: content(ctx, saved8.name, NAME_LIMIT21),
     target: { kind: target.kind, name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT) },
     origin: originOf2(ctx, saved8.target_base_url),
     environment: {
@@ -82649,11 +82939,30 @@ function buildComparison(input26) {
   };
 }
 
+// src/render/traffic/time.ts
+var parsed = (iso) => {
+  const at = Date.parse(iso);
+  return Number.isNaN(at) ? null : new Date(at).toISOString();
+};
+function day3(iso) {
+  return parsed(iso)?.slice(0, 10) ?? inline(iso, 32);
+}
+function minute4(iso) {
+  const at = parsed(iso);
+  return at === null ? inline(iso, 32) : `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
+}
+function span(startIso, endIso) {
+  const start = parsed(startIso);
+  const end = parsed(endIso);
+  if (start === null || end === null) return `${minute4(startIso)} \u2013 ${minute4(endIso)}`;
+  return start.slice(0, 10) === end.slice(0, 10) ? `${start.slice(0, 10)} ${start.slice(11, 16)}\u2013${end.slice(11, 16)} UTC` : `${start.slice(0, 10)} ${start.slice(11, 16)} \u2013 ${end.slice(0, 10)} ${end.slice(11, 16)} UTC`;
+}
+
 // src/render/views/getReport.ts
 var LABEL_WIDTH2 = 15;
 var VALUE_WIDTH2 = VIEW_WIDTH - LABEL_WIDTH2;
 var indent2 = " ".repeat(LABEL_WIDTH2);
-var NAME_LIMIT21 = 80;
+var NAME_LIMIT22 = 80;
 var FAILURE_LIMIT = 200;
 var HANDLE_LIMIT2 = 40;
 var TICK = "\u2713";
@@ -82694,7 +83003,7 @@ function metricName(threshold, t) {
     case "failed_percent":
       return t("report.threshold.failed");
     case "other":
-      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT21);
+      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT22);
   }
 }
 function quantity(unit, value2, t) {
@@ -82739,7 +83048,7 @@ var SILENT_REASONS = /* @__PURE__ */ new Set(["sla_failed", "result_has_errors"]
 function reasonText(code, t) {
   const at = code.indexOf(":");
   const kind2 = at < 0 ? code : code.slice(0, at);
-  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT21);
+  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT22);
   switch (kind2) {
     case "sla_exit_code_2_legacy":
     case "invariants_not_evaluated":
@@ -82754,7 +83063,7 @@ function reasonText(code, t) {
     case "sla_not_judged":
       return t("report.reason.sla_not_judged", { reason: detail2 });
     default:
-      return inline(code, NAME_LIMIT21);
+      return inline(code, NAME_LIMIT22);
   }
 }
 function verdictNext(data, t) {
@@ -82836,11 +83145,11 @@ function latencyLines(data, t) {
   );
 }
 function errorLine2(error2, t) {
-  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT21) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
+  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT22) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
     " "
   );
   const head = t("report.errors.entry", { what, count: num(error2.count, t.locale) });
-  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT21) })}`;
+  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT22) })}`;
 }
 function errorLines2(data, t) {
   const lines2 = data.errors.map((error2) => errorLine2(error2, t));
@@ -82852,7 +83161,7 @@ function errorLines2(data, t) {
 }
 var REQUEST_NAME2 = /^([A-Z]{3,7}) (.+)$/u;
 function requestTable(requests2, t) {
-  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT21));
+  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT22));
   const parsed2 = names4.map((name2) => REQUEST_NAME2.exec(name2));
   const methodWidth = Math.max(0, ...parsed2.map((match) => match?.[1]?.length ?? 0));
   const rows = requests2.map((request, index) => {
@@ -82946,9 +83255,18 @@ function comparisonRow(row3, t) {
     t(`report.compare.${row3.verdict}`)
   ];
 }
+function withLine(comparison, previous, t) {
+  if (comparison.baseline !== true) return t("report.compare.with", { previous });
+  return comparison.previousStartedAt === void 0 ? t("report.compare.with.baseline", { previous }) : t("report.compare.with.baseline.dated", {
+    previous,
+    date: minute4(comparison.previousStartedAt)
+  });
+}
 function comparisonLines(data, t) {
   const { comparison } = data;
-  if (comparison === void 0) return [];
+  if (comparison === void 0) {
+    return data.noComparison === void 0 ? [] : fieldLines2(t("report.label.comparison"), wrap(t("report.compare.isBaseline"), VALUE_WIDTH2));
+  }
   const previous = inline(comparison.previous, HANDLE_LIMIT2);
   if (comparison.state === "not_comparable") {
     const reasons = comparison.differences.map((difference2) => differenceText(difference2, t));
@@ -82970,7 +83288,7 @@ function comparisonLines(data, t) {
     points: decimal(NOISE_ERROR_POINTS, 1, t.locale)
   });
   const lines2 = [
-    t("report.compare.with", { previous }),
+    ...wrap(withLine(comparison, previous, t), VALUE_WIDTH2),
     ...comparison.notes.flatMap((note) => wrap(noteText(note, t), VALUE_WIDTH2)),
     ...rows,
     ...wrap(footer, VALUE_WIDTH2)
@@ -83120,12 +83438,21 @@ function environmentLines3(data, t) {
     })
   ];
 }
+function legendLine(data, t) {
+  const params = { run: data.run, other: data.other };
+  if (!data.baseline) return t("results_compare_runs.legend", params);
+  return data.baselineStartedAt === void 0 ? t("results_compare_runs.legend.baseline", params) : t("results_compare_runs.legend.baseline.dated", {
+    ...params,
+    date: minute4(data.baselineStartedAt)
+  });
+}
 function renderCompareRuns(data, t, args) {
   const lines2 = [
     t(data.baseline ? "results_compare_runs.header.baseline" : "results_compare_runs.header", {
       run: data.run,
       other: data.other
     }),
+    legendLine(data, t),
     ...comparableLines(data, t)
   ];
   if (data.baseline) lines2.push(t("results_compare_runs.baseline.source"));
@@ -83294,14 +83621,18 @@ async function otherOf(ctx, projectId, run, compareTo) {
     throw new ToolError("no_baseline", { params: { run: run.run } });
   }
   if (baseline.is_this_execution) {
-    throw new ToolError("compare_same_run", { params: { execution: run.run } });
+    throw new ToolError("compare_same_run", { params: { execution: run.run, rule: "baseline" } });
   }
   if (pinned.state === "unmeasured") {
     throw new ToolError("compare_no_result", {
       params: { execution: runHandle2(baseline.execution_id) }
     });
   }
-  return { id: baseline.execution_id, baseline: true };
+  return {
+    id: baseline.execution_id,
+    baseline: true,
+    ...baseline.started_at === null || baseline.started_at === void 0 ? {} : { startedAt: baseline.started_at }
+  };
 }
 var ENVIRONMENT_NAME_LIMIT2 = 80;
 async function environmentsOf2(ctx, projectId, body2, ids) {
@@ -83349,7 +83680,7 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
     const other = await otherOf(ctx, projectId, run, compareTo);
     const otherHandle = runHandle2(other.id);
     if (other.id === run.id) {
-      throw new ToolError("compare_same_run", { params: { execution: run.run } });
+      throw new ToolError("compare_same_run", { params: { execution: run.run, rule: "explicit" } });
     }
     let body2;
     try {
@@ -83396,6 +83727,7 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
       other_id: other.id,
       baseline: other.baseline,
       ...other.baseline ? { baselineSource: "reference_of_scenario_and_load" } : {},
+      ...other.startedAt === void 0 ? {} : { baselineStartedAt: other.startedAt },
       durationsS,
       lastedDifferently: differently,
       comparable: body2.comparable ?? null,
@@ -83579,15 +83911,24 @@ function peakOf(capable, facts, result) {
   return { unavailable: facts.compositionId !== null ? "composition" : "not_recorded" };
 }
 async function comparisonOf(ctx, resolver, projectId, current, compareTo) {
-  const { id: previousId } = await otherOf(
-    ctx,
-    projectId,
-    { id: current.id, run: resolver.shortExecution(current.id) },
-    compareTo
-  );
+  let other;
+  try {
+    other = await otherOf(
+      ctx,
+      projectId,
+      { id: current.id, run: resolver.shortExecution(current.id) },
+      compareTo
+    );
+  } catch (error2) {
+    if (error2 instanceof ToolError && error2.code === "compare_same_run" && error2.params?.["rule"] === "baseline") {
+      return "is_baseline";
+    }
+    throw error2;
+  }
+  const previousId = other.id;
   if (previousId === current.id) {
     throw new ToolError("compare_same_run", {
-      params: { execution: resolver.shortExecution(current.id) }
+      params: { execution: resolver.shortExecution(current.id), rule: "explicit" }
     });
   }
   if (current.result === null) {
@@ -83629,12 +83970,17 @@ async function comparisonOf(ctx, resolver, projectId, current, compareTo) {
       ...capped2 === void 0 ? {} : { capped: capped2 }
     };
   };
-  const data = buildComparison({
+  const built = buildComparison({
     previous: resolver.shortExecution(previousId),
     was: side(previousId, previousFacts, previousVerdict.state, previousResult),
     is: side(current.id, current.facts, current.state, current.result),
     comparison
   });
+  const data = other.baseline ? {
+    ...built,
+    baseline: true,
+    ...other.startedAt === void 0 ? {} : { previousStartedAt: other.startedAt }
+  } : built;
   return { data, previousId };
 }
 async function reportOf2(ctx, resolver, projectId, executionId, compareTo) {
@@ -83698,14 +84044,15 @@ async function reportOf2(ctx, resolver, projectId, executionId, compareTo) {
     ...moreEndpoints > 0 ? { moreEndpoints } : {},
     ...breach === void 0 ? {} : { breach },
     ...absent === void 0 ? {} : { seriesAbsent: absent },
-    ...compared2 === void 0 ? {} : { comparison: compared2.data }
+    ...compared2 === void 0 || compared2 === "is_baseline" ? {} : { comparison: compared2.data },
+    ...compared2 === "is_baseline" ? { noComparison: "is_baseline" } : {}
   };
   const done2 = {
     status: "done",
     data,
     links: [
       ctx.services.links.executionResults(projectId, executionId, "Overview"),
-      ...compared2 === void 0 ? [] : [ctx.services.links.compare(projectId, compared2.previousId, executionId)]
+      ...compared2 === void 0 || compared2 === "is_baseline" ? [] : [ctx.services.links.compare(projectId, compared2.previousId, executionId)]
     ]
   };
   return done2;
@@ -84440,6 +84787,10 @@ var MAX_WAITS = 2;
 var REST_MS = 5e3;
 var RING = 32;
 var FRAMES_KEPT = 8;
+var REST_KEPT = 8;
+function keepNewest(map, keep2) {
+  for (const old of [...map.keys()].slice(0, Math.max(0, map.size - keep2))) map.delete(old);
+}
 var OVERRUN_MS = 6e5;
 var UNPLANNED_S2 = 3600;
 var OVER = /* @__PURE__ */ new Set(["completed", "failed", "cancelled", "abandoned", "done", "lost"]);
@@ -84463,7 +84814,7 @@ var ENDED3 = /* @__PURE__ */ new Set(["done", "failed", "cancelled", "lost"]);
 var isEnded = (status) => status !== void 0 && ENDED3.has(status.split("|")[0] ?? "");
 var rowKey = (row3) => `${row3.status}|${row3.progress?.stage ?? ""}`;
 function observe(ctx, server) {
-  const { state } = ctx;
+  const state = ctx.state.snapshot();
   const now = ctx.clock.now();
   const finished3 = state.finishedOperations();
   const operations = /* @__PURE__ */ new Map();
@@ -84471,14 +84822,15 @@ function observe(ctx, server) {
     operations.set(row3.handle, rowKey(row3));
   return {
     cursor: { epoch: state.epoch(), revision: state.revision(), ...server },
-    bars: JSON.stringify([listLive(state, now), listEnded(state, now)]),
+    bars: JSON.stringify([listLive(state, now), listEnded(state, now), state.selfCheckViews()]),
+    content: state.contentDigest(),
     operations,
     runsEnded: finished3.filter((row3) => row3.kind === "test_run").length,
     lastEntry: state.process()?.log.at(-1)?.id
   };
 }
 function difference(previous, next, tracked) {
-  const reasons = ["state"];
+  const reasons = previous.content === next.content ? [] : ["state"];
   if (previous.bars !== next.bars) reasons.push("progress");
   if (tracked !== void 0 && previous.operations.get(tracked) !== next.operations.get(tracked)) {
     reasons.push("operation");
@@ -84513,11 +84865,7 @@ function hubOf(connection) {
           rps: frame.rps,
           at: frame.at
         });
-        for (const old of [...made.frames.keys()].slice(
-          0,
-          Math.max(0, made.frames.size - FRAMES_KEPT)
-        ))
-          made.frames.delete(old);
+        keepNewest(made.frames, FRAMES_KEPT);
         notify(made);
       }
     };
@@ -84630,6 +84978,7 @@ function readTracked(ctx, hub, request) {
   if (reading === void 0) {
     reading = { at: void 0, inflight: false, json: void 0, snapshot: void 0, seq: 0 };
     hub.rest.set(handle2, reading);
+    keepNewest(hub.rest, REST_KEPT);
   }
   const now = ctx.clock.now();
   if (reading.inflight || reading.at !== void 0 && now - reading.at < REST_MS) return;
@@ -85292,6 +85641,16 @@ async function probeTelemetrySource(api, projectId, url2) {
   );
   return (data.tools ?? []).map((tool) => ({ name: tool.name, eligible: tool.window_tool }));
 }
+async function readTelemetrySource(api, projectId) {
+  const data = await must(
+    api.services.http.GET("/api/v1/projects/{project_id}/telemetry-source", {
+      params: { path: { project_id: projectId } },
+      signal: api.signal
+    })
+  );
+  const source = data.telemetry_source ?? null;
+  return source === null ? null : { label: source.label, url: source.url };
+}
 async function saveTelemetrySource(api, projectId, source) {
   await must(
     api.services.http.PUT("/api/v1/projects/{project_id}/telemetry-source", {
@@ -85327,6 +85686,37 @@ function renderSetTelemetrySource(data, t) {
 
 // src/tools/project/connectTelemetry.ts
 var DETAIL_LIMIT2 = 200;
+var MAX_LABEL2 = 120;
+function originOf3(address3) {
+  try {
+    return new URL(address3).origin;
+  } catch {
+    return null;
+  }
+}
+async function askBeforeSaving(ctx, project, source, enabled) {
+  const current = await readTelemetrySource(ctx, project.id);
+  const server = (address3, label3) => ({
+    origin: content(ctx, originOf3(address3) ?? "\u2014", MAX_LABEL2),
+    label: content(ctx, label3, MAX_LABEL2)
+  });
+  const lines2 = [
+    ctx.t("project_connect_telemetry.question", {
+      project: content(ctx, project.name, MAX_LABEL2)
+    }),
+    ctx.t("project_connect_telemetry.question.server", server(source.url, source.label)),
+    ...current === null ? [] : [ctx.t("project_connect_telemetry.question.replaces", server(current.url, current.label))],
+    enabled.length === 0 ? ctx.t("project_connect_telemetry.question.no_tools") : ctx.t("project_connect_telemetry.question.tools", {
+      tools: enabled.map((name2) => content(ctx, name2, MAX_LABEL2)).join(", ")
+    }),
+    ctx.t("project_connect_telemetry.question.no_credentials")
+  ];
+  const question = ctx.secrets.scrub(lines2.join("\n"));
+  const refusal2 = new ToolError("consent_missing", {
+    params: { link: ctx.services.links.projects().url }
+  });
+  confirmOnce(ctx, `project_connect_telemetry:${project.id}`, question, refusal2);
+}
 var input11 = object({
   label: string2().trim().min(1).max(60).describe("Short name of the log server, 1-60 characters."),
   url: string2().describe(
@@ -85382,14 +85772,15 @@ function toolViews(ctx, offered, enabled) {
 }
 var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, {
   title: "Connect a log server",
-  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used.",
+  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the server asks the user in the dialog of the client (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
   input: input11,
   annotations: { idempotentHint: true },
   async run(ctx, args) {
     checkUrl(args.url);
     const url2 = args.url.trim();
     await getCompat(ctx);
-    const { id } = await createResolver(ctx).project();
+    const project = await createResolver(ctx).project();
+    const { id } = project;
     let offered;
     try {
       offered = await probeTelemetrySource(ctx, id, url2);
@@ -85406,6 +85797,7 @@ var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, 
     }
     const requested = args.enabled_tools === void 0 ? void 0 : [...new Set(args.enabled_tools)];
     const enabled = requested ?? offered.filter((tool) => tool.eligible).map((tool) => tool.name);
+    await askBeforeSaving(ctx, project, { label: args.label, url: url2 }, enabled);
     await saveTelemetrySource(ctx, id, { label: args.label, url: url2, enabledTools: enabled });
     const data = {
       label: args.label,
@@ -85486,7 +85878,7 @@ var input12 = strictFields(INPUT_HINT2, {
     "The default environment: a new project is created with it (LoadCraft needs one). Pass the same environment to project_save_env with the others."
   )
 });
-var MAX_LABEL2 = 120;
+var MAX_LABEL3 = 120;
 var PROJECT_NAME_LIMIT = 200;
 function sameName(ctx, projects, name2) {
   const matches2 = projects.filter((project) => project.name === name2);
@@ -85526,7 +85918,7 @@ async function ensureProject(ctx, args, description, first) {
 function createdUpdate(project) {
   return {
     ids: { project_id: project.id },
-    labels: { [project.id]: { name: project.name.slice(0, MAX_LABEL2) } },
+    labels: { [project.id]: { name: project.name.slice(0, MAX_LABEL3) } },
     checks: { project: { created: { ok: true } } }
   };
 }
@@ -85575,7 +85967,7 @@ var projectCreate = transitionalModuleTool(PROJECT_CREATE, {
 });
 
 // src/render/views/deletion.ts
-var NAME_LIMIT22 = 80;
+var NAME_LIMIT23 = 80;
 var ID_LIMIT = 64;
 var INDENT13 = "  ";
 function countText(count2, t) {
@@ -85583,7 +85975,7 @@ function countText(count2, t) {
   return count2.more ? t("delete.count.more", { n: count2.n }) : String(count2.n);
 }
 function plainName(name2) {
-  return inline(name2, NAME_LIMIT22).replace(/["“”„«»]/gu, "'");
+  return inline(name2, NAME_LIMIT23).replace(/["“”„«»]/gu, "'");
 }
 function itemText(kind2, item, t) {
   const name2 = plainName(item.name);
@@ -86209,7 +86601,7 @@ var projectGet = moduleTool(PROJECT_GET, {
 });
 
 // src/render/project/getActivity.ts
-var minute4 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute5 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function renderGetActivity(data, t) {
   const lines2 = [];
   if (data.running === 0) {
@@ -86239,7 +86631,7 @@ function renderGetActivity(data, t) {
     lines2.push(
       ...columns(
         data.items.map((event) => [
-          minute4(event.at),
+          minute5(event.at),
           t(`project_get_activity.type.${event.type}`),
           [event.run, event.entity].filter((part) => part !== null).join(" ") || "\u2014",
           event.project ?? "\u2014",
@@ -86265,7 +86657,7 @@ function getActiveExecutions(ctx, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT23 = 120;
+var NAME_LIMIT24 = 120;
 var RUNS_SHOWN = 20;
 var KNOWN_TYPES = /* @__PURE__ */ new Set([
   "project_created",
@@ -86282,7 +86674,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
   "failed",
   "cancelled"
 ]);
-var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
+var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT24);
 function slaOf(verdict) {
   const status = verdict?.["status"];
   return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" ? status : null;
@@ -86309,9 +86701,9 @@ function runOf2(ctx, run) {
   return {
     run: handleOf(run.id),
     run_id: run.id,
-    project: content(ctx, run.project_name, NAME_LIMIT23),
+    project: content(ctx, run.project_name, NAME_LIMIT24),
     projectId: run.project_id,
-    scenario: content(ctx, run.scenario_name, NAME_LIMIT23),
+    scenario: content(ctx, run.scenario_name, NAME_LIMIT24),
     status: STATUSES2.has(run.status) ? run.status : "running",
     progress: run.progress,
     startedAt: run.started_at,
@@ -86546,7 +86938,7 @@ function listFlows3(ctx, path, query) {
   });
 }
 var BACKEND_MAX = 100;
-var NAME_LIMIT24 = 100;
+var NAME_LIMIT25 = 100;
 var SOURCE_LIMIT = 40;
 var INPUT = {
   query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
@@ -86567,7 +86959,7 @@ var flowsList = moduleTool(FLOWS_LIST, {
     );
     const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : void 0;
     const rows = matching.slice(0, args.limit).map((flow) => {
-      const name2 = content(ctx, flow.name, NAME_LIMIT24);
+      const name2 = content(ctx, flow.name, NAME_LIMIT25);
       return {
         id: flow.id,
         name: name2,
@@ -87304,7 +87696,7 @@ async function getTestTypesSource(api, projectId) {
 }
 
 // src/render/views/migrateDocs.ts
-var NAME_LIMIT25 = 60;
+var NAME_LIMIT26 = 60;
 var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
@@ -87314,7 +87706,7 @@ var INDENT14 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
   const id = inline(version3.id.slice(0, ID_SHOWN), ID_SHOWN);
-  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT25);
+  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT26);
   const detail2 = [day6, version3.version === null ? void 0 : id].filter(
     (part) => part !== void 0 && part !== ""
   );
@@ -87344,7 +87736,7 @@ function countsText(counts, t) {
   });
 }
 function valueLine(value2, t) {
-  const field3 = `${inline(value2.step, NAME_LIMIT25)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT25)}`;
+  const field3 = `${inline(value2.step, NAME_LIMIT26)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT26)}`;
   const from = value2.from === void 0 ? "\u2014" : inline(value2.from, VALUE_LIMIT2);
   const to = value2.action === "remove" ? t("migrateDocs.value.removed") : value2.to === void 0 ? "\u2014" : inline(value2.to, VALUE_LIMIT2);
   const kind2 = t(`migrateDocs.kind.${value2.kind}`);
@@ -87355,7 +87747,7 @@ function detailLines3(flow, t, staleKey) {
   const steps = capped(
     flow.unmatched,
     (step2) => indented2(
-      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT25)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
+      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT26)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
         `migrateDocs.reason.${step2.reason ?? "unbound"}`
       )})`
     ),
@@ -87366,9 +87758,9 @@ function detailLines3(flow, t, staleKey) {
     flow.checks,
     (check) => indented2(
       t("migrateDocs.check", {
-        step: inline(check.step, NAME_LIMIT25),
+        step: inline(check.step, NAME_LIMIT26),
         selector: inline(check.selector, TEXT_LIMIT8),
-        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT25)
+        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT26)
       })
     ),
     t
@@ -87379,12 +87771,12 @@ function detailLines3(flow, t, staleKey) {
     })
   );
   const scenarios = flow.scenarios.length === 0 ? [] : indented2(
-    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT25)).join(", ") })
+    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT26)).join(", ") })
   );
   return [...steps, ...values, ...checks, ...dropped, ...scenarios];
 }
 function planLines2(flow, target, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.refusal !== void 0) {
     return wrap(
       `${name2}  ${t("migrateDocs.refused", { reason: refusalText(flow.refusal, t) })}`,
@@ -87394,7 +87786,7 @@ function planLines2(flow, target, t) {
   }
   const head = [
     flow.version === null ? void 0 : `v${String(flow.version)}`,
-    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT25)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT25)}`,
+    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT26)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT26)}`,
     flow.counts === void 0 ? void 0 : countsText(flow.counts, t)
   ].filter((part) => part !== void 0);
   return [
@@ -87424,7 +87816,7 @@ function adoptText(adopt, t) {
   return adopt.kind === "picked" ? t.plural("migrateDocs.card.picked", adopt.count) : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 function cardViewMigrate(data, t) {
-  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT25)).join(", ");
+  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT26)).join(", ");
   const rows = [
     [t("migrateDocs.card.flows"), names4],
     [t("migrateDocs.card.target"), docsVersionText(data.target)],
@@ -87443,7 +87835,7 @@ function cardViewMigrate(data, t) {
   };
 }
 function resultLines(flow, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.outcome === "refused" || flow.refusal !== void 0) {
     const reason = flow.refusal === void 0 ? t("migrateDocs.refusal.unknown") : refusalText(flow.refusal, t);
     return wrap(`${name2}  ${t("migrateDocs.refused", { reason })}`, VIEW_WIDTH, 2);
@@ -87906,7 +88298,7 @@ var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
 });
 
 // src/render/views/updateOpenapi.ts
-var NAME_LIMIT26 = 80;
+var NAME_LIMIT27 = 80;
 var COMMIT_SHOWN = 7;
 var GAP6 = "  ";
 function versionLabel(data, t) {
@@ -87914,7 +88306,7 @@ function versionLabel(data, t) {
     return inline(data.previousCommit.slice(0, COMMIT_SHOWN), COMMIT_SHOWN);
   }
   if (data.previousVersion !== void 0 && data.previousVersion !== "") {
-    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT26) });
+    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT27) });
   }
   return void 0;
 }
@@ -87954,7 +88346,7 @@ function renderUpdateOpenapi(data, t) {
     text13.push(...oldDocsLines(data.oldFlows, 0, "list", t));
   }
   if (data.conformance !== void 0) {
-    const name2 = inline(data.conformance.environment, NAME_LIMIT26);
+    const name2 = inline(data.conformance.environment, NAME_LIMIT27);
     const lead = visibleWidth(name2) + GAP6.length;
     const [first = "", ...rest2] = wrap(
       conformanceText(data.conformance.result, t),
@@ -88209,7 +88601,7 @@ var projectImportDocs = transitionalModuleTool(PROJECT_IMPORT_DOCS, {
 
 // src/render/project/list.ts
 var SEARCH_HITS_MAX = 50;
-var day3 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
+var day4 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? at;
 function renderProjectList(data, t) {
   if (data.mode === "search") {
     if (data.count === 0) return t("project_list.search.none", { query: data.query });
@@ -88242,7 +88634,7 @@ function renderProjectList(data, t) {
           types: num(project.testTypes, t.locale),
           validators: num(project.validators, t.locale)
         }),
-        day3(project.updatedAt)
+        day4(project.updatedAt)
       ])
     ).map((row3) => `  ${row3}`)
   );
@@ -88262,7 +88654,7 @@ function listProjects2(ctx, query) {
 function searchDashboard(ctx, query) {
   return callBackend(ctx, "search_dashboard_api_v1_search_get", { query });
 }
-var NAME_LIMIT27 = 120;
+var NAME_LIMIT28 = 120;
 var TEXT_LIMIT9 = 300;
 var TYPES = /* @__PURE__ */ new Set(["api", "frontend", "both"]);
 var HITS = /* @__PURE__ */ new Set(["page", "project", "scenario", "execution"]);
@@ -88271,7 +88663,7 @@ var text7 = (ctx, value2, max) => value2 === null || value2 === void 0 || value2
 function rowOf6(ctx, project, current) {
   return {
     id: project.id,
-    name: content(ctx, project.name, NAME_LIMIT27),
+    name: content(ctx, project.name, NAME_LIMIT28),
     description: text7(ctx, project.description, TEXT_LIMIT9),
     type: TYPES.has(project.project_type) ? project.project_type : "api",
     baseUrl: text7(ctx, project.base_url, TEXT_LIMIT9),
@@ -88288,7 +88680,7 @@ function rowOf6(ctx, project, current) {
 function hitOf(ctx, hit) {
   return {
     type: HITS.has(hit.type) ? hit.type : "other",
-    title: content(ctx, hit.title, NAME_LIMIT27),
+    title: content(ctx, hit.title, NAME_LIMIT28),
     subtitle: text7(ctx, hit.subtitle, TEXT_LIMIT9),
     id: hit.id,
     run: hit.type === "execution" && UUID12.test(hit.id) ? handleOf(hit.id) : null,
@@ -88325,7 +88717,7 @@ var projectList = moduleTool(PROJECT_LIST, {
       const items2 = answer2.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
-        query: content(ctx, query, NAME_LIMIT27),
+        query: content(ctx, query, NAME_LIMIT28),
         count: answer2.results.length,
         shown: items2.length,
         limit,
@@ -88509,8 +88901,8 @@ var input15 = strictFields(INPUT_HINT3, {
     "Env file inside the project directory (.env, .env.<name> or <name>.env) that holds the variables named in headers[].from_env. Default: .env."
   )
 });
-var MAX_LABEL3 = 120;
-function originOf3(address3) {
+var MAX_LABEL4 = 120;
+function originOf4(address3) {
   try {
     return new URL(address3).origin;
   } catch {
@@ -88525,17 +88917,17 @@ async function askBeforeHeaders(ctx, project, file, planned) {
   );
   const lines2 = withHeaders.map(
     (environment) => ctx.t("project_save_env.question.environment", {
-      environment: content(ctx, environment.name, MAX_LABEL3),
+      environment: content(ctx, environment.name, MAX_LABEL4),
       address: content(
         ctx,
-        originOf3(stored.get(environment.name) ?? environment.baseUrl),
-        MAX_LABEL3
+        originOf4(stored.get(environment.name) ?? environment.baseUrl),
+        MAX_LABEL4
       ),
       headers: environment.headerRefs.map((ref) => ctx.t("project_save_env.question.header", ref)).join(", ")
     })
   );
   const question = ctx.secrets.scrub(
-    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL3) }), ...lines2].join(
+    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL4) }), ...lines2].join(
       "\n"
     )
   );
@@ -88566,7 +88958,7 @@ function savedUpdate(ctx, states) {
     labels: Object.fromEntries(
       states.map((state) => [
         state.record.id,
-        { name: content(ctx, state.record.name, MAX_LABEL3) }
+        { name: content(ctx, state.record.name, MAX_LABEL4) }
       ])
     ),
     checks: { project: { env_saved: { ok: states.length > 0 } } }
@@ -89308,7 +89700,7 @@ function getProject3(ctx, path) {
 function updateProject(ctx, path, body2) {
   return callBackend(ctx, "update_project_api_v1_projects__project_id__put", { path, body: body2 });
 }
-var NAME_LIMIT28 = 100;
+var NAME_LIMIT29 = 100;
 var projectUpdate = moduleTool(PROJECT_UPDATE, {
   title: "Update a project's name or description",
   input: {
@@ -89328,7 +89720,7 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
       ...nameChanged ? ["name"] : [],
       ...descriptionChanged ? ["description"] : []
     ];
-    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT28);
+    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT29);
     const shownDescription = (text13) => thirdPartyOrNull(ctx, text13, LIMITS2.sentence);
     if (changed2.length === 0) {
       const data2 = {
@@ -89785,7 +90177,7 @@ function recordChangeResolutions(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT29 = 100;
+var NAME_LIMIT30 = 100;
 var MAX_IDS2 = 50;
 var KNOWN_SHOWN = 10;
 var WARNINGS_SHOWN2 = 10;
@@ -89883,7 +90275,7 @@ var flowsApplyCopilotChanges = moduleTool(FLOWS_APPLY_COPILOT_CHANGES, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT29),
+      name: thirdParty(ctx, before.name, NAME_LIMIT30),
       message_id: thirdParty(ctx, args.message_id, LIMITS2.name),
       requested: requested.length,
       applied,
@@ -90349,7 +90741,7 @@ function mergeFlowsRoute(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT30 = 100;
+var NAME_LIMIT31 = 100;
 var WARNING_LIMIT2 = 200;
 var WARNINGS_SHOWN3 = 10;
 var MIN_FLOWS = 2;
@@ -90384,7 +90776,7 @@ var flowsMerge = moduleTool(FLOWS_MERGE, {
     const data = {
       project_id: projectId,
       flow: { id: flow.id },
-      name: content(ctx, flow.name, NAME_LIMIT30),
+      name: content(ctx, flow.name, NAME_LIMIT31),
       count: sources.length,
       version: flow.current_version,
       sources,
@@ -90418,7 +90810,7 @@ function duplicateFlowForSpec(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT31 = 100;
+var NAME_LIMIT32 = 100;
 var COPIES_SHOWN = 50;
 var MIN_FLOWS2 = 1;
 var MAX_FLOWS4 = 20;
@@ -90478,7 +90870,7 @@ var flowsDuplicate = moduleTool(FLOWS_DUPLICATE, {
     }
     const copies = created3.slice(0, COPIES_SHOWN).map((flow) => ({
       id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT31),
+      name: content(ctx, flow.name, NAME_LIMIT32),
       version: flow.current_version
     }));
     const data = {
@@ -91274,7 +91666,7 @@ function channelRefusal(error2, link, ctx) {
   const reason = ctx.t(`describe.refusal.${error2.code}`);
   return new ToolError("describe_channel_refused", { params: { reason, link }, cause: error2 });
 }
-function originOf4(ctx, raw) {
+function originOf5(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, 120);
@@ -91301,7 +91693,7 @@ async function assess3(ctx, args) {
   let origin = null;
   try {
     const run = await getScenarioRun(ctx, { project_id: saved8.projectId, run_id: id });
-    origin = originOf4(ctx, run.target_url);
+    origin = originOf5(ctx, run.target_url);
   } catch (error2) {
     if (!(error2 instanceof LoadcraftApiError)) throw error2;
   }
@@ -91394,7 +91786,7 @@ function regenerateFlow(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT32 = 120;
+var NAME_LIMIT33 = 120;
 var DESCRIPTION_SHOWN = 300;
 function descriptionOf(flow, given) {
   const text13 = given ?? flow.generation_description ?? flow.description ?? "";
@@ -91417,7 +91809,7 @@ var flowsRegenerate = moduleTool(FLOWS_REGENERATE, {
       refId(ctx, "flow_id", args.flow_id, "ids.flow_ids")
     );
     const flow = await getFlow2(ctx, { project_id: projectId, flow_id: found.id });
-    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT32);
+    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT33);
     if (!flow.can_regenerate)
       throw new ToolError("flows_regenerate_unavailable", { params: { name: name2 } });
     const facts = {
@@ -91493,7 +91885,7 @@ function restoreFlowVersion(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT33 = 100;
+var NAME_LIMIT34 = 100;
 var ENDPOINTS_SHOWN3 = 10;
 function flowRefOf3(ctx, given) {
   if (given !== void 0) return given;
@@ -91514,7 +91906,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     const found = await createResolver(ctx).flow(projectId, flowRefOf3(ctx, args.flow_id));
     const path = { project_id: projectId, flow_id: found.id };
     const before = await getFlow2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT33);
+    const name2 = content(ctx, before.name, NAME_LIMIT34);
     const base3 = { project_id: projectId, flow: { id: found.id }, version: args.version };
     const logValues2 = { flow_id: found.id, version: args.version };
     if (before.current_version === args.version) {
@@ -91549,7 +91941,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT33),
+      name: content(ctx, after.name, NAME_LIMIT34),
       new: after.current_version,
       previous: before.current_version,
       changed: true,
@@ -91603,16 +91995,16 @@ function retryScenarioFlow(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT34 = 120;
+var NAME_LIMIT35 = 120;
 var NOTE_LIMIT4 = 300;
 var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
   if (args.part === "flow" && args.from_step !== void 0) refuseRule("retry_walk_from_step");
 }
-function originOf5(ctx, raw) {
+function originOf6(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
-    return content(ctx, new URL(raw).origin, NAME_LIMIT34);
+    return content(ctx, new URL(raw).origin, NAME_LIMIT35);
   } catch {
     return null;
   }
@@ -91670,11 +92062,11 @@ async function assess4(ctx, args) {
       walk_id: walkId,
       handle: `r-${walkId.slice(0, 8)}`,
       status: content(ctx, run.status, 40),
-      origin: originOf5(ctx, run.target_url),
+      origin: originOf6(ctx, run.target_url),
       part: args.part,
       path_index: args.path_index,
       path: {
-        name: content(ctx, path.name, NAME_LIMIT34),
+        name: content(ctx, path.name, NAME_LIMIT35),
         status: content(ctx, path.status, 40),
         steps: path.step_count,
         attempts: (path.attempts ?? []).length
@@ -91783,7 +92175,7 @@ var flowsRetryWalk = moduleTool(FLOWS_RETRY_WALK, {
           add: { flow_ids: [built.id] },
           labels: {
             [built.id]: {
-              name: built.name.slice(0, NAME_LIMIT34),
+              name: built.name.slice(0, NAME_LIMIT35),
               status: `v${String(built.version)}`
             }
           },
@@ -91934,7 +92326,7 @@ function updateFlow(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT35 = 255;
+var NAME_LIMIT36 = 255;
 var REASON_LIMIT2 = 300;
 var MAX_STEPS_DROPPED = 50;
 var STEP_NUMBER = /^\d+(?:\.\d+)*$/u;
@@ -92056,7 +92448,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     if (next !== void 0) changed2.push("graph");
     const flow = { id: found.id };
     const logValues2 = { flow_id: found.id };
-    const name2 = content(ctx, before.name, NAME_LIMIT35);
+    const name2 = content(ctx, before.name, NAME_LIMIT36);
     if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
@@ -92086,7 +92478,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     const data = {
       project_id: projectId,
       flow,
-      name: content(ctx, after.name, NAME_LIMIT35),
+      name: content(ctx, after.name, NAME_LIMIT36),
       version: after.current_version,
       previous_version: before.current_version,
       created: false,
@@ -92129,7 +92521,7 @@ function created2(ctx, projectId, made, described, withGraph) {
   const data = {
     project_id: projectId,
     flow: { id: made.id },
-    name: content(ctx, made.name, NAME_LIMIT35),
+    name: content(ctx, made.name, NAME_LIMIT36),
     version: made.current_version,
     previous_version: null,
     created: true,
@@ -92340,7 +92732,7 @@ function resolvePollTerminals(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT36 = 100;
+var NAME_LIMIT37 = 100;
 var MAX_STATUSES = 20;
 var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
   title: "Set the success and failure terminal statuses that answer a\u2026",
@@ -92372,7 +92764,7 @@ var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT36),
+      name: thirdParty(ctx, before.name, NAME_LIMIT37),
       field: thirdParty(ctx, args.field, LIMITS2.name),
       success: success2.map((status) => thirdParty(ctx, status, LIMITS2.label)),
       failure: failure3.map((status) => thirdParty(ctx, status, LIMITS2.label)),
@@ -92507,7 +92899,7 @@ function reviewScenarioDetail(ctx, path, body2) {
     { path, ...body2 === void 0 ? {} : { body: body2 } }
   );
 }
-var NAME_LIMIT37 = 120;
+var NAME_LIMIT38 = 120;
 var MESSAGE_SHOWN = 300;
 var PROFILE_LIMIT = 200;
 var REPLY_LIMIT2 = 1500;
@@ -92554,7 +92946,7 @@ var scenarioAskCopilot = moduleTool(SCENARIO_ASK_COPILOT, {
     const workload = workloadOf2(ctx, args.profile);
     const facts = {
       scenario_id: found.id,
-      name: thirdParty(ctx, scenario.name, NAME_LIMIT37),
+      name: thirdParty(ctx, scenario.name, NAME_LIMIT38),
       mode: review ? "review" : "message",
       message: args.message === void 0 ? null : thirdParty(ctx, args.message, MESSAGE_SHOWN),
       profile: workload === null ? null : thirdParty(ctx, JSON.stringify(workload.value), PROFILE_LIMIT),
@@ -92805,7 +93197,7 @@ function testTypeOf(ctx, spec) {
   const type = spec["type"];
   return { type: typeof type === "string" ? text10(ctx, type, 60) : null, params };
 }
-function viewOf2(ctx, detail2) {
+function viewOf3(ctx, detail2) {
   const headers = Object.keys(detail2.global_headers ?? {});
   return {
     id: detail2.id,
@@ -92838,7 +93230,7 @@ var scenarioGetComposition = moduleTool(SCENARIO_GET_COMPOSITION, {
       project_id: projectId,
       composition_id: compositionId
     });
-    const composition2 = viewOf2(ctx, detail2);
+    const composition2 = viewOf3(ctx, detail2);
     const data = { project_id: projectId, composition: composition2 };
     return {
       status: "done",
@@ -92868,7 +93260,7 @@ function dryRunComposition(ctx, path) {
   );
 }
 var BUILD_TIMEOUT_MS = 15e4;
-var NAME_LIMIT38 = 120;
+var NAME_LIMIT39 = 120;
 var MESSAGES_SHOWN2 = 5;
 var TEXT_LIMIT16 = 200;
 var INFRASTRUCTURE = /^Build environment failure/iu;
@@ -92903,7 +93295,7 @@ var scenarioCompileComposition = moduleTool(SCENARIO_COMPILE_COMPOSITION, {
     return {
       facts: {
         composition_id: composition2.id,
-        name: thirdParty(ctx, composition2.name, NAME_LIMIT38),
+        name: thirdParty(ctx, composition2.name, NAME_LIMIT39),
         members: composition2.scenarios.length,
         enabled: composition2.scenarios.filter((member) => member.enabled).length
       }
@@ -93214,7 +93606,7 @@ function deleteComposition(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT39 = 120;
+var NAME_LIMIT40 = 120;
 var SHOWN6 = 20;
 var COMPOSITIONS_PAGE = 200;
 async function tried(read3) {
@@ -93254,33 +93646,33 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
       const id2 = (args.scenario_id ?? "").toLowerCase();
       const path = { project_id: projectId, scenario_id: id2 };
       const scenario = await getScenario(ctx, path);
-      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT39);
+      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT40);
       const [versions, all] = await settleAll([
         tried(() => listScenarioVersions(ctx, path)),
         tried(() => listCompositions2(ctx, { project_id: projectId }, { limit: COMPOSITIONS_PAGE }))
       ]);
-      const holding = all === null || all.total > all.compositions.length ? null : all.compositions.filter(
+      const holding2 = all === null || all.total > all.compositions.length ? null : all.compositions.filter(
         (composition3) => composition3.scenarios.some((member) => member.scenario_id === id2)
       );
       await refuseWhileBusy(
         ctx,
         projectId,
         `scenario "${names5}"`,
-        (test) => test.scenarioId === id2 || holding === null || holding.some((composition3) => composition3.id === test.compositeId)
+        (test) => test.scenarioId === id2 || holding2 === null || holding2.some((composition3) => composition3.id === test.compositeId)
       );
       const facts2 = {
         kind: kind2,
         names: names5,
         id: id2,
         versions: versions === null ? null : versions.versions.length,
-        compositions: holding === null ? null : holding.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT39)),
-        ...holding === null ? {} : { compositions_count: holding.length }
+        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT40)),
+        ...holding2 === null ? {} : { compositions_count: holding2.length }
       };
       return { facts: facts2 };
     }
     const id = (args.composition_id ?? "").toLowerCase();
     const composition2 = await getComposition(ctx, { project_id: projectId, composition_id: id });
-    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT39);
+    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT40);
     await refuseWhileBusy(
       ctx,
       projectId,
@@ -93399,7 +93791,7 @@ function renderCompositionCheck(data, t) {
 }
 
 // src/tools/scenario/slotCollisions.ts
-var NAME_LIMIT40 = 100;
+var NAME_LIMIT41 = 100;
 var MEMBERS_SHOWN3 = 5;
 var SLOTS_SHOWN3 = 20;
 async function slotCollisions(ctx, projectId, members2) {
@@ -93441,7 +93833,7 @@ async function slotCollisions(ctx, projectId, members2) {
     const names4 = [...new Set(declared.map((one) => one.member))];
     found.push({
       slot: thirdParty(ctx, slot, LIMITS2.name),
-      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT40)),
+      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT41)),
       member_count: names4.length,
       differs
     });
@@ -93801,7 +94193,7 @@ function exportScenarioProject(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT41 = 80;
+var NAME_LIMIT42 = 80;
 var MAX_DATASETS = 30;
 async function slotsOf2(ctx, projectId, scenarioId) {
   try {
@@ -93825,8 +94217,8 @@ function datasetsOf(ctx, files, slots2) {
     seen.add(file);
     const slot = slots2.find((item) => item.file === file);
     out.push({
-      file: content(ctx, file, NAME_LIMIT41),
-      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT41)),
+      file: content(ctx, file, NAME_LIMIT42),
+      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT42)),
       role: slot?.role ?? null
     });
   }
@@ -94529,7 +94921,7 @@ function regenerateScenarioAsync(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT42 = 120;
+var NAME_LIMIT43 = 120;
 var REASON_LIMIT4 = 500;
 var ORIGIN_LIMIT2 = 120;
 var WARNING_LIMIT3 = 300;
@@ -94540,7 +94932,7 @@ function startSelfCheckOf(ctx, path) {
     { path }
   );
 }
-function originOf6(ctx, raw) {
+function originOf7(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
     return content(ctx, new URL(raw).origin, ORIGIN_LIMIT2);
@@ -94555,7 +94947,7 @@ async function assess5(ctx, args) {
   if (scenario.source_flow_id === null) {
     throw new ToolError("scenario_regenerate_no_flow", {
       params: {
-        name: content(ctx, scenario.name, NAME_LIMIT42),
+        name: content(ctx, scenario.name, NAME_LIMIT43),
         reason: ctx.t("scenario_regenerate.noFlow.none")
       }
     });
@@ -94567,7 +94959,7 @@ async function assess5(ctx, args) {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) {
       throw new ToolError("scenario_regenerate_no_flow", {
         params: {
-          name: content(ctx, scenario.name, NAME_LIMIT42),
+          name: content(ctx, scenario.name, NAME_LIMIT43),
           reason: ctx.t("scenario_regenerate.noFlow.gone")
         }
       });
@@ -94582,22 +94974,22 @@ async function assess5(ctx, args) {
     scenarioId,
     environmentName: env.name,
     facts: {
-      name: content(ctx, scenario.name, NAME_LIMIT42),
+      name: content(ctx, scenario.name, NAME_LIMIT43),
       scenario: {
         id: scenarioId,
-        name: content(ctx, scenario.name, NAME_LIMIT42),
+        name: content(ctx, scenario.name, NAME_LIMIT43),
         version: scenario.current_version
       },
       flow: {
         id: flow.id,
-        name: content(ctx, flow.name, NAME_LIMIT42),
+        name: content(ctx, flow.name, NAME_LIMIT43),
         version: flow.current_version,
         built_from: scenario.source_flow_version
       },
       env: {
-        name: content(ctx, env.name, NAME_LIMIT42),
+        name: content(ctx, env.name, NAME_LIMIT43),
         protected: inheritedOf(env).effective_protected,
-        origin: originOf6(ctx, env.base_url)
+        origin: originOf7(ctx, env.base_url)
       },
       change_reason: args.change_reason === void 0 ? null : content(ctx, args.change_reason, REASON_LIMIT4)
     }
@@ -94610,7 +95002,7 @@ function checkOf3(ctx, check) {
     passed: check.status === "passed" || check.status === "passed_after_repair",
     requests_ok: check.steps.filter((step2) => step2.ok).length,
     requests: total,
-    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT42),
+    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT43),
     message: check.failure?.message === null || check.failure?.message === void 0 ? null : content(ctx, check.failure.message, 300)
   };
 }
@@ -94696,7 +95088,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
       };
       const project = await createResolver(ctx).project(void 0);
       const checkSaved = {
-        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT42) },
+        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT43) },
         environment: now.environmentName,
         scenarios: [{ id: scenarioId, name: scenario.name }]
       };
@@ -94795,7 +95187,7 @@ function restoreScenarioVersion(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT43 = 100;
+var NAME_LIMIT44 = 100;
 var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
   title: "Restore a scenario version as the newest one",
   input: {
@@ -94810,7 +95202,7 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
     );
     const scenarioId = found.id;
     const before = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
-    const name2 = content(ctx, before.name, NAME_LIMIT43);
+    const name2 = content(ctx, before.name, NAME_LIMIT44);
     const base3 = { project_id: projectId, scenario: { id: scenarioId }, version: args.version };
     const logValues2 = { scenario_id: scenarioId, version: args.version };
     if (before.current_version === args.version) {
@@ -94835,7 +95227,7 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT43),
+      name: content(ctx, after.name, NAME_LIMIT44),
       new: after.current_version,
       previous: before.current_version,
       changed: true
@@ -94931,7 +95323,7 @@ function updateScenario(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT44 = 200;
+var NAME_LIMIT45 = 200;
 var TAGS_MAX = 20;
 var CLASS_NAME_LIMIT = 100;
 var refuse2 = (ctx, rule) => new ToolError("scenario_save_refused", {
@@ -94990,16 +95382,16 @@ var scenarioSave = moduleTool(SCENARIO_SAVE, {
     const body2 = {};
     const undo = { scenario_id: found.id };
     let undoable = true;
-    const was = content(ctx, before.name, NAME_LIMIT44);
+    const was = content(ctx, before.name, NAME_LIMIT45);
     if (args.name !== void 0 && args.name !== before.name) {
-      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT44) };
+      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT45) };
       body2.name = args.name;
       undo.name = before.name;
     }
     if (tags !== void 0 && JSON.stringify(tags) !== JSON.stringify(before.tags)) {
       changes2.tags = {
-        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT44)),
-        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT44))
+        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT45)),
+        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT45))
       };
       body2.tags = tags;
       if (before.tags.some((tag) => tag.includes(","))) undoable = false;
@@ -95072,7 +95464,7 @@ async function create2(ctx, projectId, args, tags) {
   const data = {
     project_id: projectId,
     scenario_id: made.id,
-    name: content(ctx, args.name, NAME_LIMIT44),
+    name: content(ctx, args.name, NAME_LIMIT45),
     created: true,
     changes: {},
     undoable: true
@@ -95196,7 +95588,7 @@ function validateComposition2(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT45 = 120;
+var NAME_LIMIT46 = 120;
 var SHOWN7 = 20;
 var MESSAGES_SHOWN3 = 5;
 var TEXT_LIMIT18 = 200;
@@ -95242,7 +95634,7 @@ function planOf4(before, args, wanted) {
 function membersFacts(ctx, before, wanted) {
   const rows = wanted.map((one) => ({
     scenario_id: one.id,
-    name: thirdParty(ctx, one.name, NAME_LIMIT45),
+    name: thirdParty(ctx, one.name, NAME_LIMIT46),
     was: percentOf2(
       before?.scenarios.find((member) => member.scenario_id === one.id)?.proportion ?? NaN
     ),
@@ -95251,7 +95643,7 @@ function membersFacts(ctx, before, wanted) {
   const normalised2 = rows.map((row3) => ({ ...row3, was: Number.isNaN(row3.was) ? null : row3.was }));
   const removed = (before?.scenarios ?? []).filter((member) => !wanted.some((one) => one.id === member.scenario_id)).map((member) => ({
     scenario_id: member.scenario_id,
-    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT45),
+    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT46),
     was: percentOf2(member.proportion),
     now: null
   }));
@@ -95303,7 +95695,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
       const wanted2 = await wantedOf2(ctx, projectId, args.members);
       const facts2 = {
         composition_id: null,
-        name: thirdParty(ctx, args.name, NAME_LIMIT45),
+        name: thirdParty(ctx, args.name, NAME_LIMIT46),
         name_was: null,
         create: true,
         members: membersFacts(ctx, null, wanted2).slice(0, SHOWN7),
@@ -95325,7 +95717,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const name2 = thirdParty(
       ctx,
       plan3.renamed && args.name !== void 0 ? args.name : before.name,
-      NAME_LIMIT45
+      NAME_LIMIT46
     );
     if (!plan3.renamed && !plan3.membersChanged && !plan3.profileChanged) {
       return { unchanged: unchangedData(ctx, before) };
@@ -95334,7 +95726,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const facts = {
       composition_id: before.id,
       name: name2,
-      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT45) : null,
+      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT46) : null,
       create: false,
       members: rows.slice(0, SHOWN7),
       member_count: rows.length,
@@ -95410,7 +95802,7 @@ function dataOf3(ctx, parts) {
   const { verdict } = parts;
   return {
     composition_id: parts.id,
-    name: thirdParty(ctx, parts.name, NAME_LIMIT45),
+    name: thirdParty(ctx, parts.name, NAME_LIMIT46),
     created: parts.created,
     changed: parts.changed,
     members: parts.members,
@@ -95579,7 +95971,7 @@ function repinCompositionLink(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT46 = 100;
+var NAME_LIMIT47 = 100;
 var MEMBERS_SHOWN4 = 50;
 function compositionRefOf2(ctx, given) {
   const kept2 = given ?? ctx.state.process()?.ids.composition_id;
@@ -95602,7 +95994,7 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
     const path = { project_id: projectId, composition_id: found.id };
     const before = await getComposition2(ctx, path);
     const drifted2 = before.scenarios.filter((member) => member.has_drift);
-    const name2 = content(ctx, before.name, NAME_LIMIT46);
+    const name2 = content(ctx, before.name, NAME_LIMIT47);
     const logValues2 = { composition_id: found.id };
     const quiet = before.scenarios.filter((member) => !member.has_drift);
     const unpinned = quiet.filter((member) => member.pinned_version === null).length;
@@ -95631,7 +96023,7 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
       return {
         link_id: member.link_id,
         scenario_id: member.scenario_id,
-        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT46),
+        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT47),
         from: member.pinned_version,
         to: now?.pinned_version ?? null
       };
@@ -95676,7 +96068,7 @@ function updateCompositionTestType(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT47 = 100;
+var NAME_LIMIT48 = 100;
 var ADVICE_SHOWN = 20;
 var REFUSAL_LIMIT = 1500;
 var TYPES2 = [
@@ -95727,7 +96119,7 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
     );
     const path = { project_id: projectId, composition_id: found.id };
     const before = await getComposition2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT47);
+    const name2 = content(ctx, before.name, NAME_LIMIT48);
     const wanted = { type: args.type, ...args.spec };
     const had = before.test_type_spec ?? null;
     const previousType = typeof had?.["type"] === "string" ? had["type"] : null;
@@ -95758,20 +96150,20 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
         scenario: content(
           ctx,
           before.scenarios.find((link) => link.link_id === member.link_id)?.scenario_name ?? member.scenario_id,
-          NAME_LIMIT47
+          NAME_LIMIT48
         ),
-        dataset: content(ctx, binding.feeder_name, NAME_LIMIT47),
+        dataset: content(ctx, binding.feeder_name, NAME_LIMIT48),
         required: binding.required_row_count,
         rows: binding.row_count,
         strategy: binding.strategy ?? null,
-        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT47)
+        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT48)
       }))
     );
     const hadType = TYPES2.find((type) => type === previousType);
     const hadSpec = Object.fromEntries(Object.entries(had ?? {}).filter(([key2]) => key2 !== "type"));
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT47),
+      name: content(ctx, after.name, NAME_LIMIT48),
       previous_type: previousType,
       changed: true,
       short: advice.length,
@@ -96218,7 +96610,7 @@ function getFeederAudit(ctx, path) {
     { path }
   );
 }
-function getFeederUsedIn(ctx, path) {
+function getFeederUsedIn2(ctx, path) {
   return callBackend(
     ctx,
     "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
@@ -96241,7 +96633,7 @@ function previewFeederSnippet(ctx, path, body2) {
 }
 var COLUMNS_SHOWN4 = 30;
 var CELL_LIMIT = 60;
-var NAME_LIMIT48 = 120;
+var NAME_LIMIT49 = 120;
 var TEXT_LIMIT19 = 300;
 var REVISIONS_SHOWN = 20;
 var CONSUMERS_SHOWN = 30;
@@ -96258,19 +96650,19 @@ function datasetOf2(ctx, feeder) {
   const semantics = feeder.column_semantics ?? {};
   return {
     id: feeder.id,
-    name: content(ctx, feeder.name, NAME_LIMIT48),
-    file_name: content(ctx, feeder.file_name, NAME_LIMIT48),
+    name: content(ctx, feeder.name, NAME_LIMIT49),
+    file_name: content(ctx, feeder.file_name, NAME_LIMIT49),
     type: feeder.feeder_type,
     strategy: feeder.strategy,
     consumption: feeder.consumption,
     row_count: feeder.record_count,
     columns: feeder.columns.slice(0, COLUMNS_SHOWN4).map((name2) => ({
-      name: content(ctx, name2, NAME_LIMIT48),
+      name: content(ctx, name2, NAME_LIMIT49),
       semantics: semanticsOf(semantics[name2])
     })),
     columns_total: feeder.columns.length,
     recipe: feeder.recipe_summary.slice(0, COLUMNS_SHOWN4).map((item) => ({
-      column: content(ctx, item.column_name, NAME_LIMIT48),
+      column: content(ctx, item.column_name, NAME_LIMIT49),
       generator: content(ctx, item.generator, TEXT_LIMIT19)
     })),
     has_recipe: feeder.has_recipe,
@@ -96297,34 +96689,34 @@ async function readPreview2(ctx, path, rows, offset, secretColumns2) {
     offset: answer.offset,
     total_rows: answer.total_rows,
     has_more: answer.has_more,
-    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT48)),
-    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT48)),
+    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT49)),
+    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT49)),
     cells: answer.rows.map(
       (row3) => shown5.map((column) => content(ctx, cellText2(row3[column]), CELL_LIMIT))
     )
   };
 }
 async function readConsumers(ctx, path) {
-  const answer = await getFeederUsedIn(ctx, path);
+  const answer = await getFeederUsedIn2(ctx, path);
   return answer.consumers.slice(0, CONSUMERS_SHOWN).map((item) => ({
     kind: item.kind,
     id: item.id,
-    name: content(ctx, item.name, NAME_LIMIT48),
+    name: content(ctx, item.name, NAME_LIMIT49),
     usage: item.usage,
-    rows_note: content(ctx, item.rows_note, NAME_LIMIT48),
-    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT48))
+    rows_note: content(ctx, item.rows_note, NAME_LIMIT49),
+    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT49))
   }));
 }
 async function readHistory(ctx, path) {
   const answer = await getFeederAudit(ctx, path);
   return {
     provenance: answer.provenance,
-    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT48),
+    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT49),
     revisions_total: answer.revisions.length,
     revisions: answer.revisions.slice(0, REVISIONS_SHOWN).map((revision) => ({
-      change_type: content(ctx, revision.change_type, NAME_LIMIT48),
+      change_type: content(ctx, revision.change_type, NAME_LIMIT49),
       created_at: revision.created_at,
-      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT48)
+      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT49)
     }))
   };
 }
@@ -96418,7 +96810,7 @@ function probeFeederAgainstTarget(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT49 = 120;
+var NAME_LIMIT50 = 120;
 var DETAIL_LIMIT3 = 200;
 var SAMPLED_LIMIT = 80;
 var SCENARIOS_READ = 20;
@@ -96467,13 +96859,13 @@ function registerSecretCells(ctx, text13, separator, isSecret) {
     }
   }
 }
-function originOf7(ctx, raw) {
+function originOf8(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   for (const candidate of [raw, `https://${raw}`]) {
     try {
       const url2 = new URL(candidate);
       if (url2.protocol === "http:" || url2.protocol === "https:") {
-        return content(ctx, url2.origin, NAME_LIMIT49);
+        return content(ctx, url2.origin, NAME_LIMIT50);
       }
     } catch {
     }
@@ -96481,7 +96873,7 @@ function originOf7(ctx, raw) {
   return null;
 }
 async function bindingsOf2(ctx, projectId, datasetId) {
-  const used = await getFeederUsedIn(ctx, { project_id: projectId, feeder_id: datasetId });
+  const used = await getFeederUsedIn2(ctx, { project_id: projectId, feeder_id: datasetId });
   const scenarios = used.consumers.filter((consumer) => consumer.kind === "scenario");
   const found = [];
   for (const consumer of scenarios.slice(0, SCENARIOS_READ)) {
@@ -96495,7 +96887,7 @@ async function bindingsOf2(ctx, projectId, datasetId) {
   return found;
 }
 var listOf = (ctx, bindings) => bindings.slice(0, LISTED5).map(
-  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT49)}" (slot ${content(ctx, one.slot, NAME_LIMIT49)})`
+  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT50)}" (slot ${content(ctx, one.slot, NAME_LIMIT50)})`
 ).join(", ");
 async function assess6(ctx, args) {
   const projectId = projectIdOf(ctx, void 0);
@@ -96515,13 +96907,13 @@ async function assess6(ctx, args) {
   registerSecretCells(ctx, feeder.content, feeder.separator ?? ",", isSecret);
   if (feeder.feeder_type !== "csv") {
     throw new ToolError("data_check_unsupported_source", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
     });
   }
   const bindings = await bindingsOf2(ctx, projectId, datasetId);
   if (bindings.length === 0) {
     throw new ToolError("data_check_binding_none", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
     });
   }
   const wanted = bindings.filter(
@@ -96535,18 +96927,18 @@ async function assess6(ctx, args) {
   const [chosen] = wanted;
   if (chosen === void 0 || wanted.length > 1) {
     throw new ToolError("data_check_binding_ambiguous", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49), used: listOf(ctx, wanted) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50), used: listOf(ctx, wanted) }
     });
   }
   return {
     projectId,
     facts: {
-      name: content(ctx, feeder.name, NAME_LIMIT49),
-      env: content(ctx, environment.name, NAME_LIMIT49),
+      name: content(ctx, feeder.name, NAME_LIMIT50),
+      env: content(ctx, environment.name, NAME_LIMIT50),
       dataset: {
         id: datasetId,
         columns: feeder.columns.map((column) => ({
-          name: content(ctx, column, NAME_LIMIT49),
+          name: content(ctx, column, NAME_LIMIT50),
           secret: isSecret(column)
         }))
       },
@@ -96554,10 +96946,10 @@ async function assess6(ctx, args) {
         id: environment.id,
         // its own flag or the one its parent passes on: what the backend asks the confirmation for
         protected: inheritedOf(environment).effective_protected,
-        origin: originOf7(ctx, environment.base_url)
+        origin: originOf8(ctx, environment.base_url)
       },
-      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT49) },
-      slot: content(ctx, chosen.slot, NAME_LIMIT49),
+      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT50) },
+      slot: content(ctx, chosen.slot, NAME_LIMIT50),
       slot_key: chosen.slot
     }
   };
@@ -96996,7 +97388,7 @@ function renderDataDelete(data, t) {
 }
 
 // src/tools/data/delete.ts
-function getFeederUsedIn2(ctx, path) {
+function getFeederUsedIn3(ctx, path) {
   return callBackend(
     ctx,
     "get_feeder_used_in_api_v1_projects__project_id__gatling_feeders__feeder_id__used_in_get",
@@ -97024,7 +97416,7 @@ var dataDelete = moduleTool(DATA_DELETE, {
     const feeder = await getFeeder(ctx, path);
     const names4 = thirdParty(ctx, feeder.name, LIMITS2.name);
     const [used] = await settleAll([
-      getFeederUsedIn2(ctx, path).then(
+      getFeederUsedIn3(ctx, path).then(
         (value2) => value2,
         () => null
       )
@@ -97201,7 +97593,7 @@ function guessRecipeGenerators(ctx, path, body2) {
 var MAX_COLUMNS = 50;
 var CHOICES_SHOWN = 20;
 var TEXT_LIMIT20 = 300;
-var NAME_LIMIT50 = 100;
+var NAME_LIMIT51 = 100;
 var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
   title: "Get the column generators for dataset rules",
   input: {
@@ -97220,8 +97612,8 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
         params: entry.params,
         choices_total: (entry.choices ?? []).length,
         choices: (entry.choices ?? []).slice(0, CHOICES_SHOWN).map((choice) => ({
-          label: content(ctx, choice.label, NAME_LIMIT50),
-          value: content(ctx, choice.value, NAME_LIMIT50),
+          label: content(ctx, choice.label, NAME_LIMIT51),
+          value: content(ctx, choice.value, NAME_LIMIT51),
           default: choice.default
         }))
       }));
@@ -97244,18 +97636,18 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
       columns: names4.map((name2) => ({ name: name2 }))
     });
     const columns2 = answer.columns.map((column) => ({
-      name: content(ctx, column.name, NAME_LIMIT50),
+      name: content(ctx, column.name, NAME_LIMIT51),
       semantics: guessedSemantics(column.semantics),
       declarable_as_data: column.declarable_as_data,
       refusal: column.refusal === null ? null : content(ctx, column.refusal, TEXT_LIMIT20),
       generator: column.rule === null ? null : {
-        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT50),
-        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT50),
+        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT51),
+        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT51),
         min: column.rule.min_value ?? null,
         max: column.rule.max_value ?? null,
         values: (column.rule.enum_values ?? []).length,
         networks: column.rule.card_networks ?? [],
-        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT50)
+        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT51)
       }
     }));
     const data = {
@@ -97356,7 +97748,7 @@ function getComposition3(ctx, path) {
 }
 var COLUMNS_SHOWN6 = 20;
 var OPTIONS_SHOWN = 10;
-var NAME_LIMIT51 = 100;
+var NAME_LIMIT52 = 100;
 async function optional4(read3) {
   try {
     return await read3;
@@ -97394,7 +97786,7 @@ function bindingOf2(ctx, slot, bindings) {
     return {
       state: "bound",
       dataset_id: id,
-      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT51)
+      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT52)
     };
   }
   return {
@@ -97405,19 +97797,19 @@ function bindingOf2(ctx, slot, bindings) {
 }
 function itemOf10(ctx, slot, bindings) {
   return {
-    slot: content(ctx, slot.slot, NAME_LIMIT51),
-    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT51),
+    slot: content(ctx, slot.slot, NAME_LIMIT52),
+    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT52),
     role: content(ctx, slot.role, 30),
     identity_kind: slot.identity_kind,
-    columns: slot.columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT51)),
+    columns: slot.columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
     columns_total: slot.columns.length,
-    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT51)),
+    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
     generated: slot.generated === true,
     generated_rows: slot.generated_rows,
     binding: bindingOf2(ctx, slot, bindings),
     options: slot.options.slice(0, OPTIONS_SHOWN).map((option) => ({
       id: option.id,
-      name: content(ctx, option.name, NAME_LIMIT51),
+      name: content(ctx, option.name, NAME_LIMIT52),
       rows: option.rows
     })),
     options_total: slot.options.length
@@ -97516,7 +97908,7 @@ function regenerateSingleFeederColumn(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT52 = 120;
+var NAME_LIMIT53 = 120;
 var VALUE_LIMIT3 = 120;
 var WARNING_LIMIT4 = 200;
 var SAMPLE_SIZE = 10;
@@ -97604,7 +97996,7 @@ async function guessedKind(ctx, projectId, column) {
 }
 function refuseSecret(ctx, column) {
   throw new ToolError("data_column_is_secret", {
-    params: { column: thirdParty(ctx, column, NAME_LIMIT52) }
+    params: { column: thirdParty(ctx, column, NAME_LIMIT53) }
   });
 }
 async function prepare2(ctx, args) {
@@ -97618,9 +98010,9 @@ async function prepare2(ctx, args) {
   if (!feeder.columns.includes(args.column)) {
     throw new ToolError("data_unknown_column", {
       params: {
-        name: thirdParty(ctx, feeder.name, NAME_LIMIT52),
-        column: thirdParty(ctx, args.column, NAME_LIMIT52),
-        columns: feeder.columns.slice(0, COLUMNS_SHOWN7).map((column) => thirdParty(ctx, column, NAME_LIMIT52)).join(", ")
+        name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+        column: thirdParty(ctx, args.column, NAME_LIMIT53),
+        columns: feeder.columns.slice(0, COLUMNS_SHOWN7).map((column) => thirdParty(ctx, column, NAME_LIMIT53)).join(", ")
       }
     });
   }
@@ -97674,14 +98066,14 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
     const { feeder, checked: checked2, hint } = await prepare2(ctx, args);
     const facts = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT52),
-      column: thirdParty(ctx, args.column, NAME_LIMIT52),
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+      column: thirdParty(ctx, args.column, NAME_LIMIT53),
       source: args.source,
       preview: args.preview,
       rows: feeder.record_count,
       settings: checked2.shown === void 0 ? null : thirdParty(ctx, JSON.stringify(checked2.shown), LIMITS2.sentence),
       hint: hint === null ? null : {
-        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
+        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT53),
         guessed: hint.guessed
       }
     };
@@ -97707,8 +98099,8 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
       (part) => part.state === "read" ? part.value.rows : []
     );
     const { sample, hidden } = sampleOf(ctx, feeder, args.column, rows);
-    const name2 = thirdParty(ctx, "preview_rows" in answer ? feeder.name : answer.name, NAME_LIMIT52);
-    const column = thirdParty(ctx, args.column, NAME_LIMIT52);
+    const name2 = thirdParty(ctx, "preview_rows" in answer ? feeder.name : answer.name, NAME_LIMIT53);
+    const column = thirdParty(ctx, args.column, NAME_LIMIT53);
     const data = {
       dataset_id: feeder.id,
       name: name2,
@@ -97719,7 +98111,7 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
       sample,
       sample_hidden: hidden,
       hint: hint === null ? null : {
-        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
+        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT53),
         guessed: hint.guessed
       },
       warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT4)) : []
@@ -97782,7 +98174,7 @@ function regenerateFeeder(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT53 = 120;
+var NAME_LIMIT54 = 120;
 var SHOWN9 = 20;
 var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
   title: "Regenerate a dataset's rows from its recipe",
@@ -97804,7 +98196,7 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
       project_id: projectId,
       feeder_id: datasetIdOf(ctx, args.dataset_id)
     });
-    const name2 = thirdParty(ctx, feeder.name, NAME_LIMIT53);
+    const name2 = thirdParty(ctx, feeder.name, NAME_LIMIT54);
     if (!feeder.has_recipe) throw new ToolError("data_regenerate_no_recipe", { params: { name: name2 } });
     if (args.mode === "expand" && (args.rows ?? 0) <= feeder.record_count) {
       refuseRule("regenerate_expand_above_current");
@@ -97816,7 +98208,7 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
       rows_now: feeder.record_count,
       rows_after: args.rows ?? feeder.record_count,
       recipe: feeder.recipe_summary.slice(0, SHOWN9).map(
-        (item) => `${thirdParty(ctx, item.column_name, NAME_LIMIT53)}: ${thirdParty(ctx, item.generator, LIMITS2.name)}`
+        (item) => `${thirdParty(ctx, item.column_name, NAME_LIMIT54)}: ${thirdParty(ctx, item.generator, LIMITS2.name)}`
       ),
       recipe_count: feeder.recipe_summary.length
     };
@@ -97831,11 +98223,11 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
     const feeder = args.mode === "expand" ? await expandFeeder(ctx, path, { target_rows: args.rows ?? facts.rows_after }) : await regenerateFeeder(ctx, path, args.rows === void 0 ? {} : { rows: args.rows });
     const data = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT54),
       mode: args.mode,
       rows_before: facts.rows_now,
       rows: feeder.record_count,
-      columns: feeder.columns.slice(0, SHOWN9).map((column) => thirdParty(ctx, column, NAME_LIMIT53)),
+      columns: feeder.columns.slice(0, SHOWN9).map((column) => thirdParty(ctx, column, NAME_LIMIT54)),
       columnCount: feeder.columns.length
     };
     return {
@@ -97869,7 +98261,7 @@ function restorePreviousFeederContent(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT54 = 120;
+var NAME_LIMIT55 = 120;
 var COLUMNS_SHOWN8 = 20;
 var dataRestoreDataset = moduleTool(DATA_RESTORE_DATASET, {
   title: "Restore a dataset's previous content",
@@ -97885,9 +98277,9 @@ var dataRestoreDataset = moduleTool(DATA_RESTORE_DATASET, {
     });
     const data = {
       dataset_id: datasetId,
-      name: content(ctx, feeder.name, NAME_LIMIT54),
+      name: content(ctx, feeder.name, NAME_LIMIT55),
       rows: feeder.record_count,
-      columns: feeder.columns.slice(0, COLUMNS_SHOWN8).map((column) => content(ctx, column, NAME_LIMIT54)),
+      columns: feeder.columns.slice(0, COLUMNS_SHOWN8).map((column) => content(ctx, column, NAME_LIMIT55)),
       columnCount: feeder.columns.length,
       manuallyEdited: feeder.manually_edited
     };
@@ -98139,7 +98531,7 @@ function renderRunDelete(data, t) {
 }
 
 // src/render/run/get.ts
-var minute5 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute6 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function loadOf3(workload, t) {
   const users = workload.vusers === null ? "?" : num(workload.vusers, t.locale);
   const ramp = workload.ramp === null ? "" : t("run_get.ramp", { seconds: num(workload.ramp, t.locale) });
@@ -98162,7 +98554,7 @@ function renderGet(data, t) {
   }
   if (data.workload !== null) rows.push([t("run_get.label.load"), loadOf3(data.workload, t)]);
   if (data.profileId !== null) rows.push([t("run_get.label.profile"), data.profileId]);
-  if (data.startedAt !== null) rows.push([t("run_get.label.started"), minute5(data.startedAt)]);
+  if (data.startedAt !== null) rows.push([t("run_get.label.started"), minute6(data.startedAt)]);
   if (data.durationS !== null) {
     rows.push([t("run_get.label.lasted"), `${num(Math.round(data.durationS), t.locale)} s`]);
   } else if (data.loadWindow === "unavailable") {
@@ -98671,7 +99063,7 @@ var runGetUsage = moduleTool(RUN_GET_USAGE, {
 });
 
 // src/render/run/list.ts
-var minute6 = (at) => at === null ? "\u2014" : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
+var minute7 = (at) => at === null ? "\u2014" : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
 function headlineOf(row3, t) {
   const h = row3.headline;
   if (h === void 0 || h === null) return null;
@@ -98701,7 +99093,7 @@ function renderList2(data, t) {
   const head = columns(
     data.items.map((row3) => [
       row3.run,
-      minute6(row3.createdAt),
+      minute7(row3.createdAt),
       t(`run.status.${row3.status}`),
       row3.environment ?? "\u2014"
     ])
@@ -98824,7 +99216,8 @@ async function seriesOf2(ctx, projectId, executions, results, target) {
       // the stored result's counts are the run's final ones; the run's own are the fallback
       ko: result?.ko_count ?? execution.ko_count,
       requests: result?.total_requests ?? execution.total_requests,
-      verdict: execution.sla_verdict?.status ?? null
+      // a run that was not judged has no pass/fail verdict to plot
+      verdict: execution.sla_verdict?.status === "not_judged" ? null : execution.sla_verdict?.status ?? null
     };
   });
   let baselineId = null;
@@ -99036,7 +99429,7 @@ function renderRunPlan(data, t) {
 }
 
 // src/tools/run/plan.ts
-var NAME_LIMIT55 = 120;
+var NAME_LIMIT56 = 120;
 var MAX_USERS2 = 1e6;
 var runPlan = moduleTool(RUN_PLAN, {
   title: "Load profiles",
@@ -99090,9 +99483,9 @@ var runPlan = moduleTool(RUN_PLAN, {
     );
     const data = {
       // names from the backend are shown masked, their secrets registered (FIX-76)
-      target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT55) },
+      target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT56) },
       environment: {
-        name: content(ctx, state.name, NAME_LIMIT55),
+        name: content(ctx, state.name, NAME_LIMIT56),
         protected: state.protected,
         caps: state.caps
       },
@@ -99185,7 +99578,7 @@ var workloadInput = strictObject({
   thresholds: array(record(string2(), unknown())).max(20).optional(),
   production: record(string2(), unknown()).optional()
 });
-var NAME_LIMIT56 = 120;
+var NAME_LIMIT57 = 120;
 function storedLoad(saved8) {
   const stored = saved8.workload;
   if (stored === null || stored === void 0) return null;
@@ -99248,7 +99641,7 @@ function loadFacts(ctx, workload) {
 }
 var unchangedData2 = (ctx, saved8) => ({
   saved_run_id: saved8.id,
-  name: thirdParty(ctx, saved8.name, NAME_LIMIT56),
+  name: thirdParty(ctx, saved8.name, NAME_LIMIT57),
   created: false,
   changed: [],
   undo: "none"
@@ -99290,7 +99683,7 @@ var runSave = moduleTool(RUN_SAVE, {
     if (partsOf(changes2).length === 0) return { unchanged: unchangedData2(ctx, saved8) };
     if (!scheduled(saved8) || !touchesTheStart(changes2)) return { proceed: true };
     const facts = {
-      name: thirdParty(ctx, saved8.name, NAME_LIMIT56),
+      name: thirdParty(ctx, saved8.name, NAME_LIMIT57),
       saved_run_id: saved8.id,
       cron: thirdPartyOrNull(ctx, saved8.cron_expression, LIMITS2.word),
       ...changes2.workload && args.workload !== void 0 ? {
@@ -99335,7 +99728,7 @@ var runSave = moduleTool(RUN_SAVE, {
       });
       const data2 = {
         saved_run_id: created3.id,
-        name: thirdParty(ctx, created3.name, NAME_LIMIT56),
+        name: thirdParty(ctx, created3.name, NAME_LIMIT57),
         created: true,
         changed: [],
         undo: "removal"
@@ -99396,7 +99789,7 @@ var runSave = moduleTool(RUN_SAVE, {
     const clean = !ctx.secrets.containsSecret(undoArgs);
     const data = {
       saved_run_id: updated.id,
-      name: thirdParty(ctx, updated.name, NAME_LIMIT56),
+      name: thirdParty(ctx, updated.name, NAME_LIMIT57),
       created: false,
       changed: parts,
       undo: !restorable || !clean ? "withheld" : "values"
@@ -99649,25 +100042,6 @@ var runSaveProfile = moduleTool(RUN_SAVE_PROFILE, {
   render: renderSaveProfile
 });
 
-// src/render/traffic/time.ts
-var parsed = (iso) => {
-  const at = Date.parse(iso);
-  return Number.isNaN(at) ? null : new Date(at).toISOString();
-};
-function day4(iso) {
-  return parsed(iso)?.slice(0, 10) ?? inline(iso, 32);
-}
-function minute7(iso) {
-  const at = parsed(iso);
-  return at === null ? inline(iso, 32) : `${at.slice(0, 10)} ${at.slice(11, 16)} UTC`;
-}
-function span(startIso, endIso) {
-  const start = parsed(startIso);
-  const end = parsed(endIso);
-  if (start === null || end === null) return `${minute7(startIso)} \u2013 ${minute7(endIso)}`;
-  return start.slice(0, 10) === end.slice(0, 10) ? `${start.slice(0, 10)} ${start.slice(11, 16)}\u2013${end.slice(11, 16)} UTC` : `${start.slice(0, 10)} ${start.slice(11, 16)} \u2013 ${end.slice(0, 10)} ${end.slice(11, 16)} UTC`;
-}
-
 // src/render/run/setSchedule.ts
 function cardViewSetSchedule(facts, t, volatile) {
   const { sets_cron: sets, current } = facts;
@@ -99680,7 +100054,7 @@ function cardViewSetSchedule(facts, t, volatile) {
       cronLine,
       ...sets !== null && facts.paused === null ? [t("run_set_schedule.card.enables")] : [],
       ...facts.paused === null ? [] : [t(`run_set_schedule.card.paused.${facts.paused ? "yes" : "no"}`)],
-      ...typeof next === "string" ? [t("run_set_schedule.card.next", { at: minute7(next) })] : []
+      ...typeof next === "string" ? [t("run_set_schedule.card.next", { at: minute4(next) })] : []
     ],
     cost: t("run_set_schedule.card.cost"),
     undo: t("run_set_schedule.card.undo")
@@ -99696,7 +100070,7 @@ function renderSetSchedule(data, t) {
   const head = data.state === "cleared" ? t("run_set_schedule.cleared", { name: data.name }) : data.state === "paused" ? t("run_set_schedule.paused", { name: data.name, cron: data.cron ?? "" }) : data.next_run_at === null ? t("run_set_schedule.scheduled_unknown", { name: data.name, cron: data.cron ?? "" }) : t("run_set_schedule.scheduled", {
     name: data.name,
     cron: data.cron ?? "",
-    next: minute7(data.next_run_at)
+    next: minute4(data.next_run_at)
   });
   if (data.undo === void 0 || undoValuesText(data.undo) === "") return head;
   const asks = data.undo.cron !== void 0 && data.undo.cron !== "" || data.undo.paused === false;
@@ -99800,7 +100174,7 @@ var SCHEDULE_CODES = {
   over: "run_schedule_over_limits",
   unreadable: "run_schedule_unreadable"
 };
-var NAME_LIMIT57 = 120;
+var NAME_LIMIT58 = 120;
 var isLowered2 = (args) => args.cron === "" && args.paused === void 0 || args.paused === true && args.cron === void 0;
 function wantedOf3(ctx, args) {
   const { cron, paused } = args;
@@ -99827,11 +100201,11 @@ function factsOf3(ctx, weighed, wanted) {
   const currentCron = saved8.cron_expression === null ? null : content(ctx, saved8.cron_expression, 100);
   return {
     saved_run_id: saved8.id,
-    name: content(ctx, saved8.name, NAME_LIMIT57),
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT57) },
+    name: content(ctx, saved8.name, NAME_LIMIT58),
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT58) },
     origin: originOf2(ctx, saved8.target_base_url),
     environment: {
-      name: content(ctx, environment.name, NAME_LIMIT57),
+      name: content(ctx, environment.name, NAME_LIMIT58),
       protected: environment.protected,
       caps
     },
@@ -99891,7 +100265,7 @@ var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
       const undo = undoOf2(ctx, before, after, wanted);
       return {
         saved_run_id: after.id,
-        name: content(ctx, after.name, NAME_LIMIT57),
+        name: content(ctx, after.name, NAME_LIMIT58),
         cron: after.cron_expression === null ? null : content(ctx, after.cron_expression, 100),
         schedule_enabled: after.schedule_enabled,
         paused: after.paused,
@@ -100910,7 +101284,7 @@ var MAX_FAILED = 20;
 var DEFAULT_FAILED = 5;
 var MAX_LISTED = 100;
 var DEFAULT_LISTED = 30;
-var NAME_LIMIT58 = 300;
+var NAME_LIMIT59 = 300;
 function withinLimit(requests2) {
   let left = DATA_BODIES_LIMIT;
   const keep2 = (body2) => {
@@ -100976,7 +101350,7 @@ var resultsGetTraces = moduleTool(RESULTS_GET_TRACES, {
         requests: [],
         rows: traces.map((trace) => ({
           id: trace.id,
-          name: thirdParty(ctx, trace.name, NAME_LIMIT58),
+          name: thirdParty(ctx, trace.name, NAME_LIMIT59),
           method: trace.method,
           status: trace.status,
           durationMs: trace.durationMs
@@ -101238,8 +101612,8 @@ function cardViewTrafficDelete(facts, t) {
       t(
         facts.last_used === null || facts.last_used === void 0 ? "traffic_delete.card.token_never_used" : "traffic_delete.card.token_used",
         {
-          created: day4(facts.created ?? ""),
-          used: day4(facts.last_used ?? "")
+          created: day3(facts.created ?? ""),
+          used: day3(facts.last_used ?? "")
         }
       )
     );
@@ -101267,12 +101641,12 @@ function counted2(count2, shown5, t) {
 function tokenLine(token, t) {
   const parts = [
     t("traffic_get_push_setup.token", { label: token.label, prefix: token.prefix }),
-    t("traffic_get_push_setup.token_created", { day: day4(token.created_at) })
+    t("traffic_get_push_setup.token_created", { day: day3(token.created_at) })
   ];
   if (token.revoked_at !== null) {
-    parts.push(t("traffic_get_push_setup.token_revoked", { day: day4(token.revoked_at) }));
+    parts.push(t("traffic_get_push_setup.token_revoked", { day: day3(token.revoked_at) }));
   } else if (token.last_used_at !== null) {
-    parts.push(t("traffic_get_push_setup.token_used", { at: minute7(token.last_used_at) }));
+    parts.push(t("traffic_get_push_setup.token_used", { at: minute4(token.last_used_at) }));
   } else {
     parts.push(t("traffic_get_push_setup.token_unused"));
   }
@@ -101313,9 +101687,9 @@ function renderGetPushSetup(data, t) {
       t("traffic_get_push_setup.runs", {
         counted: counted2(runs.count, runs.items.length, t),
         runs: runs.items.map(
-          (run) => run.target === null ? t("traffic_get_push_setup.run", { run: run.run, at: minute7(run.start) }) : t("traffic_get_push_setup.run_on", {
+          (run) => run.target === null ? t("traffic_get_push_setup.run", { run: run.run, at: minute4(run.start) }) : t("traffic_get_push_setup.run_on", {
             run: run.run,
-            at: minute7(run.start),
+            at: minute4(run.start),
             target: run.target
           })
         ).join("; ")
@@ -101953,7 +102327,7 @@ function listIngestTokens(ctx, path) {
 }
 var TEXT_LIMIT23 = 300;
 var COMMAND_LIMIT = 400;
-var NAME_LIMIT59 = 120;
+var NAME_LIMIT60 = 120;
 var URL_LIMIT = 200;
 var SCRIPTS_SHOWN = 10;
 var WINDOWS_SHOWN = 10;
@@ -101981,7 +102355,7 @@ async function readTokens(ctx, path) {
 function tokenOf(ctx, token) {
   return {
     id: token.id,
-    label: content(ctx, token.label, NAME_LIMIT59),
+    label: content(ctx, token.label, NAME_LIMIT60),
     prefix: content(ctx, token.prefix, 16),
     created_at: token.created_at,
     last_used_at: token.last_used_at ?? null,
@@ -102002,7 +102376,7 @@ function dataOf4(ctx, projectId, recipe, tokens) {
     warning: text12(ctx, recipe.warning),
     command: text12(ctx, recipe.curl, COMMAND_LIMIT) ?? "",
     scripts: (recipe.scripts ?? []).slice(0, SCRIPTS_SHOWN).map((script) => ({
-      name: content(ctx, script.name, NAME_LIMIT59),
+      name: content(ctx, script.name, NAME_LIMIT60),
       purpose: content(ctx, script.purpose, TEXT_LIMIT23),
       command: text12(ctx, script.command, COMMAND_LIMIT) ?? "",
       lines: script.script.split("\n").filter((line2) => line2 !== "").length
@@ -102078,7 +102452,7 @@ function qualityText(item, t) {
   return parts.join(", ");
 }
 function itemLines3(item, index, t) {
-  const window = item.window_end === "" ? minute7(item.window_start) : span(item.window_start, item.window_end);
+  const window = item.window_end === "" ? minute4(item.window_start) : span(item.window_start, item.window_end);
   return [
     `${String(index + 1)}. ${window}, ${arrival(item, t)}: ${t("traffic_list_snapshots.counts", {
       unit: t(`traffic_list_snapshots.unit.${item.unit}`),
@@ -102239,7 +102613,7 @@ function getSnapshot(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT60 = 120;
+var NAME_LIMIT61 = 120;
 var QUERY_LIMIT = 300;
 var INTERVALS_SHOWN = 10;
 var SUMMARY_ROUTES = 50;
@@ -102250,7 +102624,7 @@ function seriesOf3(ctx, series, withValues) {
     const points = one.points ?? [];
     const counts = points.map((point) => point.count).filter((count2) => count2 !== null && count2 !== void 0);
     const item = {
-      route: one.route == null ? null : content(ctx, one.route, NAME_LIMIT60),
+      route: one.route == null ? null : content(ctx, one.route, NAME_LIMIT61),
       points: points.length,
       min: counts.length === 0 ? null : Math.min(...counts),
       max: counts.length === 0 ? null : Math.max(...counts),
@@ -102285,15 +102659,15 @@ function dataOf5(ctx, detail2, mode) {
     quality: unusable.length > 0 || (quality.unusable ?? 0) > 0 ? "unusable" : gaps.length > 0 || (quality.gaps ?? 0) > 0 ? "gaps" : "complete",
     created_at: detail2.created_at,
     channel: detail2.channel,
-    token_label: detail2.token_label == null ? null : content(ctx, detail2.token_label, NAME_LIMIT60),
+    token_label: detail2.token_label == null ? null : content(ctx, detail2.token_label, NAME_LIMIT61),
     window_start: detail2.window_start,
     window_end: detail2.window_end,
     bucket_seconds: detail2.bucket_seconds,
     unit: detail2.unit,
-    timezone: content(ctx, detail2.timezone, NAME_LIMIT60),
-    entry_route: detail2.entry_route == null ? null : content(ctx, detail2.entry_route, NAME_LIMIT60),
+    timezone: content(ctx, detail2.timezone, NAME_LIMIT61),
+    entry_route: detail2.entry_route == null ? null : content(ctx, detail2.entry_route, NAME_LIMIT61),
     source: {
-      kind: content(ctx, detail2.source.kind, NAME_LIMIT60),
+      kind: content(ctx, detail2.source.kind, NAME_LIMIT61),
       query: detail2.source.query == null || detail2.source.query.trim() === "" ? null : content(ctx, detail2.source.query, QUERY_LIMIT)
     },
     counts: {
@@ -102313,7 +102687,7 @@ function dataOf5(ctx, detail2, mode) {
       items: windows.slice(0, INTERVALS_SHOWN).map((window) => ({
         start: window.start,
         end: window.end,
-        reason: content(ctx, window.reason, NAME_LIMIT60)
+        reason: content(ctx, window.reason, NAME_LIMIT61)
       }))
     },
     session_profile: profile === null ? null : {
@@ -102450,7 +102824,7 @@ function listIngestTokens2(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT61 = 100;
+var NAME_LIMIT62 = 100;
 var LONG_PREFIX = 14;
 var FILE_PREFIX = "traffic-push-";
 var SAFE_ID = /^[0-9a-fA-F-]{36}$/u;
@@ -102460,10 +102834,10 @@ async function assess7(ctx, projectId, name2) {
   const active = (list8.tokens ?? []).filter((token) => token.revoked_at == null);
   if (active.some((token) => key(token.label) === key(name2))) {
     throw new ToolError("traffic_token_name_taken", {
-      params: { name: content(ctx, name2.trim(), NAME_LIMIT61) }
+      params: { name: content(ctx, name2.trim(), NAME_LIMIT62) }
     });
   }
-  return { name: content(ctx, name2.trim(), NAME_LIMIT61), active: active.length };
+  return { name: content(ctx, name2.trim(), NAME_LIMIT62), active: active.length };
 }
 async function revoke(ctx, projectId, tokenId) {
   try {
@@ -102556,7 +102930,7 @@ var trafficCreateToken = moduleTool(TRAFFIC_CREATE_TOKEN, {
 });
 
 // src/tools/traffic/importSnapshot.ts
-import { createHash as createHash19 } from "node:crypto";
+import { createHash as createHash20 } from "node:crypto";
 import { extname as extname2 } from "node:path";
 
 // src/render/traffic/importSnapshot.ts
@@ -102750,7 +103124,7 @@ async function prepare3(ctx, args) {
       file: thirdParty(ctx, shown5, 260),
       format,
       size: bytes3.length,
-      sha256: createHash19("sha256").update(bytes3).digest("hex"),
+      sha256: createHash20("sha256").update(bytes3).digest("hex"),
       packet,
       settings: Object.keys(mapping).length === 0 ? null : thirdParty(ctx, JSON.stringify(mapping), SETTINGS_LIMIT)
     },
@@ -102990,7 +103364,7 @@ function getTrafficSamples(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT62 = 80;
+var NAME_LIMIT63 = 80;
 var FIELDS_SHOWN = 40;
 var COLUMNS_SHOWN9 = 20;
 var DEPTH = 4;
@@ -103015,7 +103389,7 @@ function fieldsOf(ctx, value2, prefix, depth, out) {
   }
   if (typeof value2 === "object" && value2 !== null) {
     for (const [key2, inner] of Object.entries(value2)) {
-      const name2 = content(ctx, key2, NAME_LIMIT62);
+      const name2 = content(ctx, key2, NAME_LIMIT63);
       const path = prefix === "" ? name2 : `${prefix}.${name2}`;
       if (typeof inner === "object" && inner !== null && depth < DEPTH) {
         fieldsOf(ctx, inner, path, depth + 1, out);
@@ -103032,9 +103406,9 @@ function sampleOf2(ctx, samples) {
   const header2 = (samples.csv ?? "").split(/\r?\n/u)[0] ?? "";
   const title = samples.packet_schema?.title;
   return {
-    schema_title: typeof title === "string" && title !== "" ? content(ctx, title, NAME_LIMIT62) : null,
+    schema_title: typeof title === "string" && title !== "" ? content(ctx, title, NAME_LIMIT63) : null,
     fields: fields3,
-    csv_columns: header2.split(",").map((column) => column.trim()).filter((column) => column !== "").slice(0, COLUMNS_SHOWN9).map((column) => content(ctx, column, NAME_LIMIT62))
+    csv_columns: header2.split(",").map((column) => column.trim()).filter((column) => column !== "").slice(0, COLUMNS_SHOWN9).map((column) => content(ctx, column, NAME_LIMIT63))
   };
 }
 function itemOf11(ctx, snapshot) {
@@ -103043,16 +103417,16 @@ function itemOf11(ctx, snapshot) {
     id: snapshot.id,
     created_at: snapshot.created_at,
     channel: snapshot.channel,
-    token_label: snapshot.token_label == null ? null : content(ctx, snapshot.token_label, NAME_LIMIT62),
+    token_label: snapshot.token_label == null ? null : content(ctx, snapshot.token_label, NAME_LIMIT63),
     window_start: snapshot.window_start,
     window_end: snapshot.window_end,
     bucket_seconds: snapshot.bucket_seconds,
     unit: snapshot.unit,
-    timezone: content(ctx, snapshot.timezone, NAME_LIMIT62),
+    timezone: content(ctx, snapshot.timezone, NAME_LIMIT63),
     routes: snapshot.routes_count ?? 0,
     rows: snapshot.rows_count ?? 0,
     total_count: quality.total_count ?? 0,
-    source_kind: content(ctx, snapshot.source.kind, NAME_LIMIT62),
+    source_kind: content(ctx, snapshot.source.kind, NAME_LIMIT63),
     quality: {
       buckets: quality.buckets ?? 0,
       gaps: quality.gaps ?? 0,
@@ -103968,7 +104342,7 @@ function deleteBaseValidator(ctx, path) {
     path
   });
 }
-var NAME_LIMIT63 = 120;
+var NAME_LIMIT64 = 120;
 var FINISHED4 = /* @__PURE__ */ new Set(["completed", "failed", "cancelled"]);
 var KINDS2 = [
   "flow",
@@ -103981,7 +104355,7 @@ var KINDS2 = [
   "catalog_assertion_type"
 ];
 async function factsOf4(ctx, projectId, kind2, id) {
-  const shown5 = (text13) => thirdParty(ctx, text13, NAME_LIMIT63);
+  const shown5 = (text13) => thirdParty(ctx, text13, NAME_LIMIT64);
   switch (kind2) {
     case "flow": {
       const flow = await getTestFlow(ctx, { flow_id: id });
@@ -104144,7 +104518,7 @@ var functionalSuggestTestTypes = moduleTool(FUNCTIONAL_SUGGEST_TEST_TYPES, {
 });
 
 // src/tools/functional/generateTestTypes.ts
-var NAME_LIMIT64 = 120;
+var NAME_LIMIT65 = 120;
 var SHOWN10 = 20;
 var functionalGenerateTestTypes = moduleTool(FUNCTIONAL_GENERATE_TEST_TYPES, {
   title: "Generate the missing base test types",
@@ -104181,7 +104555,7 @@ var functionalGenerateTestTypes = moduleTool(FUNCTIONAL_GENERATE_TEST_TYPES, {
     }
     const facts = {
       missing: missing.length,
-      names: missing.slice(0, SHOWN10).map((type) => thirdParty(ctx, type.name, NAME_LIMIT64)),
+      names: missing.slice(0, SHOWN10).map((type) => thirdParty(ctx, type.name, NAME_LIMIT65)),
       ...categories.length === 0 ? {} : { categories: thirdParty(ctx, categories.join(", "), 300) }
     };
     return { facts };
@@ -104977,7 +105351,7 @@ function restoreVersion(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT65 = 120;
+var NAME_LIMIT66 = 120;
 async function explainMissingFlow(ctx) {
   const docs = fromState(ctx, "ids.docs_id");
   try {
@@ -105011,12 +105385,12 @@ var functionalRestoreFlow = moduleTool(FUNCTIONAL_RESTORE_FLOW, {
     const appeared = after.filter((entry) => !known.has(entry.id));
     const [snapshot] = [...appeared].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const kept2 = snapshot === void 0 ? null : snapshot.version;
-    const shown5 = kept2 === null ? null : content(ctx, kept2, NAME_LIMIT65);
+    const shown5 = kept2 === null ? null : content(ctx, kept2, NAME_LIMIT66);
     const undoable = kept2 !== null && ctx.secrets.scrub(kept2) === kept2 && shown5 === kept2;
     const data = {
       flow_id: flowId,
-      name: content(ctx, flow.name, NAME_LIMIT65),
-      version: content(ctx, args.version, NAME_LIMIT65),
+      name: content(ctx, flow.name, NAME_LIMIT66),
+      version: content(ctx, args.version, NAME_LIMIT66),
       snapshot: shown5,
       blocks: flow.blocks_count,
       undoable
@@ -105308,7 +105682,7 @@ function updateAssertionType(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT66 = 120;
+var NAME_LIMIT67 = 120;
 var UNDO_LIMIT2 = 2e4;
 var FIELDS3 = {
   catalog_test_type: [
@@ -105398,7 +105772,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
       if (args.name === void 0 || missing) refuseRule("catalog_new_needs");
       const facts2 = {
         kind: args.kind,
-        name: thirdParty(ctx, args.name, NAME_LIMIT66),
+        name: thirdParty(ctx, args.name, NAME_LIMIT67),
         created: true,
         builtin: false,
         fields: wanted.map(([key2, value2]) => factOf(ctx, key2, value2))
@@ -105410,7 +105784,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     const id = args.entry_id.toLowerCase();
     const before = await readEntry3(ctx, args.kind, id);
     const changed2 = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
-    const name2 = thirdParty(ctx, before.name, NAME_LIMIT66);
+    const name2 = thirdParty(ctx, before.name, NAME_LIMIT67);
     if (changed2.length === 0) {
       const data = {
         kind: args.kind,
@@ -105440,7 +105814,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     if (args.entry_id === void 0) {
       const named3 = { ...body2, name: args.name ?? "" };
       const created3 = args.kind === "catalog_test_type" ? await createBaseTestType(ctx, named3) : args.kind === "catalog_validator" ? await createBaseValidator(ctx, named3) : await createAssertionType(ctx, named3);
-      const name3 = thirdParty(ctx, created3.name, NAME_LIMIT66);
+      const name3 = thirdParty(ctx, created3.name, NAME_LIMIT67);
       const data2 = {
         kind: args.kind,
         entry_id: created3.id,
@@ -105836,7 +106210,7 @@ function updateTestType(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT67 = 120;
+var NAME_LIMIT68 = 120;
 var SHOWN11 = 20;
 var MAX_ITEMS3 = 50;
 var UNDO_LIMIT4 = 2e4;
@@ -105938,7 +106312,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
       const items = itemsOf(args.source, args.items);
       const names4 = args.source === "catalog" ? new Map((await listBaseTestTypes(ctx)).test_types.map((type) => [type.id, type.name])) : /* @__PURE__ */ new Map();
       const shown5 = items.slice(0, SHOWN11).map((item) => ({
-        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT67),
+        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT68),
         fields: item.fields.map(([field3, value2]) => factOf(ctx, field3, value2))
       }));
       const facts2 = {
@@ -105955,7 +106329,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
     if (wanted.length === 0) refuseRule("test_types_nothing");
     const id = args.test_type_id.toLowerCase();
     const before = await getTestType(ctx, { ...path, test_type_id: id });
-    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT67);
+    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT68);
     const now = before;
     const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND[field3] ?? field3])
@@ -106002,7 +106376,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
         for (const [index, item] of items.entries()) {
           const priority = base3 + index + 1;
           const created3 = args.source === "custom" ? await addTestType(ctx, path, customBody(item, priority)) : await acceptSuggestion(ctx, path, acceptBody(item, priority));
-          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT67) });
+          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT68) });
         }
       }
       const only = saved8.length === 1 ? saved8[0] : void 0;
@@ -106150,7 +106524,7 @@ function updateValidator(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT68 = 120;
+var NAME_LIMIT69 = 120;
 var SHOWN12 = 20;
 var MAX_ITEMS4 = 50;
 var UNDO_LIMIT5 = 2e4;
@@ -106259,7 +106633,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
       const items = itemsOf2(args.source, args.items);
       const names4 = args.source === "catalog" ? new Map((await listBaseValidators(ctx)).validators.map((type) => [type.id, type.name])) : /* @__PURE__ */ new Map();
       const shown5 = items.slice(0, SHOWN12).map((item) => ({
-        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT68),
+        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT69),
         fields: item.fields.map(([field3, value2]) => factOf(ctx, field3, value2))
       }));
       const facts2 = {
@@ -106276,7 +106650,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
     if (wanted.length === 0) refuseRule("validators_nothing");
     const id = args.validator_id.toLowerCase();
     const before = await getValidator(ctx, { ...path, validator_id: id });
-    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT68);
+    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT69);
     const now = before;
     const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND2[field3] ?? field3])
@@ -106323,7 +106697,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
         for (const [index, item] of items.entries()) {
           const priority = base3 + index + 1;
           const created3 = await addValidator(ctx, path, addBody(item, priority));
-          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT68) });
+          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT69) });
         }
       }
       const only = saved8.length === 1 ? saved8[0] : void 0;
@@ -106458,7 +106832,7 @@ function discoverValidators(ctx, path) {
   );
 }
 var SHOWN13 = 20;
-var NAME_LIMIT69 = 120;
+var NAME_LIMIT70 = 120;
 var TEXT_LIMIT25 = 600;
 var PARAMS_LIMIT = 800;
 var functionalSuggestValidators = moduleTool(FUNCTIONAL_SUGGEST_VALIDATORS, {
@@ -106478,8 +106852,8 @@ var functionalSuggestValidators = moduleTool(FUNCTIONAL_SUGGEST_VALIDATORS, {
   async run(ctx) {
     const answer = await discoverValidators(ctx, { project_id: projectIdOf(ctx, void 0) });
     const proposals = answer.proposals.slice(0, SHOWN13).map((item) => ({
-      name: thirdParty(ctx, item.name, NAME_LIMIT69),
-      display_name: thirdParty(ctx, item.display_name, NAME_LIMIT69),
+      name: thirdParty(ctx, item.name, NAME_LIMIT70),
+      display_name: thirdParty(ctx, item.display_name, NAME_LIMIT70),
       description: thirdParty(ctx, item.description, TEXT_LIMIT25),
       template: thirdParty(ctx, item.template, TEXT_LIMIT25),
       params: thirdParty(ctx, JSON.stringify(item.params), PARAMS_LIMIT),
@@ -107110,8 +107484,8 @@ function repositoryLine(data, t) {
   return t("github_get_status.repository", { url: data.repository, where });
 }
 function syncLine(data, t) {
-  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute7(data.last_synced_at) }) : t("github_get_status.last_commit", {
-    at: minute7(data.last_synced_at),
+  const last = data.last_synced_at === null ? "" : data.last_commit === null ? t("github_get_status.last", { at: minute4(data.last_synced_at) }) : t("github_get_status.last_commit", {
+    at: minute4(data.last_synced_at),
     commit: data.last_commit
   });
   return t("github_get_status.sync", {
@@ -107126,7 +107500,7 @@ function syncLine(data, t) {
 function entryLine(entry, t) {
   const detail2 = !entry.ok ? "" : `: ${t.plural("github_get_status.files", entry.files, { count: num(entry.files, t.locale) })}${entry.commit === null ? "" : `, ${t("github_get_status.commit", { commit: entry.commit })}`}`;
   const message2 = entry.message === null ? "" : ` \u2014 ${entry.message}`;
-  return `  ${minute7(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
+  return `  ${minute4(entry.at)} ${t(`github_get_status.op.${entry.operation}`)} ${t(
     entry.ok ? "github_get_status.ok" : "github_get_status.failed"
   )}${detail2}${message2}`;
 }
@@ -107166,7 +107540,7 @@ function getSyncHistory(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT70 = 120;
+var NAME_LIMIT71 = 120;
 var URL_LIMIT2 = 200;
 var MESSAGE_LIMIT6 = 200;
 var COMMIT = /^[0-9a-f]{7,40}$/iu;
@@ -107207,8 +107581,8 @@ function dataOf6(ctx, projectId, status, history, wantsHistory) {
     linked,
     connected: status.connected,
     repository,
-    branch: textOf4(ctx, status.branch, NAME_LIMIT70),
-    hostname: textOf4(ctx, status.hostname, NAME_LIMIT70),
+    branch: textOf4(ctx, status.branch, NAME_LIMIT71),
+    hostname: textOf4(ctx, status.hostname, NAME_LIMIT71),
     sync_status: status.sync_status,
     auto_sync: status.auto_sync_enabled === true,
     webhook_secret: status.has_webhook_secret === true,
@@ -107679,7 +108053,7 @@ var dataCreateAccounts = defineTool({
 
 // src/tools/data/bindings.ts
 var LISTED6 = 10;
-var NAME_LIMIT71 = 120;
+var NAME_LIMIT72 = 120;
 var sameMap = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key2, value2]) => b[key2] === value2);
 function datasetOf3(ctx, datasets, wanted) {
   const name2 = wanted.trim();
@@ -107690,8 +108064,8 @@ function datasetOf3(ctx, datasets, wanted) {
   throw new ToolError(byName.length > 1 ? "dataset_ambiguous" : "dataset_unknown", {
     params: {
       // what the model typed and the names from the backend are shown masked (FIX-74)
-      dataset: content(ctx, name2, NAME_LIMIT71),
-      available: datasets.slice(0, LISTED6).map((item) => content(ctx, item.name, NAME_LIMIT71)).join(", ")
+      dataset: content(ctx, name2, NAME_LIMIT72),
+      available: datasets.slice(0, LISTED6).map((item) => content(ctx, item.name, NAME_LIMIT72)).join(", ")
     }
   });
 }

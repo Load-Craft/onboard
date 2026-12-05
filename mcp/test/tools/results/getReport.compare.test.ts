@@ -4,7 +4,7 @@ import { buildComparison } from '../../../src/report/compare.js';
 import { resultsGetReport } from '../../../src/tools/results/getReport.js';
 import { SHOP_IDS } from '../../golden/index.js';
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
-import { registerResultRoutes } from '../../fake-backend/routes/results.js';
+import { registerResultRoutes, seedBaselinePair } from '../../fake-backend/routes/results.js';
 import type { Fake } from '../../fake-backend/server.js';
 import type { StoredRecord } from '../../fake-backend/store.js';
 import {
@@ -192,7 +192,7 @@ describe('results_get_report compare_to: comparable runs', () => {
       ],
     });
     const text = flat(section((await compare(r)).text));
-    expect(text).toContain('poprzednie wykonanie ograniczył limit środowiska (100 z 2 000)');
+    expect(text).toContain('porównywany run (było) ograniczył limit środowiska (100 z 2 000)');
     expect(text.indexOf('ograniczył')).toBeLessThan(text.indexOf('2 800 ms'));
   });
 });
@@ -306,7 +306,7 @@ describe('results_get_report compare_to: runs that are not comparable', () => {
     setWorkload(r, PREVIOUS, 500);
     loose(r, 'runs').update(PREVIOUS, { status: 'cancelled' });
     const text = flat(section((await compare(r)).text));
-    expect(text).toContain('poprzednie wykonanie anulowano');
+    expect(text).toContain('porównywany run (było) anulowano');
     expect(text).toContain('inny profil');
     expect(text.indexOf('nieporównywalne')).toBeLessThan(text.indexOf('liczb nie zestawiam'));
   });
@@ -351,7 +351,9 @@ describe('results_get_report compare_to: refusals', () => {
     const r = await rig();
     const result = await r.call('results_get_report', { run_id: PERF, compare_to: PERF });
     expect(result.isError).toBe(true);
-    expect(result.text).toContain('compare_to wskazuje ten sam test');
+    expect(result.text).toContain('compare_to wskazuje ten sam run');
+    expect(result.text).toContain('nie ma z czym porównać');
+    expect(result.text).not.toContain('ten sam test');
   });
 
   it('points to wait when the earlier run is still going', async () => {
@@ -417,5 +419,82 @@ describe('buildComparison (the rule, without the tool)', () => {
     expect(data.state).toBe('not_comparable');
     expect(data.differences).toEqual([{ kind: 'unspecified' }]);
     expect(data.rows).toBeUndefined();
+  });
+});
+
+describe('results_get_report compare_to: the baseline', () => {
+  const baseline = (r: ToolRig) =>
+    r.call('results_get_report', { run_id: PERF, compare_to: 'baseline' });
+
+  it('answers with the report and a note when the run is its own baseline, no comparison asked', async () => {
+    const r = await rig();
+    seedBaselinePair(r.fake.store, PERF, PERF);
+    const result = await baseline(r);
+    expect(result.isError, result.text).toBe(false);
+    const text = flat(section(result.text));
+    expect(text).toContain('ten run jest bazą');
+    expect(text).toContain('nie ma z czym porównać');
+    expect(text).toContain('inny run');
+    expect(text).toContain('ustaw inną bazę');
+    expect(text).not.toContain('było');
+    expect(result.text).toMatch(/^werdykt +SLA FAILED/mu);
+    expect(r.fake.calls.filter((call) => call.path.endsWith('/compare'))).toHaveLength(0);
+    expect(result.text).not.toContain('/compare?');
+  });
+
+  it('says it in English', async () => {
+    const r = await rig('en');
+    seedBaselinePair(r.fake.store, PERF, PERF);
+    const result = await baseline(r);
+    expect(result.isError, result.text).toBe(false);
+    const text = flat(section(result.text));
+    expect(text).toContain('this run is the baseline');
+    expect(text).toContain('nothing to compare with');
+    expect(text).toContain('another run');
+    expect(text).toContain('set another baseline');
+  });
+
+  it('names the baseline by handle and date, and which side is "was" and which "is"', async () => {
+    const r = await rig();
+    addPrevious(r, { p95: 2800 });
+    bothSingle(r);
+    seedBaselinePair(r.fake.store, PERF, PREVIOUS);
+    const result = await baseline(r);
+    expect(result.isError, result.text).toBe(false);
+    const text = flat(section(result.text));
+    expect(text).toContain('z bazą e-5d0a7e31 (start 2026-11-22 10:30 UTC)');
+    expect(text).toContain('było = baza');
+    expect(text).toContain('jest = ten run');
+    expect(text).toMatch(/p95 +2 800 ms → 1 120 ms \(−60%\) +poprawa/u);
+  });
+
+  it('names it in English too', async () => {
+    const r = await rig('en');
+    addPrevious(r, { p95: 2800 });
+    bothSingle(r);
+    seedBaselinePair(r.fake.store, PERF, PREVIOUS);
+    const text = flat(section((await baseline(r)).text));
+    expect(text).toContain('with the baseline e-5d0a7e31 (started 2026-11-22 10:30 UTC)');
+    expect(text).toContain('was = baseline');
+    expect(text).toContain('now = this run');
+  });
+
+  it('reads a worse p95 and a worse error rate as a regression, from the baseline to this run', async () => {
+    const r = await rig();
+    addPrevious(r, { p95: 800, ko_count: 0 });
+    bothSingle(r);
+    seedBaselinePair(r.fake.store, PERF, PREVIOUS);
+    const text = section((await baseline(r)).text);
+    expect(text).toMatch(/p95 +800 ms → 1 120 ms \(\+40%\) +regresja/u);
+    expect(text).toMatch(/błędy +0% → 0,6% +regresja/u);
+  });
+
+  it('keeps the plain handle for a run that is not the baseline', async () => {
+    const r = await rig();
+    addPrevious(r, { p95: 2800 });
+    bothSingle(r);
+    const text = flat(section((await compare(r)).text));
+    expect(text).toContain('z e-5d0a7e31; było = e-5d0a7e31, jest = ten run');
+    expect(text).not.toContain('z bazą');
   });
 });

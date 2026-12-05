@@ -10,12 +10,19 @@ import { listActiveRuns, getRunEnvironment } from '../../api/executions.js';
 import { getCompat } from '../../api/status.js';
 import type { ToolContext } from '../../context.js';
 import { plannedDurationSeconds } from '../../profiles/duration.js';
-import type { DryRunBusy, DryRunData, DryRunSlot } from '../../render/views/run.js';
+import type {
+  DryRunBusy,
+  DryRunConsentReason,
+  DryRunData,
+  DryRunSlot,
+} from '../../render/views/run.js';
 import { createResolver } from '../../resolve/handles.js';
 import { checkData, clampToEnvironment, labelOf, liveRunsOn } from './start.js';
 import { asProfile, type profileSchema } from './saved.js';
 import { settleAll } from '../../http/operation.js';
+import { asksForRun } from '../kit/consent.js';
 import { content } from '../moduleCall.js';
+import { RUN_START } from './meta.generated.js';
 
 /** A name from the backend, as a view shows it. */
 const NAME_LIMIT = 120;
@@ -86,6 +93,14 @@ export async function dryRunStart(
   }));
   const tight = tightest(slots);
 
+  // The question of the real call is decided by the catalog entry of `run_start` (a tool that sends the
+  // load of a run always asks); the protection and the clamping are the extra things the card then shows.
+  const reasons: DryRunConsentReason[] = [
+    ...(asksForRun(RUN_START) ? (['traffic'] as const) : []),
+    ...(environment.protected ? (['protected'] as const) : []),
+    ...(result.clamped ? (['clamped'] as const) : []),
+  ];
+
   return {
     dry_run: true,
     // names from the backend are shown masked, their secrets registered (FIX-76)
@@ -106,7 +121,8 @@ export async function dryRunStart(
     profile_requested: requested,
     profile_effective: effective,
     capped: result.clamped,
-    consent_required: environment.protected || result.clamped,
+    consent_required: reasons.length > 0,
+    consent_reasons: reasons,
     data: {
       needed: tight?.needed ?? null,
       available: tight?.available ?? null,

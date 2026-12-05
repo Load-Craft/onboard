@@ -54,7 +54,13 @@ Read this instruction and execute the described workflow for this project.
 
 ## Codex (OpenAI)
 
-The plugin is for Claude Code. In Codex the preparation skills are installed by copying, as below.
+This repository is also a Codex plugin (`.codex-plugin/`). It brings every skill of `skills/`: the four preparation
+skills work right away; the guiding skill `loadcraft-test` also needs the LoadCraft MCP server, which you add to
+Codex yourself ([Codex section of the plugin guide](../docs/plugin/INSTALL.md#codex)); the commands `status` and
+`doctor` are written for Claude Code (they check its plugin settings and name its tools), so leave them aside in
+Codex. A Codex manifest names one skills folder, so it cannot leave them out without a second copy of the skills.
+
+Only the preparation skills, without the server: copy them, as below.
 
 ```bash
 rm -rf /tmp/onboard

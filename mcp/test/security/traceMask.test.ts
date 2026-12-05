@@ -10,6 +10,7 @@ import {
   maskBody,
   maskText,
   maskUrl,
+  passesLuhn,
 } from '../../src/security/traceMask.js';
 
 const S = 'S3CRET-value-91';
@@ -87,6 +88,136 @@ describe('maskBody', () => {
       path: '/api/v1/products/categories/electronics/accessories',
     });
     expect(maskBody(body)).toEqual({ kind: 'shown', text: body, secrets: [] });
+  });
+
+  describe('a digest is not a secret', () => {
+    const SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const SHA1 = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
+
+    it.each([
+      ['a SHA-256 after "digest"', `built from s1 version 3 (artifact digest ${SHA256}), done`],
+      ['a SHA-256 with its algorithm', `artifact digest sha256:${SHA256}`],
+      ['a SHA-1 after "checksum"', `checksum ${SHA1}`],
+      ['a SHA-256 after "digest:"', `digest: ${SHA256}`],
+    ])('keeps %s', (_name, text) => {
+      expect(maskText(text)).toEqual({ text, secrets: [] });
+    });
+
+    it('still masks the same run of hex when nothing says it is a digest', () => {
+      for (const text of [`value ${SHA256}`, `token ${SHA256}`]) {
+        const masked = maskText(text);
+        expect(masked.text, text).toContain('[redacted]');
+        expect(masked.text, text).not.toContain(SHA256.slice(0, 40));
+      }
+    });
+
+    it.each([
+      ['an API key', `apikey sha256=${SHA256}`],
+      ['a session', `session sha256:${SHA256}`],
+      ['a refresh token', `the refresh token digest ${SHA256}`],
+      ['a secret', `client secret checksum ${SHA1}`],
+      ['a password', `password digest: ${SHA256}`],
+    ])('masks a hash named as a digest of %s: a credential word before the name', (_name, text) => {
+      const masked = maskText(text);
+      expect(masked.text, text).toContain('[redacted]');
+      expect(masked.text, text).not.toContain(SHA1.slice(0, 32));
+      expect(masked.text, text).not.toContain(SHA256.slice(0, 40));
+    });
+
+    it.each([
+      ['a short value after it', 'Zx9QkL3mPw7RtY2vB8nC4dF6gH1jK5sTqW=1x'],
+      ['a long name', `${'a'.repeat(33)}=Zx9QkL3mPw7RtY2vB8nC4dF6gH1jK5sTq`],
+    ])(
+      'reads a generated run with = inside as a name and a value only when the name is a name: %s',
+      (_name, run) => {
+        const masked = maskText(`value ${run} end`);
+        expect(masked.text, run).toContain('[redacted]');
+        expect(masked.text, run).not.toContain('Zx9QkL3mPw7RtY2vB8nC4dF6');
+      },
+    );
+
+    it('does not take a run of another length for a digest', () => {
+      expect(maskText(`artifact digest ${SHA256}ab`).text).toContain('[redacted]');
+    });
+
+    it.each([
+      ['a webhook signature header', `X-Hub-Signature-256: sha256=${SHA256}`],
+      ['an authorization header', `Authorization: sha256=${SHA256}`],
+      ['a token header', `X-Upload-Token: sha256 ${SHA256}`],
+      ['a cookie', `Cookie: sid=sha256=${SHA256}`],
+      ['a signature field of JSON', `{"event":"push","signature":"sha256=${SHA256}"}`],
+    ])(
+      'masks a hash named sha256 in %s: a signature or a credential, not a fingerprint',
+      (_name, text) => {
+        // also as LoadCraft's own documentation, where a plain word after a keyword stays a word
+        for (const documentation of [false, true]) {
+          const masked = maskText(text, { documentation });
+          expect(masked.text, `${text} (documentation: ${String(documentation)})`).not.toContain(
+            SHA256.slice(0, 40),
+          );
+        }
+      },
+    );
+
+    it.each([
+      ['a form', `event=push&signature=sha256%3D${SHA256}`, 'application/x-www-form-urlencoded'],
+      ['JSON', `{"payload":{"x_signature":"sha256=${SHA256}"}}`, 'application/json'],
+      ['plain text', `X-Hub-Signature-256: sha256=${SHA256}`, 'text/plain'],
+    ])(
+      'masks a hash named sha256 in a body of %s that carries it as a signature',
+      (_name, body, type) => {
+        const masked = maskBody(body, type);
+        expect(masked.kind).toBe('shown');
+        expect(masked.kind === 'shown' ? masked.text : '', body).not.toContain(SHA256.slice(0, 40));
+      },
+    );
+
+    it('keeps a digest on its own line next to a line of a signature header', () => {
+      const text = `X-Hub-Signature-256: sha256=${SHA256}\nartifact digest ${SHA1}`;
+      const masked = maskText(text);
+      expect(masked.text).not.toContain(SHA256.slice(0, 40));
+      expect(masked.text).toContain(`artifact digest ${SHA1}`);
+    });
+  });
+
+  describe('card numbers', () => {
+    // test numbers that payment providers publish for their sandboxes: synthetic, never a real card
+    it.each([
+      ['Visa', '4111111111111111'],
+      ['Mastercard', '5555555555554444'],
+      ['American Express', '378282246310005'],
+      ['Diners Club, 14 digits', '30569309025904'],
+    ])('masks a %s test number, alone and after _edit_', (_name, number) => {
+      for (const text of [`card ${number} declined`, `accounts_edit_${number}`]) {
+        const masked = maskText(text);
+        expect(masked.text, text).not.toContain(number);
+        expect(masked.secrets, text).toContain(number);
+      }
+    });
+
+    it('keeps the time stamp a backend gives a copy of a dataset after _edit_ (UTC yyyyMMddHHmmss)', () => {
+      const text = 'the change went to a copy "accounts_edit_20261204200731"';
+      expect(maskText(text)).toEqual({ text, secrets: [] });
+    });
+
+    it('masks 14 digits after _edit_ that read as a time outside 2000 to 2099', () => {
+      // a valid date in the year 3600 that also passes the card check
+      const number = '36000101000006';
+      expect(passesLuhn(number)).toBe(true);
+      const masked = maskText(`accounts_edit_${number}`);
+      expect(masked.text).not.toContain(number);
+    });
+
+    it('masks 14 digits after _edit_ that pass the card check and are no time stamp', () => {
+      // month 13: not a time, and the check digit of a card holds
+      const masked = maskText('accounts_edit_20261304200730');
+      expect(masked.text).not.toContain('20261304200730');
+    });
+
+    it('masks the same 14 digits as the time stamp when _edit_ does not stand before them', () => {
+      const masked = maskText('number 20261204200731');
+      expect(masked.text).not.toContain('20261204200731');
+    });
   });
 
   it.each([

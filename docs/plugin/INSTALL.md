@@ -305,7 +305,10 @@ Codex: see the [Codex section](#codex) (skills plus a manually configured MCP se
 
 ## Codex
 
-The Codex plugin brings the skills. It does not start the MCP server for you: the Codex plugin documentation
+The Codex plugin brings every skill of `skills/`: the four preparation skills, the guiding skill `loadcraft-test`
+and the commands `status` and `doctor`. The two commands are written for Claude Code (they check its plugin settings
+and name its tools); leave them aside in Codex. A Codex manifest names one skills folder, so it cannot leave them out
+without a second copy of the skills. The plugin does not start the MCP server for you: the Codex plugin documentation
 describes no way for a plugin to hand a secret (the API token) to a bundled stdio server, so the manifest
 declares no server and you add the LoadCraft server to Codex yourself. The server is the same
 `mcp/dist/server.mjs` the Claude Code plugin uses.
@@ -338,5 +341,8 @@ declares no server and you add the LoadCraft server to Codex yourself. The serve
 
 4. Restart Codex and check that the `loadcraft` server is listed (`/mcp` in the terminal interface).
 
-The guiding skill asks its questions with `AskUserQuestion` when the tool exists and otherwise as plain text with
-numbered options, so it works in Codex the same way.
+The guiding skill names the tools by their short names; Codex lists them under the name of the server, for the
+server above as `mcp__loadcraft__<tool>` (for example `mcp__loadcraft__run_start`). Its first step, loading the tools
+in one search, is for Claude Code and is skipped in Codex, where the tools are listed from the start. It asks its
+questions with `AskUserQuestion` when the tool exists and otherwise as plain text with numbered options. The commands
+`status` and `doctor` are written for Claude Code.

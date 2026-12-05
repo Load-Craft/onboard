@@ -68,14 +68,14 @@ CLAUDE_CONFIG_DIR=~/.claude-loadcraft-dev claude --settings <repo>/dev/obs/setti
 ```
 
 Co jest w `dev/plugin/`: manifest (kopia produkcyjnego, opcje pluginu pytają o wartości jak zwykle, żadna wartość nie
-trafia do plików), `.mcp.json` z serwerem `lc` wskazującym na `mcp/dist/server.mjs` z tego katalogu, `hooks/`, produkcyjny
+trafia do plików), `mcp/servers.json` z serwerem `lc` wskazującym na `mcp/dist/server.mjs` z tego katalogu, `hooks/`, produkcyjny
 mod (`mod/register.js`, `mod/types`), `skills/` oraz `mcp/dist/demo-backend.mjs` (tryb demonstracyjny). Nazwa pluginu i
 serwera zostają `loadcraft` i `lc`, więc dashboardy (`plugin_loadcraft_lc`) działają bez zmian. Profil deweloperski nie ma
 zainstalowanej wersji produkcyjnej, więc dwie kopie nie działają naraz.
 
-Przełącznik serwera to dwie zmienne w bloku `env` pliku `dev/plugin/.mcp.json`: `LOADCRAFT_OTEL=1` i
+Przełącznik serwera to dwie zmienne w bloku `env` pliku `dev/plugin/mcp/servers.json`: `LOADCRAFT_OTEL=1` i
 `LOADCRAFT_OTEL_ENDPOINT=http://127.0.0.1:4320`. Claude Code nie przekazuje serwerom MCP zmiennych `OTEL_*`, a blok `env`
-w `.mcp.json` jest udokumentowanym sposobem na zmienne serwera, dlatego przełącznik jest tam, a nie w `settings.json`.
+w konfiguracji serwerów MCP jest udokumentowanym sposobem na zmienne serwera, dlatego przełącznik jest tam, a nie w `settings.json`.
 Standardowe `OTEL_*` niczego w serwerze nie włączają. Endpoint spoza pętli zwrotnej serwer odrzuca (log na stderr:
 `telemetry stays off`) i działa bez telemetrii.
 
