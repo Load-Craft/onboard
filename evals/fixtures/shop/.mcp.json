@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "shop-logs": {
+      "type": "http",
+      "url": "https://logs.example.com/mcp"
+    }
+  }
+}

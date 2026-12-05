@@ -1,0 +1,127 @@
+{
+  "tools": [
+    {
+      "name": "data_check_readiness",
+      "title": "Check the test data of a scenario",
+      "description": "Check whether the datasets cover a run of a scenario or composition on an environment. Creates nothing. One row per data slot (auto, missing, pinned, wrong columns, stale binding), what to fix before the test, and the exact calls that fill a slot of plain data; read-only, no model is called and no password is shown. The data hub proposes more with data_suggest_actions.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "description": "Name of a composition or a scenario of the project."
+          },
+          "environment": {
+            "description": "Environment the data is for; default: the default environment.",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["scenario"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_create_accounts",
+      "title": "Create test accounts",
+      "description": "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the server asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, before anything is sent; no argument confirms it. A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Name of a composition or a scenario of the project."
+          },
+          "slot": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Key of the data slot that reads the accounts: the slot key shown in the data plan (data_check_readiness)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000,
+            "description": "How many accounts this provisioning should leave in the dataset (1 to 20000); the same count again finishes an interrupted one."
+          },
+          "environment": {
+            "description": "Environment the accounts are created on; default: the default environment.",
+            "type": "string"
+          },
+          "register_operation": {
+            "description": "The operation of the project's API spec that creates an account (`METHOD:/path` or operation id); only when no flow holds a register request and the user chose one.",
+            "type": "string"
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          },
+          "max_wait_s": {
+            "default": 100,
+            "description": "Seconds the call waits for the accounts; at most 100 (a larger value counts as 100). When it ends first, the result carries the operation handle (<kind>:<id>); pass it to process_wait to keep waiting.",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3600
+          }
+        },
+        "required": ["scenario", "slot", "count"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "data_set_bindings",
+      "title": "Set the datasets of the data slots",
+      "description": "Set the slot-to-dataset bindings of a scenario or composition (whole map replaced; {} clears). For a composition each member scenario that reads a slot gets the pick too, when the dataset has its columns. Sends nothing to the target; data_check_readiness shows the result.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scenario": {
+            "type": "string",
+            "description": "Name of a composition or a scenario of the project."
+          },
+          "bindings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Slot key to dataset (its name or id), the whole map: a slot left out loses its pick, {} clears them all. Copy the map a data result prints; it holds the picks kept so far."
+          },
+          "project": {
+            "description": "Project name or UUID; default: the project this repository is bound to.",
+            "type": "string"
+          }
+        },
+        "required": ["scenario", "bindings"],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    }
+  ]
+}
