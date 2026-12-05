@@ -540,11 +540,28 @@ export type ShopEndpointRow = {
   p90_histogram: number;
   p95_histogram: number;
   p99_histogram: number;
+  /** Exact figures from the run's archived samples; this world archives none, so all are null. */
+  p50: null;
+  p75: null;
+  p90: null;
+  p95: null;
+  p99: null;
+  percentile_source: 'not-measured';
   rps: number;
   error_count: number;
   error_rate: number;
   http_status_counts: Record<string, number>;
 };
+
+/** The exact percentiles of a row of a run that archived no samples. */
+export const NOT_MEASURED_PERCENTILES = {
+  p50: null,
+  p75: null,
+  p90: null,
+  p95: null,
+  p99: null,
+  percentile_source: 'not-measured',
+} as const;
 
 /** An error group from Prometheus. */
 export type ShopErrorGroup = {
@@ -2120,6 +2137,7 @@ function endpointRow(
     p90_histogram: Math.round(p50 + (p95 - p50) * 0.75),
     p95_histogram: p95,
     p99_histogram: p99,
+    ...NOT_MEASURED_PERCENTILES,
     rps: Math.round((total / durationSeconds) * 100) / 100,
     error_count: ko,
     error_rate: ko / total,

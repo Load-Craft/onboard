@@ -3557,7 +3557,7 @@ export interface paths {
         put?: never;
         /**
          * Start background feeder generation
-         * @description Single-feeder path of generate only; selected_data_profile_ids and override_record_count ignored. Model calls draw on the project's daily feeder budget. All failures except project/flow 404 arrive only on WebSocket /ws/gatling-feeder/{run_id}: `gatling-feeder:progress` (current_step prepare→generate→format→save, progress 10/35/70/90), then `gatling-feeder:complete` {run_id, feeder_id, status: completed} or `gatling-feeder:error` {error, recoverable}. Events are not buffered: connect before they fire. No polling endpoint.
+         * @description Single-feeder path of generate only; selected_data_profile_ids and override_record_count ignored. Model calls draw on the project's daily feeder budget. All failures except project/flow 404 arrive only on WebSocket /ws/gatling-feeder/{run_id}: `gatling-feeder:progress` (current_step prepare→generate→format→save, progress 10/35/70/90), then `gatling-feeder:complete` {run_id, feeder_id, status: completed} or `gatling-feeder:error` {error, recoverable}. Progress is not buffered; the terminal frame (complete or error) is replayed once to a socket that connects after it fired. No polling endpoint.
          */
         post: operations["generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post"];
         delete?: never;
@@ -12095,6 +12095,51 @@ export interface components {
             total_validations: number;
             /** Triggered By */
             triggered_by: string | null;
+        };
+        ExecutionEndpointRow: {
+            count: number;
+            /** @description = ko_count */
+            error_count: number;
+            /** @description 0–1 */
+            error_rate: number;
+            /** @description Innermost group() block; '' if none. */
+            group: string;
+            /** @description Keys: status code, 'unknown', or KO limb (no_response, unmet_check, non_http_transport). */
+            http_status_counts: {
+                [key: string]: number;
+            };
+            ko_count: number;
+            /** @description ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
+            max_response_time: number | null;
+            /** @enum {string} */
+            max_source: "raw-samples" | "bucket-estimate" | "not-measured";
+            /** @description ms; exact when percentile_source is raw-samples. */
+            mean_response_time: number;
+            /** @description ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
+            min_response_time: number | null;
+            /** @enum {string} */
+            min_source: "raw-samples" | "bucket-estimate" | "not-measured";
+            name: string;
+            ok_count: number;
+            /** @description p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record). */
+            p50: number | null;
+            /** @description ms; Prometheus histogram_quantile estimate. */
+            p50_histogram: number;
+            p75: number | null;
+            p75_histogram: number;
+            p90: number | null;
+            p90_histogram: number;
+            p95: number | null;
+            p95_histogram: number;
+            p99: number | null;
+            p99_histogram: number;
+            /**
+             * @description raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.
+             * @enum {string}
+             */
+            percentile_source: "raw-samples" | "not-measured";
+            /** @description Null when the run's load window is unmeasured. */
+            rps: number | null;
         };
         /**
          * ExecutionListResponse
@@ -37260,24 +37305,35 @@ export interface operations {
                                 [key: string]: number;
                             };
                             ko_count: number;
-                            /** @description Bucket bound, not a sample. */
+                            /** @description ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
                             max_response_time: number | null;
                             /** @enum {string} */
-                            max_source: "bucket-estimate" | "not-measured";
-                            /** @description ms */
+                            max_source: "raw-samples" | "bucket-estimate" | "not-measured";
+                            /** @description ms; exact when percentile_source is raw-samples. */
                             mean_response_time: number;
-                            /** @description Bucket bound, not a sample. */
+                            /** @description ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
                             min_response_time: number | null;
                             /** @enum {string} */
-                            min_source: "bucket-estimate" | "not-measured";
+                            min_source: "raw-samples" | "bucket-estimate" | "not-measured";
                             name: string;
                             ok_count: number;
+                            /** @description p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record). */
+                            p50: number | null;
                             /** @description ms; Prometheus histogram_quantile estimate. */
                             p50_histogram: number;
+                            p75: number | null;
                             p75_histogram: number;
+                            p90: number | null;
                             p90_histogram: number;
+                            p95: number | null;
                             p95_histogram: number;
+                            p99: number | null;
                             p99_histogram: number;
+                            /**
+                             * @description raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.
+                             * @enum {string}
+                             */
+                            percentile_source: "raw-samples" | "not-measured";
                             /** @description Null when the run's load window is unmeasured. */
                             rps: number | null;
                             /** @description Only with order=run: position of first answer in the run; null if the console lacks it. */
@@ -37403,24 +37459,35 @@ export interface operations {
                             [key: string]: number;
                         };
                         ko_count: number;
-                        /** @description Bucket bound, not a sample. */
+                        /** @description ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
                         max_response_time: number | null;
                         /** @enum {string} */
-                        max_source: "bucket-estimate" | "not-measured";
-                        /** @description ms */
+                        max_source: "raw-samples" | "bucket-estimate" | "not-measured";
+                        /** @description ms; exact when percentile_source is raw-samples. */
                         mean_response_time: number;
-                        /** @description Bucket bound, not a sample. */
+                        /** @description ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured. */
                         min_response_time: number | null;
                         /** @enum {string} */
-                        min_source: "bucket-estimate" | "not-measured";
+                        min_source: "raw-samples" | "bucket-estimate" | "not-measured";
                         name: string;
                         ok_count: number;
+                        /** @description p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record). */
+                        p50: number | null;
                         /** @description ms; Prometheus histogram_quantile estimate. */
                         p50_histogram: number;
+                        p75: number | null;
                         p75_histogram: number;
+                        p90: number | null;
                         p90_histogram: number;
+                        p95: number | null;
                         p95_histogram: number;
+                        p99: number | null;
                         p99_histogram: number;
+                        /**
+                         * @description raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.
+                         * @enum {string}
+                         */
+                        percentile_source: "raw-samples" | "not-measured";
                         /** @description Null when the run's load window is unmeasured. */
                         rps: number | null;
                         /** @description 5 s step; empty if unavailable. */
@@ -37517,11 +37584,22 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record). */
+                        p50: number | null;
                         p50_histogram: number;
+                        p75: number | null;
                         p75_histogram: number;
+                        p90: number | null;
                         p90_histogram: number;
+                        p95: number | null;
                         p95_histogram: number;
+                        p99: number | null;
                         p99_histogram: number;
+                        /**
+                         * @description raw-samples: p50..p99 are exact, from the run's archived samples. not-measured: p50..p99 null.
+                         * @enum {string}
+                         */
+                        percentile_source: "raw-samples" | "not-measured";
                     };
                 };
             };
@@ -38242,7 +38320,7 @@ export interface operations {
                         /** @description Throughput divisor: span of start_ts..end_ts when both given, else the run's measured load window. */
                         duration_seconds: number | null;
                         /** @description Empty when series absent. */
-                        endpoints: Record<string, unknown>[];
+                        endpoints: components["schemas"]["ExecutionEndpointRow"][];
                         /** @description ko/total. Zero requests: 0.0 from prometheus, null from persisted. */
                         error_rate: number | null;
                         /** @description Gatling console error entries; null unless persisted. */
@@ -38257,17 +38335,17 @@ export interface operations {
                         /** @description ms. */
                         max_response_time: number | null;
                         /** @enum {string} */
-                        max_source: "gatling-report" | "bucket-estimate" | "not-measured";
+                        max_source: "raw-samples" | "gatling-report" | "bucket-estimate" | "not-measured";
                         /** @description ms. */
                         mean_response_time: number | null;
                         /** @description ms. */
                         min_response_time: number | null;
                         /** @enum {string} */
-                        min_source: "gatling-report" | "bucket-estimate" | "not-measured";
+                        min_source: "raw-samples" | "gatling-report" | "bucket-estimate" | "not-measured";
                         ok_count: number;
                         /** @description Same as ok_count. */
                         ok_requests: number;
-                        /** @description p50..p99: Gatling's exact percentiles, ms; null unless aggregates_source persisted. p90 null for gatling-report rows. */
+                        /** @description p50..p99: the stored row's exact percentiles, ms, by the estimator percentile_source names; null unless aggregates_source persisted. p75 null on rows stored since Gatling prints 50/90/95/99. */
                         p50: number | null;
                         /** @description p50_histogram..p99_histogram: Prometheus histogram_quantile estimate, ms; null when series absent. */
                         p50_histogram: number | null;
@@ -38284,10 +38362,10 @@ export interface operations {
                         /** @description Empty when series absent. */
                         per_request: Record<string, unknown>[];
                         /**
-                         * @description histogram: legacy row filled from Prometheus.
+                         * @description raw-samples: from the run's samples. gatling-report: Gatling's console footer. histogram: legacy row filled from Prometheus. not-measured: p50..p99 null.
                          * @enum {string}
                          */
-                        percentile_source: "gatling-report" | "histogram" | "not-measured";
+                        percentile_source: "raw-samples" | "gatling-report" | "histogram" | "not-measured";
                         /** @description Null when no measured load window. */
                         requests_per_second: number | null;
                         /** @description Prometheus retention window (e.g. "15d"); set only with absent_retention. */

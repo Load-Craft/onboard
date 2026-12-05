@@ -11480,6 +11480,165 @@
         "title": "ExecutionDetail",
         "type": "object"
       },
+      "ExecutionEndpointRow": {
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "error_count": {
+            "description": "= ko_count",
+            "type": "integer"
+          },
+          "error_rate": {
+            "description": "0–1",
+            "type": "number"
+          },
+          "group": {
+            "description": "Innermost group() block; '' if none.",
+            "type": "string"
+          },
+          "http_status_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Keys: status code, 'unknown', or KO limb (no_response, unmet_check, non_http_transport).",
+            "type": "object"
+          },
+          "ko_count": {
+            "type": "integer"
+          },
+          "max_response_time": {
+            "description": "ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "max_source": {
+            "enum": [
+              "raw-samples",
+              "bucket-estimate",
+              "not-measured"
+            ],
+            "type": "string"
+          },
+          "mean_response_time": {
+            "description": "ms; exact when percentile_source is raw-samples.",
+            "type": "number"
+          },
+          "min_response_time": {
+            "description": "ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "min_source": {
+            "enum": [
+              "raw-samples",
+              "bucket-estimate",
+              "not-measured"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "ok_count": {
+            "type": "integer"
+          },
+          "p50": {
+            "description": "p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record).",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p50_histogram": {
+            "description": "ms; Prometheus histogram_quantile estimate.",
+            "type": "number"
+          },
+          "p75": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p75_histogram": {
+            "type": "number"
+          },
+          "p90": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p90_histogram": {
+            "type": "number"
+          },
+          "p95": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p95_histogram": {
+            "type": "number"
+          },
+          "p99": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "p99_histogram": {
+            "type": "number"
+          },
+          "percentile_source": {
+            "description": "raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.",
+            "enum": [
+              "raw-samples",
+              "not-measured"
+            ],
+            "type": "string"
+          },
+          "rps": {
+            "description": "Null when the run's load window is unmeasured.",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "count",
+          "ok_count",
+          "ko_count",
+          "mean_response_time",
+          "min_response_time",
+          "max_response_time",
+          "min_source",
+          "max_source",
+          "p50_histogram",
+          "p75_histogram",
+          "p90_histogram",
+          "p95_histogram",
+          "p99_histogram",
+          "p50",
+          "p75",
+          "p90",
+          "p95",
+          "p99",
+          "percentile_source",
+          "rps",
+          "error_count",
+          "error_rate",
+          "http_status_counts"
+        ],
+        "type": "object"
+      },
       "ExecutionListResponse": {
         "description": "Response for listing executions.",
         "properties": {
@@ -61800,7 +61959,7 @@
                             "type": "integer"
                           },
                           "max_response_time": {
-                            "description": "Bucket bound, not a sample.",
+                            "description": "ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
                             "type": [
                               "number",
                               "null"
@@ -61808,17 +61967,18 @@
                           },
                           "max_source": {
                             "enum": [
+                              "raw-samples",
                               "bucket-estimate",
                               "not-measured"
                             ],
                             "type": "string"
                           },
                           "mean_response_time": {
-                            "description": "ms",
+                            "description": "ms; exact when percentile_source is raw-samples.",
                             "type": "number"
                           },
                           "min_response_time": {
-                            "description": "Bucket bound, not a sample.",
+                            "description": "ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
                             "type": [
                               "number",
                               "null"
@@ -61826,6 +61986,7 @@
                           },
                           "min_source": {
                             "enum": [
+                              "raw-samples",
                               "bucket-estimate",
                               "not-measured"
                             ],
@@ -61837,21 +61998,60 @@
                           "ok_count": {
                             "type": "integer"
                           },
+                          "p50": {
+                            "description": "p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record).",
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "p50_histogram": {
                             "description": "ms; Prometheus histogram_quantile estimate.",
                             "type": "number"
                           },
+                          "p75": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "p75_histogram": {
                             "type": "number"
+                          },
+                          "p90": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
                           },
                           "p90_histogram": {
                             "type": "number"
                           },
+                          "p95": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "p95_histogram": {
                             "type": "number"
                           },
+                          "p99": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
                           "p99_histogram": {
                             "type": "number"
+                          },
+                          "percentile_source": {
+                            "description": "raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.",
+                            "enum": [
+                              "raw-samples",
+                              "not-measured"
+                            ],
+                            "type": "string"
                           },
                           "rps": {
                             "description": "Null when the run's load window is unmeasured.",
@@ -61911,6 +62111,12 @@
                           "p90_histogram",
                           "p95_histogram",
                           "p99_histogram",
+                          "p50",
+                          "p75",
+                          "p90",
+                          "p95",
+                          "p99",
+                          "percentile_source",
                           "rps",
                           "error_count",
                           "error_rate",
@@ -62171,7 +62377,7 @@
                       "type": "integer"
                     },
                     "max_response_time": {
-                      "description": "Bucket bound, not a sample.",
+                      "description": "ms. max_source raw-samples: the request's slowest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
                       "type": [
                         "number",
                         "null"
@@ -62179,17 +62385,18 @@
                     },
                     "max_source": {
                       "enum": [
+                        "raw-samples",
                         "bucket-estimate",
                         "not-measured"
                       ],
                       "type": "string"
                     },
                     "mean_response_time": {
-                      "description": "ms",
+                      "description": "ms; exact when percentile_source is raw-samples.",
                       "type": "number"
                     },
                     "min_response_time": {
-                      "description": "Bucket bound, not a sample.",
+                      "description": "ms. min_source raw-samples: the request's fastest response; bucket-estimate: a bucket bound, not a sample; null when not-measured.",
                       "type": [
                         "number",
                         "null"
@@ -62197,6 +62404,7 @@
                     },
                     "min_source": {
                       "enum": [
+                        "raw-samples",
                         "bucket-estimate",
                         "not-measured"
                       ],
@@ -62208,21 +62416,60 @@
                     "ok_count": {
                       "type": "integer"
                     },
+                    "p50": {
+                      "description": "p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record).",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p50_histogram": {
                       "description": "ms; Prometheus histogram_quantile estimate.",
                       "type": "number"
                     },
+                    "p75": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p75_histogram": {
                       "type": "number"
+                    },
+                    "p90": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "p90_histogram": {
                       "type": "number"
                     },
+                    "p95": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p95_histogram": {
                       "type": "number"
                     },
+                    "p99": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p99_histogram": {
                       "type": "number"
+                    },
+                    "percentile_source": {
+                      "description": "raw-samples: p50..p99, min, max and mean are exact, from the run's archived samples. not-measured: p50..p99 null.",
+                      "enum": [
+                        "raw-samples",
+                        "not-measured"
+                      ],
+                      "type": "string"
                     },
                     "rps": {
                       "description": "Null when the run's load window is unmeasured.",
@@ -62293,6 +62540,12 @@
                     "p90_histogram",
                     "p95_histogram",
                     "p99_histogram",
+                    "p50",
+                    "p75",
+                    "p90",
+                    "p95",
+                    "p99",
+                    "percentile_source",
                     "rps",
                     "error_count",
                     "error_rate",
@@ -62437,20 +62690,59 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "p50": {
+                      "description": "p50..p99: ms, the request's exact percentiles off the finished run's archived samples (percentile_source raw-samples); null when not-measured (run in flight, brushed window, no record).",
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p50_histogram": {
                       "type": "number"
+                    },
+                    "p75": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "p75_histogram": {
                       "type": "number"
                     },
+                    "p90": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p90_histogram": {
                       "type": "number"
+                    },
+                    "p95": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
                     },
                     "p95_histogram": {
                       "type": "number"
                     },
+                    "p99": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
                     "p99_histogram": {
                       "type": "number"
+                    },
+                    "percentile_source": {
+                      "description": "raw-samples: p50..p99 are exact, from the run's archived samples. not-measured: p50..p99 null.",
+                      "enum": [
+                        "raw-samples",
+                        "not-measured"
+                      ],
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -62458,7 +62750,13 @@
                     "p75_histogram",
                     "p90_histogram",
                     "p95_histogram",
-                    "p99_histogram"
+                    "p99_histogram",
+                    "p50",
+                    "p75",
+                    "p90",
+                    "p95",
+                    "p99",
+                    "percentile_source"
                   ],
                   "title": "EndpointPercentiles",
                   "type": "object"
@@ -63905,7 +64203,7 @@
                     "endpoints": {
                       "description": "Empty when series absent.",
                       "items": {
-                        "type": "object"
+                        "$ref": "#/components/schemas/ExecutionEndpointRow"
                       },
                       "type": "array"
                     },
@@ -63956,6 +64254,7 @@
                     },
                     "max_source": {
                       "enum": [
+                        "raw-samples",
                         "gatling-report",
                         "bucket-estimate",
                         "not-measured"
@@ -63978,6 +64277,7 @@
                     },
                     "min_source": {
                       "enum": [
+                        "raw-samples",
                         "gatling-report",
                         "bucket-estimate",
                         "not-measured"
@@ -63992,7 +64292,7 @@
                       "type": "integer"
                     },
                     "p50": {
-                      "description": "p50..p99: Gatling's exact percentiles, ms; null unless aggregates_source persisted. p90 null for gatling-report rows.",
+                      "description": "p50..p99: the stored row's exact percentiles, ms, by the estimator percentile_source names; null unless aggregates_source persisted. p75 null on rows stored since Gatling prints 50/90/95/99.",
                       "type": [
                         "number",
                         "null"
@@ -64068,8 +64368,9 @@
                       "type": "array"
                     },
                     "percentile_source": {
-                      "description": "histogram: legacy row filled from Prometheus.",
+                      "description": "raw-samples: from the run's samples. gatling-report: Gatling's console footer. histogram: legacy row filled from Prometheus. not-measured: p50..p99 null.",
                       "enum": [
+                        "raw-samples",
                         "gatling-report",
                         "histogram",
                         "not-measured"
@@ -65151,7 +65452,7 @@
     },
     "/api/v1/projects/{project_id}/gatling/feeders/generate-async": {
       "post": {
-        "description": "Single-feeder path of generate only; selected_data_profile_ids and override_record_count ignored. Model calls draw on the project's daily feeder budget. All failures except project/flow 404 arrive only on WebSocket /ws/gatling-feeder/{run_id}: `gatling-feeder:progress` (current_step prepare→generate→format→save, progress 10/35/70/90), then `gatling-feeder:complete` {run_id, feeder_id, status: completed} or `gatling-feeder:error` {error, recoverable}. Events are not buffered: connect before they fire. No polling endpoint.",
+        "description": "Single-feeder path of generate only; selected_data_profile_ids and override_record_count ignored. Model calls draw on the project's daily feeder budget. All failures except project/flow 404 arrive only on WebSocket /ws/gatling-feeder/{run_id}: `gatling-feeder:progress` (current_step prepare→generate→format→save, progress 10/35/70/90), then `gatling-feeder:complete` {run_id, feeder_id, status: completed} or `gatling-feeder:error` {error, recoverable}. Progress is not buffered; the terminal frame (complete or error) is replayed once to a socket that connects after it fired. No polling endpoint.",
         "operationId": "generate_feeder_async_api_v1_projects__project_id__gatling_feeders_generate_async_post",
         "parameters": [
           {

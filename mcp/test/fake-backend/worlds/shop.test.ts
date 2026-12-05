@@ -1129,6 +1129,13 @@ const BACKEND_KEYS = {
     'p90_histogram',
     'p95_histogram',
     'p99_histogram',
+    // exact figures of the run's archived samples (`with_exact_figures`), null when not measured
+    'p50',
+    'p75',
+    'p90',
+    'p95',
+    'p99',
+    'percentile_source',
     'rps',
     'error_count',
     'error_rate',
