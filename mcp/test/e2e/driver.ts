@@ -90,6 +90,12 @@ import { assertNoCanary } from '../helpers/canary.js';
 import { connect, type CallResult } from '../helpers/mcp.js';
 import { toolRig, type RigCallResult, type SeenOutcome, type ToolRig } from '../helpers/rig.js';
 
+// One store for every rig of the worker: the call that is running is found by its own `run`, so rigs
+// never see each other's outcome. A store per rig was never disabled, and on Node 22 (async_hooks)
+// every store ever made stays on the list each asynchronous step walks: the suite slowed down file
+// by file until tests ran out of time (Node 24's AsyncContextFrame has no such list).
+const seen = new AsyncLocalStorage<{ outcome?: SeenOutcome }>();
+
 type ScriptClock = Parameters<typeof scriptRuns>[1];
 type TestClock = ReturnType<typeof createTestClock>;
 
@@ -615,7 +621,6 @@ async function restartedCaller(rig: ToolRig): Promise<ToolRig['call']> {
     rig.workspace,
   );
   log.registerSecret(config.token.reveal());
-  const seen = new AsyncLocalStorage<{ outcome?: SeenOutcome }>();
   const tools = ALL_TOOLS.map((tool): Tool => ({
     ...tool,
     async invoke(ctx, args) {

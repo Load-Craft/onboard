@@ -37,6 +37,12 @@ import {
   type McpSession,
 } from './mcp.js';
 
+// One store for every rig of the worker: the call that is running is found by its own `run`, so rigs
+// never see each other's outcome. A store per rig was never disabled, and on Node 22 (async_hooks)
+// every store ever made stays on the list each asynchronous step walks: the suite slowed down file
+// by file until tests ran out of time (Node 24's AsyncContextFrame has no such list).
+const seen = new AsyncLocalStorage<{ outcome?: SeenOutcome }>();
+
 export interface ToolRigOptions {
   /** Tools registered on the server under test. */
   tools: readonly Tool[];
@@ -173,7 +179,6 @@ export async function toolRig(options: ToolRigOptions): Promise<ToolRig> {
         });
   // The tools are wrapped to note what each call returned; the call that is running is found by
   // its async context, so calls in flight together do not mix their outcomes.
-  const seen = new AsyncLocalStorage<{ outcome?: SeenOutcome }>();
   const tools = options.tools.map((tool): Tool => ({
     ...tool,
     async invoke(ctx, args) {
