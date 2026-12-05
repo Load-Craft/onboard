@@ -538,6 +538,12 @@ export const pl: Dictionary = {
     'Schodki stress zawsze dochodzą do co najmniej {floor} nowych/s, a limit środowiska {environment} to {limit} nowych/s.',
   'error.stress_over_limit.hint':
     'Wybierz profil o stałym tempie w granicach limitu albo podnieś limit środowiska.',
+  'error.workload_not_held_by_environment_caps.message':
+    'Środowisko {environment} ma limity obciążenia, ale nie ma limitu {cap}, jedynego, który utrzymuje ten profil, więc LoadCraft odmawia runu.',
+  'error.workload_not_held_by_environment_caps.hint':
+    'Wybierz profil, który utrzymują limity środowiska {environment} (pokazuje je run_plan), albo ustaw {cap} środowiska {environment} na stronie projektu w LoadCraft, w kroku Environments.',
+  'caps.word.max_vu': 'maks. użytkowników',
+  'caps.word.max_rps': 'maks. nowych użytkowników na sekundę',
   'error.data_not_ready.message':
     'Nie uruchomiono: dane nie wystarczą dla tego obciążenia. {rows}.',
   'error.data_not_ready.hint':
@@ -1547,6 +1553,8 @@ export const pl: Dictionary = {
     '→ przycięty do {to} (limit {limit} ÷ 2: druga seria jest 2× większa od pierwszej)',
   'profiles.marker.refused':
     '→ niedostępny: limit {limit} nie mieści spike’a (druga seria jest 2× większa od pierwszej)',
+  'profiles.marker.notHeld':
+    '→ niedostępny: środowisko nie ustawia limitu {cap}, jedynego, który go utrzymuje',
   'profiles.marker.stressFloor': '(schodki i tak dochodzą do co najmniej {peak} nowych/s)',
   'profiles.data.ready': 'dane ✓',
   'profiles.data.short': 'dane ✕ {slots}',

@@ -187,7 +187,9 @@ describe('results_get_report compare_to: comparable runs', () => {
     addPrevious(r, { p95: 2800 });
     bothSingle(r);
     loose(r, 'runs').update(PREVIOUS, {
-      warnings: ['Workload clamped to environment caps: vusers 2000 → 100'],
+      warnings: [
+        'The workload was held to the limits of environment "qa": 2,000 users requested, 100 ran (Max VU 100).',
+      ],
     });
     const text = flat(section((await compare(r)).text));
     expect(text).toContain('poprzednie wykonanie ograniczył limit środowiska (100 z 2 000)');

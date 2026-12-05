@@ -18938,7 +18938,7 @@ export interface components {
         RunRefusal: {
             detail: string | {
                 /** @enum {string} */
-                code: "environment_not_found" | "environment_foreign_to_project" | "no_default_environment" | "multiple_default_environments" | "environment_base_url_blank" | "protected_environment_requires_caps" | "base_url_prefix_doubles_request_paths" | "spike_exceeds_environment_caps" | "workload_exceeds_environment_caps" | "session_unbounded" | "production_concurrency_unknown" | "production_shape_exceeds_environment_caps" | "production_with_throttle";
+                code: "environment_not_found" | "environment_foreign_to_project" | "no_default_environment" | "multiple_default_environments" | "environment_base_url_blank" | "protected_environment_requires_caps" | "base_url_prefix_doubles_request_paths" | "spike_exceeds_environment_caps" | "workload_exceeds_environment_caps" | "workload_not_held_by_environment_caps" | "session_unbounded" | "production_concurrency_unknown" | "production_shape_exceeds_environment_caps" | "production_with_throttle";
                 message: string;
                 project_id: string;
             };
@@ -36360,7 +36360,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail string "full_rebuild_required: …" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, spike_exceeds_environment_caps, workload_exceeds_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle. */
+            /** @description detail string "full_rebuild_required: …" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, spike_exceeds_environment_caps, workload_exceeds_environment_caps, workload_not_held_by_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle. */
             409: {
                 headers: {
                     [name: string]: unknown;

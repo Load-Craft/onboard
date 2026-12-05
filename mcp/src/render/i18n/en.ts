@@ -473,6 +473,12 @@ export const en = {
     'Stress stairs always climb to at least {floor} new/s, above the limit of {limit} new/s on {environment}.',
   'error.stress_over_limit.hint':
     'Choose a constant rate profile within the limit, or raise the limit of the environment.',
+  'error.workload_not_held_by_environment_caps.message':
+    '{environment} has load limits but no {cap}, the only limit that holds this profile, so LoadCraft refuses the run.',
+  'error.workload_not_held_by_environment_caps.hint':
+    'Choose a profile the limits of {environment} hold (run_plan shows them), or set {cap} of {environment} on the project page in LoadCraft, step Environments.',
+  'caps.word.max_vu': 'max users',
+  'caps.word.max_rps': 'max new users per second',
   'error.data_not_ready.message': 'Not started: the data is not enough for this load. {rows}.',
   'error.data_not_ready.hint':
     'Prepare the data (data_check_readiness names what is missing on {environment}), then call run_start again.',
@@ -1416,6 +1422,8 @@ export const en = {
     '→ clamped to {to} (limit {limit} ÷ 2: the second burst is twice the first)',
   'profiles.marker.refused':
     '→ not available: a limit of {limit} fits no spike (the second burst is twice the first)',
+  'profiles.marker.notHeld':
+    '→ not available: the environment sets no {cap}, the only limit that holds it',
   'profiles.marker.stressFloor': '(the steps always climb to at least {peak} new/s)',
   'profiles.data.ready': 'data ✓',
   'profiles.data.short': 'data ✕ {slots}',

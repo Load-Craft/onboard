@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clampProfile } from '../src/profiles/caps.js';
+import { clampProfile, HOLDING_CAPS, type EnvironmentCaps } from '../src/profiles/caps.js';
 import { plannedDurationSeconds } from '../src/profiles/duration.js';
 import {
   buildPresets,
@@ -54,32 +54,42 @@ describe('clampProfile', () => {
     both: { maxVu: 100, maxRps: 20 },
   };
 
-  // type, vusers in, then the vusers out under (no caps, max_vu 100, max_rps 20, both)
-  // Families (+ the spike halving).
-  const table: [ProfileType, number, number, number, number, number][] = [
-    ['smoke', 500, 500, 100, 500, 100],
-    ['ramp', 2000, 2000, 100, 2000, 100],
-    ['constant', 500, 500, 500, 20, 20],
-    ['ramp_hold', 500, 500, 100, 20, 20],
-    ['stress', 500, 500, 500, 20, 20],
-    ['ramp_concurrency', 2000, 2000, 100, 2000, 100],
-    ['constant_concurrency', 2000, 2000, 100, 2000, 100],
-    ['spike', 1000, 1000, 50, 1000, 50],
-    ['soak', 1000, 1000, 100, 1000, 100],
+  // type, vusers in, then the vusers out under (no caps, max_vu 100, max_rps 20, both); null: the
+  // environment sets limits but not the one that holds the type, so the profile is refused.
+  // Families (+ the spike halving; a smoke or a spike, whose users arrive at once, under both).
+  const table: [ProfileType, number, number, number | null, number | null, number][] = [
+    ['smoke', 500, 500, 100, 20, 20],
+    ['ramp', 2000, 2000, 100, null, 100],
+    ['constant', 500, 500, null, 20, 20],
+    ['ramp_hold', 500, 500, null, 20, 20],
+    ['stress', 500, 500, null, 20, 20],
+    ['ramp_concurrency', 2000, 2000, 100, null, 100],
+    ['constant_concurrency', 2000, 2000, 100, null, 100],
+    ['spike', 1000, 1000, 50, 10, 10],
+    ['soak', 1000, 1000, 100, null, 100],
   ];
   it.each(table)('%s: %i users', (type, vusers, none, vu, rps, both) => {
     const input = profile(type, vusers, 30, 60);
     const expected = { none, vu, rps, both };
     for (const key of ['none', 'vu', 'rps', 'both'] as const) {
       const result = clampProfile(input, caps[key]);
-      expect(result.profile).toEqual({ ...input, vusers: expected[key] });
-      expect(result.clamped).toBe(expected[key] !== vusers);
+      const want = expected[key];
+      if (want === null) {
+        expect(result).toEqual({
+          profile: input,
+          clamped: false,
+          refusal: key === 'vu' ? 'needs_max_rps' : 'needs_max_vu',
+        });
+        continue;
+      }
+      expect(result.profile).toEqual({ ...input, vusers: want });
+      expect(result.clamped).toBe(want !== vusers);
     }
   });
 
   it('leaves ramp and hold alone', () => {
-    const result = clampProfile(profile('ramp_hold', 500, 60, 900), caps.vu);
-    expect(result.profile).toEqual({ type: 'ramp_hold', vusers: 100, ramp: 60, hold: 900 });
+    const result = clampProfile(profile('ramp_hold', 500, 60, 900), caps.both);
+    expect(result.profile).toEqual({ type: 'ramp_hold', vusers: 20, ramp: 60, hold: 900 });
   });
 
   it('does not clamp a profile already within the limit', () => {
@@ -116,8 +126,18 @@ describe('clampProfile', () => {
     });
   });
 
-  it('ignores max_rps for a spike', () => {
+  it('holds a spike to max_rps too: its bursts arrive at once', () => {
     const input = profile('spike', 10, 10, 30);
+    expect(clampProfile(input, { maxRps: 1 })).toEqual({
+      profile: input,
+      clamped: false,
+      refusal: 'spike_needs_two_users',
+    });
+    expect(clampProfile(input, { maxRps: 8 }).profile.vusers).toBe(4);
+  });
+
+  it('runs the one-user smoke of a self-check under max_rps alone', () => {
+    const input = profile('smoke', 1, 0, 0);
     expect(clampProfile(input, { maxRps: 1 })).toEqual({ profile: input, clamped: false });
   });
 
@@ -252,7 +272,7 @@ describe('buildPresets', () => {
 });
 
 describe('clamped presets never exceed the limits', () => {
-  const limits = [
+  const limits: EnvironmentCaps[] = [
     { maxVu: 1 },
     { maxVu: 7 },
     { maxVu: 100 },
@@ -267,8 +287,13 @@ describe('clamped presets never exceed the limits', () => {
     for (const target of users) {
       for (const preset of buildPresets(target)) {
         const result = clampProfile(preset.profile, caps);
-        if (result.refusal !== undefined) {
+        if (result.refusal === 'spike_needs_two_users') {
           expect(preset.type).toBe('spike');
+          continue;
+        }
+        if (result.refusal !== undefined) {
+          // Not held: none of the limits that hold the type is set.
+          expect(HOLDING_CAPS[preset.type].every((key) => caps[key] === undefined)).toBe(true);
           continue;
         }
         const { type, vusers } = result.profile;
@@ -285,6 +310,12 @@ describe('clamped presets never exceed the limits', () => {
         }
         if (caps.maxVu !== undefined && type === 'spike') {
           expect(vusers * 2).toBeLessThanOrEqual(caps.maxVu);
+        }
+        if (caps.maxRps !== undefined && type === 'spike') {
+          expect(vusers * 2).toBeLessThanOrEqual(caps.maxRps);
+        }
+        if (caps.maxRps !== undefined && type === 'smoke') {
+          expect(vusers).toBeLessThanOrEqual(caps.maxRps);
         }
         if (caps.maxRps !== undefined && ['constant', 'ramp_hold', 'stress'].includes(type)) {
           // The stairs of a stress profile climb to at least 5 per second whatever the limit.

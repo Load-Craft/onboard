@@ -153,7 +153,7 @@
       },
       "applied": {
         "type": "spike",
-        "vusers": 50,
+        "vusers": 10,
         "ramp": 60,
         "hold": 60
       },

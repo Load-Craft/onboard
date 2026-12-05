@@ -164,7 +164,8 @@ describe('run_plan', () => {
       [5, false, 10],
       [6, true, 100],
       [7, true, 100],
-      [8, true, 50],
+      // The spike's bursts arrive at once, so Max RPS 20 holds them too: 20 ÷ 2.
+      [8, true, 10],
       [9, true, 100],
     ]);
     expect(data.profiles.map((entry) => entry.plannedSeconds)).toEqual([
@@ -188,7 +189,7 @@ describe('run_plan', () => {
   });
 
   it('shows the spike rule: the limit is halved, with the reason in the view', async () => {
-    const r = await rig();
+    const r = await rig('en', setCaps('qa', { max_vu: 100 }));
     const { text, data } = await list(r, { composition_id: 'checkout', environment_id: ENV.qa });
     const spike = data.profiles.find((entry) => entry.type === 'spike');
     expect(spike).toMatchObject({
@@ -216,7 +217,13 @@ describe('run_plan', () => {
     const byType = Object.fromEntries(data.profiles.map((entry) => [entry.type, entry]));
     expect(byType['constant']?.applied.vusers).toBe(3);
     expect(byType['stress']).toMatchObject({ clamped: true, note: 'stress_step_floor' });
-    expect(byType['ramp']?.clamped).toBe(false);
+    // Max new users per second does not hold users spread over time: the ramp is not available.
+    expect(byType['ramp']).toMatchObject({ clamped: false, refusal: 'needs_max_vu' });
+    expect(oneLine(text)).toContain(
+      'not available: the environment sets no max users, the only limit that holds it',
+    );
+    // A smoke's users arrive at once, so the per-second limit holds it.
+    expect(byType['smoke']?.refusal).toBeUndefined();
     expect(oneLine(text)).toContain('the steps always climb to at least 5 new/s');
   });
 
@@ -274,7 +281,7 @@ describe('run_plan', () => {
           'stress:10',
           'constant_concurrency:100',
           'ramp_concurrency:100',
-          'spike:50',
+          'spike:10',
           'soak:100',
         ].sort(),
       );
