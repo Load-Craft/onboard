@@ -186,6 +186,8 @@ const DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
 const DIGEST_CONTEXT = 48;
 /** A run that is a name, `=` and a value (`sha256=3b0c…`); base64's own `=` only pads its end. */
 const NAMED_VALUE = /^([A-Za-z][A-Za-z0-9_-]*=)([^=].*)$/u;
+/** The longest name, its `=` included, a run of a name and a value may start with. */
+const NAME_LIMIT = 33;
 /** A word that makes a named hash a credential (`apikey sha256=…`, `refresh token digest …`). */
 const CREDENTIAL_WORD = /key|token|secret|session|passw|auth|bearer|cookie|cred|sign/iu;
 
@@ -292,15 +294,24 @@ function maskShapes(text: string, found: Found): string {
     .replace(PROVIDER_KEY, replace)
     .replace(JWT, replace)
     .replace(TOKEN_RUN, (run, offset: number, whole: string) => {
+      const before = (at: number): string => whole.slice(Math.max(0, at - DIGEST_CONTEXT), at);
       // `sha256=<hex>` is one run to the pattern (`=` pads base64): its value is read on its own,
-      // after its name, so a hash named after a credential word is masked like one standing apart
+      // after its name, so a hash named after a credential word is masked like one standing apart.
+      // Only a short name that is no generated run itself counts as a name.
       const named = NAMED_VALUE.exec(run);
-      const [name, value] = named === null ? ['', run] : [named[1] ?? '', named[2] ?? ''];
-      const at = offset + name.length;
-      return looksGenerated(value, 32) &&
-        !namedDigest(value, whole.slice(Math.max(0, at - DIGEST_CONTEXT), at))
-        ? name + replace(value)
-        : run;
+      const name = named?.[1] ?? '';
+      const value = named?.[2] ?? '';
+      if (
+        name.length > 1 &&
+        name.length <= NAME_LIMIT &&
+        !looksGenerated(name.slice(0, -1), 16) &&
+        looksGenerated(value, 32) &&
+        !namedDigest(value, before(offset + name.length))
+      ) {
+        return name + replace(value);
+      }
+      // never weaker than the whole run read as one
+      return looksGenerated(run, 32) && !namedDigest(run, before(offset)) ? replace(run) : run;
     })
     .replace(DIGIT_RUN, (digits, offset: number, whole: string) =>
       passesLuhn(digits) &&

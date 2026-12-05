@@ -3,7 +3,7 @@
 
 /** What the model reads when it set `from_panel` itself. */
 export const FROM_PANEL_DENIAL =
-  "from_panel is set only by the LoadCraft panel; call again without it.";
+  'from_panel is set only by the LoadCraft panel; call again without it.';
 
 /**
  * The `.catch` of the hook that refuses `from_panel` from the model: a guard that fails is otherwise

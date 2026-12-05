@@ -29189,6 +29189,7 @@ var DIGEST_LENGTHS = /* @__PURE__ */ new Set([40, 64, 128]);
 var DIGEST_LABEL = /(?:digest|checksum|sha(?:1|256|512))\s*[:=]?\s*$/iu;
 var DIGEST_CONTEXT = 48;
 var NAMED_VALUE = /^([A-Za-z][A-Za-z0-9_-]*=)([^=].*)$/u;
+var NAME_LIMIT = 33;
 var CREDENTIAL_WORD = /key|token|secret|session|passw|auth|bearer|cookie|cred|sign/iu;
 function entropy(text13) {
   const counts = /* @__PURE__ */ new Map();
@@ -29250,10 +29251,14 @@ function maskShapes(text13, found) {
     return REDACTED;
   };
   return text13.replace(PEM_BLOCK, replace).replace(PROVIDER_KEY, replace).replace(JWT, replace).replace(TOKEN_RUN, (run, offset, whole) => {
+    const before = (at) => whole.slice(Math.max(0, at - DIGEST_CONTEXT), at);
     const named3 = NAMED_VALUE.exec(run);
-    const [name2, value2] = named3 === null ? ["", run] : [named3[1] ?? "", named3[2] ?? ""];
-    const at = offset + name2.length;
-    return looksGenerated(value2, 32) && !namedDigest(value2, whole.slice(Math.max(0, at - DIGEST_CONTEXT), at)) ? name2 + replace(value2) : run;
+    const name2 = named3?.[1] ?? "";
+    const value2 = named3?.[2] ?? "";
+    if (name2.length > 1 && name2.length <= NAME_LIMIT && !looksGenerated(name2.slice(0, -1), 16) && looksGenerated(value2, 32) && !namedDigest(value2, before(offset + name2.length))) {
+      return name2 + replace(value2);
+    }
+    return looksGenerated(run, 32) && !namedDigest(run, before(offset)) ? replace(run) : run;
   }).replace(
     DIGIT_RUN,
     (digits, offset, whole) => passesLuhn(digits) && !copyStamp(digits, whole.slice(Math.max(0, offset - COPY_STAMP_PREFIX.length), offset)) ? replace(digits) : digits
@@ -49075,7 +49080,7 @@ async function suggestionCalls(ctx, request, slots2, plan3, actions) {
 
 // src/resolve/handles.ts
 var LISTED = 10;
-var NAME_LIMIT = 120;
+var NAME_LIMIT2 = 120;
 var SHORT_LENGTH = 8;
 var UUID5 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var EXECUTION_PREFIX = /^(?:e-)?([0-9a-f][0-9a-f-]*)$/i;
@@ -49091,7 +49096,7 @@ function createResolver(ctx) {
     pending.catch(() => remembered.delete(key2));
     return pending;
   }
-  const shownName3 = (name2) => content(ctx, name2, NAME_LIMIT);
+  const shownName3 = (name2) => content(ctx, name2, NAME_LIMIT2);
   function listed2(names4, masked2 = false) {
     const shown5 = names4.slice(0, LISTED).map((name2) => masked2 ? name2 : shownName3(name2)).join(", ");
     const more2 = names4.length - LISTED;
@@ -55437,9 +55442,9 @@ function openNeedsInput(process3) {
 }
 
 // src/flow/maskOutline.ts
-var NAME_LIMIT2 = 200;
+var NAME_LIMIT3 = 200;
 var TEXT_LIMIT = 300;
-var mask = (ctx, text13, max = NAME_LIMIT2, documentation2 = false, names4 = []) => content(ctx, text13, max, { documentation: documentation2, names: names4 });
+var mask = (ctx, text13, max = NAME_LIMIT3, documentation2 = false, names4 = []) => content(ctx, text13, max, { documentation: documentation2, names: names4 });
 function maskStep(ctx, step2) {
   return {
     ...step2,
@@ -59379,9 +59384,9 @@ async function readSelfCheckRequests(api, projectId, executionId) {
 
 // src/render/views/needsInput.ts
 var SHOWN = 10;
-var NAME_LIMIT3 = 60;
+var NAME_LIMIT4 = 60;
 function namesText(names4, more2, t) {
-  const shown5 = names4.slice(0, SHOWN).map((name2) => inline(name2, NAME_LIMIT3));
+  const shown5 = names4.slice(0, SHOWN).map((name2) => inline(name2, NAME_LIMIT4));
   const rest2 = names4.length - shown5.length + more2;
   const joined3 = shown5.join(", ");
   return rest2 > 0 ? t("oldDocs.more", { names: joined3, count: rest2 }) : joined3;
@@ -59416,9 +59421,9 @@ function needsInputRunLine(open3, t) {
 
 // src/render/views/oldDocs.ts
 var SHOWN2 = 10;
-var NAME_LIMIT4 = 60;
+var NAME_LIMIT5 = 60;
 function namesText2(names4, more2, t) {
-  const shown5 = names4.slice(0, SHOWN2).map((name2) => inline(name2, NAME_LIMIT4));
+  const shown5 = names4.slice(0, SHOWN2).map((name2) => inline(name2, NAME_LIMIT5));
   const rest2 = names4.length - shown5.length + more2;
   const joined3 = shown5.join(", ");
   return rest2 > 0 ? t("oldDocs.more", { names: joined3, count: rest2 }) : joined3;
@@ -59960,7 +59965,7 @@ function renderBuildScenario(data, t) {
     ...needsInputScenarioLines(data.needsInput, t)
   ].join("\n");
 }
-var NAME_LIMIT5 = 60;
+var NAME_LIMIT6 = 60;
 var REASON_LIMIT = 200;
 var INFRASTRUCTURE_REASON_LIMIT = 320;
 var STEP_LIMIT = 60;
@@ -59970,14 +59975,14 @@ function percentText(value2, t) {
 function splitRows(split, t) {
   return columns(
     split.map((row3) => [
-      inline(row3.flow, NAME_LIMIT5),
+      inline(row3.flow, NAME_LIMIT6),
       `${percentText(row3.percent, t).padStart(3)}%`,
       bar(row3.percent / 100, BAR_WIDTH)
     ])
   );
 }
 function headline(data, t) {
-  const name2 = inline(data.name, NAME_LIMIT5);
+  const name2 = inline(data.name, NAME_LIMIT6);
   if (data.composition === "updated" && !data.regenerated) {
     return t("buildScenario.weightsOnly", { name: name2 });
   }
@@ -59986,7 +59991,7 @@ function headline(data, t) {
   return `${t.plural(key2, data.scenarios, { name: name2 })} \xB7 ${compiled}`;
 }
 function shareText(share, t) {
-  const label3 = share.role === null ? inline(share.label, NAME_LIMIT5) : t(`buildScenario.data.${share.role}`);
+  const label3 = share.role === null ? inline(share.label, NAME_LIMIT6) : t(`buildScenario.data.${share.role}`);
   return `${percentText(share.percent, t)}% ${label3}`;
 }
 function dataLine(mix, t) {
@@ -60029,15 +60034,15 @@ function failureText(failure3, t) {
 }
 function renderGenerationFailures(failed2, t) {
   return failed2.flatMap(
-    (item) => wrap(`- ${inline(item.flow, NAME_LIMIT5)}: ${failureText(item.failure, t)}`, VIEW_WIDTH, 2)
+    (item) => wrap(`- ${inline(item.flow, NAME_LIMIT6)}: ${failureText(item.failure, t)}`, VIEW_WIDTH, 2)
   ).join("\n");
 }
 function renderFlowNames(flows) {
-  return flows.map((flow) => inline(flow, NAME_LIMIT5)).join(", ");
+  return flows.map((flow) => inline(flow, NAME_LIMIT6)).join(", ");
 }
 function renderGenerationProgress(progress, t) {
   const params = {
-    flow: inline(progress.flow, NAME_LIMIT5),
+    flow: inline(progress.flow, NAME_LIMIT6),
     index: progress.index,
     total: progress.total
   };
@@ -60048,7 +60053,7 @@ function renderGenerationProgress(progress, t) {
   });
 }
 function renderGenerationEnd(end, t) {
-  const flow = inline(end.flow, NAME_LIMIT5);
+  const flow = inline(end.flow, NAME_LIMIT6);
   return end.status === "completed" ? t("buildScenario.generationDone", { flow }) : t("buildScenario.generationFailed", { flow, reason: failureText(end.failure, t) });
 }
 
@@ -65772,7 +65777,7 @@ async function autoProvision(api, projectId) {
 
 // src/render/views/projectProfile.ts
 var INDENT8 = "  ";
-var NAME_LIMIT6 = 80;
+var NAME_LIMIT7 = 80;
 var VALUE_LIMIT = 80;
 var FIELDS_LIMIT = 400;
 function valueText(value2, t) {
@@ -65844,7 +65849,7 @@ function provenanceLines(provenance, t) {
       ];
       const why = item.rationale === void 0 ? "" : ` \u2014 ${inline(item.rationale, RATIONALE_LIMIT)}`;
       return wrap(
-        `${INDENT8}${inline(item.field, NAME_LIMIT6)}: ${parts.join(" \xB7 ")}${why}`,
+        `${INDENT8}${inline(item.field, NAME_LIMIT7)}: ${parts.join(" \xB7 ")}${why}`,
         VIEW_WIDTH,
         4
       );
@@ -65853,7 +65858,7 @@ function provenanceLines(provenance, t) {
 }
 function renderProjectGet(data, t) {
   const lines2 = [
-    t("projectProfile.header", { name: inline(data.project.name, NAME_LIMIT6) }),
+    t("projectProfile.header", { name: inline(data.project.name, NAME_LIMIT7) }),
     ...profileLines(data.profile, data.uncertain, t),
     ...provenanceLines(data.provenance ?? [], t)
   ];
@@ -65885,13 +65890,13 @@ function renderProjectGet(data, t) {
   }
   if (data.telemetry !== void 0) {
     lines2.push(
-      data.telemetry === null ? t("projectProfile.telemetry.off") : t("projectProfile.telemetry.on", { label: inline(data.telemetry.label, NAME_LIMIT6) })
+      data.telemetry === null ? t("projectProfile.telemetry.off") : t("projectProfile.telemetry.on", { label: inline(data.telemetry.label, NAME_LIMIT7) })
     );
   }
   return lines2.join("\n");
 }
 var changeLine = (item, t) => `${INDENT8}${t("projectProfile.change", {
-  field: inline(item.field, NAME_LIMIT6),
+  field: inline(item.field, NAME_LIMIT7),
   current: valueText(item.current, t),
   value: valueText(item.value, t)
 })}`;
@@ -65908,14 +65913,14 @@ function tailLines(data, t) {
 function cardViewSetProfile(facts, t) {
   return {
     title: t.plural("project_set_profile.card.title", facts.changes.length, {
-      name: inline(facts.project.name, NAME_LIMIT6)
+      name: inline(facts.project.name, NAME_LIMIT7)
     }),
     lines: [...facts.changes.map((item) => changeLine(item, t).trim()), ...tailLines(facts, t)],
     undo: t("project_set_profile.card.undo")
   };
 }
 function renderSetProfile(data, t) {
-  const name2 = inline(data.project.name, NAME_LIMIT6);
+  const name2 = inline(data.project.name, NAME_LIMIT7);
   const tail = tailLines(data, t);
   if (data.n === 0) {
     return [...wrap(t("projectProfile.set.nothing", { name: name2 }), VIEW_WIDTH, 2), ...tail].join("\n");
@@ -65934,7 +65939,7 @@ function uncertainLines(uncertain, t) {
     ...wrap(t.plural("projectProfile.analysis.uncertain", uncertain.length), VIEW_WIDTH, 2),
     ...uncertain.map((item) => {
       const why = item.field === "app_architecture" && item.value === "unknown" ? t("projectProfile.architecture.unknown") : item.conflicted ? t("projectProfile.analysis.conflicted") : item.needsConfirmation === true ? t("projectProfile.analysis.needsConfirmation", { confidence: confidence2(item) }) : confidence2(item);
-      return `${INDENT8}${inline(item.field, NAME_LIMIT6)}: ${valueText(item.value, t)} (${why})`;
+      return `${INDENT8}${inline(item.field, NAME_LIMIT7)}: ${valueText(item.value, t)} (${why})`;
     }),
     ...uncertain.some((item) => item.needsConfirmation === true) ? wrap(t("projectProfile.analysis.confirm"), VIEW_WIDTH, 2) : [],
     t("projectProfile.analysis.fix")
@@ -66983,7 +66988,7 @@ function countsOf(have, need, facts, t) {
   return need === null ? t("data.cause.spent", { have, free, by }) : t("data.cause.spentNeed", { have, free, by, need: num(need, t.locale) });
 }
 var CAUSE_LIMIT = 520;
-var NAME_LIMIT7 = 120;
+var NAME_LIMIT8 = 120;
 function slotCause(slot, t, labelLimit) {
   if (slot.status !== "short_rows") return null;
   const spent = slot.regenerate ?? null;
@@ -66996,11 +67001,11 @@ function slotCause(slot, t, labelLimit) {
   const facts = slot.spent ?? null;
   const have = slot.dataset !== null && slot.have !== null ? num(slot.have, t.locale) : null;
   const counts = have === null ? "" : countsOf(have, slot.need, facts, t);
-  const message2 = t.locale === "en" ? backend : facts !== null ? facts.rereads === null ? "" : t("data.cause.rereads", { strategy: inline(facts.rereads, NAME_LIMIT7) }) : backend === "" ? "" : t("data.cause.backend", { message: backend });
+  const message2 = t.locale === "en" ? backend : facts !== null ? facts.rereads === null ? "" : t("data.cause.rereads", { strategy: inline(facts.rereads, NAME_LIMIT8) }) : backend === "" ? "" : t("data.cause.backend", { message: backend });
   const fresh = slot.identityKind === "fresh";
   const kind2 = spent !== null ? fresh ? t("data.cause.identity", { identity: t("data.identity.fresh") }) : "" : fresh ? t("data.cause.fresh", { identity: t("data.identity.fresh") }) : "";
   const fix = spent === null ? "" : t("data.cause.regenerate", {
-    dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT7),
+    dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT8),
     id: spent.datasetId
   });
   const whole = t("data.cause", {
@@ -67015,7 +67020,7 @@ function slotCause(slot, t, labelLimit) {
 // src/render/views/run.ts
 var RATE_TYPES = /* @__PURE__ */ new Set(["constant", "stress"]);
 var STRESS_LEVELS = 5;
-var NAME_LIMIT8 = 80;
+var NAME_LIMIT9 = 80;
 var SENTENCE_LIMIT = 300;
 var isRateProfile = (profile) => RATE_TYPES.has(profile.type);
 function amount(profile, t) {
@@ -67030,11 +67035,11 @@ function capsText2(caps, t) {
 }
 function dataShortage(demand, t) {
   const short = demand.slots.filter((slot) => slot.blocking).map(
-    (slot) => slotCause(slot, t, NAME_LIMIT8) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
-      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT8),
+    (slot) => slotCause(slot, t, NAME_LIMIT9) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
+      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       status: slot.status
     }) : t("runStart.data.slotShort", {
-      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT8),
+      label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
     }))
@@ -67071,7 +67076,7 @@ function clampLine(data, t) {
   if (!data.clamped) return [];
   const params = {
     to: amount(data.effective, t),
-    environment: inline(data.environment.name, NAME_LIMIT8)
+    environment: inline(data.environment.name, NAME_LIMIT9)
   };
   const key2 = data.note === "second_burst_doubles" ? "runStart.clamped.spike" : "runStart.clamped";
   return wrap(t(key2, params), VIEW_WIDTH, 2);
@@ -67082,7 +67087,7 @@ function dataLine2(data, t) {
       // the inequality as the numbers have it: a slot the check lets run with fewer rows than the
       // load reads (rows read again) is not said to have enough (plugin 6.7)
       t((slot.have ?? 0) >= (slot.need ?? 0) ? "runStart.data.slot" : "runStart.data.slotBelow", {
-        name: inline(slot.dataset ?? slot.slot, NAME_LIMIT8),
+        name: inline(slot.dataset ?? slot.slot, NAME_LIMIT9),
         have: num(slot.have ?? 0, t.locale),
         need: num(slot.need ?? 0, t.locale)
       })
@@ -67170,7 +67175,7 @@ function renderRunDone(data, t) {
     ...chart === "" ? [] : [chart],
     ...data.clamped ? wrap(t("runStart.done.clamped", { to: amount(data.effective, t) }), VIEW_WIDTH, 2) : [],
     ...wrap(
-      t(`runStart.done.${data.end.outcome}`, { handle: inline(data.execution.handle, NAME_LIMIT8) }),
+      t(`runStart.done.${data.end.outcome}`, { handle: inline(data.execution.handle, NAME_LIMIT9) }),
       VIEW_WIDTH,
       2
     )
@@ -67192,12 +67197,12 @@ function dryRunShortage(data, t) {
         spent: slot.spent ?? null
       },
       t,
-      NAME_LIMIT8
+      NAME_LIMIT9
     ) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
-      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT8),
-      status: inline(slot.status, NAME_LIMIT8)
+      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT9),
+      status: inline(slot.status, NAME_LIMIT9)
     }) : t("runStart.data.slotShort", {
-      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT8),
+      label: slotRef(slot.slot, slot.key, t, NAME_LIMIT9),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
     }))
@@ -67222,8 +67227,8 @@ function renderRunDryRun(data, t) {
   });
   return [
     t("status.preflight.head", {
-      target: inline(data.target.name, NAME_LIMIT8),
-      environment: inline(data.environment.name, NAME_LIMIT8)
+      target: inline(data.target.name, NAME_LIMIT9),
+      environment: inline(data.environment.name, NAME_LIMIT9)
     }),
     environment,
     load,
@@ -67232,7 +67237,7 @@ function renderRunDryRun(data, t) {
     }) : t("status.preflight.noConsent"),
     data.data.ready ? t("status.preflight.dataReady") : t("status.preflight.dataShort", { rows: dryRunShortage(data.data, t) }),
     ...data.planned_s === null ? [] : [t("status.preflight.planned", { time: clock(data.planned_s) })],
-    data.busy === null ? t("status.preflight.free") : t("status.preflight.busy", { handle: inline(data.busy.handle, NAME_LIMIT8) })
+    data.busy === null ? t("status.preflight.free") : t("status.preflight.busy", { handle: inline(data.busy.handle, NAME_LIMIT9) })
   ].join(" \xB7 ");
 }
 
@@ -67240,7 +67245,7 @@ function renderRunDryRun(data, t) {
 var SHORT_LENGTH2 = 8;
 var UUID8 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 var LISTED3 = 10;
-var NAME_LIMIT9 = 120;
+var NAME_LIMIT10 = 120;
 var handleOf = (id) => `e-${id.slice(0, SHORT_LENGTH2).toLowerCase()}`;
 var same3 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
 function pickNamed2(ctx, kind2, input26, items) {
@@ -67248,8 +67253,8 @@ function pickNamed2(ctx, kind2, input26, items) {
   const byId = UUID8.test(wanted) ? items.filter((item) => same3(item.id, wanted)) : [];
   const found = byId.length > 0 ? byId : items.filter((item) => same3(item.name, wanted));
   if (found.length === 1 && found[0] !== void 0) return found[0];
-  const names4 = (list8) => list8.slice(0, LISTED3).map((item) => `"${content(ctx, item.name, NAME_LIMIT9)}"`).join(", ");
-  const quoted7 = inline(wanted, NAME_LIMIT9);
+  const names4 = (list8) => list8.slice(0, LISTED3).map((item) => `"${content(ctx, item.name, NAME_LIMIT10)}"`).join(", ");
+  const quoted7 = inline(wanted, NAME_LIMIT10);
   if (found.length > 1) {
     throw new ToolError("ambiguous", {
       message: `More than one ${kind2} matches "${quoted7}".`,
@@ -71733,7 +71738,7 @@ function downloadGeneratedPayloads(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT10 = 120;
+var NAME_LIMIT11 = 120;
 var SHOWN3 = 20;
 var MAX_ITEMS = 50;
 var GIVE_UP_MS3 = 15 * 6e4;
@@ -71870,9 +71875,9 @@ var functionalGeneratePayloads = moduleTool(FUNCTIONAL_GENERATE_PAYLOADS, {
     const perFlow = Object.values(args.test_types).reduce((sum, cases) => sum + cases, 0);
     const facts = {
       n: flowIds.length,
-      flows: flows.map((flow) => thirdParty(ctx, flow.name, NAME_LIMIT10)),
+      flows: flows.map((flow) => thirdParty(ctx, flow.name, NAME_LIMIT11)),
       types: types.map((type, at) => ({
-        name: thirdParty(ctx, type.effective_name, NAME_LIMIT10),
+        name: thirdParty(ctx, type.effective_name, NAME_LIMIT11),
         cases: shownTypes[at]?.[1] ?? 0
       })),
       types_count: typeIds.length,
@@ -74970,7 +74975,7 @@ function getEffectiveEnvironment(ctx, path) {
 }
 var ENVS_SHOWN = 50;
 var NAMES_SHOWN2 = 30;
-var NAME_LIMIT11 = 100;
+var NAME_LIMIT12 = 100;
 var KEYS_SHOWN = 20;
 var ENV_ARGUMENT = /^(?:default|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/iu;
 function addressOf2(ctx, raw) {
@@ -74985,7 +74990,7 @@ function addressOf2(ctx, raw) {
 function namesOf2(ctx, names4) {
   return {
     list: names4.slice(0, NAMES_SHOWN2).map((entry) => ({
-      name: thirdParty(ctx, entry.name, NAME_LIMIT11),
+      name: thirdParty(ctx, entry.name, NAME_LIMIT12),
       ...entry.inherited === void 0 ? {} : { inherited: entry.inherited }
     })),
     count: names4.length
@@ -74993,10 +74998,10 @@ function namesOf2(ctx, names4) {
 }
 var plain2 = (keys) => keys.map((name2) => ({ name: name2 }));
 function keysOf(ctx, record5) {
-  return Object.keys(record5).slice(0, KEYS_SHOWN).map((key2) => thirdParty(ctx, key2, NAME_LIMIT11));
+  return Object.keys(record5).slice(0, KEYS_SHOWN).map((key2) => thirdParty(ctx, key2, NAME_LIMIT12));
 }
 function shownType(ctx, type) {
-  const shown5 = thirdParty(ctx, type, NAME_LIMIT11);
+  const shown5 = thirdParty(ctx, type, NAME_LIMIT12);
   return shown5 === REDACTED ? null : shown5;
 }
 function capsOf(caps) {
@@ -75026,7 +75031,7 @@ function itemOf(ctx, env, currentId, panel) {
   const held = heldTo(env);
   return {
     id: env.id,
-    name: thirdParty(ctx, env.name, NAME_LIMIT11),
+    name: thirdParty(ctx, env.name, NAME_LIMIT12),
     base_url: shownAddress(ctx, env.base_url, panel),
     frontend_url: env.frontend_url === null || env.frontend_url === void 0 ? null : shownAddress(ctx, env.frontend_url, panel),
     proxy: env.proxy_url !== null && env.proxy_url !== void 0 && env.proxy_url !== "",
@@ -75058,7 +75063,7 @@ function effectiveItemOf(ctx, env, currentId, isDefault, panel) {
   );
   return {
     id: env.environment_id,
-    name: thirdParty(ctx, env.name, NAME_LIMIT11),
+    name: thirdParty(ctx, env.name, NAME_LIMIT12),
     base_url: shownAddress(ctx, env.targets.api, panel),
     frontend_url: env.targets.ui === null || env.targets.ui === void 0 ? null : shownAddress(ctx, env.targets.ui, panel),
     proxy: env.targets.proxy !== null && env.targets.proxy !== void 0 && env.targets.proxy !== "",
@@ -75581,7 +75586,7 @@ function cancelExecution(ctx, path, body2) {
   );
 }
 var MAX_IDS = 50;
-var NAME_LIMIT12 = 120;
+var NAME_LIMIT13 = 120;
 var ERROR_LIMIT = 300;
 var WARNING_LIMIT = 300;
 var ITEMS_SHOWN4 = 20;
@@ -75766,7 +75771,7 @@ async function assess(ctx, wanted) {
     (flow) => flow === null ? [] : [
       {
         id: flow.id,
-        name: thirdParty(ctx, flow.name, NAME_LIMIT12),
+        name: thirdParty(ctx, flow.name, NAME_LIMIT13),
         fp: digest2({ version: flow.version, updated_at: flow.updated_at })
       }
     ]
@@ -75778,7 +75783,7 @@ async function assess(ctx, wanted) {
       return null;
     }
   })();
-  const envName = thirdParty(ctx, environment.name, NAME_LIMIT12);
+  const envName = thirdParty(ctx, environment.name, NAME_LIMIT13);
   const facts = {
     n: shownFlows.length,
     env: envName,
@@ -75796,7 +75801,7 @@ async function assess(ctx, wanted) {
       count: typeIds.length,
       names: typeIds.flatMap((id) => {
         const type = known.get(id);
-        return type === void 0 ? [] : [thirdParty(ctx, type.effective_display_name, NAME_LIMIT12)];
+        return type === void 0 ? [] : [thirdParty(ctx, type.effective_display_name, NAME_LIMIT13)];
       })
     },
     retry,
@@ -76024,7 +76029,7 @@ function getTestTypesRunResult(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT13 = 120;
+var NAME_LIMIT14 = 120;
 var TEXT_LIMIT2 = 600;
 var SHOWN4 = 20;
 var GIVE_UP_MS4 = 15 * 6e4;
@@ -76138,8 +76143,8 @@ function finished(ctx, state, run) {
   const result = state.result;
   const shown5 = (value2, max) => content(ctx, text3(value2), max);
   const suggestions = (result?.suggestions ?? []).slice(0, SHOWN4).map((item) => ({
-    name: shown5(item["name"], NAME_LIMIT13),
-    display_name: shown5(item["display_name"], NAME_LIMIT13),
+    name: shown5(item["name"], NAME_LIMIT14),
+    display_name: shown5(item["display_name"], NAME_LIMIT14),
     category: shown5(item["category"], 60),
     description: shown5(item["description"], TEXT_LIMIT2),
     expected_outcome: maybeText(item["expected_outcome"]) === null ? null : shown5(item["expected_outcome"], 60),
@@ -76149,7 +76154,7 @@ function finished(ctx, state, run) {
   }));
   const types = (result?.types ?? []).slice(0, SHOWN4).map((item) => ({
     id: text3(item["id"]),
-    name: shown5(item["effective_name"], NAME_LIMIT13)
+    name: shown5(item["effective_name"], NAME_LIMIT14)
   }));
   const data = {
     mode: run.mode,
@@ -78170,14 +78175,14 @@ function listFeeders(ctx, path) {
 }
 var DATASETS_SHOWN = 50;
 var COLUMNS_SHOWN = 30;
-var NAME_LIMIT14 = 120;
+var NAME_LIMIT15 = 120;
 var COLUMN_LIMIT = 60;
 function itemOf2(ctx, feeder) {
   const semantics = feeder.column_semantics ?? {};
   return {
     id: feeder.id,
-    name: content(ctx, feeder.name, NAME_LIMIT14),
-    file_name: content(ctx, feeder.file_name, NAME_LIMIT14),
+    name: content(ctx, feeder.name, NAME_LIMIT15),
+    file_name: content(ctx, feeder.file_name, NAME_LIMIT15),
     type: feeder.feeder_type,
     strategy: feeder.strategy,
     consumption: feeder.consumption,
@@ -78452,7 +78457,7 @@ function replaceFeederContent(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT15 = 120;
+var NAME_LIMIT16 = 120;
 var COLUMNS_SHOWN2 = 20;
 var REBOUND_SHOWN = 10;
 function copyIdOf(saved8) {
@@ -78480,7 +78485,7 @@ async function prepareFile(ctx, given) {
       size: Buffer.byteLength(text13, "utf8"),
       sha256: createHash17("sha256").update(text13).digest("hex"),
       rows: rows.length,
-      columns: columns2.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT15)),
+      columns: columns2.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT16)),
       columnCount: columns2.length
     },
     fileName: file.name,
@@ -78495,7 +78500,7 @@ async function readDataset(ctx, datasetId) {
   const feeder = await getFeeder(ctx, path);
   if (!EDITABLE_TYPES.includes(feeder.feeder_type)) {
     throw new ToolError("data_update_kind", {
-      params: { name: thirdParty(ctx, feeder.name, NAME_LIMIT15), type: feeder.feeder_type }
+      params: { name: thirdParty(ctx, feeder.name, NAME_LIMIT16), type: feeder.feeder_type }
     });
   }
   return { path, feeder };
@@ -78508,10 +78513,10 @@ function definitionChange(args, feeder) {
 }
 var dataOf2 = (ctx, datasetId, now, rest2) => ({
   dataset_id: datasetId,
-  name: thirdParty(ctx, now.name, NAME_LIMIT15),
+  name: thirdParty(ctx, now.name, NAME_LIMIT16),
   description: thirdPartyOrNull(ctx, now.description, LIMITS2.sentence),
   rows: now.record_count,
-  columns: now.columns.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT15)),
+  columns: now.columns.slice(0, COLUMNS_SHOWN2).map((name2) => thirdParty(ctx, name2, NAME_LIMIT16)),
   columnCount: now.columns.length,
   ...rest2
 });
@@ -78545,8 +78550,8 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     const consumers = (await getFeederUsedIn(ctx, path)).consumers.length;
     const facts = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT15),
-      ...change3.name === void 0 ? {} : { to_name: thirdParty(ctx, change3.name, NAME_LIMIT15) },
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT16),
+      ...change3.name === void 0 ? {} : { to_name: thirdParty(ctx, change3.name, NAME_LIMIT16) },
       ...change3.description === void 0 ? {} : { to_description: thirdParty(ctx, change3.description, LIMITS2.sentence) },
       ...file === void 0 ? {} : { file: file.facts },
       // read by more than one consumer: the backend will leave the dataset as it is and save the change to a copy
@@ -78591,7 +78596,7 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
       }
       if (change3.name !== void 0) {
         changed2.push("name");
-        previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT15);
+        previous.name = thirdParty(ctx, feeder.name, NAME_LIMIT16);
       }
       if (change3.description !== void 0) {
         changed2.push("description");
@@ -78616,14 +78621,14 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
     }
     if (copied !== void 0) {
       const rebound = copied === "rows" ? (await getFeederUsedIn(ctx, { ...path, feeder_id: datasetId })).consumers.map(
-        (consumer) => thirdParty(ctx, consumer.name, NAME_LIMIT15)
+        (consumer) => thirdParty(ctx, consumer.name, NAME_LIMIT16)
       ) : [];
       const data2 = dataOf2(ctx, datasetId, now, {
         changed: changed2,
         previous: {},
         undo: "copy",
         copy: {
-          original: thirdParty(ctx, feeder.name, NAME_LIMIT15),
+          original: thirdParty(ctx, feeder.name, NAME_LIMIT16),
           original_id: feeder.id,
           rebound: rebound.slice(0, REBOUND_SHOWN),
           reboundCount: rebound.length
@@ -78680,7 +78685,7 @@ function generateSlotFeeder(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT16 = 120;
+var NAME_LIMIT17 = 120;
 var COLUMNS_SHOWN3 = 20;
 var GIVE_UP_MS5 = 10 * 6e4;
 var saved6 = object({
@@ -78761,7 +78766,7 @@ function doneOf(ctx, kind2, targetId, target, asked, feeder, created3 = null) {
     kind: kind2,
     target_id: targetId,
     dataset_id: feeder.id,
-    name: thirdParty(ctx, feeder.name, NAME_LIMIT16),
+    name: thirdParty(ctx, feeder.name, NAME_LIMIT17),
     rows: feeder.record_count,
     rows_requested: asked,
     columns: feeder.columns.slice(0, COLUMNS_SHOWN3).map((column) => thirdParty(ctx, column, LIMITS2.label)),
@@ -78809,7 +78814,7 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     }
     const kind2 = flowRef !== void 0 ? "flow" : args.slot === void 0 ? "scenario" : "slot";
     const handle2 = flowRef !== void 0 ? await resolver.flow(projectId, flowRef) : await resolver.scenario(projectId, scenarioRef ?? "");
-    const target = thirdParty(ctx, handle2.name, NAME_LIMIT16);
+    const target = thirdParty(ctx, handle2.name, NAME_LIMIT17);
     const facts = {
       kind: kind2,
       target_id: handle2.id,
@@ -79026,7 +79031,7 @@ function listScenarios2(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT17 = 120;
+var NAME_LIMIT18 = 120;
 var MOST_SCENARIOS = 200;
 var SCENARIO_OPERATIONS = ["scenario_generation", "self_check", "drift_check"];
 function statusOf(scenario, name2, facts) {
@@ -79052,7 +79057,7 @@ function statusOf(scenario, name2, facts) {
 }
 function itemOf3(ctx, scenario, panel) {
   const check = scenario.self_check;
-  const name2 = content(ctx, scenario.name, NAME_LIMIT17);
+  const name2 = content(ctx, scenario.name, NAME_LIMIT18);
   return {
     id: scenario.id,
     name: name2,
@@ -79394,7 +79399,7 @@ function triggerHealthCheck(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT18 = 120;
+var NAME_LIMIT19 = 120;
 function driftSessionOf(id) {
   const hex = createHash18("sha256").update(`drift-check:${id}`).digest("hex");
   return [
@@ -79413,7 +79418,7 @@ var GIVE_UP_MS6 = 10 * 6e4;
 var saved7 = object({
   scenarioId: string2().min(1).max(64),
   /** The name the call showed on its card, already masked. */
-  name: string2().max(NAME_LIMIT18),
+  name: string2().max(NAME_LIMIT19),
   referenceSource: _enum(["har", "openapi"]),
   referenceId: string2().min(1).max(128),
   startedAt: number2()
@@ -79574,7 +79579,7 @@ var scenarioCheckDrift = moduleTool(SCENARIO_CHECK_DRIFT, {
     if (scenario === void 0) throw new ToolError("not_found", { params: { available: "" } });
     const facts = {
       scenario_id: scenario.id,
-      name: content(ctx, scenario.name, NAME_LIMIT18),
+      name: content(ctx, scenario.name, NAME_LIMIT19),
       reference_source: args.reference_source,
       reference_id: content(ctx, args.reference_id.trim(), 128)
     };
@@ -81325,7 +81330,7 @@ var RUN_GET_USAGE = {
 };
 
 // src/tools/run/dryRun.ts
-var NAME_LIMIT19 = 120;
+var NAME_LIMIT20 = 120;
 function tightest(slots2) {
   let found = null;
   for (const slot of slots2) {
@@ -81383,9 +81388,9 @@ async function dryRunStart(ctx, args) {
   return {
     dry_run: true,
     // names from the backend are shown masked, their secrets registered (FIX-76)
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT19) },
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT20) },
     environment: {
-      name: content(ctx, environment.name, NAME_LIMIT19),
+      name: content(ctx, environment.name, NAME_LIMIT20),
       protected: environment.protected,
       ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
         limit: {
@@ -81729,7 +81734,7 @@ function executeSavedRun(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT20 = 120;
+var NAME_LIMIT21 = 120;
 var CRON_LIMIT2 = 60;
 var ORIGIN_LIMIT = 200;
 var PREFLIGHTS = [
@@ -81785,7 +81790,7 @@ function bindingOf(saved8) {
 }
 function unreadable(ctx, saved8, code = "run_saved_unreadable") {
   return new ToolError(code, {
-    params: { name: content(ctx, saved8.name, NAME_LIMIT20) }
+    params: { name: content(ctx, saved8.name, NAME_LIMIT21) }
   });
 }
 var START_CODES = {
@@ -81814,7 +81819,7 @@ async function weighSavedRun(ctx, savedRunId, codes = START_CODES) {
   const refuseOver = () => {
     throw new ToolError(codes.over, {
       params: {
-        name: content(ctx, saved8.name, NAME_LIMIT20),
+        name: content(ctx, saved8.name, NAME_LIMIT21),
         load: shape(profile, ctx.t),
         environment: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
         limit: limitsSentence(caps ?? {}, ctx.t)
@@ -81846,7 +81851,7 @@ async function assess2(ctx, savedRunId) {
   }
   const facts = {
     saved_run_id: saved8.id,
-    name: content(ctx, saved8.name, NAME_LIMIT20),
+    name: content(ctx, saved8.name, NAME_LIMIT21),
     target: { kind: target.kind, name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT) },
     origin: originOf2(ctx, saved8.target_base_url),
     environment: {
@@ -82957,7 +82962,7 @@ function span(startIso, endIso) {
 var LABEL_WIDTH2 = 15;
 var VALUE_WIDTH2 = VIEW_WIDTH - LABEL_WIDTH2;
 var indent2 = " ".repeat(LABEL_WIDTH2);
-var NAME_LIMIT21 = 80;
+var NAME_LIMIT22 = 80;
 var FAILURE_LIMIT = 200;
 var HANDLE_LIMIT2 = 40;
 var TICK = "\u2713";
@@ -82998,7 +83003,7 @@ function metricName(threshold, t) {
     case "failed_percent":
       return t("report.threshold.failed");
     case "other":
-      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT21);
+      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT22);
   }
 }
 function quantity(unit, value2, t) {
@@ -83043,7 +83048,7 @@ var SILENT_REASONS = /* @__PURE__ */ new Set(["sla_failed", "result_has_errors"]
 function reasonText(code, t) {
   const at = code.indexOf(":");
   const kind2 = at < 0 ? code : code.slice(0, at);
-  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT21);
+  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT22);
   switch (kind2) {
     case "sla_exit_code_2_legacy":
     case "invariants_not_evaluated":
@@ -83058,7 +83063,7 @@ function reasonText(code, t) {
     case "sla_not_judged":
       return t("report.reason.sla_not_judged", { reason: detail2 });
     default:
-      return inline(code, NAME_LIMIT21);
+      return inline(code, NAME_LIMIT22);
   }
 }
 function verdictNext(data, t) {
@@ -83140,11 +83145,11 @@ function latencyLines(data, t) {
   );
 }
 function errorLine2(error2, t) {
-  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT21) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
+  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT22) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
     " "
   );
   const head = t("report.errors.entry", { what, count: num(error2.count, t.locale) });
-  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT21) })}`;
+  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT22) })}`;
 }
 function errorLines2(data, t) {
   const lines2 = data.errors.map((error2) => errorLine2(error2, t));
@@ -83156,7 +83161,7 @@ function errorLines2(data, t) {
 }
 var REQUEST_NAME2 = /^([A-Z]{3,7}) (.+)$/u;
 function requestTable(requests2, t) {
-  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT21));
+  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT22));
   const parsed2 = names4.map((name2) => REQUEST_NAME2.exec(name2));
   const methodWidth = Math.max(0, ...parsed2.map((match) => match?.[1]?.length ?? 0));
   const rows = requests2.map((request, index) => {
@@ -85962,7 +85967,7 @@ var projectCreate = transitionalModuleTool(PROJECT_CREATE, {
 });
 
 // src/render/views/deletion.ts
-var NAME_LIMIT22 = 80;
+var NAME_LIMIT23 = 80;
 var ID_LIMIT = 64;
 var INDENT13 = "  ";
 function countText(count2, t) {
@@ -85970,7 +85975,7 @@ function countText(count2, t) {
   return count2.more ? t("delete.count.more", { n: count2.n }) : String(count2.n);
 }
 function plainName(name2) {
-  return inline(name2, NAME_LIMIT22).replace(/["“”„«»]/gu, "'");
+  return inline(name2, NAME_LIMIT23).replace(/["“”„«»]/gu, "'");
 }
 function itemText(kind2, item, t) {
   const name2 = plainName(item.name);
@@ -86652,7 +86657,7 @@ function getActiveExecutions(ctx, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT23 = 120;
+var NAME_LIMIT24 = 120;
 var RUNS_SHOWN = 20;
 var KNOWN_TYPES = /* @__PURE__ */ new Set([
   "project_created",
@@ -86669,7 +86674,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
   "failed",
   "cancelled"
 ]);
-var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
+var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT24);
 function slaOf(verdict) {
   const status = verdict?.["status"];
   return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" ? status : null;
@@ -86696,9 +86701,9 @@ function runOf2(ctx, run) {
   return {
     run: handleOf(run.id),
     run_id: run.id,
-    project: content(ctx, run.project_name, NAME_LIMIT23),
+    project: content(ctx, run.project_name, NAME_LIMIT24),
     projectId: run.project_id,
-    scenario: content(ctx, run.scenario_name, NAME_LIMIT23),
+    scenario: content(ctx, run.scenario_name, NAME_LIMIT24),
     status: STATUSES2.has(run.status) ? run.status : "running",
     progress: run.progress,
     startedAt: run.started_at,
@@ -86933,7 +86938,7 @@ function listFlows3(ctx, path, query) {
   });
 }
 var BACKEND_MAX = 100;
-var NAME_LIMIT24 = 100;
+var NAME_LIMIT25 = 100;
 var SOURCE_LIMIT = 40;
 var INPUT = {
   query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
@@ -86954,7 +86959,7 @@ var flowsList = moduleTool(FLOWS_LIST, {
     );
     const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : void 0;
     const rows = matching.slice(0, args.limit).map((flow) => {
-      const name2 = content(ctx, flow.name, NAME_LIMIT24);
+      const name2 = content(ctx, flow.name, NAME_LIMIT25);
       return {
         id: flow.id,
         name: name2,
@@ -87691,7 +87696,7 @@ async function getTestTypesSource(api, projectId) {
 }
 
 // src/render/views/migrateDocs.ts
-var NAME_LIMIT25 = 60;
+var NAME_LIMIT26 = 60;
 var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
@@ -87701,7 +87706,7 @@ var INDENT14 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
   const id = inline(version3.id.slice(0, ID_SHOWN), ID_SHOWN);
-  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT25);
+  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT26);
   const detail2 = [day6, version3.version === null ? void 0 : id].filter(
     (part) => part !== void 0 && part !== ""
   );
@@ -87731,7 +87736,7 @@ function countsText(counts, t) {
   });
 }
 function valueLine(value2, t) {
-  const field3 = `${inline(value2.step, NAME_LIMIT25)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT25)}`;
+  const field3 = `${inline(value2.step, NAME_LIMIT26)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT26)}`;
   const from = value2.from === void 0 ? "\u2014" : inline(value2.from, VALUE_LIMIT2);
   const to = value2.action === "remove" ? t("migrateDocs.value.removed") : value2.to === void 0 ? "\u2014" : inline(value2.to, VALUE_LIMIT2);
   const kind2 = t(`migrateDocs.kind.${value2.kind}`);
@@ -87742,7 +87747,7 @@ function detailLines3(flow, t, staleKey) {
   const steps = capped(
     flow.unmatched,
     (step2) => indented2(
-      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT25)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
+      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT26)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
         `migrateDocs.reason.${step2.reason ?? "unbound"}`
       )})`
     ),
@@ -87753,9 +87758,9 @@ function detailLines3(flow, t, staleKey) {
     flow.checks,
     (check) => indented2(
       t("migrateDocs.check", {
-        step: inline(check.step, NAME_LIMIT25),
+        step: inline(check.step, NAME_LIMIT26),
         selector: inline(check.selector, TEXT_LIMIT8),
-        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT25)
+        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT26)
       })
     ),
     t
@@ -87766,12 +87771,12 @@ function detailLines3(flow, t, staleKey) {
     })
   );
   const scenarios = flow.scenarios.length === 0 ? [] : indented2(
-    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT25)).join(", ") })
+    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT26)).join(", ") })
   );
   return [...steps, ...values, ...checks, ...dropped, ...scenarios];
 }
 function planLines2(flow, target, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.refusal !== void 0) {
     return wrap(
       `${name2}  ${t("migrateDocs.refused", { reason: refusalText(flow.refusal, t) })}`,
@@ -87781,7 +87786,7 @@ function planLines2(flow, target, t) {
   }
   const head = [
     flow.version === null ? void 0 : `v${String(flow.version)}`,
-    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT25)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT25)}`,
+    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT26)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT26)}`,
     flow.counts === void 0 ? void 0 : countsText(flow.counts, t)
   ].filter((part) => part !== void 0);
   return [
@@ -87811,7 +87816,7 @@ function adoptText(adopt, t) {
   return adopt.kind === "picked" ? t.plural("migrateDocs.card.picked", adopt.count) : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 function cardViewMigrate(data, t) {
-  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT25)).join(", ");
+  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT26)).join(", ");
   const rows = [
     [t("migrateDocs.card.flows"), names4],
     [t("migrateDocs.card.target"), docsVersionText(data.target)],
@@ -87830,7 +87835,7 @@ function cardViewMigrate(data, t) {
   };
 }
 function resultLines(flow, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.outcome === "refused" || flow.refusal !== void 0) {
     const reason = flow.refusal === void 0 ? t("migrateDocs.refusal.unknown") : refusalText(flow.refusal, t);
     return wrap(`${name2}  ${t("migrateDocs.refused", { reason })}`, VIEW_WIDTH, 2);
@@ -88293,7 +88298,7 @@ var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
 });
 
 // src/render/views/updateOpenapi.ts
-var NAME_LIMIT26 = 80;
+var NAME_LIMIT27 = 80;
 var COMMIT_SHOWN = 7;
 var GAP6 = "  ";
 function versionLabel(data, t) {
@@ -88301,7 +88306,7 @@ function versionLabel(data, t) {
     return inline(data.previousCommit.slice(0, COMMIT_SHOWN), COMMIT_SHOWN);
   }
   if (data.previousVersion !== void 0 && data.previousVersion !== "") {
-    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT26) });
+    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT27) });
   }
   return void 0;
 }
@@ -88341,7 +88346,7 @@ function renderUpdateOpenapi(data, t) {
     text13.push(...oldDocsLines(data.oldFlows, 0, "list", t));
   }
   if (data.conformance !== void 0) {
-    const name2 = inline(data.conformance.environment, NAME_LIMIT26);
+    const name2 = inline(data.conformance.environment, NAME_LIMIT27);
     const lead = visibleWidth(name2) + GAP6.length;
     const [first = "", ...rest2] = wrap(
       conformanceText(data.conformance.result, t),
@@ -88649,7 +88654,7 @@ function listProjects2(ctx, query) {
 function searchDashboard(ctx, query) {
   return callBackend(ctx, "search_dashboard_api_v1_search_get", { query });
 }
-var NAME_LIMIT27 = 120;
+var NAME_LIMIT28 = 120;
 var TEXT_LIMIT9 = 300;
 var TYPES = /* @__PURE__ */ new Set(["api", "frontend", "both"]);
 var HITS = /* @__PURE__ */ new Set(["page", "project", "scenario", "execution"]);
@@ -88658,7 +88663,7 @@ var text7 = (ctx, value2, max) => value2 === null || value2 === void 0 || value2
 function rowOf6(ctx, project, current) {
   return {
     id: project.id,
-    name: content(ctx, project.name, NAME_LIMIT27),
+    name: content(ctx, project.name, NAME_LIMIT28),
     description: text7(ctx, project.description, TEXT_LIMIT9),
     type: TYPES.has(project.project_type) ? project.project_type : "api",
     baseUrl: text7(ctx, project.base_url, TEXT_LIMIT9),
@@ -88675,7 +88680,7 @@ function rowOf6(ctx, project, current) {
 function hitOf(ctx, hit) {
   return {
     type: HITS.has(hit.type) ? hit.type : "other",
-    title: content(ctx, hit.title, NAME_LIMIT27),
+    title: content(ctx, hit.title, NAME_LIMIT28),
     subtitle: text7(ctx, hit.subtitle, TEXT_LIMIT9),
     id: hit.id,
     run: hit.type === "execution" && UUID12.test(hit.id) ? handleOf(hit.id) : null,
@@ -88712,7 +88717,7 @@ var projectList = moduleTool(PROJECT_LIST, {
       const items2 = answer2.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
-        query: content(ctx, query, NAME_LIMIT27),
+        query: content(ctx, query, NAME_LIMIT28),
         count: answer2.results.length,
         shown: items2.length,
         limit,
@@ -89695,7 +89700,7 @@ function getProject3(ctx, path) {
 function updateProject(ctx, path, body2) {
   return callBackend(ctx, "update_project_api_v1_projects__project_id__put", { path, body: body2 });
 }
-var NAME_LIMIT28 = 100;
+var NAME_LIMIT29 = 100;
 var projectUpdate = moduleTool(PROJECT_UPDATE, {
   title: "Update a project's name or description",
   input: {
@@ -89715,7 +89720,7 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
       ...nameChanged ? ["name"] : [],
       ...descriptionChanged ? ["description"] : []
     ];
-    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT28);
+    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT29);
     const shownDescription = (text13) => thirdPartyOrNull(ctx, text13, LIMITS2.sentence);
     if (changed2.length === 0) {
       const data2 = {
@@ -90172,7 +90177,7 @@ function recordChangeResolutions(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT29 = 100;
+var NAME_LIMIT30 = 100;
 var MAX_IDS2 = 50;
 var KNOWN_SHOWN = 10;
 var WARNINGS_SHOWN2 = 10;
@@ -90270,7 +90275,7 @@ var flowsApplyCopilotChanges = moduleTool(FLOWS_APPLY_COPILOT_CHANGES, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT29),
+      name: thirdParty(ctx, before.name, NAME_LIMIT30),
       message_id: thirdParty(ctx, args.message_id, LIMITS2.name),
       requested: requested.length,
       applied,
@@ -90736,7 +90741,7 @@ function mergeFlowsRoute(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT30 = 100;
+var NAME_LIMIT31 = 100;
 var WARNING_LIMIT2 = 200;
 var WARNINGS_SHOWN3 = 10;
 var MIN_FLOWS = 2;
@@ -90771,7 +90776,7 @@ var flowsMerge = moduleTool(FLOWS_MERGE, {
     const data = {
       project_id: projectId,
       flow: { id: flow.id },
-      name: content(ctx, flow.name, NAME_LIMIT30),
+      name: content(ctx, flow.name, NAME_LIMIT31),
       count: sources.length,
       version: flow.current_version,
       sources,
@@ -90805,7 +90810,7 @@ function duplicateFlowForSpec(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT31 = 100;
+var NAME_LIMIT32 = 100;
 var COPIES_SHOWN = 50;
 var MIN_FLOWS2 = 1;
 var MAX_FLOWS4 = 20;
@@ -90865,7 +90870,7 @@ var flowsDuplicate = moduleTool(FLOWS_DUPLICATE, {
     }
     const copies = created3.slice(0, COPIES_SHOWN).map((flow) => ({
       id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT31),
+      name: content(ctx, flow.name, NAME_LIMIT32),
       version: flow.current_version
     }));
     const data = {
@@ -91781,7 +91786,7 @@ function regenerateFlow(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT32 = 120;
+var NAME_LIMIT33 = 120;
 var DESCRIPTION_SHOWN = 300;
 function descriptionOf(flow, given) {
   const text13 = given ?? flow.generation_description ?? flow.description ?? "";
@@ -91804,7 +91809,7 @@ var flowsRegenerate = moduleTool(FLOWS_REGENERATE, {
       refId(ctx, "flow_id", args.flow_id, "ids.flow_ids")
     );
     const flow = await getFlow2(ctx, { project_id: projectId, flow_id: found.id });
-    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT32);
+    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT33);
     if (!flow.can_regenerate)
       throw new ToolError("flows_regenerate_unavailable", { params: { name: name2 } });
     const facts = {
@@ -91880,7 +91885,7 @@ function restoreFlowVersion(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT33 = 100;
+var NAME_LIMIT34 = 100;
 var ENDPOINTS_SHOWN3 = 10;
 function flowRefOf3(ctx, given) {
   if (given !== void 0) return given;
@@ -91901,7 +91906,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     const found = await createResolver(ctx).flow(projectId, flowRefOf3(ctx, args.flow_id));
     const path = { project_id: projectId, flow_id: found.id };
     const before = await getFlow2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT33);
+    const name2 = content(ctx, before.name, NAME_LIMIT34);
     const base3 = { project_id: projectId, flow: { id: found.id }, version: args.version };
     const logValues2 = { flow_id: found.id, version: args.version };
     if (before.current_version === args.version) {
@@ -91936,7 +91941,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT33),
+      name: content(ctx, after.name, NAME_LIMIT34),
       new: after.current_version,
       previous: before.current_version,
       changed: true,
@@ -91990,7 +91995,7 @@ function retryScenarioFlow(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT34 = 120;
+var NAME_LIMIT35 = 120;
 var NOTE_LIMIT4 = 300;
 var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
@@ -91999,7 +92004,7 @@ function checkArgs(args) {
 function originOf6(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
-    return content(ctx, new URL(raw).origin, NAME_LIMIT34);
+    return content(ctx, new URL(raw).origin, NAME_LIMIT35);
   } catch {
     return null;
   }
@@ -92061,7 +92066,7 @@ async function assess4(ctx, args) {
       part: args.part,
       path_index: args.path_index,
       path: {
-        name: content(ctx, path.name, NAME_LIMIT34),
+        name: content(ctx, path.name, NAME_LIMIT35),
         status: content(ctx, path.status, 40),
         steps: path.step_count,
         attempts: (path.attempts ?? []).length
@@ -92170,7 +92175,7 @@ var flowsRetryWalk = moduleTool(FLOWS_RETRY_WALK, {
           add: { flow_ids: [built.id] },
           labels: {
             [built.id]: {
-              name: built.name.slice(0, NAME_LIMIT34),
+              name: built.name.slice(0, NAME_LIMIT35),
               status: `v${String(built.version)}`
             }
           },
@@ -92321,7 +92326,7 @@ function updateFlow(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT35 = 255;
+var NAME_LIMIT36 = 255;
 var REASON_LIMIT2 = 300;
 var MAX_STEPS_DROPPED = 50;
 var STEP_NUMBER = /^\d+(?:\.\d+)*$/u;
@@ -92443,7 +92448,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     if (next !== void 0) changed2.push("graph");
     const flow = { id: found.id };
     const logValues2 = { flow_id: found.id };
-    const name2 = content(ctx, before.name, NAME_LIMIT35);
+    const name2 = content(ctx, before.name, NAME_LIMIT36);
     if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
@@ -92473,7 +92478,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     const data = {
       project_id: projectId,
       flow,
-      name: content(ctx, after.name, NAME_LIMIT35),
+      name: content(ctx, after.name, NAME_LIMIT36),
       version: after.current_version,
       previous_version: before.current_version,
       created: false,
@@ -92516,7 +92521,7 @@ function created2(ctx, projectId, made, described, withGraph) {
   const data = {
     project_id: projectId,
     flow: { id: made.id },
-    name: content(ctx, made.name, NAME_LIMIT35),
+    name: content(ctx, made.name, NAME_LIMIT36),
     version: made.current_version,
     previous_version: null,
     created: true,
@@ -92727,7 +92732,7 @@ function resolvePollTerminals(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT36 = 100;
+var NAME_LIMIT37 = 100;
 var MAX_STATUSES = 20;
 var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
   title: "Set the success and failure terminal statuses that answer a\u2026",
@@ -92759,7 +92764,7 @@ var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT36),
+      name: thirdParty(ctx, before.name, NAME_LIMIT37),
       field: thirdParty(ctx, args.field, LIMITS2.name),
       success: success2.map((status) => thirdParty(ctx, status, LIMITS2.label)),
       failure: failure3.map((status) => thirdParty(ctx, status, LIMITS2.label)),
@@ -92894,7 +92899,7 @@ function reviewScenarioDetail(ctx, path, body2) {
     { path, ...body2 === void 0 ? {} : { body: body2 } }
   );
 }
-var NAME_LIMIT37 = 120;
+var NAME_LIMIT38 = 120;
 var MESSAGE_SHOWN = 300;
 var PROFILE_LIMIT = 200;
 var REPLY_LIMIT2 = 1500;
@@ -92941,7 +92946,7 @@ var scenarioAskCopilot = moduleTool(SCENARIO_ASK_COPILOT, {
     const workload = workloadOf2(ctx, args.profile);
     const facts = {
       scenario_id: found.id,
-      name: thirdParty(ctx, scenario.name, NAME_LIMIT37),
+      name: thirdParty(ctx, scenario.name, NAME_LIMIT38),
       mode: review ? "review" : "message",
       message: args.message === void 0 ? null : thirdParty(ctx, args.message, MESSAGE_SHOWN),
       profile: workload === null ? null : thirdParty(ctx, JSON.stringify(workload.value), PROFILE_LIMIT),
@@ -93255,7 +93260,7 @@ function dryRunComposition(ctx, path) {
   );
 }
 var BUILD_TIMEOUT_MS = 15e4;
-var NAME_LIMIT38 = 120;
+var NAME_LIMIT39 = 120;
 var MESSAGES_SHOWN2 = 5;
 var TEXT_LIMIT16 = 200;
 var INFRASTRUCTURE = /^Build environment failure/iu;
@@ -93290,7 +93295,7 @@ var scenarioCompileComposition = moduleTool(SCENARIO_COMPILE_COMPOSITION, {
     return {
       facts: {
         composition_id: composition2.id,
-        name: thirdParty(ctx, composition2.name, NAME_LIMIT38),
+        name: thirdParty(ctx, composition2.name, NAME_LIMIT39),
         members: composition2.scenarios.length,
         enabled: composition2.scenarios.filter((member) => member.enabled).length
       }
@@ -93601,7 +93606,7 @@ function deleteComposition(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT39 = 120;
+var NAME_LIMIT40 = 120;
 var SHOWN6 = 20;
 var COMPOSITIONS_PAGE = 200;
 async function tried(read3) {
@@ -93641,7 +93646,7 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
       const id2 = (args.scenario_id ?? "").toLowerCase();
       const path = { project_id: projectId, scenario_id: id2 };
       const scenario = await getScenario(ctx, path);
-      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT39);
+      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT40);
       const [versions, all] = await settleAll([
         tried(() => listScenarioVersions(ctx, path)),
         tried(() => listCompositions2(ctx, { project_id: projectId }, { limit: COMPOSITIONS_PAGE }))
@@ -93660,14 +93665,14 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
         names: names5,
         id: id2,
         versions: versions === null ? null : versions.versions.length,
-        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT39)),
+        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT40)),
         ...holding2 === null ? {} : { compositions_count: holding2.length }
       };
       return { facts: facts2 };
     }
     const id = (args.composition_id ?? "").toLowerCase();
     const composition2 = await getComposition(ctx, { project_id: projectId, composition_id: id });
-    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT39);
+    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT40);
     await refuseWhileBusy(
       ctx,
       projectId,
@@ -93786,7 +93791,7 @@ function renderCompositionCheck(data, t) {
 }
 
 // src/tools/scenario/slotCollisions.ts
-var NAME_LIMIT40 = 100;
+var NAME_LIMIT41 = 100;
 var MEMBERS_SHOWN3 = 5;
 var SLOTS_SHOWN3 = 20;
 async function slotCollisions(ctx, projectId, members2) {
@@ -93828,7 +93833,7 @@ async function slotCollisions(ctx, projectId, members2) {
     const names4 = [...new Set(declared.map((one) => one.member))];
     found.push({
       slot: thirdParty(ctx, slot, LIMITS2.name),
-      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT40)),
+      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT41)),
       member_count: names4.length,
       differs
     });
@@ -94188,7 +94193,7 @@ function exportScenarioProject(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT41 = 80;
+var NAME_LIMIT42 = 80;
 var MAX_DATASETS = 30;
 async function slotsOf2(ctx, projectId, scenarioId) {
   try {
@@ -94212,8 +94217,8 @@ function datasetsOf(ctx, files, slots2) {
     seen.add(file);
     const slot = slots2.find((item) => item.file === file);
     out.push({
-      file: content(ctx, file, NAME_LIMIT41),
-      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT41)),
+      file: content(ctx, file, NAME_LIMIT42),
+      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT42)),
       role: slot?.role ?? null
     });
   }
@@ -94916,7 +94921,7 @@ function regenerateScenarioAsync(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT42 = 120;
+var NAME_LIMIT43 = 120;
 var REASON_LIMIT4 = 500;
 var ORIGIN_LIMIT2 = 120;
 var WARNING_LIMIT3 = 300;
@@ -94942,7 +94947,7 @@ async function assess5(ctx, args) {
   if (scenario.source_flow_id === null) {
     throw new ToolError("scenario_regenerate_no_flow", {
       params: {
-        name: content(ctx, scenario.name, NAME_LIMIT42),
+        name: content(ctx, scenario.name, NAME_LIMIT43),
         reason: ctx.t("scenario_regenerate.noFlow.none")
       }
     });
@@ -94954,7 +94959,7 @@ async function assess5(ctx, args) {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) {
       throw new ToolError("scenario_regenerate_no_flow", {
         params: {
-          name: content(ctx, scenario.name, NAME_LIMIT42),
+          name: content(ctx, scenario.name, NAME_LIMIT43),
           reason: ctx.t("scenario_regenerate.noFlow.gone")
         }
       });
@@ -94969,20 +94974,20 @@ async function assess5(ctx, args) {
     scenarioId,
     environmentName: env.name,
     facts: {
-      name: content(ctx, scenario.name, NAME_LIMIT42),
+      name: content(ctx, scenario.name, NAME_LIMIT43),
       scenario: {
         id: scenarioId,
-        name: content(ctx, scenario.name, NAME_LIMIT42),
+        name: content(ctx, scenario.name, NAME_LIMIT43),
         version: scenario.current_version
       },
       flow: {
         id: flow.id,
-        name: content(ctx, flow.name, NAME_LIMIT42),
+        name: content(ctx, flow.name, NAME_LIMIT43),
         version: flow.current_version,
         built_from: scenario.source_flow_version
       },
       env: {
-        name: content(ctx, env.name, NAME_LIMIT42),
+        name: content(ctx, env.name, NAME_LIMIT43),
         protected: inheritedOf(env).effective_protected,
         origin: originOf7(ctx, env.base_url)
       },
@@ -94997,7 +95002,7 @@ function checkOf3(ctx, check) {
     passed: check.status === "passed" || check.status === "passed_after_repair",
     requests_ok: check.steps.filter((step2) => step2.ok).length,
     requests: total,
-    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT42),
+    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT43),
     message: check.failure?.message === null || check.failure?.message === void 0 ? null : content(ctx, check.failure.message, 300)
   };
 }
@@ -95083,7 +95088,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
       };
       const project = await createResolver(ctx).project(void 0);
       const checkSaved = {
-        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT42) },
+        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT43) },
         environment: now.environmentName,
         scenarios: [{ id: scenarioId, name: scenario.name }]
       };
@@ -95182,7 +95187,7 @@ function restoreScenarioVersion(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT43 = 100;
+var NAME_LIMIT44 = 100;
 var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
   title: "Restore a scenario version as the newest one",
   input: {
@@ -95197,7 +95202,7 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
     );
     const scenarioId = found.id;
     const before = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
-    const name2 = content(ctx, before.name, NAME_LIMIT43);
+    const name2 = content(ctx, before.name, NAME_LIMIT44);
     const base3 = { project_id: projectId, scenario: { id: scenarioId }, version: args.version };
     const logValues2 = { scenario_id: scenarioId, version: args.version };
     if (before.current_version === args.version) {
@@ -95222,7 +95227,7 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT43),
+      name: content(ctx, after.name, NAME_LIMIT44),
       new: after.current_version,
       previous: before.current_version,
       changed: true
@@ -95318,7 +95323,7 @@ function updateScenario(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT44 = 200;
+var NAME_LIMIT45 = 200;
 var TAGS_MAX = 20;
 var CLASS_NAME_LIMIT = 100;
 var refuse2 = (ctx, rule) => new ToolError("scenario_save_refused", {
@@ -95377,16 +95382,16 @@ var scenarioSave = moduleTool(SCENARIO_SAVE, {
     const body2 = {};
     const undo = { scenario_id: found.id };
     let undoable = true;
-    const was = content(ctx, before.name, NAME_LIMIT44);
+    const was = content(ctx, before.name, NAME_LIMIT45);
     if (args.name !== void 0 && args.name !== before.name) {
-      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT44) };
+      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT45) };
       body2.name = args.name;
       undo.name = before.name;
     }
     if (tags !== void 0 && JSON.stringify(tags) !== JSON.stringify(before.tags)) {
       changes2.tags = {
-        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT44)),
-        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT44))
+        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT45)),
+        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT45))
       };
       body2.tags = tags;
       if (before.tags.some((tag) => tag.includes(","))) undoable = false;
@@ -95459,7 +95464,7 @@ async function create2(ctx, projectId, args, tags) {
   const data = {
     project_id: projectId,
     scenario_id: made.id,
-    name: content(ctx, args.name, NAME_LIMIT44),
+    name: content(ctx, args.name, NAME_LIMIT45),
     created: true,
     changes: {},
     undoable: true
@@ -95583,7 +95588,7 @@ function validateComposition2(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT45 = 120;
+var NAME_LIMIT46 = 120;
 var SHOWN7 = 20;
 var MESSAGES_SHOWN3 = 5;
 var TEXT_LIMIT18 = 200;
@@ -95629,7 +95634,7 @@ function planOf4(before, args, wanted) {
 function membersFacts(ctx, before, wanted) {
   const rows = wanted.map((one) => ({
     scenario_id: one.id,
-    name: thirdParty(ctx, one.name, NAME_LIMIT45),
+    name: thirdParty(ctx, one.name, NAME_LIMIT46),
     was: percentOf2(
       before?.scenarios.find((member) => member.scenario_id === one.id)?.proportion ?? NaN
     ),
@@ -95638,7 +95643,7 @@ function membersFacts(ctx, before, wanted) {
   const normalised2 = rows.map((row3) => ({ ...row3, was: Number.isNaN(row3.was) ? null : row3.was }));
   const removed = (before?.scenarios ?? []).filter((member) => !wanted.some((one) => one.id === member.scenario_id)).map((member) => ({
     scenario_id: member.scenario_id,
-    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT45),
+    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT46),
     was: percentOf2(member.proportion),
     now: null
   }));
@@ -95690,7 +95695,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
       const wanted2 = await wantedOf2(ctx, projectId, args.members);
       const facts2 = {
         composition_id: null,
-        name: thirdParty(ctx, args.name, NAME_LIMIT45),
+        name: thirdParty(ctx, args.name, NAME_LIMIT46),
         name_was: null,
         create: true,
         members: membersFacts(ctx, null, wanted2).slice(0, SHOWN7),
@@ -95712,7 +95717,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const name2 = thirdParty(
       ctx,
       plan3.renamed && args.name !== void 0 ? args.name : before.name,
-      NAME_LIMIT45
+      NAME_LIMIT46
     );
     if (!plan3.renamed && !plan3.membersChanged && !plan3.profileChanged) {
       return { unchanged: unchangedData(ctx, before) };
@@ -95721,7 +95726,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const facts = {
       composition_id: before.id,
       name: name2,
-      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT45) : null,
+      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT46) : null,
       create: false,
       members: rows.slice(0, SHOWN7),
       member_count: rows.length,
@@ -95797,7 +95802,7 @@ function dataOf3(ctx, parts) {
   const { verdict } = parts;
   return {
     composition_id: parts.id,
-    name: thirdParty(ctx, parts.name, NAME_LIMIT45),
+    name: thirdParty(ctx, parts.name, NAME_LIMIT46),
     created: parts.created,
     changed: parts.changed,
     members: parts.members,
@@ -95966,7 +95971,7 @@ function repinCompositionLink(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT46 = 100;
+var NAME_LIMIT47 = 100;
 var MEMBERS_SHOWN4 = 50;
 function compositionRefOf2(ctx, given) {
   const kept2 = given ?? ctx.state.process()?.ids.composition_id;
@@ -95989,7 +95994,7 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
     const path = { project_id: projectId, composition_id: found.id };
     const before = await getComposition2(ctx, path);
     const drifted2 = before.scenarios.filter((member) => member.has_drift);
-    const name2 = content(ctx, before.name, NAME_LIMIT46);
+    const name2 = content(ctx, before.name, NAME_LIMIT47);
     const logValues2 = { composition_id: found.id };
     const quiet = before.scenarios.filter((member) => !member.has_drift);
     const unpinned = quiet.filter((member) => member.pinned_version === null).length;
@@ -96018,7 +96023,7 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
       return {
         link_id: member.link_id,
         scenario_id: member.scenario_id,
-        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT46),
+        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT47),
         from: member.pinned_version,
         to: now?.pinned_version ?? null
       };
@@ -96063,7 +96068,7 @@ function updateCompositionTestType(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT47 = 100;
+var NAME_LIMIT48 = 100;
 var ADVICE_SHOWN = 20;
 var REFUSAL_LIMIT = 1500;
 var TYPES2 = [
@@ -96114,7 +96119,7 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
     );
     const path = { project_id: projectId, composition_id: found.id };
     const before = await getComposition2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT47);
+    const name2 = content(ctx, before.name, NAME_LIMIT48);
     const wanted = { type: args.type, ...args.spec };
     const had = before.test_type_spec ?? null;
     const previousType = typeof had?.["type"] === "string" ? had["type"] : null;
@@ -96145,20 +96150,20 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
         scenario: content(
           ctx,
           before.scenarios.find((link) => link.link_id === member.link_id)?.scenario_name ?? member.scenario_id,
-          NAME_LIMIT47
+          NAME_LIMIT48
         ),
-        dataset: content(ctx, binding.feeder_name, NAME_LIMIT47),
+        dataset: content(ctx, binding.feeder_name, NAME_LIMIT48),
         required: binding.required_row_count,
         rows: binding.row_count,
         strategy: binding.strategy ?? null,
-        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT47)
+        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT48)
       }))
     );
     const hadType = TYPES2.find((type) => type === previousType);
     const hadSpec = Object.fromEntries(Object.entries(had ?? {}).filter(([key2]) => key2 !== "type"));
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT47),
+      name: content(ctx, after.name, NAME_LIMIT48),
       previous_type: previousType,
       changed: true,
       short: advice.length,
@@ -96628,7 +96633,7 @@ function previewFeederSnippet(ctx, path, body2) {
 }
 var COLUMNS_SHOWN4 = 30;
 var CELL_LIMIT = 60;
-var NAME_LIMIT48 = 120;
+var NAME_LIMIT49 = 120;
 var TEXT_LIMIT19 = 300;
 var REVISIONS_SHOWN = 20;
 var CONSUMERS_SHOWN = 30;
@@ -96645,19 +96650,19 @@ function datasetOf2(ctx, feeder) {
   const semantics = feeder.column_semantics ?? {};
   return {
     id: feeder.id,
-    name: content(ctx, feeder.name, NAME_LIMIT48),
-    file_name: content(ctx, feeder.file_name, NAME_LIMIT48),
+    name: content(ctx, feeder.name, NAME_LIMIT49),
+    file_name: content(ctx, feeder.file_name, NAME_LIMIT49),
     type: feeder.feeder_type,
     strategy: feeder.strategy,
     consumption: feeder.consumption,
     row_count: feeder.record_count,
     columns: feeder.columns.slice(0, COLUMNS_SHOWN4).map((name2) => ({
-      name: content(ctx, name2, NAME_LIMIT48),
+      name: content(ctx, name2, NAME_LIMIT49),
       semantics: semanticsOf(semantics[name2])
     })),
     columns_total: feeder.columns.length,
     recipe: feeder.recipe_summary.slice(0, COLUMNS_SHOWN4).map((item) => ({
-      column: content(ctx, item.column_name, NAME_LIMIT48),
+      column: content(ctx, item.column_name, NAME_LIMIT49),
       generator: content(ctx, item.generator, TEXT_LIMIT19)
     })),
     has_recipe: feeder.has_recipe,
@@ -96684,8 +96689,8 @@ async function readPreview2(ctx, path, rows, offset, secretColumns2) {
     offset: answer.offset,
     total_rows: answer.total_rows,
     has_more: answer.has_more,
-    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT48)),
-    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT48)),
+    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT49)),
+    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT49)),
     cells: answer.rows.map(
       (row3) => shown5.map((column) => content(ctx, cellText2(row3[column]), CELL_LIMIT))
     )
@@ -96696,22 +96701,22 @@ async function readConsumers(ctx, path) {
   return answer.consumers.slice(0, CONSUMERS_SHOWN).map((item) => ({
     kind: item.kind,
     id: item.id,
-    name: content(ctx, item.name, NAME_LIMIT48),
+    name: content(ctx, item.name, NAME_LIMIT49),
     usage: item.usage,
-    rows_note: content(ctx, item.rows_note, NAME_LIMIT48),
-    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT48))
+    rows_note: content(ctx, item.rows_note, NAME_LIMIT49),
+    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT49))
   }));
 }
 async function readHistory(ctx, path) {
   const answer = await getFeederAudit(ctx, path);
   return {
     provenance: answer.provenance,
-    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT48),
+    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT49),
     revisions_total: answer.revisions.length,
     revisions: answer.revisions.slice(0, REVISIONS_SHOWN).map((revision) => ({
-      change_type: content(ctx, revision.change_type, NAME_LIMIT48),
+      change_type: content(ctx, revision.change_type, NAME_LIMIT49),
       created_at: revision.created_at,
-      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT48)
+      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT49)
     }))
   };
 }
@@ -96805,7 +96810,7 @@ function probeFeederAgainstTarget(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT49 = 120;
+var NAME_LIMIT50 = 120;
 var DETAIL_LIMIT3 = 200;
 var SAMPLED_LIMIT = 80;
 var SCENARIOS_READ = 20;
@@ -96860,7 +96865,7 @@ function originOf8(ctx, raw) {
     try {
       const url2 = new URL(candidate);
       if (url2.protocol === "http:" || url2.protocol === "https:") {
-        return content(ctx, url2.origin, NAME_LIMIT49);
+        return content(ctx, url2.origin, NAME_LIMIT50);
       }
     } catch {
     }
@@ -96882,7 +96887,7 @@ async function bindingsOf2(ctx, projectId, datasetId) {
   return found;
 }
 var listOf = (ctx, bindings) => bindings.slice(0, LISTED5).map(
-  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT49)}" (slot ${content(ctx, one.slot, NAME_LIMIT49)})`
+  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT50)}" (slot ${content(ctx, one.slot, NAME_LIMIT50)})`
 ).join(", ");
 async function assess6(ctx, args) {
   const projectId = projectIdOf(ctx, void 0);
@@ -96902,13 +96907,13 @@ async function assess6(ctx, args) {
   registerSecretCells(ctx, feeder.content, feeder.separator ?? ",", isSecret);
   if (feeder.feeder_type !== "csv") {
     throw new ToolError("data_check_unsupported_source", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
     });
   }
   const bindings = await bindingsOf2(ctx, projectId, datasetId);
   if (bindings.length === 0) {
     throw new ToolError("data_check_binding_none", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
     });
   }
   const wanted = bindings.filter(
@@ -96922,18 +96927,18 @@ async function assess6(ctx, args) {
   const [chosen] = wanted;
   if (chosen === void 0 || wanted.length > 1) {
     throw new ToolError("data_check_binding_ambiguous", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT49), used: listOf(ctx, wanted) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT50), used: listOf(ctx, wanted) }
     });
   }
   return {
     projectId,
     facts: {
-      name: content(ctx, feeder.name, NAME_LIMIT49),
-      env: content(ctx, environment.name, NAME_LIMIT49),
+      name: content(ctx, feeder.name, NAME_LIMIT50),
+      env: content(ctx, environment.name, NAME_LIMIT50),
       dataset: {
         id: datasetId,
         columns: feeder.columns.map((column) => ({
-          name: content(ctx, column, NAME_LIMIT49),
+          name: content(ctx, column, NAME_LIMIT50),
           secret: isSecret(column)
         }))
       },
@@ -96943,8 +96948,8 @@ async function assess6(ctx, args) {
         protected: inheritedOf(environment).effective_protected,
         origin: originOf8(ctx, environment.base_url)
       },
-      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT49) },
-      slot: content(ctx, chosen.slot, NAME_LIMIT49),
+      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT50) },
+      slot: content(ctx, chosen.slot, NAME_LIMIT50),
       slot_key: chosen.slot
     }
   };
@@ -97588,7 +97593,7 @@ function guessRecipeGenerators(ctx, path, body2) {
 var MAX_COLUMNS = 50;
 var CHOICES_SHOWN = 20;
 var TEXT_LIMIT20 = 300;
-var NAME_LIMIT50 = 100;
+var NAME_LIMIT51 = 100;
 var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
   title: "Get the column generators for dataset rules",
   input: {
@@ -97607,8 +97612,8 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
         params: entry.params,
         choices_total: (entry.choices ?? []).length,
         choices: (entry.choices ?? []).slice(0, CHOICES_SHOWN).map((choice) => ({
-          label: content(ctx, choice.label, NAME_LIMIT50),
-          value: content(ctx, choice.value, NAME_LIMIT50),
+          label: content(ctx, choice.label, NAME_LIMIT51),
+          value: content(ctx, choice.value, NAME_LIMIT51),
           default: choice.default
         }))
       }));
@@ -97631,18 +97636,18 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
       columns: names4.map((name2) => ({ name: name2 }))
     });
     const columns2 = answer.columns.map((column) => ({
-      name: content(ctx, column.name, NAME_LIMIT50),
+      name: content(ctx, column.name, NAME_LIMIT51),
       semantics: guessedSemantics(column.semantics),
       declarable_as_data: column.declarable_as_data,
       refusal: column.refusal === null ? null : content(ctx, column.refusal, TEXT_LIMIT20),
       generator: column.rule === null ? null : {
-        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT50),
-        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT50),
+        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT51),
+        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT51),
         min: column.rule.min_value ?? null,
         max: column.rule.max_value ?? null,
         values: (column.rule.enum_values ?? []).length,
         networks: column.rule.card_networks ?? [],
-        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT50)
+        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT51)
       }
     }));
     const data = {
@@ -97743,7 +97748,7 @@ function getComposition3(ctx, path) {
 }
 var COLUMNS_SHOWN6 = 20;
 var OPTIONS_SHOWN = 10;
-var NAME_LIMIT51 = 100;
+var NAME_LIMIT52 = 100;
 async function optional4(read3) {
   try {
     return await read3;
@@ -97781,7 +97786,7 @@ function bindingOf2(ctx, slot, bindings) {
     return {
       state: "bound",
       dataset_id: id,
-      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT51)
+      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT52)
     };
   }
   return {
@@ -97792,19 +97797,19 @@ function bindingOf2(ctx, slot, bindings) {
 }
 function itemOf10(ctx, slot, bindings) {
   return {
-    slot: content(ctx, slot.slot, NAME_LIMIT51),
-    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT51),
+    slot: content(ctx, slot.slot, NAME_LIMIT52),
+    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT52),
     role: content(ctx, slot.role, 30),
     identity_kind: slot.identity_kind,
-    columns: slot.columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT51)),
+    columns: slot.columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
     columns_total: slot.columns.length,
-    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT51)),
+    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
     generated: slot.generated === true,
     generated_rows: slot.generated_rows,
     binding: bindingOf2(ctx, slot, bindings),
     options: slot.options.slice(0, OPTIONS_SHOWN).map((option) => ({
       id: option.id,
-      name: content(ctx, option.name, NAME_LIMIT51),
+      name: content(ctx, option.name, NAME_LIMIT52),
       rows: option.rows
     })),
     options_total: slot.options.length
@@ -97903,7 +97908,7 @@ function regenerateSingleFeederColumn(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT52 = 120;
+var NAME_LIMIT53 = 120;
 var VALUE_LIMIT3 = 120;
 var WARNING_LIMIT4 = 200;
 var SAMPLE_SIZE = 10;
@@ -97991,7 +97996,7 @@ async function guessedKind(ctx, projectId, column) {
 }
 function refuseSecret(ctx, column) {
   throw new ToolError("data_column_is_secret", {
-    params: { column: thirdParty(ctx, column, NAME_LIMIT52) }
+    params: { column: thirdParty(ctx, column, NAME_LIMIT53) }
   });
 }
 async function prepare2(ctx, args) {
@@ -98005,9 +98010,9 @@ async function prepare2(ctx, args) {
   if (!feeder.columns.includes(args.column)) {
     throw new ToolError("data_unknown_column", {
       params: {
-        name: thirdParty(ctx, feeder.name, NAME_LIMIT52),
-        column: thirdParty(ctx, args.column, NAME_LIMIT52),
-        columns: feeder.columns.slice(0, COLUMNS_SHOWN7).map((column) => thirdParty(ctx, column, NAME_LIMIT52)).join(", ")
+        name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+        column: thirdParty(ctx, args.column, NAME_LIMIT53),
+        columns: feeder.columns.slice(0, COLUMNS_SHOWN7).map((column) => thirdParty(ctx, column, NAME_LIMIT53)).join(", ")
       }
     });
   }
@@ -98061,14 +98066,14 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
     const { feeder, checked: checked2, hint } = await prepare2(ctx, args);
     const facts = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT52),
-      column: thirdParty(ctx, args.column, NAME_LIMIT52),
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+      column: thirdParty(ctx, args.column, NAME_LIMIT53),
       source: args.source,
       preview: args.preview,
       rows: feeder.record_count,
       settings: checked2.shown === void 0 ? null : thirdParty(ctx, JSON.stringify(checked2.shown), LIMITS2.sentence),
       hint: hint === null ? null : {
-        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
+        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT53),
         guessed: hint.guessed
       }
     };
@@ -98094,8 +98099,8 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
       (part) => part.state === "read" ? part.value.rows : []
     );
     const { sample, hidden } = sampleOf(ctx, feeder, args.column, rows);
-    const name2 = thirdParty(ctx, "preview_rows" in answer ? feeder.name : answer.name, NAME_LIMIT52);
-    const column = thirdParty(ctx, args.column, NAME_LIMIT52);
+    const name2 = thirdParty(ctx, "preview_rows" in answer ? feeder.name : answer.name, NAME_LIMIT53);
+    const column = thirdParty(ctx, args.column, NAME_LIMIT53);
     const data = {
       dataset_id: feeder.id,
       name: name2,
@@ -98106,7 +98111,7 @@ var dataRegenerateColumn = moduleTool(DATA_REGENERATE_COLUMN, {
       sample,
       sample_hidden: hidden,
       hint: hint === null ? null : {
-        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT52),
+        kind: hint.kind === null ? null : thirdParty(ctx, hint.kind, NAME_LIMIT53),
         guessed: hint.guessed
       },
       warnings: "preview_rows" in answer ? answer.warnings.slice(0, WARNINGS_SHOWN4).map((warning) => thirdParty(ctx, warning, WARNING_LIMIT4)) : []
@@ -98169,7 +98174,7 @@ function regenerateFeeder(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT53 = 120;
+var NAME_LIMIT54 = 120;
 var SHOWN9 = 20;
 var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
   title: "Regenerate a dataset's rows from its recipe",
@@ -98191,7 +98196,7 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
       project_id: projectId,
       feeder_id: datasetIdOf(ctx, args.dataset_id)
     });
-    const name2 = thirdParty(ctx, feeder.name, NAME_LIMIT53);
+    const name2 = thirdParty(ctx, feeder.name, NAME_LIMIT54);
     if (!feeder.has_recipe) throw new ToolError("data_regenerate_no_recipe", { params: { name: name2 } });
     if (args.mode === "expand" && (args.rows ?? 0) <= feeder.record_count) {
       refuseRule("regenerate_expand_above_current");
@@ -98203,7 +98208,7 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
       rows_now: feeder.record_count,
       rows_after: args.rows ?? feeder.record_count,
       recipe: feeder.recipe_summary.slice(0, SHOWN9).map(
-        (item) => `${thirdParty(ctx, item.column_name, NAME_LIMIT53)}: ${thirdParty(ctx, item.generator, LIMITS2.name)}`
+        (item) => `${thirdParty(ctx, item.column_name, NAME_LIMIT54)}: ${thirdParty(ctx, item.generator, LIMITS2.name)}`
       ),
       recipe_count: feeder.recipe_summary.length
     };
@@ -98218,11 +98223,11 @@ var dataRegenerateDataset = moduleTool(DATA_REGENERATE_DATASET, {
     const feeder = args.mode === "expand" ? await expandFeeder(ctx, path, { target_rows: args.rows ?? facts.rows_after }) : await regenerateFeeder(ctx, path, args.rows === void 0 ? {} : { rows: args.rows });
     const data = {
       dataset_id: feeder.id,
-      name: thirdParty(ctx, feeder.name, NAME_LIMIT53),
+      name: thirdParty(ctx, feeder.name, NAME_LIMIT54),
       mode: args.mode,
       rows_before: facts.rows_now,
       rows: feeder.record_count,
-      columns: feeder.columns.slice(0, SHOWN9).map((column) => thirdParty(ctx, column, NAME_LIMIT53)),
+      columns: feeder.columns.slice(0, SHOWN9).map((column) => thirdParty(ctx, column, NAME_LIMIT54)),
       columnCount: feeder.columns.length
     };
     return {
@@ -98256,7 +98261,7 @@ function restorePreviousFeederContent(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT54 = 120;
+var NAME_LIMIT55 = 120;
 var COLUMNS_SHOWN8 = 20;
 var dataRestoreDataset = moduleTool(DATA_RESTORE_DATASET, {
   title: "Restore a dataset's previous content",
@@ -98272,9 +98277,9 @@ var dataRestoreDataset = moduleTool(DATA_RESTORE_DATASET, {
     });
     const data = {
       dataset_id: datasetId,
-      name: content(ctx, feeder.name, NAME_LIMIT54),
+      name: content(ctx, feeder.name, NAME_LIMIT55),
       rows: feeder.record_count,
-      columns: feeder.columns.slice(0, COLUMNS_SHOWN8).map((column) => content(ctx, column, NAME_LIMIT54)),
+      columns: feeder.columns.slice(0, COLUMNS_SHOWN8).map((column) => content(ctx, column, NAME_LIMIT55)),
       columnCount: feeder.columns.length,
       manuallyEdited: feeder.manually_edited
     };
@@ -99424,7 +99429,7 @@ function renderRunPlan(data, t) {
 }
 
 // src/tools/run/plan.ts
-var NAME_LIMIT55 = 120;
+var NAME_LIMIT56 = 120;
 var MAX_USERS2 = 1e6;
 var runPlan = moduleTool(RUN_PLAN, {
   title: "Load profiles",
@@ -99478,9 +99483,9 @@ var runPlan = moduleTool(RUN_PLAN, {
     );
     const data = {
       // names from the backend are shown masked, their secrets registered (FIX-76)
-      target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT55) },
+      target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT56) },
       environment: {
-        name: content(ctx, state.name, NAME_LIMIT55),
+        name: content(ctx, state.name, NAME_LIMIT56),
         protected: state.protected,
         caps: state.caps
       },
@@ -99573,7 +99578,7 @@ var workloadInput = strictObject({
   thresholds: array(record(string2(), unknown())).max(20).optional(),
   production: record(string2(), unknown()).optional()
 });
-var NAME_LIMIT56 = 120;
+var NAME_LIMIT57 = 120;
 function storedLoad(saved8) {
   const stored = saved8.workload;
   if (stored === null || stored === void 0) return null;
@@ -99636,7 +99641,7 @@ function loadFacts(ctx, workload) {
 }
 var unchangedData2 = (ctx, saved8) => ({
   saved_run_id: saved8.id,
-  name: thirdParty(ctx, saved8.name, NAME_LIMIT56),
+  name: thirdParty(ctx, saved8.name, NAME_LIMIT57),
   created: false,
   changed: [],
   undo: "none"
@@ -99678,7 +99683,7 @@ var runSave = moduleTool(RUN_SAVE, {
     if (partsOf(changes2).length === 0) return { unchanged: unchangedData2(ctx, saved8) };
     if (!scheduled(saved8) || !touchesTheStart(changes2)) return { proceed: true };
     const facts = {
-      name: thirdParty(ctx, saved8.name, NAME_LIMIT56),
+      name: thirdParty(ctx, saved8.name, NAME_LIMIT57),
       saved_run_id: saved8.id,
       cron: thirdPartyOrNull(ctx, saved8.cron_expression, LIMITS2.word),
       ...changes2.workload && args.workload !== void 0 ? {
@@ -99723,7 +99728,7 @@ var runSave = moduleTool(RUN_SAVE, {
       });
       const data2 = {
         saved_run_id: created3.id,
-        name: thirdParty(ctx, created3.name, NAME_LIMIT56),
+        name: thirdParty(ctx, created3.name, NAME_LIMIT57),
         created: true,
         changed: [],
         undo: "removal"
@@ -99784,7 +99789,7 @@ var runSave = moduleTool(RUN_SAVE, {
     const clean = !ctx.secrets.containsSecret(undoArgs);
     const data = {
       saved_run_id: updated.id,
-      name: thirdParty(ctx, updated.name, NAME_LIMIT56),
+      name: thirdParty(ctx, updated.name, NAME_LIMIT57),
       created: false,
       changed: parts,
       undo: !restorable || !clean ? "withheld" : "values"
@@ -100169,7 +100174,7 @@ var SCHEDULE_CODES = {
   over: "run_schedule_over_limits",
   unreadable: "run_schedule_unreadable"
 };
-var NAME_LIMIT57 = 120;
+var NAME_LIMIT58 = 120;
 var isLowered2 = (args) => args.cron === "" && args.paused === void 0 || args.paused === true && args.cron === void 0;
 function wantedOf3(ctx, args) {
   const { cron, paused } = args;
@@ -100196,11 +100201,11 @@ function factsOf3(ctx, weighed, wanted) {
   const currentCron = saved8.cron_expression === null ? null : content(ctx, saved8.cron_expression, 100);
   return {
     saved_run_id: saved8.id,
-    name: content(ctx, saved8.name, NAME_LIMIT57),
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT57) },
+    name: content(ctx, saved8.name, NAME_LIMIT58),
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT58) },
     origin: originOf2(ctx, saved8.target_base_url),
     environment: {
-      name: content(ctx, environment.name, NAME_LIMIT57),
+      name: content(ctx, environment.name, NAME_LIMIT58),
       protected: environment.protected,
       caps
     },
@@ -100260,7 +100265,7 @@ var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
       const undo = undoOf2(ctx, before, after, wanted);
       return {
         saved_run_id: after.id,
-        name: content(ctx, after.name, NAME_LIMIT57),
+        name: content(ctx, after.name, NAME_LIMIT58),
         cron: after.cron_expression === null ? null : content(ctx, after.cron_expression, 100),
         schedule_enabled: after.schedule_enabled,
         paused: after.paused,
@@ -101279,7 +101284,7 @@ var MAX_FAILED = 20;
 var DEFAULT_FAILED = 5;
 var MAX_LISTED = 100;
 var DEFAULT_LISTED = 30;
-var NAME_LIMIT58 = 300;
+var NAME_LIMIT59 = 300;
 function withinLimit(requests2) {
   let left = DATA_BODIES_LIMIT;
   const keep2 = (body2) => {
@@ -101345,7 +101350,7 @@ var resultsGetTraces = moduleTool(RESULTS_GET_TRACES, {
         requests: [],
         rows: traces.map((trace) => ({
           id: trace.id,
-          name: thirdParty(ctx, trace.name, NAME_LIMIT58),
+          name: thirdParty(ctx, trace.name, NAME_LIMIT59),
           method: trace.method,
           status: trace.status,
           durationMs: trace.durationMs
@@ -102322,7 +102327,7 @@ function listIngestTokens(ctx, path) {
 }
 var TEXT_LIMIT23 = 300;
 var COMMAND_LIMIT = 400;
-var NAME_LIMIT59 = 120;
+var NAME_LIMIT60 = 120;
 var URL_LIMIT = 200;
 var SCRIPTS_SHOWN = 10;
 var WINDOWS_SHOWN = 10;
@@ -102350,7 +102355,7 @@ async function readTokens(ctx, path) {
 function tokenOf(ctx, token) {
   return {
     id: token.id,
-    label: content(ctx, token.label, NAME_LIMIT59),
+    label: content(ctx, token.label, NAME_LIMIT60),
     prefix: content(ctx, token.prefix, 16),
     created_at: token.created_at,
     last_used_at: token.last_used_at ?? null,
@@ -102371,7 +102376,7 @@ function dataOf4(ctx, projectId, recipe, tokens) {
     warning: text12(ctx, recipe.warning),
     command: text12(ctx, recipe.curl, COMMAND_LIMIT) ?? "",
     scripts: (recipe.scripts ?? []).slice(0, SCRIPTS_SHOWN).map((script) => ({
-      name: content(ctx, script.name, NAME_LIMIT59),
+      name: content(ctx, script.name, NAME_LIMIT60),
       purpose: content(ctx, script.purpose, TEXT_LIMIT23),
       command: text12(ctx, script.command, COMMAND_LIMIT) ?? "",
       lines: script.script.split("\n").filter((line2) => line2 !== "").length
@@ -102608,7 +102613,7 @@ function getSnapshot(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT60 = 120;
+var NAME_LIMIT61 = 120;
 var QUERY_LIMIT = 300;
 var INTERVALS_SHOWN = 10;
 var SUMMARY_ROUTES = 50;
@@ -102619,7 +102624,7 @@ function seriesOf3(ctx, series, withValues) {
     const points = one.points ?? [];
     const counts = points.map((point) => point.count).filter((count2) => count2 !== null && count2 !== void 0);
     const item = {
-      route: one.route == null ? null : content(ctx, one.route, NAME_LIMIT60),
+      route: one.route == null ? null : content(ctx, one.route, NAME_LIMIT61),
       points: points.length,
       min: counts.length === 0 ? null : Math.min(...counts),
       max: counts.length === 0 ? null : Math.max(...counts),
@@ -102654,15 +102659,15 @@ function dataOf5(ctx, detail2, mode) {
     quality: unusable.length > 0 || (quality.unusable ?? 0) > 0 ? "unusable" : gaps.length > 0 || (quality.gaps ?? 0) > 0 ? "gaps" : "complete",
     created_at: detail2.created_at,
     channel: detail2.channel,
-    token_label: detail2.token_label == null ? null : content(ctx, detail2.token_label, NAME_LIMIT60),
+    token_label: detail2.token_label == null ? null : content(ctx, detail2.token_label, NAME_LIMIT61),
     window_start: detail2.window_start,
     window_end: detail2.window_end,
     bucket_seconds: detail2.bucket_seconds,
     unit: detail2.unit,
-    timezone: content(ctx, detail2.timezone, NAME_LIMIT60),
-    entry_route: detail2.entry_route == null ? null : content(ctx, detail2.entry_route, NAME_LIMIT60),
+    timezone: content(ctx, detail2.timezone, NAME_LIMIT61),
+    entry_route: detail2.entry_route == null ? null : content(ctx, detail2.entry_route, NAME_LIMIT61),
     source: {
-      kind: content(ctx, detail2.source.kind, NAME_LIMIT60),
+      kind: content(ctx, detail2.source.kind, NAME_LIMIT61),
       query: detail2.source.query == null || detail2.source.query.trim() === "" ? null : content(ctx, detail2.source.query, QUERY_LIMIT)
     },
     counts: {
@@ -102682,7 +102687,7 @@ function dataOf5(ctx, detail2, mode) {
       items: windows.slice(0, INTERVALS_SHOWN).map((window) => ({
         start: window.start,
         end: window.end,
-        reason: content(ctx, window.reason, NAME_LIMIT60)
+        reason: content(ctx, window.reason, NAME_LIMIT61)
       }))
     },
     session_profile: profile === null ? null : {
@@ -102819,7 +102824,7 @@ function listIngestTokens2(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT61 = 100;
+var NAME_LIMIT62 = 100;
 var LONG_PREFIX = 14;
 var FILE_PREFIX = "traffic-push-";
 var SAFE_ID = /^[0-9a-fA-F-]{36}$/u;
@@ -102829,10 +102834,10 @@ async function assess7(ctx, projectId, name2) {
   const active = (list8.tokens ?? []).filter((token) => token.revoked_at == null);
   if (active.some((token) => key(token.label) === key(name2))) {
     throw new ToolError("traffic_token_name_taken", {
-      params: { name: content(ctx, name2.trim(), NAME_LIMIT61) }
+      params: { name: content(ctx, name2.trim(), NAME_LIMIT62) }
     });
   }
-  return { name: content(ctx, name2.trim(), NAME_LIMIT61), active: active.length };
+  return { name: content(ctx, name2.trim(), NAME_LIMIT62), active: active.length };
 }
 async function revoke(ctx, projectId, tokenId) {
   try {
@@ -103359,7 +103364,7 @@ function getTrafficSamples(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT62 = 80;
+var NAME_LIMIT63 = 80;
 var FIELDS_SHOWN = 40;
 var COLUMNS_SHOWN9 = 20;
 var DEPTH = 4;
@@ -103384,7 +103389,7 @@ function fieldsOf(ctx, value2, prefix, depth, out) {
   }
   if (typeof value2 === "object" && value2 !== null) {
     for (const [key2, inner] of Object.entries(value2)) {
-      const name2 = content(ctx, key2, NAME_LIMIT62);
+      const name2 = content(ctx, key2, NAME_LIMIT63);
       const path = prefix === "" ? name2 : `${prefix}.${name2}`;
       if (typeof inner === "object" && inner !== null && depth < DEPTH) {
         fieldsOf(ctx, inner, path, depth + 1, out);
@@ -103401,9 +103406,9 @@ function sampleOf2(ctx, samples) {
   const header2 = (samples.csv ?? "").split(/\r?\n/u)[0] ?? "";
   const title = samples.packet_schema?.title;
   return {
-    schema_title: typeof title === "string" && title !== "" ? content(ctx, title, NAME_LIMIT62) : null,
+    schema_title: typeof title === "string" && title !== "" ? content(ctx, title, NAME_LIMIT63) : null,
     fields: fields3,
-    csv_columns: header2.split(",").map((column) => column.trim()).filter((column) => column !== "").slice(0, COLUMNS_SHOWN9).map((column) => content(ctx, column, NAME_LIMIT62))
+    csv_columns: header2.split(",").map((column) => column.trim()).filter((column) => column !== "").slice(0, COLUMNS_SHOWN9).map((column) => content(ctx, column, NAME_LIMIT63))
   };
 }
 function itemOf11(ctx, snapshot) {
@@ -103412,16 +103417,16 @@ function itemOf11(ctx, snapshot) {
     id: snapshot.id,
     created_at: snapshot.created_at,
     channel: snapshot.channel,
-    token_label: snapshot.token_label == null ? null : content(ctx, snapshot.token_label, NAME_LIMIT62),
+    token_label: snapshot.token_label == null ? null : content(ctx, snapshot.token_label, NAME_LIMIT63),
     window_start: snapshot.window_start,
     window_end: snapshot.window_end,
     bucket_seconds: snapshot.bucket_seconds,
     unit: snapshot.unit,
-    timezone: content(ctx, snapshot.timezone, NAME_LIMIT62),
+    timezone: content(ctx, snapshot.timezone, NAME_LIMIT63),
     routes: snapshot.routes_count ?? 0,
     rows: snapshot.rows_count ?? 0,
     total_count: quality.total_count ?? 0,
-    source_kind: content(ctx, snapshot.source.kind, NAME_LIMIT62),
+    source_kind: content(ctx, snapshot.source.kind, NAME_LIMIT63),
     quality: {
       buckets: quality.buckets ?? 0,
       gaps: quality.gaps ?? 0,
@@ -104337,7 +104342,7 @@ function deleteBaseValidator(ctx, path) {
     path
   });
 }
-var NAME_LIMIT63 = 120;
+var NAME_LIMIT64 = 120;
 var FINISHED4 = /* @__PURE__ */ new Set(["completed", "failed", "cancelled"]);
 var KINDS2 = [
   "flow",
@@ -104350,7 +104355,7 @@ var KINDS2 = [
   "catalog_assertion_type"
 ];
 async function factsOf4(ctx, projectId, kind2, id) {
-  const shown5 = (text13) => thirdParty(ctx, text13, NAME_LIMIT63);
+  const shown5 = (text13) => thirdParty(ctx, text13, NAME_LIMIT64);
   switch (kind2) {
     case "flow": {
       const flow = await getTestFlow(ctx, { flow_id: id });
@@ -104513,7 +104518,7 @@ var functionalSuggestTestTypes = moduleTool(FUNCTIONAL_SUGGEST_TEST_TYPES, {
 });
 
 // src/tools/functional/generateTestTypes.ts
-var NAME_LIMIT64 = 120;
+var NAME_LIMIT65 = 120;
 var SHOWN10 = 20;
 var functionalGenerateTestTypes = moduleTool(FUNCTIONAL_GENERATE_TEST_TYPES, {
   title: "Generate the missing base test types",
@@ -104550,7 +104555,7 @@ var functionalGenerateTestTypes = moduleTool(FUNCTIONAL_GENERATE_TEST_TYPES, {
     }
     const facts = {
       missing: missing.length,
-      names: missing.slice(0, SHOWN10).map((type) => thirdParty(ctx, type.name, NAME_LIMIT64)),
+      names: missing.slice(0, SHOWN10).map((type) => thirdParty(ctx, type.name, NAME_LIMIT65)),
       ...categories.length === 0 ? {} : { categories: thirdParty(ctx, categories.join(", "), 300) }
     };
     return { facts };
@@ -105346,7 +105351,7 @@ function restoreVersion(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT65 = 120;
+var NAME_LIMIT66 = 120;
 async function explainMissingFlow(ctx) {
   const docs = fromState(ctx, "ids.docs_id");
   try {
@@ -105380,12 +105385,12 @@ var functionalRestoreFlow = moduleTool(FUNCTIONAL_RESTORE_FLOW, {
     const appeared = after.filter((entry) => !known.has(entry.id));
     const [snapshot] = [...appeared].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const kept2 = snapshot === void 0 ? null : snapshot.version;
-    const shown5 = kept2 === null ? null : content(ctx, kept2, NAME_LIMIT65);
+    const shown5 = kept2 === null ? null : content(ctx, kept2, NAME_LIMIT66);
     const undoable = kept2 !== null && ctx.secrets.scrub(kept2) === kept2 && shown5 === kept2;
     const data = {
       flow_id: flowId,
-      name: content(ctx, flow.name, NAME_LIMIT65),
-      version: content(ctx, args.version, NAME_LIMIT65),
+      name: content(ctx, flow.name, NAME_LIMIT66),
+      version: content(ctx, args.version, NAME_LIMIT66),
       snapshot: shown5,
       blocks: flow.blocks_count,
       undoable
@@ -105677,7 +105682,7 @@ function updateAssertionType(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT66 = 120;
+var NAME_LIMIT67 = 120;
 var UNDO_LIMIT2 = 2e4;
 var FIELDS3 = {
   catalog_test_type: [
@@ -105767,7 +105772,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
       if (args.name === void 0 || missing) refuseRule("catalog_new_needs");
       const facts2 = {
         kind: args.kind,
-        name: thirdParty(ctx, args.name, NAME_LIMIT66),
+        name: thirdParty(ctx, args.name, NAME_LIMIT67),
         created: true,
         builtin: false,
         fields: wanted.map(([key2, value2]) => factOf(ctx, key2, value2))
@@ -105779,7 +105784,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     const id = args.entry_id.toLowerCase();
     const before = await readEntry3(ctx, args.kind, id);
     const changed2 = wanted.filter(([key2, value2]) => stable2(value2) !== stable2(before.values[key2]));
-    const name2 = thirdParty(ctx, before.name, NAME_LIMIT66);
+    const name2 = thirdParty(ctx, before.name, NAME_LIMIT67);
     if (changed2.length === 0) {
       const data = {
         kind: args.kind,
@@ -105809,7 +105814,7 @@ var functionalSaveCatalog = moduleTool(FUNCTIONAL_SAVE_CATALOG, {
     if (args.entry_id === void 0) {
       const named3 = { ...body2, name: args.name ?? "" };
       const created3 = args.kind === "catalog_test_type" ? await createBaseTestType(ctx, named3) : args.kind === "catalog_validator" ? await createBaseValidator(ctx, named3) : await createAssertionType(ctx, named3);
-      const name3 = thirdParty(ctx, created3.name, NAME_LIMIT66);
+      const name3 = thirdParty(ctx, created3.name, NAME_LIMIT67);
       const data2 = {
         kind: args.kind,
         entry_id: created3.id,
@@ -106205,7 +106210,7 @@ function updateTestType(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT67 = 120;
+var NAME_LIMIT68 = 120;
 var SHOWN11 = 20;
 var MAX_ITEMS3 = 50;
 var UNDO_LIMIT4 = 2e4;
@@ -106307,7 +106312,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
       const items = itemsOf(args.source, args.items);
       const names4 = args.source === "catalog" ? new Map((await listBaseTestTypes(ctx)).test_types.map((type) => [type.id, type.name])) : /* @__PURE__ */ new Map();
       const shown5 = items.slice(0, SHOWN11).map((item) => ({
-        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT67),
+        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT68),
         fields: item.fields.map(([field3, value2]) => factOf(ctx, field3, value2))
       }));
       const facts2 = {
@@ -106324,7 +106329,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
     if (wanted.length === 0) refuseRule("test_types_nothing");
     const id = args.test_type_id.toLowerCase();
     const before = await getTestType(ctx, { ...path, test_type_id: id });
-    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT67);
+    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT68);
     const now = before;
     const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND[field3] ?? field3])
@@ -106371,7 +106376,7 @@ var functionalSaveTestTypes = moduleTool(FUNCTIONAL_SAVE_TEST_TYPES, {
         for (const [index, item] of items.entries()) {
           const priority = base3 + index + 1;
           const created3 = args.source === "custom" ? await addTestType(ctx, path, customBody(item, priority)) : await acceptSuggestion(ctx, path, acceptBody(item, priority));
-          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT67) });
+          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT68) });
         }
       }
       const only = saved8.length === 1 ? saved8[0] : void 0;
@@ -106519,7 +106524,7 @@ function updateValidator(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT68 = 120;
+var NAME_LIMIT69 = 120;
 var SHOWN12 = 20;
 var MAX_ITEMS4 = 50;
 var UNDO_LIMIT5 = 2e4;
@@ -106628,7 +106633,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
       const items = itemsOf2(args.source, args.items);
       const names4 = args.source === "catalog" ? new Map((await listBaseValidators(ctx)).validators.map((type) => [type.id, type.name])) : /* @__PURE__ */ new Map();
       const shown5 = items.slice(0, SHOWN12).map((item) => ({
-        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT68),
+        name: thirdParty(ctx, names4.get(item.key) ?? item.key, NAME_LIMIT69),
         fields: item.fields.map(([field3, value2]) => factOf(ctx, field3, value2))
       }));
       const facts2 = {
@@ -106645,7 +106650,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
     if (wanted.length === 0) refuseRule("validators_nothing");
     const id = args.validator_id.toLowerCase();
     const before = await getValidator(ctx, { ...path, validator_id: id });
-    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT68);
+    const name2 = thirdParty(ctx, before.effective_name, NAME_LIMIT69);
     const now = before;
     const changed2 = wanted.filter(
       ([field3, value2]) => stable2(value2) !== stable2(now[BACKEND2[field3] ?? field3])
@@ -106692,7 +106697,7 @@ var functionalSaveValidators = moduleTool(FUNCTIONAL_SAVE_VALIDATORS, {
         for (const [index, item] of items.entries()) {
           const priority = base3 + index + 1;
           const created3 = await addValidator(ctx, path, addBody(item, priority));
-          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT68) });
+          saved8.push({ id: created3.id, name: thirdParty(ctx, created3.effective_name, NAME_LIMIT69) });
         }
       }
       const only = saved8.length === 1 ? saved8[0] : void 0;
@@ -106827,7 +106832,7 @@ function discoverValidators(ctx, path) {
   );
 }
 var SHOWN13 = 20;
-var NAME_LIMIT69 = 120;
+var NAME_LIMIT70 = 120;
 var TEXT_LIMIT25 = 600;
 var PARAMS_LIMIT = 800;
 var functionalSuggestValidators = moduleTool(FUNCTIONAL_SUGGEST_VALIDATORS, {
@@ -106847,8 +106852,8 @@ var functionalSuggestValidators = moduleTool(FUNCTIONAL_SUGGEST_VALIDATORS, {
   async run(ctx) {
     const answer = await discoverValidators(ctx, { project_id: projectIdOf(ctx, void 0) });
     const proposals = answer.proposals.slice(0, SHOWN13).map((item) => ({
-      name: thirdParty(ctx, item.name, NAME_LIMIT69),
-      display_name: thirdParty(ctx, item.display_name, NAME_LIMIT69),
+      name: thirdParty(ctx, item.name, NAME_LIMIT70),
+      display_name: thirdParty(ctx, item.display_name, NAME_LIMIT70),
       description: thirdParty(ctx, item.description, TEXT_LIMIT25),
       template: thirdParty(ctx, item.template, TEXT_LIMIT25),
       params: thirdParty(ctx, JSON.stringify(item.params), PARAMS_LIMIT),
@@ -107535,7 +107540,7 @@ function getSyncHistory(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT70 = 120;
+var NAME_LIMIT71 = 120;
 var URL_LIMIT2 = 200;
 var MESSAGE_LIMIT6 = 200;
 var COMMIT = /^[0-9a-f]{7,40}$/iu;
@@ -107576,8 +107581,8 @@ function dataOf6(ctx, projectId, status, history, wantsHistory) {
     linked,
     connected: status.connected,
     repository,
-    branch: textOf4(ctx, status.branch, NAME_LIMIT70),
-    hostname: textOf4(ctx, status.hostname, NAME_LIMIT70),
+    branch: textOf4(ctx, status.branch, NAME_LIMIT71),
+    hostname: textOf4(ctx, status.hostname, NAME_LIMIT71),
     sync_status: status.sync_status,
     auto_sync: status.auto_sync_enabled === true,
     webhook_secret: status.has_webhook_secret === true,
@@ -108048,7 +108053,7 @@ var dataCreateAccounts = defineTool({
 
 // src/tools/data/bindings.ts
 var LISTED6 = 10;
-var NAME_LIMIT71 = 120;
+var NAME_LIMIT72 = 120;
 var sameMap = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(a).every(([key2, value2]) => b[key2] === value2);
 function datasetOf3(ctx, datasets, wanted) {
   const name2 = wanted.trim();
@@ -108059,8 +108064,8 @@ function datasetOf3(ctx, datasets, wanted) {
   throw new ToolError(byName.length > 1 ? "dataset_ambiguous" : "dataset_unknown", {
     params: {
       // what the model typed and the names from the backend are shown masked (FIX-74)
-      dataset: content(ctx, name2, NAME_LIMIT71),
-      available: datasets.slice(0, LISTED6).map((item) => content(ctx, item.name, NAME_LIMIT71)).join(", ")
+      dataset: content(ctx, name2, NAME_LIMIT72),
+      available: datasets.slice(0, LISTED6).map((item) => content(ctx, item.name, NAME_LIMIT72)).join(", ")
     }
   });
 }

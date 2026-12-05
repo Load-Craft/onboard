@@ -124,6 +124,18 @@ describe('maskBody', () => {
       expect(masked.text, text).not.toContain(SHA256.slice(0, 40));
     });
 
+    it.each([
+      ['a short value after it', 'Zx9QkL3mPw7RtY2vB8nC4dF6gH1jK5sTqW=1x'],
+      ['a long name', `${'a'.repeat(33)}=Zx9QkL3mPw7RtY2vB8nC4dF6gH1jK5sTq`],
+    ])(
+      'reads a generated run with = inside as a name and a value only when the name is a name: %s',
+      (_name, run) => {
+        const masked = maskText(`value ${run} end`);
+        expect(masked.text, run).toContain('[redacted]');
+        expect(masked.text, run).not.toContain('Zx9QkL3mPw7RtY2vB8nC4dF6');
+      },
+    );
+
     it('does not take a run of another length for a digest', () => {
       expect(maskText(`artifact digest ${SHA256}ab`).text).toContain('[redacted]');
     });
