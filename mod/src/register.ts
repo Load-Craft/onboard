@@ -82,7 +82,7 @@ import {
 import { isTerminal, parseSnapshot, type Notice, type OperationSnapshot } from './view/status.js';
 import { supports } from './capabilities.js';
 import { panelTexts, toLocale, type Locale } from './i18n.js';
-import { bandRow, bandTree, linksRow, withToggle } from './view/band.js';
+import { FRAME_ROWS, bandRow, bandTree, linksRow, withToggle } from './view/band.js';
 import { parseSelfCheck, type SelfCheckFacts } from './data/selfCheck.js';
 import { readFailure } from './data/lists.js';
 import { panelReadCall, type ReadArgs } from './data/reads.js';
@@ -2814,6 +2814,8 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
     // What the band returns: the first row, with the toggle at its end when the second row has something to say.
     let first: unknown;
     let lines: unknown[] = [];
+    // The line above our rows, where the band is drawn and has the room for it.
+    let frame: { readonly width: number } | undefined;
     // A collapsed band shows nothing: what the mod tells then is also a toast (`tell`).
     telling.collapsed = e.props.isCollapsed === true;
     try {
@@ -2935,12 +2937,20 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
         lines = [...(expanded ? [second, ...(links === undefined ? [] : [links])] : []), ...lines];
       }
       first ??= tree;
+      const rows = (first === undefined ? 0 : 1) + lines.length;
+      frame =
+        drawn && rows > 0 && (e.props.maxRows ?? 0) >= rows + FRAME_ROWS
+          ? { width: e.props.bodyColumns }
+          : undefined;
     } catch {
       first = undefined;
       lines = [];
+      frame = undefined;
     }
     const beneath = await next(e);
-    return first === undefined && lines.length === 0 ? beneath : bandRow(first, beneath, lines);
+    return first === undefined && lines.length === 0
+      ? beneath
+      : bandRow(first, beneath, lines, frame);
   });
 
   // ---- Result drawing (MOD-07) ------------------------------------------------------------------

@@ -516,13 +516,13 @@ describe('the row at each width', () => {
 
   it('155: the whole row, in Polish', () => {
     expect(draw(state, 155)).toBe(
-      'LoadCraft  demo-app · staging   ✓ Źródło API  ✓ Środowisko  ✓ Profil  ● Flowy  ○ Scenariusz  ○ Dane   ⚠ 2 ostrzeżenia   → powiedz: „zbuduj flowy”',
+      'demo-app · staging   ✓ Źródło API  ✓ Środowisko  ✓ Profil  ● Flowy  ○ Scenariusz  ○ Dane   ⚠ 2 ostrzeżenia   → powiedz: „zbuduj flowy”',
     );
   });
 
   it('155: the same in English', () => {
     expect(draw(state, 155, 'en')).toBe(
-      'LoadCraft  demo-app · staging   ✓ API source  ✓ Environment  ✓ Profile  ● Flows  ○ Scenario  ○ Data   ⚠ 2 warnings   → say: “build the flows”',
+      'demo-app · staging   ✓ API source  ✓ Environment  ✓ Profile  ● Flows  ○ Scenario  ○ Data   ⚠ 2 warnings   → say: “build the flows”',
     );
   });
 
@@ -563,7 +563,9 @@ describe('the row at each width', () => {
   it('gives way in the order of the design: every width gives a form that is a cut of a wider one', () => {
     const forms = new Set<string>();
     for (let width = 160; width >= 35; width -= 1) forms.add(draw(state, width));
-    expect([...forms].length).toBeGreaterThanOrEqual(8);
+    // The title is gone from the row (the line above the band carries it): one form fewer than before.
+    expect([...forms].length).toBeGreaterThanOrEqual(7);
+    expect([...forms].some((form) => form.includes('LoadCraft'))).toBe(false);
     const sizes = [...forms].map(size);
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
   });
@@ -598,7 +600,7 @@ describe('the row at each width', () => {
   it('without a project: the step names, the empty project and what to say', () => {
     const unbound = stateOf({ hint: 'unbound' });
     expect(draw(unbound, 155)).toBe(
-      'LoadCraft  (brak projektu)   ● Projekt  ○ Źródło API  ○ Środowisko  ○ Profil  ○ Flowy  ○ Scenariusz  ○ Dane   → powiedz: „utwórz projekt”',
+      '(brak projektu)   ● Projekt  ○ Źródło API  ○ Środowisko  ○ Profil  ○ Flowy  ○ Scenariusz  ○ Dane   → powiedz: „utwórz projekt”',
     );
     expect(draw(unbound, 72)).toBe(
       '(brak projektu)  ● Projekt  ○ 6 dalej  → powiedz: „utwórz projekt”',
@@ -649,10 +651,7 @@ describe('how it is drawn', () => {
     expect(all.find((run) => run.text === '○ Dane')?.props).toEqual({
       dimColor: true,
     });
-    expect(all.find((run) => run.text === 'LoadCraft')?.props).toEqual({
-      color: ACCENT,
-      weight: 'bold',
-    });
+    expect(all.find((run) => run.text === 'LoadCraft')).toBeUndefined();
     expect(all.find((run) => run.text.startsWith('⚠ 2'))?.props).toEqual({
       color: 'warning',
     });

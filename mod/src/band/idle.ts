@@ -13,7 +13,7 @@
 import type { Translator } from '../../../mcp/src/context.js';
 import { bandTexts, type Locale } from '../i18n.js';
 import type { LastRunFacts, ModState, RunVerdict } from '../state/types.js';
-import { ACCENT, type Tree } from '../view/band.js';
+import type { Tree } from '../view/band.js';
 import { short } from '../view/tree.js';
 import { pickNudge, type Nudge } from './nudge.js';
 
@@ -29,7 +29,6 @@ const SAME_PCT = 1;
 
 /** How much of the row is written: one entry of the list of forms the row gives way through. */
 interface Form {
-  readonly title: boolean;
   /** The word `Last:` and the name of the target the run drove. */
   readonly label: boolean;
   readonly nudge: 'long' | 'short';
@@ -45,7 +44,6 @@ interface Form {
 }
 
 const WIDEST: Form = {
-  title: true,
   label: true,
   nudge: 'long',
   trend: 'long',
@@ -58,14 +56,13 @@ const WIDEST: Form = {
 };
 
 /**
- * From the widest form to the narrowest, each one a cut of the one before: the title; the label and
+ * From the widest form to the narrowest, each one a cut of the one before: the label and
  * the target; the words of the nudge; the words of the trend, then the trend to its figure; the
  * age to its short form; the name of the environment, then of the project; the word `SLA`; the
  * project and the environment but for the mark of a protected one; the trend; the age; the p95.
  */
 const FORMS: readonly Form[] = (() => {
-  const second = { ...WIDEST, title: false };
-  const third = { ...second, label: false };
+  const third = { ...WIDEST, label: false };
   const fourth = { ...third, nudge: 'short' } as const;
   const fifth = { ...fourth, trend: 'vs' } as const;
   const sixth = { ...fifth, trend: 'bare', age: 'short' } as const;
@@ -78,7 +75,6 @@ const FORMS: readonly Form[] = (() => {
   const last = { ...twelfth, p95: false };
   return [
     WIDEST,
-    second,
     third,
     fourth,
     fifth,
@@ -99,7 +95,6 @@ interface Piece {
   readonly style: Style;
 }
 
-const TITLE: Style = { color: ACCENT, weight: 'bold' };
 const LABEL: Style = { color: 'inactive' };
 const GUARDED: Style = { color: 'error', weight: 'bold' };
 const GOOD: Style = { color: 'success' };
@@ -214,7 +209,7 @@ function lastResult(state: ModState, now: number, form: Form, t: Translator): Pi
 
 /** A group of the row: pieces written together, apart from the next group. */
 interface Group {
-  readonly kind: 'title' | 'scope' | 'result' | 'nudge';
+  readonly kind: 'scope' | 'result' | 'nudge';
   readonly pieces: readonly Piece[];
 }
 
@@ -243,7 +238,6 @@ function nudgePieces(nudge: Nudge, form: Form, t: Translator): Piece[] {
 
 function groups(state: ModState, now: number, form: Form, t: Translator): Group[] {
   const built: Group[] = [];
-  if (form.title) built.push({ kind: 'title', pieces: [{ text: 'LoadCraft', style: TITLE }] });
 
   const guarded = state.environment?.protected === true;
   const scope: Piece[] = [];

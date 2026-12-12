@@ -89,7 +89,7 @@ describe('the alarm: the words of each code', () => {
 
   it('401: the token was refused, with the advice', () => {
     expect(drawAlert(alert('unauthorized'), wide)).toBe(
-      'LoadCraft · demo-app · staging  ✗ Brak dostępu: token odrzucony (401) · popraw token w ustawieniach pluginu',
+      'demo-app · staging  ✗ Brak dostępu: token odrzucony (401) · popraw token w ustawieniach pluginu',
     );
   });
 
@@ -148,13 +148,11 @@ describe('the alarm: the words of each code', () => {
 });
 
 describe('the alarm: colour', () => {
-  it('the mark and the cause are red and bold; the title keeps its green', () => {
+  it('the mark and the cause are red and bold; the row has no title (the line above carries it)', () => {
     const drawn = runs(alertTree(alert('forbidden'), state(), 'pl', 200));
     const cause = drawn.find((run) => run.text.includes('✗'));
     expect(cause?.props).toMatchObject({ color: 'error', weight: 'bold' });
-    expect(drawn.find((run) => run.text === 'LoadCraft')?.props).toMatchObject({
-      color: '#2fb67c',
-    });
+    expect(drawn.find((run) => run.text === 'LoadCraft')).toBeUndefined();
   });
 
   it('a protected environment is red and bold with its mark', () => {
@@ -243,7 +241,7 @@ describe('the alarm: what gives way as the width shrinks', () => {
 describe('the alarm: what it needs of the state', () => {
   it('draws with no project known (a session whose first read failed)', () => {
     expect(drawAlert(alert('network_error'), 200, 'pl', INITIAL_STATE)).toBe(
-      'LoadCraft  ✗ Brak połączenia z serwerem LoadCraft · /loadcraft:doctor',
+      '✗ Brak połączenia z serwerem LoadCraft · /loadcraft:doctor',
     );
   });
 
@@ -267,9 +265,7 @@ describe('the alarm: what it needs of the state', () => {
 
 describe('the decision', () => {
   it('while the mod waits in its own question: the yellow words, no more', () => {
-    expect(drawDecision(decision(), 200)).toBe(
-      'LoadCraft · demo-app · staging  ⏸ Czeka na Twoją decyzję',
-    );
+    expect(drawDecision(decision(), 200)).toBe('demo-app · staging  ⏸ Czeka na Twoją decyzję');
     const drawn = runs(decisionTree(decision(), state(), 'pl', 200));
     expect(drawn.find((run) => run.text.includes('⏸'))?.props).toMatchObject({
       color: 'warning',
@@ -289,7 +285,7 @@ describe('the decision', () => {
 
   it('with the request the server wrote (needs_user), after the colon', () => {
     expect(drawDecision(decision('potwierdź 3 pola profilu'), 200)).toBe(
-      'LoadCraft · demo-app · staging  ⏸ Czeka na Twoją decyzję: potwierdź 3 pola profilu',
+      'demo-app · staging  ⏸ Czeka na Twoją decyzję: potwierdź 3 pola profilu',
     );
     expect(drawDecision(decision('confirm 3 fields'), 200, 'en')).toContain(
       '⏸ Waiting for your decision: confirm 3 fields',
