@@ -290,18 +290,36 @@ describe('the row of links: words, width, room', () => {
 });
 
 describe('the press of the band', () => {
-  it('is in one place, register.ts: the toggle and the link, two onPress', () => {
+  it('is in one place, register.ts: the phrase, the toggle and the link, three onPress', () => {
     const holders = FILES.filter((file) => /\bonPress\b/u.test(file.text)).map((file) => file.name);
     expect(holders).toEqual(['register.ts']);
-    expect(REGISTER.match(/\bonPress\b/gu) ?? []).toHaveLength(2);
+    expect(REGISTER.match(/\bonPress\b/gu) ?? []).toHaveLength(3);
   });
 
-  it('is two Buttons in the module of the band: the toggle, with a key of its own, and the link', () => {
+  it('is three Buttons in the module of the band: the phrase and the toggle, each with a key of its own, and the link', () => {
     const buttons = FILES.flatMap((file) =>
       (file.text.match(/\.Button\s*\(/gu) ?? []).map(() => file.name),
     );
-    expect(buttons).toEqual(['register.ts', 'register.ts']);
+    expect(buttons).toEqual(['register.ts', 'register.ts', 'register.ts']);
     expect(REGISTER).toMatch(/key:\s*'details'/u);
+    expect(REGISTER).toMatch(/key:\s*'phrase'/u);
+  });
+
+  it('the phrase: a press puts it in the prompt through sayPhrase, and does nothing else', () => {
+    const at = REGISTER.search(/key:\s*'phrase'/u);
+    expect(at).toBeGreaterThan(-1);
+    const from = REGISTER.slice(at).search(/\bonPress\s*:/u);
+    const handler = REGISTER.slice(at + from).split('\n')[0] ?? '';
+    expect(handler.trim()).toBe('onPress: () => sayPhrase($, locale, fill),');
+  });
+
+  it('sayPhrase only fills through fillPhrase, else gives the phrase in a toast; it never sends', () => {
+    const at = REGISTER.indexOf('async function sayPhrase(');
+    expect(at).toBeGreaterThan(-1);
+    const body = REGISTER.slice(at, REGISTER.indexOf('\n}\n', at));
+    expect(body).toMatch(/await fillPhrase\(\$, phrase\)/u);
+    expect(body).toMatch(/\$\.ui\.toast\(fillNotice\(/u);
+    expect(body).not.toMatch(/submit|mcp|prompt\.|store\.|update\(/u);
   });
 
   it('puts only the toggle in the first row and the links in the row beneath the second', () => {
@@ -310,7 +328,8 @@ describe('the press of the band', () => {
   });
 
   it('toggles: toggleDetails, written through the one writer of the atom', () => {
-    const at = REGISTER.search(/key:\s*'details'/u);
+    // The Button's key (a label follows it), not the atom's of the same name.
+    const at = REGISTER.search(/key:\s*'details',\s*label:/u);
     expect(at).toBeGreaterThan(-1);
     const from = REGISTER.slice(at).search(/\bonPress\s*:/u);
     expect(from).toBeGreaterThan(-1);

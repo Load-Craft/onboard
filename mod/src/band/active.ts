@@ -25,7 +25,7 @@ import type {
   RecentEnd,
   RunVerdict,
 } from '../state/types.js';
-import { ACCENT, type Tree } from '../view/band.js';
+import type { Tree } from '../view/band.js';
 import { barCells, barLabel, BAR_CELLS, frameOf } from '../view/bars.js';
 import { isTerminal, type OperationSnapshot } from '../view/status.js';
 import { short } from '../view/tree.js';
@@ -61,7 +61,6 @@ const ERRORS_ERROR = 5;
 const MIN_STAGE = 12;
 const STAGE_LIMIT = 160;
 
-const TITLE: Style = { color: ACCENT, weight: 'bold' };
 const LABEL: Style = { color: 'inactive' };
 const GUARDED: Style = { color: 'error', weight: 'bold' };
 const GOOD: Style = { color: 'success' };
@@ -82,7 +81,6 @@ interface Scope {
 }
 
 interface Look {
-  readonly title: boolean;
   /** `mark`: only the sign of a protected environment is left of the row. */
   readonly scope: 'full' | 'mark';
   readonly project: number;
@@ -90,7 +88,6 @@ interface Look {
 }
 
 const SCOPE_WIDEST: Look = {
-  title: true,
   scope: 'full',
   project: NAME_LIMIT,
   environment: NAME_LIMIT,
@@ -109,7 +106,7 @@ function scopePieces(scope: Scope, look: Look): Piece[] {
   return pieces;
 }
 
-/** The title, the scope and the body, apart from each other by `GAP`; the `+n` last. */
+/** The scope and the body, apart from each other by `GAP`; the `+n` last. */
 function assemble(
   look: Look,
   scope: Scope,
@@ -117,7 +114,6 @@ function assemble(
   more: number,
 ): readonly Piece[] {
   const groups: Piece[][] = [];
-  if (look.title) groups.push([plain('LoadCraft', TITLE)]);
   const where = scopePieces(scope, look);
   if (where.length > 0) groups.push(where);
   if (body.length > 0) groups.push([...body]);
@@ -157,7 +153,7 @@ interface TestForm extends Look {
 }
 
 /**
- * From the widest form to the narrowest, each one a cut of the one before: the title; the time
+ * From the widest form to the narrowest, each one a cut of the one before: the time
  * left; the line of the p95 to 6 cells and the bar to 10; the users and the requests per second;
  * the bar; the line to 3 cells and the word of the errors; the names; the planned time; the
  * project and the environment but for the mark of a protected one; the line.
@@ -173,8 +169,7 @@ const TEST_FORMS: readonly TestForm[] = (() => {
     rps: true,
     errors: 'long',
   };
-  const second = { ...first, title: false };
-  const third = { ...second, remaining: false };
+  const third = { ...first, remaining: false };
   const fourth = { ...third, bar: 10, spark: 6 };
   const fifth = { ...fourth, users: false, rps: false };
   const sixth = { ...fifth, bar: 0 };
@@ -183,7 +178,7 @@ const TEST_FORMS: readonly TestForm[] = (() => {
   const ninth = { ...eighth, planned: false };
   const tenth = { ...ninth, scope: 'mark' } as const;
   const last = { ...tenth, spark: 0 };
-  return [first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, last];
+  return [first, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth, last];
 })();
 
 function errorsStyle(pct: number): Style {
@@ -322,18 +317,17 @@ interface OperationForm extends Look {
 }
 
 /**
- * The title; the bar; the stage cut to what is left; the names; the project and the environment
+ * The bar; the stage cut to what is left; the names; the project and the environment
  * but for the mark of a protected one; the stage. The time and the counter stay.
  */
 const OPERATION_FORMS: readonly OperationForm[] = (() => {
   const first: OperationForm = { ...SCOPE_WIDEST, bar: BAR_CELLS, stage: 'full' };
-  const second = { ...first, title: false };
-  const third = { ...second, bar: 0 };
+  const third = { ...first, bar: 0 };
   const fourth = { ...third, stage: 'cut' } as const;
   const fifth = { ...fourth, environment: ENVIRONMENT_SHORT, project: PROJECT_SHORT };
   const sixth = { ...fifth, scope: 'mark' } as const;
   const last = { ...sixth, stage: 'none' } as const;
-  return [first, second, third, fourth, fifth, sixth, last];
+  return [first, third, fourth, fifth, sixth, last];
 })();
 
 /** The operation the band shows: the newest of the open rows, else the one the state names. */
@@ -431,16 +425,15 @@ interface FlashForm extends Look {
   readonly errors: boolean;
 }
 
-/** The title; the time the load ran; the handle of the run; the errors; the names; the project. */
+/** The time the load ran; the handle of the run; the errors; the names; the project. */
 const FLASH_FORMS: readonly FlashForm[] = (() => {
   const first: FlashForm = { ...SCOPE_WIDEST, run: true, duration: true, errors: true };
-  const second = { ...first, title: false };
-  const third = { ...second, duration: false };
+  const third = { ...first, duration: false };
   const fourth = { ...third, run: false };
   const fifth = { ...fourth, errors: false };
   const sixth = { ...fifth, environment: ENVIRONMENT_SHORT, project: PROJECT_SHORT };
   const last = { ...sixth, scope: 'mark' } as const;
-  return [first, second, third, fourth, fifth, sixth, last];
+  return [first, third, fourth, fifth, sixth, last];
 })();
 
 function verdictWord(verdict: RunVerdict, t: Translator): string | undefined {

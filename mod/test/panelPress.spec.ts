@@ -98,7 +98,7 @@ describe('pressPanel', () => {
   it('puts the phrase of an action in the prompt only through fillPhrase, never sending it', () => {
     const act = press.slice(press.indexOf("case 'act'"), press.indexOf("case 'open'"));
     expect(act).toMatch(/actionPhrase\(/u);
-    expect(act).toMatch(/fillPhrase\(/u);
+    expect(act).toMatch(/fillPanelPhrase\(/u);
     expect(act).not.toMatch(/submit|mcp|prompt/u);
   });
 });
@@ -111,9 +111,11 @@ describe('the traffic profile editor', () => {
         /\bmcp\b|submit|prompt\.|store\.|update\(|\btool\b|\$\.process/u,
       );
     }
-    expect(functionBody('pressEditor')).toMatch(/fillPhrase\(\$, view, locale, made\.phrase\)/u);
+    expect(functionBody('pressEditor')).toMatch(
+      /fillPanelPhrase\(\$, view, locale, made\.phrase\)/u,
+    );
     expect(functionBody('pressEditor')).toMatch(/editorPhrase\(t, editor\)/u);
-    expect(REGISTER.match(/fillPhrase\(\$, view, locale, made\.phrase\)/gu)).toHaveLength(1);
+    expect(REGISTER.match(/fillPanelPhrase\(\$, view, locale, made\.phrase\)/gu)).toHaveLength(1);
   });
 
   it('is dropped by Esc before anything else, by the close and by a change of group', () => {

@@ -75,8 +75,10 @@ test('the terminal draws the row of what goes on above the prompt', CONFIGURED, 
   });
 
   // The test is known from the status but not read yet: the wait, in the one row with the scope.
-  const row = await ui.find({ type: 'Text', text: /LoadCraft {2}shop · ⚠ qa {2}◌ Test/ });
+  const row = await ui.find({ type: 'Text', text: /^shop · ⚠ qa {2}◌ Test/ });
   expect(row).toBeDefined();
+  // The name is on the line above the row, not in it.
+  expect(await ui.find({ type: 'Text', text: /^── LoadCraft ─+$/ })).toBeDefined();
   await ui.unmount();
 });
 
@@ -563,6 +565,39 @@ test('with one row to draw in there is no toggle and no second row', CONFIGURED,
   expect(await ui.find({ type: 'Text', text: /● Flows/ })).toBeDefined();
   expect(await ui.find({ key: 'details' })).toBeUndefined();
   await ui.unmount();
+});
+
+test(
+  'the band opens with the line of LoadCraft and has no empty row',
+  CONFIGURED,
+  async ($, on) => {
+    const { clock } = serving(on, () => SETTING_UP);
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await clock.settle();
+    const ui = await mounted($);
+
+    const line = await ui.find({ type: 'Text', text: /^── LoadCraft ─+$/ });
+    expect(line).toBeDefined();
+    expect([...(line?.text ?? '')].length).toBe(BAND_PROPS.bodyColumns);
+    expect(await ui.find({ type: 'Text', text: /^ $/ })).toBeUndefined();
+    expect(await ui.find({ type: 'Text', text: /^LoadCraft/ })).toBeUndefined();
+    await ui.unmount();
+  },
+);
+
+test('a band with no room for the line draws none', CONFIGURED, async ($, on) => {
+  const { clock } = serving(on, () => SETTING_UP);
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+  await clock.settle();
+  // One row of ours and the line do not fit in one; in two they do.
+  const ui = await mounted($, { ...BAND_PROPS, maxRows: 1 });
+  expect(await ui.find({ type: 'Text', text: /● Flows/ })).toBeDefined();
+  expect(await ui.find({ type: 'Text', text: /LoadCraft/ })).toBeUndefined();
+  await ui.unmount();
+
+  const roomy = await mounted($, { ...BAND_PROPS, maxRows: 2 });
+  expect(await roomy.find({ type: 'Text', text: /^── LoadCraft ─+$/ })).toBeDefined();
+  await roomy.unmount();
 });
 
 test('the second row closes when the mode changes and stays closed', CONFIGURED, async ($, on) => {

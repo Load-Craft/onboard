@@ -78,7 +78,8 @@ test('the band tells the last result and the one thing to say', CONFIGURED, asyn
   expect(row?.text).toContain('shop · staging');
   expect(row?.text).toContain('✓ SLA · p95 412 ms ↘ 8% better than baseline');
   expect(row?.text).toContain('2 days ago');
-  expect(row?.text).toContain('→ new documentation: “update the flows”');
+  expect(row?.text).toContain('→ new documentation: ');
+  expect((await ui.find({ key: 'phrase' }))?.text).toContain('“update the flows”');
   await ui.unmount();
 });
 
@@ -89,9 +90,10 @@ test('in Polish, and narrow, the phrase to say stays', POLISH, async ($, on) => 
   await clock.settle();
 
   const ui = await mountBand($, 40);
-  const row = await ui.find({ type: 'Text', text: /„zaktualizuj flowy”/ });
-  expect(row?.text).toContain('✓');
-  expect([...(row?.text ?? '')].length).toBeLessThanOrEqual(40);
+  const phrase = await ui.find({ key: 'phrase' });
+  expect(phrase?.text).toContain('„zaktualizuj flowy”');
+  const row = await ui.find({ type: 'Text', text: /✓/ });
+  expect([...`${row?.text ?? ''}${phrase?.text ?? ''}`].length).toBeLessThanOrEqual(40);
   await ui.unmount();
 });
 

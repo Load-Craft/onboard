@@ -13,7 +13,12 @@ import { short } from './tree.js';
 
 /** A node of a render tree as the band builds it (`RenderElement` of the mods API, as data). */
 export interface Tree {
-  readonly type: 'Box' | 'Text';
+  /**
+   * `Phrase`: the words the user can say, drawn as one press (`withPhrases`); `props.fill` is what a
+   * press puts in the prompt, `children` its label. Only `register.ts` turns it into a Button; every
+   * reader that walks `children` (the line of VS Code, the tests) reads its label as text.
+   */
+  readonly type: 'Box' | 'Text' | 'Phrase';
   readonly props?: Readonly<Record<string, string | number | boolean>>;
   readonly children?: readonly (Tree | string)[];
 }
@@ -34,12 +39,11 @@ const SKIPPED_MARK = '—';
 /** A piece of the row: its text and how it is drawn. */
 interface Piece {
   readonly text: string;
-  readonly kind: 'title' | 'label' | 'protected' | 'done' | 'current' | 'ahead' | 'skipped';
+  readonly kind: 'label' | 'protected' | 'done' | 'current' | 'ahead' | 'skipped';
 }
 
 const STYLES: Readonly<Record<Piece['kind'], Readonly<Record<string, string | number | boolean>>>> =
   {
-    title: { color: ACCENT, weight: 'bold' },
     label: { color: 'inactive' },
     protected: { color: 'warning' },
     done: { color: ACCENT },
@@ -104,10 +108,9 @@ function row(
   state: ModState & { project: NonNullable<ModState['project']> },
   locale: Locale,
   detail: 'name' | 'number',
-  head: 'title' | 'scope' | 'none',
+  head: 'scope' | 'none',
 ): (Piece | string)[] {
   const parts: (Piece | string)[] = [];
-  if (head === 'title') parts.push({ kind: 'title', text: 'LoadCraft' }, ' · ');
   if (head !== 'none') {
     const [project, environment] = scope(state);
     parts.push({ kind: 'label', text: project ?? '' });
@@ -140,15 +143,14 @@ function toNode(part: Piece | string): Tree | string {
 /**
  * The row for a terminal `width` cells wide, or `undefined` while there is nothing to show (no
  * project known yet, or no step). It tries the widest form first and takes the first that fits:
- * the names of all eight steps; the numbers with the name of the current step only; the same
- * without the title; without the project and environment; the current step alone. Whatever is left
+ * the names of all eight steps; the numbers with the name of the current step only; without the
+ * project and environment; the current step alone. Whatever is left
  * over is cut at the right edge by the Text, never wrapped, so the row is always one line.
  */
 export function bandTree(state: ModState, locale: Locale, width: number): Tree | undefined {
   if (!known(state)) return undefined;
   const candidates: (Piece | string)[][] = [
-    row(state, locale, 'name', 'title'),
-    row(state, locale, 'number', 'title'),
+    row(state, locale, 'name', 'scope'),
     row(state, locale, 'number', 'scope'),
     row(state, locale, 'number', 'none'),
     currentOnly(state, locale),
@@ -162,6 +164,52 @@ export function bandTree(state: ModState, locale: Locale, width: number): Tree |
   };
 }
 
+/**
+ * One row of the band: the Text of `nodes`, cut at its right edge, and after it the phrase the user can
+ * press, when there is one. The phrase stands outside the Text: a press cannot sit inside a text.
+ */
+export function phraseRow(
+  nodes: readonly (Tree | string)[],
+  phrase?: { readonly label: string; readonly fill: string; readonly style: Tree['props'] },
+): Tree {
+  const text: Tree = { type: 'Text', props: { wrap: 'truncate-end' }, children: nodes };
+  return {
+    type: 'Box',
+    props: { flexDirection: 'row' },
+    children:
+      phrase === undefined
+        ? [text]
+        : [
+            text,
+            {
+              type: 'Phrase',
+              props: { ...phrase.style, fill: phrase.fill },
+              children: [phrase.label],
+            },
+          ],
+  };
+}
+
+const labelOf = (node: Tree): string =>
+  (node.children ?? [])
+    .map((child) => (typeof child === 'string' ? child : labelOf(child)))
+    .join('');
+
+/**
+ * `tree` with each `Phrase` made by `make` (the band makes a Button that fills the prompt); the rest as
+ * it is. A node the engine made is not a Tree of ours and is left alone.
+ */
+export function withPhrases(tree: Tree, make: (fill: string, label: string) => unknown): Tree {
+  const walk = (item: Tree | string): unknown => {
+    if (typeof item === 'string') return item;
+    if (item.type === 'Phrase') return make(String(item.props?.['fill'] ?? ''), labelOf(item));
+    return item.children === undefined
+      ? item
+      : { ...item, children: item.children.map(walk) as (Tree | string)[] };
+  };
+  return walk(tree) as Tree;
+}
+
 function isTree(value: unknown): value is Tree {
   return (
     typeof value === 'object' &&
@@ -171,19 +219,53 @@ function isTree(value: unknown): value is Tree {
   );
 }
 
+/** The colour of the line above the band: the one of the prompt's frame, so the line follows the theme. */
+export const LINE_COLOR = 'promptBorder';
+const LINE = '─';
+const LINE_LEAD = 2;
+const LINE_TITLE = ' LoadCraft ';
+
+/**
+ * The line that opens the band: `── LoadCraft ─────`, the rule in the colour of the prompt's frame
+ * and the name in LoadCraft green, `width` cells long. The name of the plugin is here and in no row
+ * beneath it. A narrow band cuts the rule at its edge, never wraps it.
+ */
+export function headerLine(width: number): Tree {
+  const rest = Math.max(0, width - LINE_LEAD - [...LINE_TITLE].length);
+  return {
+    type: 'Text',
+    props: { wrap: 'truncate-end', color: LINE_COLOR },
+    children: [
+      LINE.repeat(LINE_LEAD),
+      { type: 'Text', props: { color: ACCENT, weight: 'bold' }, children: [LINE_TITLE] },
+      LINE.repeat(rest),
+    ],
+  };
+}
+
+/** The row the line above the band takes. */
+export const FRAME_ROWS = 1;
+
 /**
  * Our row and what the hooks below ours drew, in one Box. Before Claude Code 2.1.323 all mods
  * share one drawing of the band and a tree that leaves out `beneath` hides the other mods' rows;
  * from 2.1.323 each mod has a row of its own and the child draws nothing. The Box has no width,
  * height or overflow, so it stays valid in both.
+ *
+ * With `frame`, our rows open with the line (`headerLine`, `frame.width` cells); what lies beneath
+ * stays outside it.
  */
-export function bandRow(tree: unknown, beneath: unknown, extra: readonly unknown[] = []): Tree {
+export function bandRow(
+  tree: unknown,
+  beneath: unknown,
+  extra: readonly unknown[] = [],
+  frame?: { readonly width: number },
+): Tree {
   // The rows are plain data or the elements the engine made (the toggle): the Box holds either.
-  const rows: readonly unknown[] = [
-    ...(tree === undefined ? [] : [tree]),
-    ...extra,
-    ...(isTree(beneath) ? [beneath] : []),
-  ];
+  const ours: readonly unknown[] = [...(tree === undefined ? [] : [tree]), ...extra];
+  const framed =
+    frame === undefined || ours.length === 0 ? ours : [headerLine(frame.width), ...ours];
+  const rows: readonly unknown[] = [...framed, ...(isTree(beneath) ? [beneath] : [])];
   return {
     type: 'Box',
     props: { flexDirection: 'column' },
