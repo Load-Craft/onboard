@@ -277,6 +277,24 @@ describe('withProgress', () => {
     expect(withProgress(INITIAL_PROGRESS, { kind: 'end' })).toBe(INITIAL_PROGRESS);
   });
 
+  it('drops a snapshot mid-run once the state follows another operation or none (target-medusa)', () => {
+    const live = withProgress(opened, { kind: 'snapshot', snapshot: running(100) });
+    // While the state follows the test, its snapshot stays.
+    expect(withProgress(live, { kind: 'follow', handle: HANDLE })).toBe(live);
+    // The report was read (or the status lists the test no more) before a snapshot of its end:
+    // the last reading, 99% say, is never read again, so it goes.
+    expect(withProgress(live, { kind: 'follow', handle: undefined })).toEqual({
+      call: 'toolu_1',
+      samples: [],
+    });
+    const alone = withProgress(INITIAL_PROGRESS, { kind: 'snapshot', snapshot: running(100) });
+    expect(withProgress(alone, { kind: 'follow', handle: 'scenario_generation:g1' })).toBe(
+      INITIAL_PROGRESS,
+    );
+    // Nothing to drop: the same object, so nothing is written.
+    expect(withProgress(opened, { kind: 'follow', handle: undefined })).toBe(opened);
+  });
+
   it('closes only the call it was opened for', () => {
     const live = withProgress(opened, { kind: 'snapshot', snapshot: running(100) });
     expect(withProgress(live, { kind: 'close', call: 'toolu_9' })).toBe(live);

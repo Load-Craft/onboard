@@ -453,3 +453,34 @@ test(
     await called;
   },
 );
+
+test(
+  'a test that ended leaves the band once the state lets go of it, though its last snapshot was mid-run',
+  POLISH,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    const listed: object[] = [...STATUS.operations];
+    const seen = setup(on, clock, POLL_MS * 3, listed);
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    const called = $.tool.call({ tool: RUN_TEST, tool_use_id: CALL });
+    await clock.advance(POLL_MS * 2);
+    const ui = await band($);
+    expect(await ui.find({ type: 'Text', text: /● Test/ })).toBeDefined();
+    await clock.advance(POLL_MS);
+    await called;
+    // The test ends between two reads of its snapshot: the status lists it no more, and the report is
+    // read, which lets go of the operation before a snapshot of its end was read.
+    listed.length = 0;
+    const report = $.tool.call({
+      tool: `${PREFIX}results_get_report`,
+      tool_use_id: 'toolu_report_01',
+    });
+    await clock.advance(POLL_MS * 4);
+    await report;
+    await clock.advance(POLL_MS * 2);
+    await clock.settle();
+    expect(await ui.find({ type: 'Text', text: /● Test/ })).toBeUndefined();
+    expect(seen.others).toEqual([]);
+    await ui.unmount();
+  },
+);

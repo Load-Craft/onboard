@@ -591,6 +591,8 @@ async function write($: Mods, gate: Gate, change: (state: ModState) => ModState)
   if (change(known) === known) return;
   const next = await update($, session, change);
   gate.changed(next);
+  // A snapshot of an operation the state let go of is never read again: it goes with it.
+  await noteProgress($, { kind: 'follow', handle: next.operation?.handle });
   await settleDetails($);
 }
 
