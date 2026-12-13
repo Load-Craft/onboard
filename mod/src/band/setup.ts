@@ -12,7 +12,7 @@
 import type { Translator } from '../../../mcp/src/context.js';
 import { bandTexts, type Locale } from '../i18n.js';
 import type { ModState } from '../state/types.js';
-import { ACCENT, type Tree } from '../view/band.js';
+import { ACCENT, phraseRow, type Tree } from '../view/band.js';
 import { short } from '../view/tree.js';
 
 export type SetupStepId =
@@ -185,6 +185,8 @@ type Style = Readonly<Record<string, string | number | boolean>>;
 interface Piece {
   readonly text: string;
   readonly style: Style;
+  /** The phrase a press of this piece puts in the prompt: the piece is drawn as a press (`phraseRow`). */
+  readonly fill?: string;
 }
 
 const LABEL: Style = { color: 'inactive' };
@@ -295,6 +297,7 @@ function groups(state: ModState, steps: readonly SetupStep[], t: Translator, for
             text: t(`band.setup.phrase.${phrase}`),
           }),
           style: PHRASE,
+          fill: t(`band.setup.phrase.${phrase}`),
         },
       ],
     });
@@ -319,16 +322,17 @@ export function setupTree(state: ModState, locale: Locale, width: number): Tree 
     drawn.find(({ form, parts }) => widthOf(parts, form) <= width) ?? drawn[drawn.length - 1];
   if (chosen === undefined) return undefined;
   const nodes: (Tree | string)[] = [];
+  let phrase: Parameters<typeof phraseRow>[1];
   chosen.parts.forEach((group, index) => {
     const before = chosen.parts[index - 1];
     if (before !== undefined) nodes.push(' '.repeat(gapBefore(before, group, chosen.form)));
-    group.pieces.forEach((piece) =>
-      nodes.push({ type: 'Text', props: piece.style, children: [piece.text] }),
-    );
+    group.pieces.forEach((piece) => {
+      if (piece.fill === undefined) {
+        nodes.push({ type: 'Text', props: piece.style, children: [piece.text] });
+      } else {
+        phrase = { label: piece.text, fill: piece.fill, style: piece.style };
+      }
+    });
   });
-  return {
-    type: 'Box',
-    props: { flexDirection: 'row' },
-    children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: nodes }],
-  };
+  return phraseRow(nodes, phrase);
 }

@@ -236,13 +236,13 @@ describe('the last result', () => {
     expect(idleTree(unbound, 'pl', 155, NOW)).toBeUndefined();
   });
 
-  it('is one row with one Text that is cut at its right edge, never wrapped', () => {
+  it('is one row with one Text that is cut at its right edge, never wrapped, then the phrase as a press', () => {
     const tree = idleTree(idleState(MOCKUP), 'pl', 60, NOW);
-    expect(tree).toMatchObject({
-      type: 'Box',
-      props: { flexDirection: 'row' },
-      children: [{ type: 'Text', props: { wrap: 'truncate-end' } }],
-    });
+    expect(tree).toMatchObject({ type: 'Box', props: { flexDirection: 'row' } });
+    expect(tree?.children?.[0]).toMatchObject({ type: 'Text', props: { wrap: 'truncate-end' } });
+    const rest = (tree?.children ?? []).slice(1);
+    for (const node of rest) expect(node).toMatchObject({ type: 'Phrase' });
+    expect(rest.length).toBeLessThanOrEqual(1);
   });
 });
 

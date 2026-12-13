@@ -13,7 +13,12 @@ import { short } from './tree.js';
 
 /** A node of a render tree as the band builds it (`RenderElement` of the mods API, as data). */
 export interface Tree {
-  readonly type: 'Box' | 'Text';
+  /**
+   * `Phrase`: the words the user can say, drawn as one press (`withPhrases`); `props.fill` is what a
+   * press puts in the prompt, `children` its label. Only `register.ts` turns it into a Button; every
+   * reader that walks `children` (the line of VS Code, the tests) reads its label as text.
+   */
+  readonly type: 'Box' | 'Text' | 'Phrase';
   readonly props?: Readonly<Record<string, string | number | boolean>>;
   readonly children?: readonly (Tree | string)[];
 }
@@ -157,6 +162,52 @@ export function bandTree(state: ModState, locale: Locale, width: number): Tree |
     props: { flexDirection: 'row' },
     children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: chosen.map(toNode) }],
   };
+}
+
+/**
+ * One row of the band: the Text of `nodes`, cut at its right edge, and after it the phrase the user can
+ * press, when there is one. The phrase stands outside the Text: a press cannot sit inside a text.
+ */
+export function phraseRow(
+  nodes: readonly (Tree | string)[],
+  phrase?: { readonly label: string; readonly fill: string; readonly style: Tree['props'] },
+): Tree {
+  const text: Tree = { type: 'Text', props: { wrap: 'truncate-end' }, children: nodes };
+  return {
+    type: 'Box',
+    props: { flexDirection: 'row' },
+    children:
+      phrase === undefined
+        ? [text]
+        : [
+            text,
+            {
+              type: 'Phrase',
+              props: { ...phrase.style, fill: phrase.fill },
+              children: [phrase.label],
+            },
+          ],
+  };
+}
+
+const labelOf = (node: Tree): string =>
+  (node.children ?? [])
+    .map((child) => (typeof child === 'string' ? child : labelOf(child)))
+    .join('');
+
+/**
+ * `tree` with each `Phrase` made by `make` (the band makes a Button that fills the prompt); the rest as
+ * it is. A node the engine made is not a Tree of ours and is left alone.
+ */
+export function withPhrases(tree: Tree, make: (fill: string, label: string) => unknown): Tree {
+  const walk = (item: Tree | string): unknown => {
+    if (typeof item === 'string') return item;
+    if (item.type === 'Phrase') return make(String(item.props?.['fill'] ?? ''), labelOf(item));
+    return item.children === undefined
+      ? item
+      : { ...item, children: item.children.map(walk) as (Tree | string)[] };
+  };
+  return walk(tree) as Tree;
 }
 
 function isTree(value: unknown): value is Tree {

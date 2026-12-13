@@ -13,7 +13,7 @@
 import type { Translator } from '../../../mcp/src/context.js';
 import { bandTexts, type Locale } from '../i18n.js';
 import type { LastRunFacts, ModState, RunVerdict } from '../state/types.js';
-import type { Tree } from '../view/band.js';
+import { phraseRow, type Tree } from '../view/band.js';
 import { short } from '../view/tree.js';
 import { pickNudge, type Nudge } from './nudge.js';
 
@@ -93,6 +93,8 @@ type Style = Readonly<Record<string, string | number | boolean>>;
 interface Piece {
   readonly text: string;
   readonly style: Style;
+  /** The phrase a press of this piece puts in the prompt: the piece is drawn as a press (`phraseRow`). */
+  readonly fill?: string;
 }
 
 const LABEL: Style = { color: 'inactive' };
@@ -225,14 +227,15 @@ const widthOf = (parts: readonly Group[]): number =>
 
 function nudgePieces(nudge: Nudge, form: Form, t: Translator): Piece[] {
   const params = nudge.params;
-  const phrase = t('band.setup.quote', { text: t(nudge.phrase, params) });
+  const said = t(nudge.phrase, params);
+  const phrase = t('band.setup.quote', { text: said });
   const lead =
     form.nudge === 'long' && nudge.lead !== undefined
       ? `${nudge.count === undefined ? t(nudge.lead, params) : t.plural(nudge.lead, nudge.count, params)}: `
       : '';
   return [
     { text: `→ ${lead}`, style: HINT },
-    { text: phrase, style: PHRASE },
+    { text: phrase, style: PHRASE, fill: said },
   ];
 }
 
@@ -282,15 +285,16 @@ export function idleTree(
   const chosen = drawn.find((parts) => widthOf(parts) <= width) ?? drawn[drawn.length - 1];
   if (chosen === undefined) return undefined;
   const nodes: (Tree | string)[] = [];
+  let phrase: Parameters<typeof phraseRow>[1];
   chosen.forEach((group, index) => {
     if (index > 0) nodes.push(' '.repeat(GAP));
-    group.pieces.forEach((piece) =>
-      nodes.push({ type: 'Text', props: piece.style, children: [piece.text] }),
-    );
+    group.pieces.forEach((piece) => {
+      if (piece.fill === undefined) {
+        nodes.push({ type: 'Text', props: piece.style, children: [piece.text] });
+      } else {
+        phrase = { label: piece.text, fill: piece.fill, style: piece.style };
+      }
+    });
   });
-  return {
-    type: 'Box',
-    props: { flexDirection: 'row' },
-    children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: nodes }],
-  };
+  return phraseRow(nodes, phrase);
 }

@@ -630,13 +630,14 @@ describe('how it is drawn', () => {
   const state = stateOf(AT_FLOWS_WARNED);
   const tree = setupTree(state, 'pl', 155);
 
-  it('is one Text that cuts at the end, in a Box row', () => {
+  it('is one Text that cuts at the end, then the phrase as a press, in a Box row', () => {
     expect(tree?.type).toBe('Box');
     expect(tree?.props).toEqual({ flexDirection: 'row' });
-    expect(tree?.children).toHaveLength(1);
+    expect(tree?.children).toHaveLength(2);
     expect((tree?.children?.[0] as Tree).props).toEqual({
       wrap: 'truncate-end',
     });
+    expect((tree?.children?.[1] as Tree).type).toBe('Phrase');
   });
 
   it('marks the current step in reverse video, the done ones in the accent, the coming ones dim', () => {
@@ -657,12 +658,11 @@ describe('how it is drawn', () => {
     });
   });
 
-  it('writes the phrase in bold inside a dim hint', () => {
-    const all = runs(tree);
-    expect(all.find((run) => run.text === '„zbuduj flowy”')?.props).toEqual({
-      dimColor: true,
-      weight: 'bold',
-    });
+  it('writes the phrase as a press after a dim hint: its label quoted, what it puts in the prompt bare', () => {
+    const phrase = tree?.children?.[1] as Tree;
+    expect(phrase.children).toEqual(['„zbuduj flowy”']);
+    expect(phrase.props).toEqual({ dimColor: true, weight: 'bold', fill: 'zbuduj flowy' });
+    expect(runs(tree).find((run) => run.text.startsWith('→ '))?.props).toEqual({ dimColor: true });
   });
 
   it('uses no colour that is neither a theme key nor the accent', () => {

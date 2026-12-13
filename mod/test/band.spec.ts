@@ -13,7 +13,9 @@ import {
   bandRow,
   bandTree,
   headerLine,
+  phraseRow,
   statusLine,
+  withPhrases,
   type Tree,
 } from '../src/view/band.js';
 
@@ -496,5 +498,49 @@ describe('band: a test that passed (FIX-25)', () => {
     expect(statusLine(REPORT_READ, 'pl')).toBe(
       'LoadCraft · shop · perf · 07 Raport (7/8) · 08 pominięty',
     );
+  });
+});
+
+describe('phraseRow and withPhrases: the phrase the user can press', () => {
+  const text: Tree = { type: 'Text', props: { dimColor: true }, children: ['→ powiedz: '] };
+
+  it('is the Text alone when there is no phrase', () => {
+    expect(phraseRow([text])).toEqual({
+      type: 'Box',
+      props: { flexDirection: 'row' },
+      children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: [text] }],
+    });
+  });
+
+  it('puts the phrase after the Text, outside it: its label as text, what it fills as a prop', () => {
+    const row = phraseRow([text], {
+      label: '„utwórz projekt”',
+      fill: 'utwórz projekt',
+      style: { dimColor: true },
+    });
+    expect(row.children).toHaveLength(2);
+    expect(row.children?.[1]).toEqual({
+      type: 'Phrase',
+      props: { dimColor: true, fill: 'utwórz projekt' },
+      children: ['„utwórz projekt”'],
+    });
+  });
+
+  it('withPhrases makes each Phrase with what it fills and its label, and keeps the rest as it is', () => {
+    const row = phraseRow([text], { label: '„x”', fill: 'x', style: {} });
+    const made: [string, string][] = [];
+    const out = withPhrases(row, (fill, label) => {
+      made.push([fill, label]);
+      return { type: 'Text', children: ['BUTTON'] };
+    });
+    expect(made).toEqual([['x', '„x”']]);
+    expect(out.children?.[0]).toEqual(row.children?.[0]);
+    expect(out.children?.[1]).toEqual({ type: 'Text', children: ['BUTTON'] });
+    expect(JSON.stringify(out)).not.toContain('Phrase');
+  });
+
+  it('withPhrases leaves a tree with no Phrase equal to itself', () => {
+    const row = phraseRow([text]);
+    expect(withPhrases(row, () => 'never')).toEqual(row);
   });
 });
