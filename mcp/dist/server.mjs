@@ -36117,6 +36117,8 @@ var en = {
   "data.cause.backend": 'backend: "{message}"',
   "data.cause.identity": " \xB7 {identity}",
   "data.cause.regenerate": ' \xB7 regenerate dataset "{dataset}" (id {id}): data_create_dataset with scenario and slot makes new rows, or load a CSV file of unused values with file and slot',
+  "data.cause.regenerate.fresh": ' \xB7 regenerate dataset "{dataset}" (id {id}): data_create_dataset with scenario and slot makes new identities; a file is never read for a registration slot',
+  "data.cause.freshFile": ' \xB7 a registration slot reads only rows LoadCraft made, never a file: if "{dataset}" is a file you gave, it is not read (data_check_readiness names the way on)',
   "data.identity.fresh": "new identities for sign-up, each used once",
   "data.exclusive": "exclusive",
   "data.state.bound": "pinned",
@@ -36138,6 +36140,13 @@ var en = {
   "data.fix.data_from_file.no_source": "no scenario of the target declares all its columns",
   "data.fix.data_from_file.secret_columns": "it has a secret column, which LoadCraft never invents",
   "data.fix.data_from_file.refused": "LoadCraft refused: {detail}",
+  "data.fresh.way.key": "the column {keys} carries the key of a security scheme of the API documentation, and the run reads it from the environment's fixed header of that scheme first: give the environment that header with project_save_env (headers), keep no dataset bound to the slot, then call data_check_readiness on that environment (scenario_regenerate keeps the column); if the slot still blocks, LoadCraft cannot fill it today and it needs a change in LoadCraft",
+  "data.fresh.way.columns": "LoadCraft does not make {columns} for it: if the sign-up needs no such value, scenario_regenerate with a change_reason that leaves {columns} out of the slot may change that (LoadCraft decides); otherwise filling the slot needs a change in LoadCraft",
+  "data.fresh.way.none": "data_get_slots shows its columns; filling the slot may need a change in LoadCraft",
+  "data.fix.fresh_generated_only": "{label}: LoadCraft cannot make its new identities{detail}, and a registration slot never reads a file (a CSV counts as accounts that already exist) \xB7 {way}",
+  "data.fix.fresh.detail": " (LoadCraft: {detail})",
+  "data.fix.fresh_file": '{label}: a registration slot reads only rows LoadCraft generated, never a file: if "{dataset}" is a file you gave, it is not read (it counts as accounts that already exist) \xB7 {way}',
+  "data.fix.fresh_file.generate": "data_create_dataset with scenario and slot makes its new identities; pin those instead",
   "data.fix.column_mismatch": "{label}: the dataset has the wrong columns",
   "data.fix.stale_pin": "{label}: the binding is stale",
   "data.fix.empty_column": "{label}: the dataset has an empty column",
@@ -36263,6 +36272,12 @@ var en = {
   "error.slot_data_unavailable.reason.accounts": "it holds accounts",
   "error.never_fabricated_columns.message": "LoadCraft never makes up the values of {columns} for slot {slot}: they must be real (a login, a secret, a value naming something that exists on the target).",
   "error.never_fabricated_columns.hint": "Give a CSV file with real values of the columns {all} to data_create_dataset with file, scenario and slot; the data tools do not offer the generation for this slot again.",
+  "error.fresh_slot_refused.message": "LoadCraft cannot make the new identities of slot {slot}: {detail}",
+  "error.fresh_slot_refused.hint": "A registration slot reads only rows LoadCraft generated: a CSV file counts as accounts that already exist and is never read for it, so do not ask for one. Way on: {way}. Do not ask data_create_dataset to generate this slot again.",
+  "error.fresh_slot_refused.never": "it never makes up the values of {columns}",
+  "error.fresh_slot_refused.no_source": "no scenario of the target declares all its columns",
+  "error.fresh_slot_file.message": "Slot {slot} holds new identities for sign-up, and LoadCraft never reads a file for it: a file counts as accounts that already exist, and every user after the first would be refused.",
+  "error.fresh_slot_file.hint": "Nothing was read or sent. Make its rows with data_create_dataset with scenario and slot alone; when LoadCraft cannot, data_check_readiness names the way on.",
   "error.slot_data_refused.message": "LoadCraft refused to make the rows of slot {slot}: {detail}",
   "error.slot_data_refused.hint": "Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.",
   "error.dataset_unknown.message": 'The project has no dataset "{dataset}". Datasets: {available}.',
@@ -37567,6 +37582,8 @@ var pl = {
   "data.cause.backend": "backend: \u201E{message}\u201D",
   "data.cause.identity": " \xB7 {identity}",
   "data.cause.regenerate": " \xB7 wygeneruj na nowo zbi\xF3r \u201E{dataset}\u201D (id {id}): data_create_dataset ze scenario i slot robi nowe wiersze, albo wczytaj plik CSV z niezu\u017Cytymi warto\u015Bciami przez file i slot",
+  "data.cause.regenerate.fresh": " \xB7 wygeneruj na nowo zbi\xF3r \u201E{dataset}\u201D (id {id}): data_create_dataset ze scenario i slot robi nowe to\u017Csamo\u015Bci; slot rejestracji nigdy nie czyta pliku",
+  "data.cause.freshFile": " \xB7 slot rejestracji czyta tylko wiersze zrobione przez LoadCraft, nigdy plik: je\u015Bli \u201E{dataset}\u201D to podany plik, nie jest czytany (data_check_readiness podaje dalsz\u0105 drog\u0119)",
   "data.identity.fresh": "nowe to\u017Csamo\u015Bci do rejestracji (ka\u017Cda u\u017Cyta raz)",
   "data.exclusive": "wy\u0142\u0105czne",
   "data.state.bound": "przypi\u0119ty",
@@ -37588,6 +37605,13 @@ var pl = {
   "data.fix.data_from_file.no_source": "\u017Caden scenariusz celu nie deklaruje wszystkich jego kolumn",
   "data.fix.data_from_file.secret_columns": "ma kolumn\u0119 z sekretem, a LoadCraft sekret\xF3w nie wymy\u015Bla",
   "data.fix.data_from_file.refused": "LoadCraft odm\xF3wi\u0142: {detail}",
+  "data.fresh.way.key": "kolumna {keys} niesie klucz schematu zabezpiecze\u0144 z dokumentacji API, a bieg czyta go najpierw ze sta\u0142ego nag\u0142\xF3wka \u015Brodowiska dla tego schematu: dodaj \u015Brodowisku ten nag\u0142\xF3wek przez project_save_env (headers), nie wi\u0105\u017C ze slotem \u017Cadnego zbioru i wywo\u0142aj data_check_readiness dla tego \u015Brodowiska (scenario_regenerate zostawia t\u0119 kolumn\u0119); je\u015Bli slot dalej blokuje, LoadCraft nie umie go dzi\u015B wype\u0142ni\u0107 i potrzebna jest zmiana w LoadCraft",
+  "data.fresh.way.columns": "LoadCraft nie robi dla niego {columns}: je\u015Bli rejestracja nie potrzebuje takiej warto\u015Bci, scenario_regenerate z change_reason, kt\xF3ry usuwa {columns} ze slotu, mo\u017Ce to zmieni\u0107 (decyduje LoadCraft); w przeciwnym razie wype\u0142nienie slotu wymaga zmiany w LoadCraft",
+  "data.fresh.way.none": "data_get_slots poka\u017Ce jego kolumny; wype\u0142nienie slotu mo\u017Ce wymaga\u0107 zmiany w LoadCraft",
+  "data.fix.fresh_generated_only": "{label}: LoadCraft nie umie zrobi\u0107 jego nowych to\u017Csamo\u015Bci{detail}, a slot rejestracji nigdy nie czyta pliku (CSV liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105) \xB7 {way}",
+  "data.fix.fresh.detail": " (LoadCraft: {detail})",
+  "data.fix.fresh_file": "{label}: slot rejestracji czyta tylko wiersze wygenerowane przez LoadCraft, nigdy plik: je\u015Bli \u201E{dataset}\u201D to podany plik, nie jest czytany (liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105) \xB7 {way}",
+  "data.fix.fresh_file.generate": "data_create_dataset ze scenario i slot zrobi jego nowe to\u017Csamo\u015Bci; przypnij je zamiast pliku",
   "data.fix.column_mismatch": "{label}: zbi\xF3r ma z\u0142e kolumny",
   "data.fix.stale_pin": "{label}: wi\u0105zanie jest nieaktualne",
   "data.fix.empty_column": "{label}: zbi\xF3r ma pust\u0105 kolumn\u0119",
@@ -37730,6 +37754,12 @@ var pl = {
   "error.slot_data_unavailable.reason.accounts": "trzyma konta",
   "error.never_fabricated_columns.message": "LoadCraft nigdy nie zmy\u015Bla warto\u015Bci {columns} slotu {slot}: musz\u0105 by\u0107 prawdziwe (login, sekret, warto\u015B\u0107 wskazuj\u0105ca co\u015B, co istnieje w systemie docelowym).",
   "error.never_fabricated_columns.hint": "Podaj plik CSV z prawdziwymi warto\u015Bciami kolumn {all} przez data_create_dataset z file, scenario i slot; narz\u0119dzia danych nie zaproponuj\u0105 ju\u017C generowania dla tego slotu.",
+  "error.fresh_slot_refused.message": "LoadCraft nie umie zrobi\u0107 nowych to\u017Csamo\u015Bci slotu {slot}: {detail}",
+  "error.fresh_slot_refused.hint": "Slot rejestracji czyta tylko wiersze wygenerowane przez LoadCraft: plik CSV liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105, i nigdy nie jest dla niego czytany, wi\u0119c o niego nie pro\u015B. Dalej: {way}. Nie pro\u015B data_create_dataset o ponowne generowanie tego slotu.",
+  "error.fresh_slot_refused.never": "nigdy nie zmy\u015Bla warto\u015Bci {columns}",
+  "error.fresh_slot_refused.no_source": "\u017Caden scenariusz celu nie deklaruje wszystkich jego kolumn",
+  "error.fresh_slot_file.message": "Slot {slot} trzyma nowe to\u017Csamo\u015Bci do rejestracji, a LoadCraft nigdy nie czyta dla niego pliku: plik liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105, i ka\u017Cdy u\u017Cytkownik po pierwszym zosta\u0142by odrzucony.",
+  "error.fresh_slot_file.hint": "Nic nie zosta\u0142o przeczytane ani wys\u0142ane. Zr\xF3b jego wiersze przez data_create_dataset z samym scenario i slot; gdy LoadCraft nie umie, data_check_readiness poda dalsz\u0105 drog\u0119.",
   "error.slot_data_refused.message": "LoadCraft odm\xF3wi\u0142 zrobienia wierszy slotu {slot}: {detail}",
   "error.slot_data_refused.hint": "Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narz\u0119dzia danych nie zaproponuj\u0105 ju\u017C generowania dla tego slotu.",
   "error.dataset_unknown.message": "Projekt nie ma zbioru \u201E{dataset}\u201D. Zbiory: {available}.",
@@ -40962,6 +40992,7 @@ var dataEn = {
     other: "{count} generated rows ride in the scenario"
   },
   "data_get_slots.options": "compatible datasets ({count}): {items}",
+  "data_get_slots.options_none_fresh": "compatible datasets: none (a registration slot is offered only datasets LoadCraft made, never a file)",
   "data_get_slots.options_none": "compatible datasets: none",
   "data_get_slots.option_rows": { one: "{count} row", other: "{count} rows" },
   "data_get_generators.header": { one: "{count} generator:", other: "{count} generators:" },
@@ -41253,6 +41284,7 @@ var dataPl = {
     other: "{count} wygenerowanego wiersza jest w scenariuszu"
   },
   "data_get_slots.options": "pasuj\u0105ce zbiory ({count}): {items}",
+  "data_get_slots.options_none_fresh": "pasuj\u0105ce zbiory: brak (slotowi rejestracji LoadCraft proponuje tylko zbiory, kt\xF3re sam zrobi\u0142, nigdy plik)",
   "data_get_slots.options_none": "pasuj\u0105ce zbiory: brak",
   "data_get_slots.option_rows": {
     one: "{count} wiersz",
@@ -46935,6 +46967,16 @@ function slotRef(label3, key2, t, labelLimit) {
   return name2 === slot || name2 === "" ? slot : t("slot.ref", { label: name2, key: slot });
 }
 
+// src/render/freshWayOn.ts
+var TARGET_KEY_PREFIX = "target_key_";
+var targetKeyColumns = (columns2) => columns2.filter((column) => column.startsWith(TARGET_KEY_PREFIX));
+function freshWayOn(t, blocked) {
+  const keys = targetKeyColumns(blocked);
+  if (keys.length > 0) return t("data.fresh.way.key", { keys: keys.join(", ") });
+  if (blocked.length > 0) return t("data.fresh.way.columns", { columns: blocked.join(", ") });
+  return t("data.fresh.way.none");
+}
+
 // src/render/views/data.ts
 var DETAIL_LIMIT = 200;
 var GAP = "  ";
@@ -46994,6 +47036,20 @@ function fixText(fix, t) {
       }),
       columns: fix.columns.map((column) => inline(column)).join(", "),
       hub: fix.hub === void 0 ? "" : t("data.fix.data_from_file.hub", { reply: inline(fix.hub, DETAIL_LIMIT) })
+    });
+  }
+  if (fix.kind === "fresh_generated_only") {
+    return t("data.fix.fresh_generated_only", {
+      label: slotName(fix, t),
+      detail: fix.detail === void 0 ? "" : t("data.fix.fresh.detail", { detail: inline(fix.detail, DETAIL_LIMIT) }),
+      way: freshWayOn(t, fix.columns)
+    });
+  }
+  if (fix.kind === "fresh_file") {
+    return t("data.fix.fresh_file", {
+      label: slotName(fix, t),
+      dataset: inline(fix.dataset),
+      way: fix.generate ? t("data.fix.fresh_file.generate") : freshWayOn(t, fix.columns)
     });
   }
   const fresh = fix.kind === "data_generate" && fix.fresh === true;
@@ -47363,7 +47419,8 @@ var datasetList = reads()(
         record_count: nullable2(number2()),
         consumption: nullable2(string2()),
         recipe_summary: array(object({ column_name: string2(), generator: string2() })).catch([]),
-        auto_linked_scenario_id: nullable2(string2())
+        auto_linked_scenario_id: nullable2(string2()),
+        has_recipe: boolean2().catch(false)
       })
     )
   })
@@ -47390,7 +47447,8 @@ async function listDatasets(api, projectId) {
       column: entry.column_name,
       generator: entry.generator
     })),
-    autoLinkedScenarioId: feeder.auto_linked_scenario_id
+    autoLinkedScenarioId: feeder.auto_linked_scenario_id,
+    hasRecipe: feeder.has_recipe
   }));
 }
 var isPlainDataSlot = (spec) => spec.identityKind === null && spec.role === "data";
@@ -48668,6 +48726,22 @@ async function readBaselineFacts(api, projectId, runId) {
   }
 }
 
+// src/tools/data/freshSlot.ts
+var EMPTY_COLUMN = /empty values in column '([^']+)'/gu;
+var LEFT_EMPTY = /left \[([^\]]*)\] empty/gu;
+var QUOTED2 = /'([^']+)'/gu;
+function blockedColumns(detail2, columns2) {
+  const text13 = detail2 ?? "";
+  const named3 = [
+    ...[...text13.matchAll(EMPTY_COLUMN)].map((match) => match[1] ?? ""),
+    ...[...text13.matchAll(LEFT_EMPTY)].flatMap(
+      (match) => [...(match[1] ?? "").matchAll(QUOTED2)].map((inner) => inner[1] ?? "")
+    )
+  ].filter((column) => columns2.includes(column));
+  const blocked = named3.length > 0 ? named3 : targetKeyColumns(columns2);
+  return [...new Set(blocked)].map((column) => inline(column));
+}
+
 // src/tools/data/plan.ts
 var BLOCKING = /* @__PURE__ */ new Set([
   "missing",
@@ -48683,6 +48757,11 @@ var FAULTS = /* @__PURE__ */ new Set([
   "parse_error"
 ]);
 var isFault = (status) => FAULTS.has(status);
+var FRESH_FILE_STATES = /* @__PURE__ */ new Set([
+  "missing",
+  "column_mismatch",
+  "empty_column"
+]);
 var capitalized = (word) => word.charAt(0).toUpperCase() + word.slice(1);
 function qualifierOf(spec) {
   if (spec === void 0) return null;
@@ -48708,9 +48787,20 @@ function dataSlotRemedy(slot, facts) {
     ...facts.hubReply === null ? {} : { hub: facts.hubReply }
   });
   const refused2 = facts.refused?.get(slot);
+  const fresh = identityOf(
+    facts.members.flatMap((member) => member.slots.filter((spec) => spec.slot === slot))
+  ) === "fresh";
+  if (fresh && refused2 !== void 0) {
+    return {
+      kind: "generated_only",
+      columns: blockedColumns(refused2, required2.length > 0 ? required2 : declared),
+      detail: refused2
+    };
+  }
   if (refused2 !== void 0) return fileOnly("refused", refused2);
   const source = generationSourceOf(slot, required2, facts.members);
   if ("scenarioId" in source) return { kind: "slot_generates", scenarioId: source.scenarioId };
+  if (fresh) return { kind: "generated_only", columns: [] };
   if (facts.proposed.some((action) => action.slot === slot && APPLIED_KINDS.has(action.kind))) {
     return { kind: "suggested" };
   }
@@ -48773,9 +48863,13 @@ function proposedDataset(slot, facts) {
 function fixOf(slot, facts) {
   if (!BLOCKING.has(slot.state)) return void 0;
   const base3 = { slot: slot.slot, label: slot.label };
-  if (isFault(slot.state)) return { kind: slot.state, ...base3 };
   const spec = facts.specs.find((candidate) => candidate.slot === slot.slot);
   const identity = slotIdentity(slot.slot, facts);
+  if (identity === "fresh" && FRESH_FILE_STATES.has(slot.state)) {
+    const file = fileOfFreshSlot(slot.slot, facts);
+    if (file !== void 0) return freshFileFix(slot, file, facts);
+  }
+  if (isFault(slot.state)) return { kind: slot.state, ...base3 };
   if (identity === "mixed") return { kind: "slot_mixed", ...base3 };
   if (spec?.identityKind === "existing" && facts.environment !== null) {
     const dataset = proposedDataset(slot.slot, facts);
@@ -48791,6 +48885,23 @@ function fixOf(slot, facts) {
   }
   return { kind: "dataset_missing", ...base3 };
 }
+function fileOfFreshSlot(slot, facts) {
+  const verdict = facts.verdicts.find((item) => item.slot === slot);
+  if (verdict?.datasetId == null) return void 0;
+  const dataset = facts.datasets.find((item) => item.id === verdict.datasetId);
+  return dataset !== void 0 && !dataset.hasRecipe ? dataset : void 0;
+}
+function freshFileFix(slot, file, facts) {
+  const remedy = dataSlotRemedy(slot.slot, facts);
+  return {
+    kind: "fresh_file",
+    slot: slot.slot,
+    label: slot.label,
+    dataset: file.name,
+    generate: remedy.kind === "slot_generates",
+    columns: remedy.kind === "generated_only" ? remedy.columns : []
+  };
+}
 function dataFix(slot, facts) {
   const base3 = { slot: slot.slot, label: slot.label };
   const remedy = dataSlotRemedy(slot.slot, facts);
@@ -48799,6 +48910,14 @@ function dataFix(slot, facts) {
     return { kind: "data_generate", ...base3, ...fresh ? { fresh: true } : {} };
   }
   if (remedy.kind === "suggested") return { kind: "data_missing", ...base3 };
+  if (remedy.kind === "generated_only") {
+    return {
+      kind: "fresh_generated_only",
+      ...base3,
+      columns: remedy.columns,
+      ...remedy.detail === void 0 ? {} : { detail: remedy.detail }
+    };
+  }
   return {
     kind: "data_from_file",
     ...base3,
@@ -67004,7 +67123,7 @@ function slotCause(slot, t, labelLimit) {
   const message2 = t.locale === "en" ? backend : facts !== null ? facts.rereads === null ? "" : t("data.cause.rereads", { strategy: inline(facts.rereads, NAME_LIMIT8) }) : backend === "" ? "" : t("data.cause.backend", { message: backend });
   const fresh = slot.identityKind === "fresh";
   const kind2 = spent !== null ? fresh ? t("data.cause.identity", { identity: t("data.identity.fresh") }) : "" : fresh ? t("data.cause.fresh", { identity: t("data.identity.fresh") }) : "";
-  const fix = spent === null ? "" : t("data.cause.regenerate", {
+  const fix = spent === null ? "" : t(fresh ? "data.cause.regenerate.fresh" : "data.cause.regenerate", {
     dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT8),
     id: spent.datasetId
   });
@@ -67015,6 +67134,11 @@ function slotCause(slot, t, labelLimit) {
     kind: message2 === "" ? kind2 : `${kind2}${fix}`
   });
   return whole.replace(/ · (?: · )+/gu, " \xB7 ").replace(/ · $/u, "");
+}
+function freshFileNote(slot, t) {
+  if (slot.identityKind !== "fresh" || slot.dataset === null) return "";
+  if ((slot.regenerate ?? null) !== null || (slot.spent ?? null) !== null) return "";
+  return t("data.cause.freshFile", { dataset: inline(slot.dataset, NAME_LIMIT8) });
 }
 
 // src/render/views/run.ts
@@ -67035,14 +67159,14 @@ function capsText2(caps, t) {
 }
 function dataShortage(demand, t) {
   const short = demand.slots.filter((slot) => slot.blocking).map(
-    (slot) => slotCause(slot, t, NAME_LIMIT9) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
+    (slot) => (slotCause(slot, t, NAME_LIMIT9) ?? (slot.have === null || slot.need === null ? t("runStart.data.slotNone", {
       label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       status: slot.status
     }) : t("runStart.data.slotShort", {
       label: slotRef(slot.label, slot.slot, t, NAME_LIMIT9),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
-    }))
+    }))) + freshFileNote(slot, t)
   );
   if (short.length > 0) return short.join("; ");
   return demand.refusal === null ? t("runStart.data.notReady") : inline(demand.refusal, SENTENCE_LIMIT);
@@ -78377,6 +78501,12 @@ async function prepareAccountsFile(ctx, args) {
     throw new ToolError("slot_unknown", {
       params: { slot: args.slot, available: available.join(", ") }
     });
+  }
+  const declared = slots2.scenarios.flatMap(
+    (scenario) => scenario.slots.filter((candidate) => candidate.slot === args.slot)
+  );
+  if (identityOf(declared) === "fresh") {
+    throw new ToolError("fresh_slot_file", { params: { slot: args.slot } });
   }
   const text13 = await readTextAllowed(file);
   const { content: content2, rows, cells } = projected(text13, spec.columns, shown5);
@@ -97050,6 +97180,7 @@ var dataCheckDataset = moduleTool(DATA_CHECK_DATASET, {
 var REFUSALS2 = /* @__PURE__ */ new Set([400, 404, 409, 422]);
 var NEVER_FABRICATED = "never_fabricated_columns";
 var COLUMNS_SHOWN5 = 20;
+var DETAIL_LIMIT4 = 300;
 var COLUMN_LIMIT2 = 80;
 function neverFabricatedColumns(ctx, error2) {
   if (error2.code !== NEVER_FABRICATED) return null;
@@ -97087,6 +97218,9 @@ async function planSlotData(ctx, args) {
     hubReply: null,
     refused: refusalsOf(ctx, args.projectId, args.target.id)
   });
+  if (remedy.kind === "generated_only") {
+    throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
+  }
   if (!plain4 || remedy.kind !== "slot_generates") {
     const detail2 = inline(remedy.kind === "file_only" ? remedy.detail ?? "" : "", 200);
     const reason = !plain4 ? ctx.t("error.slot_data_unavailable.reason.accounts") : ctx.t(
@@ -97112,6 +97246,15 @@ async function planSlotData(ctx, args) {
     fresh
   };
 }
+function freshRefusal(ctx, slot, columns2, detail2) {
+  return new ToolError("fresh_slot_refused", {
+    params: {
+      slot,
+      detail: detail2 === void 0 ? ctx.t("error.fresh_slot_refused.no_source") : inline(detail2, DETAIL_LIMIT4),
+      way: freshWayOn(ctx.t, columns2)
+    }
+  });
+}
 async function makeSlotData(ctx, args, plan3) {
   try {
     const saved8 = await generateSlotData(
@@ -97128,6 +97271,14 @@ async function makeSlotData(ctx, args, plan3) {
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error2.message);
     const columns2 = plan3.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
     const refused2 = neverFabricatedColumns(ctx, error2);
+    if (plan3.fresh) {
+      throw freshRefusal(
+        ctx,
+        args.slot,
+        refused2 ?? blockedColumns(error2.message, columns2),
+        refused2 === null ? error2.message : ctx.t("error.fresh_slot_refused.never", { columns: refused2.join(", ") })
+      );
+    }
     if (refused2 !== null) {
       throw new ToolError(NEVER_FABRICATED, {
         params: {
@@ -97699,7 +97850,10 @@ function slotLine2(item, index, t) {
   return `${String(index + 1)}. ${item.slot}${label3} (${[item.role, ...kind2].join(", ")}): ${parts.join("; ")}`;
 }
 function optionsLine(item, t) {
-  if (item.options_total === 0) return `   ${t("data_get_slots.options_none")}`;
+  if (item.options_total === 0) {
+    const none = item.identity_kind === "fresh" ? "options_none_fresh" : "options_none";
+    return `   ${t(`data_get_slots.${none}`)}`;
+  }
   const shown5 = item.options.map(
     (option) => `"${option.name}" [${option.id}] ${t.plural("data_get_slots.option_rows", option.rows)}`
   );
@@ -99357,11 +99511,11 @@ function dataMarker(entry, t) {
   if (entry.data === void 0) return [];
   if (entry.data.ready) return [t("profiles.data.ready")];
   const short = entry.data.slots.filter((slot) => slot.blocking).map(
-    (slot) => slotCause(slot, t) ?? (slot.have === null || slot.need === null ? t("profiles.data.slotNone", { label: slotRef(slot.label, slot.slot, t) }) : t("profiles.data.slot", {
+    (slot) => (slotCause(slot, t) ?? (slot.have === null || slot.need === null ? t("profiles.data.slotNone", { label: slotRef(slot.label, slot.slot, t) }) : t("profiles.data.slot", {
       label: slotRef(slot.label, slot.slot, t),
       have: num(slot.have, t.locale),
       need: num(slot.need, t.locale)
-    }))
+    }))) + freshFileNote(slot, t)
   );
   if (short.length === 0) {
     return [t("profiles.data.refused", { reason: inline(entry.data.refusal ?? "\u2014") })];

@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto';
 
 import {
+  identityOf,
   isSecretColumn,
   csvRows,
   isDatasetStrategy,
@@ -132,6 +133,15 @@ export async function prepareAccountsFile(
     throw new ToolError('slot_unknown', {
       params: { slot: args.slot, available: available.join(', ') },
     });
+  }
+
+  // A slot of new identities reads only rows LoadCraft generated: the backend never reads a file for
+  // it (a file counts as accounts that already exist), so the file is refused before it is read.
+  const declared = slots.scenarios.flatMap((scenario) =>
+    scenario.slots.filter((candidate) => candidate.slot === args.slot),
+  );
+  if (identityOf(declared) === 'fresh') {
+    throw new ToolError('fresh_slot_file', { params: { slot: args.slot } });
   }
 
   const text = await readTextAllowed(file);

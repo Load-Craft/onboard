@@ -6,6 +6,7 @@ import { slotRef } from '../slotRef.js';
 import type { CardView } from '../consentCard.js';
 import type { ProposedAction, SlotStatus } from '../../api/data.js';
 import { hangingRows, inline, VIEW_WIDTH, num, visibleWidth, wrap } from '../primitives.js';
+import { freshWayOn } from '../freshWayOn.js';
 
 export interface PlanColumn {
   readonly name: string;
@@ -56,6 +57,27 @@ export type PlanFix =
       readonly detail?: string;
       /** The data hub's reason (a model's words), when it said one. */
       readonly hub?: string;
+    }
+  | {
+      /** A slot of new identities LoadCraft cannot make the rows of; a file is never read for it. */
+      readonly kind: 'fresh_generated_only';
+      readonly slot: string;
+      readonly label: string;
+      /** The columns the generation cannot make; empty when nothing names one. */
+      readonly columns: string[];
+      /** What the backend said when it refused to generate the rows. */
+      readonly detail?: string;
+    }
+  | {
+      /** A blocking slot of new identities bound to a dataset without a recipe (maybe a file). */
+      readonly kind: 'fresh_file';
+      readonly slot: string;
+      readonly label: string;
+      readonly dataset: string;
+      /** `data_create_dataset` with the slot makes its rows. */
+      readonly generate: boolean;
+      /** The columns the generation cannot make, when it cannot. */
+      readonly columns: string[];
     };
 
 /** Statuses that block the test besides a missing dataset. */
@@ -164,6 +186,23 @@ function fixText(fix: PlanFix, t: Translator): string {
         fix.hub === undefined
           ? ''
           : t('data.fix.data_from_file.hub', { reply: inline(fix.hub, DETAIL_LIMIT) }),
+    });
+  }
+  if (fix.kind === 'fresh_generated_only') {
+    return t('data.fix.fresh_generated_only', {
+      label: slotName(fix, t),
+      detail:
+        fix.detail === undefined
+          ? ''
+          : t('data.fix.fresh.detail', { detail: inline(fix.detail, DETAIL_LIMIT) }),
+      way: freshWayOn(t, fix.columns),
+    });
+  }
+  if (fix.kind === 'fresh_file') {
+    return t('data.fix.fresh_file', {
+      label: slotName(fix, t),
+      dataset: inline(fix.dataset),
+      way: fix.generate ? t('data.fix.fresh_file.generate') : freshWayOn(t, fix.columns),
     });
   }
   const fresh = fix.kind === 'data_generate' && fix.fresh === true;

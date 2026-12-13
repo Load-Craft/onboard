@@ -59,6 +59,11 @@ export interface Dataset {
   readonly generators: { readonly column: string; readonly generator: string }[];
   /** Scenario the generation created the dataset for; null for a dataset someone uploaded. */
   readonly autoLinkedScenarioId: string | null;
+  /**
+   * LoadCraft made the rows from a recipe. A dataset without one (a file) is never read for a slot
+   * of new identities: it counts as accounts that already exist.
+   */
+  readonly hasRecipe: boolean;
 }
 
 const datasetList = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/feeders', 'get'>>()(
@@ -74,6 +79,7 @@ const datasetList = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/feed
           .array(z.object({ column_name: z.string(), generator: z.string() }))
           .catch([]),
         auto_linked_scenario_id: nullable(z.string()),
+        has_recipe: z.boolean().catch(false),
       }),
     ),
   }),
@@ -113,6 +119,7 @@ export async function listDatasets(api: DataApiContext, projectId: string): Prom
       generator: entry.generator,
     })),
     autoLinkedScenarioId: feeder.auto_linked_scenario_id,
+    hasRecipe: feeder.has_recipe,
   }));
 }
 

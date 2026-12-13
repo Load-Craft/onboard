@@ -93,7 +93,7 @@ export function slotCause(slot: CauseSlot, t: Translator, labelLimit?: number): 
   const fix =
     spent === null
       ? ''
-      : t('data.cause.regenerate', {
+      : t(fresh ? 'data.cause.regenerate.fresh' : 'data.cause.regenerate', {
           dataset: inline(spent.dataset ?? slot.dataset ?? spent.datasetId, NAME_LIMIT),
           id: spent.datasetId,
         });
@@ -105,4 +105,17 @@ export function slotCause(slot: CauseSlot, t: Translator, labelLimit?: number): 
   });
   // Facts with nothing after them leave a separator with nothing on its other side.
   return whole.replace(/ · (?: · )+/gu, ' · ').replace(/ · $/u, '');
+}
+
+/**
+ * ` · a registration slot reads only rows LoadCraft made …` for a blocking slot of new identities
+ * that reads a dataset the backend gives no fix for: the backend never reads a file for such a slot
+ * (a file counts as accounts that already exist), and the counts or a "wrong columns" would hide
+ * that. The run's check does not say whether the dataset is a file, so the words say what to check.
+ * Empty for any other slot.
+ */
+export function freshFileNote(slot: CauseSlot, t: Translator): string {
+  if (slot.identityKind !== 'fresh' || slot.dataset === null) return '';
+  if ((slot.regenerate ?? null) !== null || (slot.spent ?? null) !== null) return '';
+  return t('data.cause.freshFile', { dataset: inline(slot.dataset, NAME_LIMIT) });
 }

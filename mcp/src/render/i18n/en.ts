@@ -244,6 +244,10 @@ export const en = {
   'data.cause.identity': ' · {identity}',
   'data.cause.regenerate':
     ' · regenerate dataset "{dataset}" (id {id}): data_create_dataset with scenario and slot makes new rows, or load a CSV file of unused values with file and slot',
+  'data.cause.regenerate.fresh':
+    ' · regenerate dataset "{dataset}" (id {id}): data_create_dataset with scenario and slot makes new identities; a file is never read for a registration slot',
+  'data.cause.freshFile':
+    ' · a registration slot reads only rows LoadCraft made, never a file: if "{dataset}" is a file you gave, it is not read (data_check_readiness names the way on)',
   'data.identity.fresh': 'new identities for sign-up, each used once',
   'data.exclusive': 'exclusive',
   'data.state.bound': 'pinned',
@@ -269,6 +273,19 @@ export const en = {
   'data.fix.data_from_file.no_source': 'no scenario of the target declares all its columns',
   'data.fix.data_from_file.secret_columns': 'it has a secret column, which LoadCraft never invents',
   'data.fix.data_from_file.refused': 'LoadCraft refused: {detail}',
+  'data.fresh.way.key':
+    "the column {keys} carries the key of a security scheme of the API documentation, and the run reads it from the environment's fixed header of that scheme first: give the environment that header with project_save_env (headers), keep no dataset bound to the slot, then call data_check_readiness on that environment (scenario_regenerate keeps the column); if the slot still blocks, LoadCraft cannot fill it today and it needs a change in LoadCraft",
+  'data.fresh.way.columns':
+    'LoadCraft does not make {columns} for it: if the sign-up needs no such value, scenario_regenerate with a change_reason that leaves {columns} out of the slot may change that (LoadCraft decides); otherwise filling the slot needs a change in LoadCraft',
+  'data.fresh.way.none':
+    'data_get_slots shows its columns; filling the slot may need a change in LoadCraft',
+  'data.fix.fresh_generated_only':
+    '{label}: LoadCraft cannot make its new identities{detail}, and a registration slot never reads a file (a CSV counts as accounts that already exist) · {way}',
+  'data.fix.fresh.detail': ' (LoadCraft: {detail})',
+  'data.fix.fresh_file':
+    '{label}: a registration slot reads only rows LoadCraft generated, never a file: if "{dataset}" is a file you gave, it is not read (it counts as accounts that already exist) · {way}',
+  'data.fix.fresh_file.generate':
+    'data_create_dataset with scenario and slot makes its new identities; pin those instead',
   'data.fix.column_mismatch': '{label}: the dataset has the wrong columns',
   'data.fix.stale_pin': '{label}: the binding is stale',
   'data.fix.empty_column': '{label}: the dataset has an empty column',
@@ -446,6 +463,16 @@ export const en = {
     'LoadCraft never makes up the values of {columns} for slot {slot}: they must be real (a login, a secret, a value naming something that exists on the target).',
   'error.never_fabricated_columns.hint':
     'Give a CSV file with real values of the columns {all} to data_create_dataset with file, scenario and slot; the data tools do not offer the generation for this slot again.',
+  'error.fresh_slot_refused.message':
+    'LoadCraft cannot make the new identities of slot {slot}: {detail}',
+  'error.fresh_slot_refused.hint':
+    'A registration slot reads only rows LoadCraft generated: a CSV file counts as accounts that already exist and is never read for it, so do not ask for one. Way on: {way}. Do not ask data_create_dataset to generate this slot again.',
+  'error.fresh_slot_refused.never': 'it never makes up the values of {columns}',
+  'error.fresh_slot_refused.no_source': 'no scenario of the target declares all its columns',
+  'error.fresh_slot_file.message':
+    'Slot {slot} holds new identities for sign-up, and LoadCraft never reads a file for it: a file counts as accounts that already exist, and every user after the first would be refused.',
+  'error.fresh_slot_file.hint':
+    'Nothing was read or sent. Make its rows with data_create_dataset with scenario and slot alone; when LoadCraft cannot, data_check_readiness names the way on.',
   'error.slot_data_refused.message': 'LoadCraft refused to make the rows of slot {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.',

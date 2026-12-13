@@ -77,6 +77,8 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
     other: '{count} wygenerowanego wiersza jest w scenariuszu',
   },
   'data_get_slots.options': 'pasujące zbiory ({count}): {items}',
+  'data_get_slots.options_none_fresh':
+    'pasujące zbiory: brak (slotowi rejestracji LoadCraft proponuje tylko zbiory, które sam zrobił, nigdy plik)',
   'data_get_slots.options_none': 'pasujące zbiory: brak',
   'data_get_slots.option_rows': {
     one: '{count} wiersz',
