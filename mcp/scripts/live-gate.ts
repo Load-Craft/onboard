@@ -36,6 +36,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 import { ARROW, GAP, INDENT, SET_SEPARATOR } from '../src/render/suggestJourneysLayout.ts';
+import { PRIVATE_OPT_IN, privateKind } from '../src/tools/project/privateAddress.ts';
 
 // ---- configuration --------------------------------------------------------------------------
 
@@ -3350,10 +3351,17 @@ function steps(
 ): StepDefinition[] {
   const { main, capped } = config.environments;
   const withHeaders = [main, capped].some((env) => (env.headers ?? []).length > 0);
+  // The gate runs against an instance its operator configured: a local address in the config is
+  // one that instance reaches (BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1), so it carries the opt-in.
+  const optIn = (env: GateEnvironment) =>
+    [env.api, env.frontend].some((url) => url !== undefined && privateKind(url) !== undefined)
+      ? { private_address: PRIVATE_OPT_IN }
+      : {};
   const environmentArgs = (env: GateEnvironment, isDefault: boolean) => ({
     name: env.name,
     api: env.api,
     ...(env.frontend === undefined ? {} : { frontend: env.frontend }),
+    ...optIn(env),
     ...(isDefault ? { default: true } : {}),
     ...(env.limit === undefined ? {} : { limit: [...env.limit] }),
     ...(env.headers === undefined || env.headers.length === 0
@@ -3377,6 +3385,7 @@ function steps(
               name: main.name,
               api: main.api,
               ...(main.frontend === undefined ? {} : { frontend: main.frontend }),
+              ...optIn(main),
             },
           }),
         );

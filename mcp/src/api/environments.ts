@@ -185,6 +185,32 @@ export async function protectEnvironment(
 }
 
 /**
+ * `PUT …/environments/{id}` with `base_url` and/or `frontend_url` only (the backend changes the
+ * fields the request carries). It repairs an address LoadCraft cannot reach; the caller asked the
+ * person first.
+ */
+export async function setEnvironmentAddress(
+  api: SecretApiContext,
+  projectId: string,
+  environmentId: string,
+  address: { readonly baseUrl?: string; readonly frontendUrl?: string },
+): Promise<EnvironmentRecord> {
+  const data = await callOperation(
+    api.services.http,
+    'update_environment_api_v1_projects__project_id__environments__environment_id__put',
+    {
+      path: { project_id: projectId, environment_id: environmentId },
+      body: {
+        ...(address.baseUrl === undefined ? {} : { base_url: address.baseUrl }),
+        ...(address.frontendUrl === undefined ? {} : { frontend_url: address.frontendUrl }),
+      },
+    },
+    { signal: api.signal, secrets: api.secrets },
+  );
+  return record(data);
+}
+
+/**
  * `PUT …/environments/{id}` with `default_headers` only: the backend replaces the whole set with
  * the dict it is given (`update_environment`), so the caller sends every
  * header the environment is to have. `keep` are the unmasked headers the environment already has.

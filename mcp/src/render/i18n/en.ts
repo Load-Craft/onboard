@@ -1262,6 +1262,9 @@ export const en = {
   'initProject.connection.next':
     '→ LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.',
   'initProject.status.other': '{status}',
+  'initProject.env.addressChanged': '{name}: {field} changed to {address}',
+  'initProject.env.addressDiffers':
+    'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms in a dialog)',
   'initProject.env.differs':
     'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged',
   'project_connect_telemetry.question':
@@ -1277,6 +1280,9 @@ export const en = {
     'Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:',
   'project_save_env.question.environment': '{environment} ({address}): {headers}',
   'project_save_env.question.header': '{name} from {variable}',
+  'project_save_env.question.addresses':
+    'Change the address of these environments? From now on LoadCraft sends every test, probe and fixed header of each to the new address:',
+  'project_save_env.question.address': '{environment} {field}: {current} → {requested}',
   'initProject.env.none': 'none',
   'initProject.env.protectionSet': '{name}: protection set ({limit})',
   'initProject.env.protectionKept':
@@ -1324,6 +1330,26 @@ export const en = {
     'The requested limit and protection were not set on environment "{environment}": the write failed or LoadCraft does not report it. The environment may be unprotected.',
   'error.init_project_environment_not_protected.hint':
     'Do not run tests on it. Set the limit in the environment settings in LoadCraft (or ask the user to), then call process_get_status to check that the environment shows as protected.',
+  'error.env_address_not_changed.message':
+    'LoadCraft did not store the new address of environment "{environment}": the write failed or LoadCraft does not report it.',
+  'error.env_address_not_changed.hint':
+    'Run project_get_envs to see the stored address; correct it in the environment settings in LoadCraft (or ask the user to), then run project_check_env.',
+  'error.env_address_private.message':
+    'The {field} address of environment "{environment}" ({address}) is a local or private address: LoadCraft reaches it only when the instance ({instance}) runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Nothing was written.',
+  'error.env_address_private.hint':
+    'Follow the procedure for a local environment (loadcraft-test, troubleshooting): ask the user whether the LoadCraft backend runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1 (setting it and restarting the backend is their decision). Once they confirm, repeat the call with private_address: "instance_allows" on this environment, then run project_check_env. Otherwise use an address reachable from LoadCraft: another environment or a tunnel the user runs.',
+  'error.env_address_private_remote_instance.message':
+    'The {field} address of environment "{environment}" ({address}) is a local or private address, and the LoadCraft instance ({instance}) is not on this machine: it cannot reach that address. Nothing was written.',
+  'error.env_address_private_remote_instance.hint':
+    'Use an address reachable from the internet: another environment, or a public tunnel to the application that the user runs (it exposes the application; check CORS and the allowed hosts). private_address: "instance_allows" is only for a self-hosted instance in the same network that runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1, after the user confirms it.',
+  'error.env_address_link_local.message':
+    'The {field} address of environment "{environment}" ({address}) is a link-local address: LoadCraft never reaches it, with any setting. Nothing was written.',
+  'error.env_address_link_local.hint':
+    'Ask the user for another address of the application (localhost on the machine running LoadCraft, a private network address, or a public one).',
+  'error.env_address_container_host.message':
+    'The {field} address of environment "{environment}" ({address}) uses host.docker.internal, which resolves only inside a container; LoadCraft refuses to store it. Nothing was written.',
+  'error.env_address_container_host.hint':
+    'Store {localhost} instead (the address as the machine running LoadCraft sees it): a local run maps it to the container network by itself. It is a local address, so follow the procedure for a local environment.',
   'error.init_project_address_invalid.message':
     'The {field} address of environment "{environment}" is not a valid http(s) address.',
   'error.init_project_address_invalid.hint':

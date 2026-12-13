@@ -1012,7 +1012,8 @@
       ],
       "fields": [
         "api",
-        "frontend"
+        "frontend",
+        "private_address"
       ]
     },
     {
@@ -1157,12 +1158,14 @@
       ],
       "fields": [
         "api",
+        "change_address",
         "default",
         "from_env",
         "frontend",
         "headers",
         "limit",
-        "name"
+        "name",
+        "private_address"
       ]
     },
     {

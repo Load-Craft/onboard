@@ -19251,8 +19251,8 @@ var require_utils = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   };
   const HOST_DELIM_RE = /[@/?#:]/g;
   const HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
-  function reescapeHostDelimiters(host, isIP2) {
-    const re = isIP2 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
+  function reescapeHostDelimiters(host, isIP3) {
+    const re = isIP3 ? HOST_DELIM_NO_COLON_RE : HOST_DELIM_RE;
     re.lastIndex = 0;
     return host.replace(re, (ch) => HOST_DELIMS[ch]);
   }
@@ -19766,8 +19766,8 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const host = matches2[4];
     return hasMalformedPercentEncoding(matches2[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches2[6]) || hasMalformedPercentEncoding(matches2[7]) || hasMalformedPercentEncoding(matches2[8]);
   }
-  function canonicalizeHost(parsed2, options3, schemeHandler, isIP2) {
-    if (!options3.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed2.host && !isIPLiteral(parsed2.host) && (options3.domainHost || schemeHandler && schemeHandler.domainHost) && isIP2 === false && nonSimpleDomain(parsed2.host)) try {
+  function canonicalizeHost(parsed2, options3, schemeHandler, isIP3) {
+    if (!options3.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed2.host && !isIPLiteral(parsed2.host) && (options3.domainHost || schemeHandler && schemeHandler.domainHost) && isIP3 === false && nonSimpleDomain(parsed2.host)) try {
       parsed2.host = new URL("http://" + parsed2.host).hostname;
     } catch (e) {
       parsed2.error = parsed2.error || "Host's domain name can not be converted to ASCII: " + e;
@@ -19792,7 +19792,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     let malformedHost = false;
     let malformedIPLiteral = false;
     let malformedScheme = false;
-    let isIP2 = false;
+    let isIP3 = false;
     if (options3.reference === "suffix") if (options3.scheme) uri = options3.scheme + ":" + uri;
     else uri = "//" + uri;
     const authorityMatch = uri.match(AUTHORITY_PREFIX);
@@ -19843,25 +19843,25 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
         const bracketedIPLiteral = isIPLiteral(parsed2.host);
         const hasIPLiteralBracket = parsed2.host.indexOf("[") !== -1 || parsed2.host.indexOf("]") !== -1;
         const ipv6result = normalizeIPv6(parsed2.host);
-        isIP2 = ipv6result.isIPV6 || ipv6result.isIPVFuture === true;
+        isIP3 = ipv6result.isIPV6 || ipv6result.isIPVFuture === true;
         malformedIPLiteral = hasIPLiteralBracket && (!bracketedIPLiteral || ipv6result.error === true);
-        parsed2.host = isIP2 ? ipv6result.host : ipv6result.host.toLowerCase();
+        parsed2.host = isIP3 ? ipv6result.host : ipv6result.host.toLowerCase();
         if (malformedIPLiteral) {
           parsed2.error = parsed2.error || "URI host is malformed.";
           malformedAuthorityOrPort = true;
         }
-      } else isIP2 = true;
+      } else isIP3 = true;
       if (parsed2.scheme === void 0 && parsed2.userinfo === void 0 && parsed2.host === void 0 && parsed2.port === void 0 && parsed2.query === void 0 && !parsed2.path) parsed2.reference = "same-document";
       else if (parsed2.scheme === void 0) parsed2.reference = "relative";
       else if (parsed2.fragment === void 0) parsed2.reference = "absolute";
       else parsed2.reference = "uri";
       if (options3.reference && options3.reference !== "suffix" && options3.reference !== parsed2.reference) parsed2.error = parsed2.error || "URI is not a " + options3.reference + " reference.";
       const schemeHandler = getSchemeHandler(options3.scheme || parsed2.scheme);
-      if (!malformedIPLiteral) malformedHost = canonicalizeHost(parsed2, options3, schemeHandler, isIP2);
+      if (!malformedIPLiteral) malformedHost = canonicalizeHost(parsed2, options3, schemeHandler, isIP3);
       if (uri.indexOf("%") !== -1 && parsed2.host !== void 0 && !malformedIPLiteral) {
-        let host = isIP2 ? parsed2.host : normalizePercentEncoding(parsed2.host, true);
-        if (!isIP2) host = normalizePercentEncoding(host.toLowerCase());
-        parsed2.host = reescapeHostDelimiters(host, isIP2);
+        let host = isIP3 ? parsed2.host : normalizePercentEncoding(parsed2.host, true);
+        if (!isIP3) host = normalizePercentEncoding(host.toLowerCase());
+        parsed2.host = reescapeHostDelimiters(host, isIP3);
       }
       if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
         if (parsed2.path) parsed2.path = normalizePathEncoding(parsed2.path);
@@ -36818,6 +36818,8 @@ var en = {
   "initProject.status.not_checked": "not checked",
   "initProject.connection.next": "\u2192 LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.",
   "initProject.status.other": "{status}",
+  "initProject.env.addressChanged": "{name}: {field} changed to {address}",
+  "initProject.env.addressDiffers": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms in a dialog)",
   "initProject.env.differs": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged",
   "project_connect_telemetry.question": 'Connect a log server to the diagnosis of project "{project}"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
   "project_connect_telemetry.question.server": 'server: {origin} ("{label}")',
@@ -36828,6 +36830,8 @@ var en = {
   "project_save_env.question": "Save these fixed headers? LoadCraft will send the value of each, read from {file}, in every request to the address of its environment:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} from {variable}",
+  "project_save_env.question.addresses": "Change the address of these environments? From now on LoadCraft sends every test, probe and fixed header of each to the new address:",
+  "project_save_env.question.address": "{environment} {field}: {current} \u2192 {requested}",
   "initProject.env.none": "none",
   "initProject.env.protectionSet": "{name}: protection set ({limit})",
   "initProject.env.protectionKept": "warning: environment {name} stays protected: {current}. The looser part of the request ({parts}) was not applied; protection is loosened or removed only in the LoadCraft interface, by a person.",
@@ -36863,6 +36867,16 @@ var en = {
   "error.init_project_environment_repeated.hint": "Give every environment a name of its own.",
   "error.init_project_environment_not_protected.message": 'The requested limit and protection were not set on environment "{environment}": the write failed or LoadCraft does not report it. The environment may be unprotected.',
   "error.init_project_environment_not_protected.hint": "Do not run tests on it. Set the limit in the environment settings in LoadCraft (or ask the user to), then call process_get_status to check that the environment shows as protected.",
+  "error.env_address_not_changed.message": 'LoadCraft did not store the new address of environment "{environment}": the write failed or LoadCraft does not report it.',
+  "error.env_address_not_changed.hint": "Run project_get_envs to see the stored address; correct it in the environment settings in LoadCraft (or ask the user to), then run project_check_env.",
+  "error.env_address_private.message": 'The {field} address of environment "{environment}" ({address}) is a local or private address: LoadCraft reaches it only when the instance ({instance}) runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Nothing was written.',
+  "error.env_address_private.hint": 'Follow the procedure for a local environment (loadcraft-test, troubleshooting): ask the user whether the LoadCraft backend runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1 (setting it and restarting the backend is their decision). Once they confirm, repeat the call with private_address: "instance_allows" on this environment, then run project_check_env. Otherwise use an address reachable from LoadCraft: another environment or a tunnel the user runs.',
+  "error.env_address_private_remote_instance.message": 'The {field} address of environment "{environment}" ({address}) is a local or private address, and the LoadCraft instance ({instance}) is not on this machine: it cannot reach that address. Nothing was written.',
+  "error.env_address_private_remote_instance.hint": 'Use an address reachable from the internet: another environment, or a public tunnel to the application that the user runs (it exposes the application; check CORS and the allowed hosts). private_address: "instance_allows" is only for a self-hosted instance in the same network that runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1, after the user confirms it.',
+  "error.env_address_link_local.message": 'The {field} address of environment "{environment}" ({address}) is a link-local address: LoadCraft never reaches it, with any setting. Nothing was written.',
+  "error.env_address_link_local.hint": "Ask the user for another address of the application (localhost on the machine running LoadCraft, a private network address, or a public one).",
+  "error.env_address_container_host.message": 'The {field} address of environment "{environment}" ({address}) uses host.docker.internal, which resolves only inside a container; LoadCraft refuses to store it. Nothing was written.',
+  "error.env_address_container_host.hint": "Store {localhost} instead (the address as the machine running LoadCraft sees it): a local run maps it to the container network by itself. It is a local address, so follow the procedure for a local environment.",
   "error.init_project_address_invalid.message": 'The {field} address of environment "{environment}" is not a valid http(s) address.',
   "error.init_project_address_invalid.hint": "Pass a host (api.example.com) or an http(s) address without a user name or password.",
   "error.init_project_header_name_invalid.message": 'The header name "{name}" of environment "{environment}" cannot be used.',
@@ -38331,6 +38345,8 @@ var pl = {
   "initProject.status.not_checked": "niesprawdzone",
   "initProject.connection.next": "\u2192 LoadCraft nie dosi\u0119gn\u0105\u0142 adresu powy\u017Cej: sprawd\u017A go z u\u017Cytkownikiem i popraw (adres zablokowany jest prywatny, wi\u0119c LoadCraft go nie dosi\u0119gnie), potem popraw go w ustawieniach \u015Brodowiska w LoadCraft (project_save_env dodaje \u015Brodowiska, nigdy nie zmienia adresu istniej\u0105cego) i wywo\u0142aj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym \u015Brodowisku testu ani nie zak\u0142adaj kont.",
   "initProject.status.other": "{status}",
+  "initProject.env.addressChanged": "{name}: {field} zmieniony na {address}",
+  "initProject.env.addressDiffers": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian; tylko je\u015Bli zapisany jest b\u0142\u0119dny, powt\xF3rz z change_address: true przy nim (u\u017Cytkownik potwierdza w oknie dialogowym)",
   "initProject.env.differs": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian",
   "project_connect_telemetry.question": "Pod\u0142\u0105czy\u0107 serwer log\xF3w do diagnozy projektu \u201E{project}\u201D? LoadCraft b\u0119dzie go wywo\u0142ywa\u0107 przy analizie ka\u017Cdego testu, a jego odpowiedzi trafi\u0105 do diagnozy.",
   "project_connect_telemetry.question.server": "serwer: {origin} (\u201E{label}\u201D)",
@@ -38341,6 +38357,8 @@ var pl = {
   "project_save_env.question": "Zapisa\u0107 te sta\u0142e nag\u0142\xF3wki? LoadCraft wy\u015Ble warto\u015B\u0107 ka\u017Cdego, odczytan\u0105 z {file}, w ka\u017Cdym \u017C\u0105daniu na adres jego \u015Brodowiska:",
   "project_save_env.question.environment": "{environment} ({address}): {headers}",
   "project_save_env.question.header": "{name} z {variable}",
+  "project_save_env.question.addresses": "Zmieni\u0107 adres tych \u015Brodowisk? Od teraz LoadCraft wysy\u0142a ka\u017Cdy test, sprawdzenie i sta\u0142y nag\u0142\xF3wek ka\u017Cdego z nich na nowy adres:",
+  "project_save_env.question.address": "{environment} {field}: {current} \u2192 {requested}",
   "initProject.env.none": "brak",
   "initProject.env.protectionSet": "{name}: ochrona ustawiona ({limit})",
   "initProject.env.protectionKept": "uwaga: \u015Brodowisko {name} zostaje chronione: {current}. Lu\u017Aniejsza cz\u0119\u015B\u0107 \u017C\u0105dania ({parts}) nie zosta\u0142a zastosowana; ochron\u0119 luzuje si\u0119 albo zdejmuje tylko w interfejsie LoadCraft, r\u0119cznie.",
@@ -38381,6 +38399,16 @@ var pl = {
   "error.init_project_environment_repeated.hint": "Nadaj ka\u017Cdemu \u015Brodowisku w\u0142asn\u0105 nazw\u0119.",
   "error.init_project_environment_not_protected.message": "Na \u015Brodowisku \u201E{environment}\u201D nie ustawiono \u017C\u0105danego limitu i ochrony: zapis si\u0119 nie uda\u0142 albo LoadCraft go nie pokazuje. \u015Arodowisko mo\u017Ce by\u0107 niechronione.",
   "error.init_project_environment_not_protected.hint": "Nie uruchamiaj na nim test\xF3w. Ustaw limit w ustawieniach \u015Brodowiska w LoadCraft (albo popro\u015B o to u\u017Cytkownika), potem sprawd\u017A przez process_get_status.",
+  "error.env_address_not_changed.message": "LoadCraft nie zapisa\u0142 nowego adresu \u015Brodowiska \u201E{environment}\u201D: zapis si\u0119 nie uda\u0142 albo LoadCraft go nie pokazuje.",
+  "error.env_address_not_changed.hint": "Uruchom project_get_envs, \u017Ceby zobaczy\u0107 zapisany adres; popraw go w ustawieniach \u015Brodowiska w LoadCraft (albo popro\u015B o to u\u017Cytkownika), potem uruchom project_check_env.",
+  "error.env_address_private.message": "Adres {field} \u015Brodowiska \u201E{environment}\u201D ({address}) jest adresem lokalnym albo prywatnym: LoadCraft osi\u0105gnie go tylko wtedy, gdy instancja ({instance}) dzia\u0142a z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Nic nie zapisano.",
+  "error.env_address_private.hint": 'Przejd\u017A procedur\u0119 dla \u015Brodowiska lokalnego (loadcraft-test, troubleshooting): zapytaj u\u017Cytkownika, czy backend LoadCraft dzia\u0142a z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1 (ustawienie go i restart backendu to jego decyzja). Gdy potwierdzi, powt\xF3rz wywo\u0142anie z private_address: "instance_allows" przy tym \u015Brodowisku, potem uruchom project_check_env. W przeciwnym razie u\u017Cyj adresu osi\u0105galnego dla LoadCraft: innego \u015Brodowiska albo tunelu, kt\xF3ry uruchamia u\u017Cytkownik.',
+  "error.env_address_private_remote_instance.message": "Adres {field} \u015Brodowiska \u201E{environment}\u201D ({address}) jest adresem lokalnym albo prywatnym, a instancja LoadCraft ({instance}) nie dzia\u0142a na tym komputerze: nie osi\u0105gnie tego adresu. Nic nie zapisano.",
+  "error.env_address_private_remote_instance.hint": 'U\u017Cyj adresu osi\u0105galnego z internetu: innego \u015Brodowiska albo publicznego tunelu do aplikacji, kt\xF3ry uruchamia u\u017Cytkownik (wystawia aplikacj\u0119 na zewn\u0105trz; sprawd\u017A CORS i dozwolone hosty). private_address: "instance_allows" jest tylko dla instancji self-hosted w tej samej sieci, dzia\u0142aj\u0105cej z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1, po potwierdzeniu przez u\u017Cytkownika.',
+  "error.env_address_link_local.message": "Adres {field} \u015Brodowiska \u201E{environment}\u201D ({address}) jest adresem link-local: LoadCraft nie osi\u0105gnie go przy \u017Cadnym ustawieniu. Nic nie zapisano.",
+  "error.env_address_link_local.hint": "Popro\u015B u\u017Cytkownika o inny adres aplikacji (localhost na komputerze z LoadCraft, adres w sieci prywatnej albo publiczny).",
+  "error.env_address_container_host.message": "Adres {field} \u015Brodowiska \u201E{environment}\u201D ({address}) u\u017Cywa host.docker.internal, kt\xF3ry dzia\u0142a tylko wewn\u0105trz kontenera; LoadCraft nie zapisze takiego adresu. Nic nie zapisano.",
+  "error.env_address_container_host.hint": "Zapisz zamiast niego {localhost} (adres widziany z komputera, na kt\xF3rym dzia\u0142a LoadCraft): lokalny test sam prze\u0142o\u017Cy go na sie\u0107 kontenera. To adres lokalny, wi\u0119c przejd\u017A procedur\u0119 dla \u015Brodowiska lokalnego.",
   "error.init_project_address_invalid.message": "Adres {field} \u015Brodowiska \u201E{environment}\u201D nie jest poprawnym adresem http(s).",
   "error.init_project_address_invalid.hint": "Podaj host (api.example.com) albo adres http(s) bez nazwy u\u017Cytkownika i has\u0142a.",
   "error.init_project_header_name_invalid.message": "Nazwa nag\u0142\xF3wka \u201E{name}\u201D \u015Brodowiska \u201E{environment}\u201D jest niedozwolona.",
@@ -65436,6 +65464,21 @@ async function protectEnvironment(api, projectId, environmentId, limit) {
   );
   return record2(data);
 }
+async function setEnvironmentAddress(api, projectId, environmentId, address3) {
+  const data = await callOperation(
+    api.services.http,
+    "update_environment_api_v1_projects__project_id__environments__environment_id__put",
+    {
+      path: { project_id: projectId, environment_id: environmentId },
+      body: {
+        ...address3.baseUrl === void 0 ? {} : { base_url: address3.baseUrl },
+        ...address3.frontendUrl === void 0 ? {} : { frontend_url: address3.frontendUrl }
+      }
+    },
+    { signal: api.signal, secrets: api.secrets }
+  );
+  return record2(data);
+}
 async function setEnvironmentHeaders(api, projectId, environmentId, headers, keep2) {
   const data = await callOperation(
     api.services.http,
@@ -66198,6 +66241,17 @@ function protectionLines(environments, t) {
     })
   );
 }
+function addressLines(environments, t) {
+  return environments.flatMap(
+    (item) => (item.addressChanged ?? []).map(
+      (change3) => t("initProject.env.addressChanged", {
+        name: inline(item.name),
+        field: t(`initProject.field.${change3.field}`),
+        address: inline(change3.address)
+      })
+    )
+  );
+}
 function differenceLines(environments, t) {
   return environments.flatMap(
     (item) => (item.differs ?? []).flatMap((diff) => {
@@ -66213,7 +66267,7 @@ function differenceLines(environments, t) {
         );
       }
       return wrap(
-        t("initProject.env.differs", {
+        t(diff.field === "limit" ? "initProject.env.differs" : "initProject.env.addressDiffers", {
           name: inline(item.name),
           field: t(`initProject.field.${diff.field}`),
           current,
@@ -66235,6 +66289,7 @@ function renderSaveEnv(data, t) {
   return [
     ...environmentLines(data.environments, t),
     ...protectionLines(data.environments, t),
+    ...addressLines(data.environments, t),
     ...differenceLines(data.environments, t)
   ].join("\n");
 }
@@ -85182,8 +85237,82 @@ async function projectDescription(args, documents) {
   return text13 === "" ? void 0 : text13;
 }
 
+// src/tools/project/privateAddress.ts
+import { isIP as isIP2 } from "node:net";
+var PRIVATE_OPT_IN = "instance_allows";
+var LOCAL_SUFFIXES = [".local", ".lan", ".home.arpa", ".internal", ".intranet"];
+function ipv4Kind(address3) {
+  const [a = -1, b = -1] = address3.split(".").map(Number);
+  if (a === 127 || a === 0) return "loopback";
+  if (a === 169 && b === 254) return "link_local";
+  if (a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168) return "private";
+  if (a === 100 && b >= 64 && b <= 127) return "private";
+  return void 0;
+}
+function mappedIpv4(address3) {
+  const match = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/u.exec(address3);
+  if (match === null) return void 0;
+  const high = Number.parseInt(match[1] ?? "0", 16);
+  const low = Number.parseInt(match[2] ?? "0", 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+}
+function ipv6Kind(address3) {
+  if (address3 === "::1" || address3 === "::") return "loopback";
+  const mapped = mappedIpv4(address3);
+  if (mapped !== void 0) return ipv4Kind(mapped);
+  const first = Number.parseInt(address3.split(":")[0] || "0", 16);
+  if ((first & 65472) === 65152) return "link_local";
+  if ((first & 65024) === 64512) return "private";
+  return void 0;
+}
+function privateKind(url2) {
+  let host;
+  try {
+    host = new URL(url2).hostname.toLowerCase();
+  } catch {
+    return void 0;
+  }
+  const bare2 = host.replace(/^\[|\]$/gu, "").replace(/\.$/u, "");
+  if (bare2 === "host.docker.internal") return "container_host";
+  if (bare2 === "localhost" || bare2.endsWith(".localhost")) return "loopback";
+  if (isIP2(bare2) === 4) return ipv4Kind(bare2);
+  if (isIP2(bare2) === 6) return ipv6Kind(bare2);
+  if (!bare2.includes(".")) return "private";
+  return LOCAL_SUFFIXES.some((suffix) => bare2.endsWith(suffix)) ? "private" : void 0;
+}
+function instanceIsLocal(appUrl) {
+  const kind2 = privateKind(appUrl);
+  return kind2 === "loopback" || kind2 === "private";
+}
+function localhostOf(url2) {
+  const parsed2 = new URL(url2);
+  return `${parsed2.protocol}//localhost${parsed2.port === "" ? "" : `:${parsed2.port}`}`;
+}
+function refusePrivate(addresses, appUrl) {
+  for (const item of addresses) {
+    const kind2 = privateKind(item.url);
+    if (kind2 === void 0) continue;
+    const { environment, field: field3 } = item;
+    const address3 = new URL(item.url).origin;
+    if (kind2 === "container_host") {
+      throw new ToolError("env_address_container_host", {
+        params: { environment, field: field3, address: address3, localhost: localhostOf(item.url) }
+      });
+    }
+    if (kind2 === "link_local") {
+      throw new ToolError("env_address_link_local", { params: { environment, field: field3, address: address3 } });
+    }
+    if (item.optedIn) continue;
+    const instance = new URL(appUrl).origin;
+    throw new ToolError(
+      instanceIsLocal(appUrl) ? "env_address_private" : "env_address_private_remote_instance",
+      { params: { environment, field: field3, address: address3, kind: kind2, instance } }
+    );
+  }
+}
+
 // src/tools/project/environments.ts
-var LIMIT_HINT = "use limit: [max virtual users, max requests per second] to protect an environment, headers: [{ name, from_env }] for a fixed header";
+var LIMIT_HINT = 'use limit: [max virtual users, max requests per second] to protect an environment, headers: [{ name, from_env }] for a fixed header, private_address: "instance_allows" for a local address the instance reaches, change_address: true to replace a stored address';
 var HEADER_HINT = "a header takes name and from_env only; a header value is never passed in the call: put it in the env file and give the name of its variable in from_env";
 function strictFields(hint, shape2) {
   return strictObject(shape2, {
@@ -85206,6 +85335,9 @@ var headerInput = strictFields(HEADER_HINT, {
     "Name of the variable in the env file that holds the value. The value is read from the file, never from the call, and never shown."
   )
 });
+var privateAddressInput = literal(PRIVATE_OPT_IN).optional().describe(
+  "Only for a local or private address (localhost, 127.x, 10.x, 172.16-31.x, 192.168.x, a .local name): set it after the user confirmed that the LoadCraft instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Without it such an address is refused before anything is written; link-local and host.docker.internal are refused with it too."
+);
 var environmentInput = strictFields(LIMIT_HINT, {
   name: string2().trim().min(1).max(100).describe("Environment name, unique in the project."),
   api: string2().trim().min(1).max(500).describe("API address, http(s); a bare host such as api.perf.example.com gets https://."),
@@ -85218,6 +85350,10 @@ var environmentInput = strictFields(LIMIT_HINT, {
   ),
   headers: array(headerInput).max(20).optional().describe(
     "Fixed headers LoadCraft sends in every request to this environment, when the documentation requires one (an API key) or the connection test answers 400/401 without it. Each is { name, from_env: VARIABLE }. Ask the user for the variable name, never for the value. The call sets the headers of the environment to these (it replaces the set)."
+  ),
+  private_address: privateAddressInput,
+  change_address: literal(true).optional().describe(
+    "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes in the dialog of the client (old and new address shown). Without it a different address is only reported."
   )
 });
 var PROBES_AT_ONCE = 4;
@@ -85273,7 +85409,9 @@ function planEnvironments(environments) {
       isDefault: environment.name === chosen,
       ...maxVu === void 0 || maxRps === void 0 ? {} : { limit: { maxVu, maxRps } },
       headerRefs: planHeaders(environment.name, environment.headers ?? []),
-      headers: []
+      headers: [],
+      privateOptIn: environment.private_address === PRIVATE_OPT_IN,
+      changeAddress: environment.change_address === true
     };
   });
 }
@@ -85358,6 +85496,58 @@ function differences(record5, planned) {
   if (!sameLimit(current, requested)) diffs.push({ field: "limit", current, requested });
   return diffs;
 }
+function addressChanges(record5, planned) {
+  if (!planned.changeAddress) return [];
+  const changes2 = [];
+  if (!sameAddress(record5.baseUrl, planned.baseUrl)) {
+    changes2.push({ field: "api", current: record5.baseUrl, requested: planned.baseUrl });
+  }
+  if (planned.frontendUrl !== void 0 && !sameAddress(record5.frontendUrl, planned.frontendUrl)) {
+    changes2.push({
+      field: "frontend",
+      current: record5.frontendUrl,
+      requested: planned.frontendUrl
+    });
+  }
+  return changes2;
+}
+function addressesToWrite(planned, stored) {
+  const byName = new Map(stored.map((record5) => [record5.name, record5]));
+  return planned.flatMap((environment) => {
+    const record5 = byName.get(environment.name);
+    const fields3 = record5 === void 0 ? [
+      { field: "api", url: environment.baseUrl },
+      ...environment.frontendUrl === void 0 ? [] : [{ field: "frontend", url: environment.frontendUrl }]
+    ] : addressChanges(record5, environment).map((change3) => ({
+      field: change3.field,
+      url: change3.requested
+    }));
+    return fields3.map((item) => ({
+      environment: environment.name,
+      ...item,
+      optedIn: environment.privateOptIn
+    }));
+  });
+}
+async function applyAddress(ctx, projectId, planned, state) {
+  const changes2 = addressChanges(state.record, planned);
+  if (changes2.length === 0) return state;
+  const api = changes2.find((change3) => change3.field === "api")?.requested;
+  const frontend = changes2.find((change3) => change3.field === "frontend")?.requested;
+  const record5 = await setEnvironmentAddress(ctx, projectId, state.record.id, {
+    ...api === void 0 ? {} : { baseUrl: api },
+    ...frontend === void 0 ? {} : { frontendUrl: frontend }
+  });
+  if (addressChanges(record5, planned).length > 0) {
+    throw new ToolError("env_address_not_changed", { params: { environment: planned.name } });
+  }
+  return {
+    ...state,
+    record: { ...state.record, baseUrl: record5.baseUrl, frontendUrl: record5.frontendUrl },
+    addressChanged: changes2,
+    differs: differences(record5, planned)
+  };
+}
 function strictest(record5, limit) {
   const stored = record5.protected ? record5.caps : {};
   const target = {
@@ -85430,15 +85620,17 @@ async function ensureEnvironments(ctx, projectId, planned) {
         record: stored,
         created: false,
         protectionSet: false,
+        addressChanged: [],
         differs: differences(stored, environment)
       };
-      const tightened = await tighten(ctx, projectId, environment, state);
+      const moved2 = await applyAddress(ctx, projectId, environment, state);
+      const tightened = await tighten(ctx, projectId, environment, moved2);
       states.push(await applyHeaders(ctx, projectId, environment, tightened));
       continue;
     }
     const record5 = await createEnvironment(ctx, projectId, environment);
     checkHeadersStored(record5, environment);
-    states.push({ record: record5, created: true, protectionSet: false, differs: [] });
+    states.push({ record: record5, created: true, protectionSet: false, addressChanged: [], differs: [] });
   }
   const defaultName = planned.find((environment) => environment.isDefault)?.name;
   const wanted = states.find((state) => state.record.name === defaultName);
@@ -85866,14 +86058,15 @@ async function createProject(api, project) {
 }
 
 // src/tools/project/create.ts
-var INPUT_HINT2 = "send only name, overview, description and environment; the environment takes name, api and frontend (its limits and headers go to project_save_env)";
+var INPUT_HINT2 = "send only name, overview, description and environment; the environment takes name, api, frontend and private_address (its limits and headers go to project_save_env)";
 var input12 = strictFields(INPUT_HINT2, {
   name: string2().trim().min(1).max(255).describe("Project name, unique in the whole LoadCraft instance (case matters)."),
   ...descriptionInputs,
   environment: strictFields(INPUT_HINT2, {
     name: string2().trim().min(1).max(100).describe("Environment name, unique in the project."),
     api: string2().trim().min(1).max(500).describe("API address, http(s); a bare host such as api.perf.example.com gets https://."),
-    frontend: string2().trim().min(1).max(500).optional().describe("Address a person opens in the browser, if the application has a frontend.")
+    frontend: string2().trim().min(1).max(500).optional().describe("Address a person opens in the browser, if the application has a frontend."),
+    private_address: privateAddressInput
   }).describe(
     "The default environment: a new project is created with it (LoadCraft needs one). Pass the same environment to project_save_env with the others."
   )
@@ -85893,6 +86086,23 @@ function sameName(ctx, projects, name2) {
   }
   return matches2[0];
 }
+function refuseUnreachable(ctx, args, first) {
+  const optedIn = args.environment.private_address === PRIVATE_OPT_IN;
+  refusePrivate(
+    [
+      { environment: first.name, field: "api", url: first.baseUrl, optedIn },
+      ...first.frontendUrl === void 0 ? [] : [
+        {
+          environment: first.name,
+          field: "frontend",
+          url: first.frontendUrl,
+          optedIn
+        }
+      ]
+    ],
+    ctx.config.appUrl
+  );
+}
 async function ensureProject(ctx, args, description, first) {
   const binding = readProjectBinding(ctx);
   if (binding !== null && binding.project.name === args.name) {
@@ -85901,6 +86111,7 @@ async function ensureProject(ctx, args, description, first) {
   }
   const found = sameName(ctx, await searchProjects(ctx, args.name), args.name);
   if (found !== void 0) return { ...found, reused: true };
+  refuseUnreachable(ctx, args, first);
   try {
     const created3 = await createProject(ctx, {
       name: args.name,
@@ -85924,7 +86135,7 @@ function createdUpdate(project) {
 }
 var projectCreate = transitionalModuleTool(PROJECT_CREATE, {
   title: "Create a LoadCraft project",
-  description: "Create a project, or adopt the one with the same name, and bind this workspace to it: finds the LoadCraft project with this exact name or creates it (owned by the user of the API token) with its default environment, and binds this repository to it (loadcraft/project.json). Safe to repeat: nothing is created twice. The description is the overview text, else the plain description. Then save every environment with project_save_env.",
+  description: 'Create a project, or adopt the one with the same name, and bind this workspace to it: finds the LoadCraft project with this exact name or creates it (owned by the user of the API token) with its default environment, and binds this repository to it (loadcraft/project.json). Safe to repeat: nothing is created twice. The description is the overview text, else the plain description. Give the address LoadCraft will reach: a local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before the project is created unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Then save every environment with project_save_env and confirm the connection with project_check_env.',
   input: input12,
   annotations: {
     readOnlyHint: false,
@@ -88892,7 +89103,7 @@ var projectListTeam = moduleTool(PROJECT_LIST_TEAM, {
 });
 
 // src/tools/project/saveEnv.ts
-var INPUT_HINT3 = "send only environments and env_file; an environment takes name, api, frontend, default, limit and headers";
+var INPUT_HINT3 = "send only environments and env_file; an environment takes name, api, frontend, default, limit, headers, private_address and change_address";
 var input15 = strictFields(INPUT_HINT3, {
   environments: array(environmentInput).min(1).describe(
     "Every environment to test against, the default one (given to project_create) included; each needs a unique name and an API address. Mark the default with default: true; with none marked the default environment of the project stays as it is."
@@ -88909,27 +89120,42 @@ function originOf4(address3) {
     return address3;
   }
 }
-async function askBeforeHeaders(ctx, project, file, planned) {
-  const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
-  if (withHeaders.length === 0) return;
-  const stored = new Map(
-    (await listEnvironmentRecords(ctx, project.id)).map((record5) => [record5.name, record5.baseUrl])
-  );
-  const lines2 = withHeaders.map(
+function askBeforeWrites(ctx, project, file, planned, records) {
+  const stored = new Map(records.map((record5) => [record5.name, record5]));
+  const shown5 = (address3) => address3 === null ? ctx.t("initProject.env.none") : content(ctx, address3, MAX_LABEL4);
+  const moves = planned.flatMap((environment) => {
+    const record5 = stored.get(environment.name);
+    return record5 === void 0 ? [] : addressChanges(record5, environment).map(
+      (change3) => ctx.t("project_save_env.question.address", {
+        environment: content(ctx, environment.name, MAX_LABEL4),
+        field: ctx.t(`initProject.field.${change3.field}`),
+        current: shown5(change3.current),
+        requested: shown5(change3.requested)
+      })
+    );
+  });
+  const target = (environment) => {
+    const record5 = stored.get(environment.name);
+    if (record5 === void 0) return environment.baseUrl;
+    const moved2 = addressChanges(record5, environment).some((change3) => change3.field === "api");
+    return moved2 ? environment.baseUrl : record5.baseUrl;
+  };
+  const headers = planned.filter((environment) => environment.headerRefs.length > 0).map(
     (environment) => ctx.t("project_save_env.question.environment", {
       environment: content(ctx, environment.name, MAX_LABEL4),
-      address: content(
-        ctx,
-        originOf4(stored.get(environment.name) ?? environment.baseUrl),
-        MAX_LABEL4
-      ),
+      address: content(ctx, originOf4(target(environment)), MAX_LABEL4),
       headers: environment.headerRefs.map((ref) => ctx.t("project_save_env.question.header", ref)).join(", ")
     })
   );
+  if (moves.length === 0 && headers.length === 0) return;
   const question = ctx.secrets.scrub(
-    [ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL4) }), ...lines2].join(
-      "\n"
-    )
+    [
+      ...moves.length === 0 ? [] : [ctx.t("project_save_env.question.addresses"), ...moves],
+      ...headers.length === 0 ? [] : [
+        ctx.t("project_save_env.question", { file: content(ctx, file, MAX_LABEL4) }),
+        ...headers
+      ]
+    ].join("\n")
   );
   const refusal2 = new ToolError("consent_missing", {
     params: { link: ctx.services.links.projects().url }
@@ -88948,6 +89174,12 @@ function savedEnvironment(ctx, state, headers) {
     ...state.protectionSet ? { protectionSet: true } : {},
     ...hasCaps3 ? { caps: record5.caps } : {},
     ...headers.length === 0 ? {} : { headers },
+    ...state.addressChanged.length === 0 ? {} : {
+      addressChanged: state.addressChanged.map((change3) => ({
+        field: change3.field,
+        address: content(ctx, change3.requested, MAX_LABEL4)
+      }))
+    },
     ...state.differs.length === 0 ? {} : { differs: state.differs }
   };
 }
@@ -88966,7 +89198,7 @@ function savedUpdate(ctx, states) {
 }
 var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
   title: "Save the environments of a LoadCraft project",
-  description: "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection, never changes the address of an existing environment (differences are reported) and never deletes anything. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+  description: 'Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes in the dialog of the client. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.',
   input: input15,
   annotations: {
     readOnlyHint: false,
@@ -88980,7 +89212,9 @@ var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     const planned = await withHeaderValues(ctx, file, named3);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
-    await askBeforeHeaders(ctx, project, file, planned);
+    const records = await listEnvironmentRecords(ctx, project.id);
+    refusePrivate(addressesToWrite(planned, records), ctx.config.appUrl);
+    askBeforeWrites(ctx, project, file, planned, records);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data = {
       environments: states.map(

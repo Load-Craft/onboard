@@ -25,10 +25,22 @@ A consent is a "yes" to the question you ask, naming what happens. "Fix whatever
 - A step is ✕ with 401 or 403: the login or the accounts are wrong, so check with `data_check_readiness` that the accounts exist on the default environment, and for a login journey that the documentation describes the token endpoint; fix the data or ask the user for the right account file, then run `scenario_check_self` again.
 - A step is ✕ for another cause, or the AI repair was refused: quote the failing request and the response, say that the scenario is not ready and stop; do not run `scenario_check_self` in a loop.
 - The check says the flow has no step that ends the journey: build the flow again with `flows_generate_from_endpoints` under another name, or from a description or a recording, and do not run the test on it.
-- The check says the target is unreachable, or `project_check_env` shows an environment as unreachable or blocked: ask the user whether the application runs there and whether LoadCraft can reach its address, correct the address with them and call `project_save_env` again; run no test and create no accounts on it meanwhile.
+- The check says the target is unreachable, or `project_check_env` shows an environment as unreachable or blocked: ask the user whether the application runs there and whether LoadCraft can reach its address (for a local or private one, section 1a of [step-02-project.md](step-02-project.md)), correct the address with them as **Repair a stored address** below says and call `project_save_env` again; run no test and create no accounts on it meanwhile.
 - `project_apply_setup` counts documented operations as missing on the default environment: it runs other code than the documentation describes, so compare the versions of section 2 of [step-02-project.md](step-02-project.md), say so, and offer `project_import_docs` only after a yes; do not build flows from a document you know is stale.
 - The check was not admitted or was skipped because the default environment is protected: say that the scenario is unchecked and let the user decide; do not make another environment the default yourself.
 - The result says that LoadCraft could not judge the thresholds ("SLA NOT JUDGED" with a refusal), or an artifact of the run is missing: this is a problem on the LoadCraft side, so tell the user what the result says and do not repair it, and do not read the numbers as a pass or a fail.
+
+## Private or local environment (step 2)
+
+The normal path keeps this from happening: section 1a of [step-02-project.md](step-02-project.md) settles the address before `project_create`. These cases are for what got through anyway.
+
+- `project_create` or `project_save_env` refuses with `env_address_private`: the instance is local. Do not add `private_address` on your own: go through section 1a, and repeat the call with `private_address: "instance_allows"` only after the user confirmed the setting; otherwise repeat it with the address the user chose (a tunnel, another environment).
+- `env_address_private_remote_instance`: the instance is remote and will not reach the address with any setting. Offer a tunnel the user runs or another environment (section 1a, step 3).
+- `env_address_container_host`: store the `localhost` address the error names instead; it is local, so section 1a applies.
+- `env_address_link_local`: no setting lifts it; ask the user for another address of the application.
+- `project_check_env` shows `blocked` on an address the user confirmed: the backend does not run with `BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1` yet (not restarted, or set in another process). Tell the user, wait for their word, and call `project_check_env` again; nothing in the project needs to change.
+
+**Repair a stored address** (an environment already saved with an address LoadCraft cannot reach; a repair, not the way to set up). Once the user gave the reachable address, call `project_save_env` with that environment, the new `api` (and `frontend`), `change_address: true`, and `private_address: "instance_allows"` only when the new address is local and the user confirmed the setting. The server asks the user in the dialog of the client, naming the environment, the stored and the new address; a no saves nothing (`[consent_missing]`), so do not repeat the call on your own. Then call `project_check_env` again. When the call is refused or the user prefers it, they change the address in the environment settings in LoadCraft.
 
 ## Flows (step 3)
 

@@ -72,6 +72,11 @@ export interface SavedEnvironment extends EnvironmentRole {
   readonly protectionSet?: boolean;
   /** Fixed headers requested for the environment: the header and the variable it comes from. */
   readonly headers?: readonly { readonly name: string; readonly variable: string }[];
+  /** Addresses this call replaced (`change_address`), as LoadCraft now stores them. */
+  readonly addressChanged?: readonly {
+    readonly field: 'api' | 'frontend';
+    readonly address: string;
+  }[];
   readonly differs?: readonly EnvironmentDiff[];
 }
 
@@ -532,6 +537,19 @@ function protectionLines(environments: readonly SavedEnvironment[], t: Translato
     );
 }
 
+/** One line per address this call replaced. */
+function addressLines(environments: readonly SavedEnvironment[], t: Translator): string[] {
+  return environments.flatMap((item) =>
+    (item.addressChanged ?? []).map((change) =>
+      t('initProject.env.addressChanged', {
+        name: inline(item.name),
+        field: t(`initProject.field.${change.field}`),
+        address: inline(change.address),
+      }),
+    ),
+  );
+}
+
 /**
  * One warning per field where LoadCraft keeps a value other than the one requested. A protection
  * the request would loosen is kept, and the line says where a person removes it.
@@ -553,7 +571,7 @@ function differenceLines(environments: readonly SavedEnvironment[], t: Translato
         );
       }
       return wrap(
-        t('initProject.env.differs', {
+        t(diff.field === 'limit' ? 'initProject.env.differs' : 'initProject.env.addressDiffers', {
           name: inline(item.name),
           field: t(`initProject.field.${diff.field}`),
           current,
@@ -577,6 +595,7 @@ export function renderSaveEnv(data: SaveEnvData, t: Translator): string {
   return [
     ...environmentLines(data.environments, t),
     ...protectionLines(data.environments, t),
+    ...addressLines(data.environments, t),
     ...differenceLines(data.environments, t),
   ].join('\n');
 }
