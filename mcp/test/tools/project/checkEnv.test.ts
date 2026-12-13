@@ -43,6 +43,7 @@ interface Environment {
   readonly frontend?: string;
   readonly default?: boolean;
   readonly limit?: readonly number[];
+  readonly private_address?: 'instance_allows';
 }
 
 const SHOP_ENVIRONMENTS: readonly Environment[] = [
@@ -52,10 +53,23 @@ const SHOP_ENVIRONMENTS: readonly Environment[] = [
   { name: 'prod', api: 'api.example.com', frontend: 'example.com', limit: [20, 5] },
 ];
 
-/** A local and a private environment: LoadCraft refuses both addresses. */
+/**
+ * A local and a private environment: LoadCraft refuses both addresses. The tools refuse them too
+ * unless the call carries the opt-in; with it they are saved, and the backend's probe stays the verdict.
+ */
 const PRIVATE: readonly Environment[] = [
-  { name: 'local', api: 'http://localhost:8080', default: true },
-  { name: 'vpn', api: 'http://10.1.2.3', frontend: 'https://shop.invalid' },
+  {
+    name: 'local',
+    api: 'http://localhost:8080',
+    default: true,
+    private_address: 'instance_allows',
+  },
+  {
+    name: 'vpn',
+    api: 'http://10.1.2.3',
+    frontend: 'https://shop.invalid',
+    private_address: 'instance_allows',
+  },
 ];
 
 function worldAt(stage: 'empty' | 'project') {
@@ -102,6 +116,7 @@ async function withEnvironments(r: ToolRig, environments: readonly Environment[]
         name: first.name,
         api: first.api,
         ...(first.frontend === undefined ? {} : { frontend: first.frontend }),
+        ...(first.private_address === undefined ? {} : { private_address: first.private_address }),
       },
     }),
   );
@@ -420,7 +435,7 @@ describe('project_check_env', () => {
       const r = await rig(locale);
       await withEnvironments(r, [
         ...SHOP_ENVIRONMENTS,
-        { name: 'local', api: 'http://localhost:8080' },
+        { name: 'local', api: 'http://localhost:8080', private_address: 'instance_allows' },
       ]);
       const { text } = await check(r);
       await expect(text).toMatchFileSnapshot(`__snapshots__/projectCheckEnv.blocked.${locale}.txt`);

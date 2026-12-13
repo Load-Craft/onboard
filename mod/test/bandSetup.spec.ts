@@ -516,13 +516,13 @@ describe('the row at each width', () => {
 
   it('155: the whole row, in Polish', () => {
     expect(draw(state, 155)).toBe(
-      'LoadCraft  demo-app · staging   ✓ Źródło API  ✓ Środowisko  ✓ Profil  ● Flowy  ○ Scenariusz  ○ Dane   ⚠ 2 ostrzeżenia   → powiedz: „zbuduj flowy”',
+      'demo-app · staging   ✓ Źródło API  ✓ Środowisko  ✓ Profil  ● Flowy  ○ Scenariusz  ○ Dane   ⚠ 2 ostrzeżenia   → powiedz: „zbuduj flowy”',
     );
   });
 
   it('155: the same in English', () => {
     expect(draw(state, 155, 'en')).toBe(
-      'LoadCraft  demo-app · staging   ✓ API source  ✓ Environment  ✓ Profile  ● Flows  ○ Scenario  ○ Data   ⚠ 2 warnings   → say: “build the flows”',
+      'demo-app · staging   ✓ API source  ✓ Environment  ✓ Profile  ● Flows  ○ Scenario  ○ Data   ⚠ 2 warnings   → say: “build the flows”',
     );
   });
 
@@ -563,7 +563,9 @@ describe('the row at each width', () => {
   it('gives way in the order of the design: every width gives a form that is a cut of a wider one', () => {
     const forms = new Set<string>();
     for (let width = 160; width >= 35; width -= 1) forms.add(draw(state, width));
-    expect([...forms].length).toBeGreaterThanOrEqual(8);
+    // The title is gone from the row (the line above the band carries it): one form fewer than before.
+    expect([...forms].length).toBeGreaterThanOrEqual(7);
+    expect([...forms].some((form) => form.includes('LoadCraft'))).toBe(false);
     const sizes = [...forms].map(size);
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
   });
@@ -598,7 +600,7 @@ describe('the row at each width', () => {
   it('without a project: the step names, the empty project and what to say', () => {
     const unbound = stateOf({ hint: 'unbound' });
     expect(draw(unbound, 155)).toBe(
-      'LoadCraft  (brak projektu)   ● Projekt  ○ Źródło API  ○ Środowisko  ○ Profil  ○ Flowy  ○ Scenariusz  ○ Dane   → powiedz: „utwórz projekt”',
+      '(brak projektu)   ● Projekt  ○ Źródło API  ○ Środowisko  ○ Profil  ○ Flowy  ○ Scenariusz  ○ Dane   → powiedz: „utwórz projekt”',
     );
     expect(draw(unbound, 72)).toBe(
       '(brak projektu)  ● Projekt  ○ 6 dalej  → powiedz: „utwórz projekt”',
@@ -628,13 +630,14 @@ describe('how it is drawn', () => {
   const state = stateOf(AT_FLOWS_WARNED);
   const tree = setupTree(state, 'pl', 155);
 
-  it('is one Text that cuts at the end, in a Box row', () => {
+  it('is one Text that cuts at the end, then the phrase as a press, in a Box row', () => {
     expect(tree?.type).toBe('Box');
     expect(tree?.props).toEqual({ flexDirection: 'row' });
-    expect(tree?.children).toHaveLength(1);
+    expect(tree?.children).toHaveLength(2);
     expect((tree?.children?.[0] as Tree).props).toEqual({
       wrap: 'truncate-end',
     });
+    expect((tree?.children?.[1] as Tree).type).toBe('Phrase');
   });
 
   it('marks the current step in reverse video, the done ones in the accent, the coming ones dim', () => {
@@ -649,21 +652,17 @@ describe('how it is drawn', () => {
     expect(all.find((run) => run.text === '○ Dane')?.props).toEqual({
       dimColor: true,
     });
-    expect(all.find((run) => run.text === 'LoadCraft')?.props).toEqual({
-      color: ACCENT,
-      weight: 'bold',
-    });
+    expect(all.find((run) => run.text === 'LoadCraft')).toBeUndefined();
     expect(all.find((run) => run.text.startsWith('⚠ 2'))?.props).toEqual({
       color: 'warning',
     });
   });
 
-  it('writes the phrase in bold inside a dim hint', () => {
-    const all = runs(tree);
-    expect(all.find((run) => run.text === '„zbuduj flowy”')?.props).toEqual({
-      dimColor: true,
-      weight: 'bold',
-    });
+  it('writes the phrase as a press after a dim hint: its label quoted, what it puts in the prompt bare', () => {
+    const phrase = tree?.children?.[1] as Tree;
+    expect(phrase.children).toEqual(['„zbuduj flowy”']);
+    expect(phrase.props).toEqual({ dimColor: true, weight: 'bold', fill: 'zbuduj flowy' });
+    expect(runs(tree).find((run) => run.text.startsWith('→ '))?.props).toEqual({ dimColor: true });
   });
 
   it('uses no colour that is neither a theme key nor the accent', () => {

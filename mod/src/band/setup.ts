@@ -12,7 +12,7 @@
 import type { Translator } from '../../../mcp/src/context.js';
 import { bandTexts, type Locale } from '../i18n.js';
 import type { ModState } from '../state/types.js';
-import { ACCENT, type Tree } from '../view/band.js';
+import { ACCENT, phraseRow, type Tree } from '../view/band.js';
 import { short } from '../view/tree.js';
 
 export type SetupStepId =
@@ -142,7 +142,6 @@ export function setupWarnings(state: ModState): string[] {
 
 /** How much of the row is written: one entry of the list of forms the row gives way through. */
 interface Form {
-  readonly title: boolean;
   readonly steps: 'names' | 'counts' | 'current';
   readonly warning: 'long' | 'short' | 'none';
   readonly hint: 'long' | 'short';
@@ -155,7 +154,6 @@ interface Form {
 }
 
 const WIDEST: Form = {
-  title: true,
   steps: 'names',
   warning: 'long',
   hint: 'long',
@@ -166,14 +164,13 @@ const WIDEST: Form = {
 };
 
 /**
- * From the widest form to the narrowest, each one a cut of the one before: the title; the names of
+ * From the widest form to the narrowest, each one a cut of the one before: the names of
  * the steps (done ones counted, coming ones counted); the words of the hint; the words of the
  * warning; the name of the environment, then of the project; the counts; the warning; the project
  * and the environment but for the mark of a protected one.
  */
 const FORMS: readonly Form[] = (() => {
-  const second = { ...WIDEST, title: false };
-  const third = { ...second, steps: 'counts', gap: 2 } as const;
+  const third = { ...WIDEST, steps: 'counts', gap: 2 } as const;
   const fourth = { ...third, hint: 'short' } as const;
   const fifth = { ...fourth, warning: 'short' } as const;
   const sixth = { ...fifth, environment: ENVIRONMENT_SHORT } as const;
@@ -181,16 +178,17 @@ const FORMS: readonly Form[] = (() => {
   const eighth = { ...seventh, steps: 'current' } as const;
   const ninth = { ...eighth, warning: 'none' } as const;
   const tenth = { ...ninth, scope: 'mark' } as const;
-  return [WIDEST, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth];
+  return [WIDEST, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth];
 })();
 
 type Style = Readonly<Record<string, string | number | boolean>>;
 interface Piece {
   readonly text: string;
   readonly style: Style;
+  /** The phrase a press of this piece puts in the prompt: the piece is drawn as a press (`phraseRow`). */
+  readonly fill?: string;
 }
 
-const TITLE: Style = { color: ACCENT, weight: 'bold' };
 const LABEL: Style = { color: 'inactive' };
 const GUARDED: Style = { color: 'error', weight: 'bold' };
 const DONE: Style = { color: ACCENT };
@@ -204,15 +202,13 @@ const size = (text: string): number => [...text].length;
 
 /** A group of the row: pieces that are written together; `kind` tells how far it stands from the one before. */
 interface Group {
-  readonly kind: 'title' | 'scope' | 'step' | 'warning' | 'hint';
+  readonly kind: 'scope' | 'step' | 'warning' | 'hint';
   readonly pieces: readonly Piece[];
 }
 
-/** Spaces before `group` when `before` stands left of it: two after the title and between steps, else the form's. */
+/** Spaces before `group` when `before` stands left of it: two between steps, else the form's. */
 function gapBefore(before: Group, group: Group, form: Form): number {
-  return before.kind === 'title' || (before.kind === 'step' && group.kind === 'step')
-    ? 2
-    : form.gap;
+  return before.kind === 'step' && group.kind === 'step' ? 2 : form.gap;
 }
 
 /** Columns the groups take, with the spaces between them. */
@@ -227,12 +223,6 @@ function widthOf(parts: readonly Group[], form: Form): number {
 /** The pieces of one form, as the groups of the row: each group is written apart from the next. */
 function groups(state: ModState, steps: readonly SetupStep[], t: Translator, form: Form): Group[] {
   const result: Group[] = [];
-  if (form.title)
-    result.push({
-      kind: 'title',
-      pieces: [{ text: 'LoadCraft', style: TITLE }],
-    });
-
   const guarded = state.environment?.protected === true;
   const scope: Piece[] = [];
   if (state.hint === 'unbound' || state.project === undefined) {
@@ -307,6 +297,7 @@ function groups(state: ModState, steps: readonly SetupStep[], t: Translator, for
             text: t(`band.setup.phrase.${phrase}`),
           }),
           style: PHRASE,
+          fill: t(`band.setup.phrase.${phrase}`),
         },
       ],
     });
@@ -331,16 +322,17 @@ export function setupTree(state: ModState, locale: Locale, width: number): Tree 
     drawn.find(({ form, parts }) => widthOf(parts, form) <= width) ?? drawn[drawn.length - 1];
   if (chosen === undefined) return undefined;
   const nodes: (Tree | string)[] = [];
+  let phrase: Parameters<typeof phraseRow>[1];
   chosen.parts.forEach((group, index) => {
     const before = chosen.parts[index - 1];
     if (before !== undefined) nodes.push(' '.repeat(gapBefore(before, group, chosen.form)));
-    group.pieces.forEach((piece) =>
-      nodes.push({ type: 'Text', props: piece.style, children: [piece.text] }),
-    );
+    group.pieces.forEach((piece) => {
+      if (piece.fill === undefined) {
+        nodes.push({ type: 'Text', props: piece.style, children: [piece.text] });
+      } else {
+        phrase = { label: piece.text, fill: piece.fill, style: piece.style };
+      }
+    });
   });
-  return {
-    type: 'Box',
-    props: { flexDirection: 'row' },
-    children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: nodes }],
-  };
+  return phraseRow(nodes, phrase);
 }
