@@ -1373,6 +1373,9 @@ export const pl: Dictionary = {
   'initProject.connection.next':
     '→ LoadCraft nie dosięgnął adresu powyżej: sprawdź go z użytkownikiem i popraw (adres zablokowany jest prywatny, więc LoadCraft go nie dosięgnie), potem popraw go w ustawieniach środowiska w LoadCraft (project_save_env dodaje środowiska, nigdy nie zmienia adresu istniejącego) i wywołaj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym środowisku testu ani nie zakładaj kont.',
   'initProject.status.other': '{status}',
+  'initProject.env.addressChanged': '{name}: {field} zmieniony na {address}',
+  'initProject.env.addressDiffers':
+    'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true przy nim (użytkownik potwierdza w oknie dialogowym)',
   'initProject.env.differs':
     'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian',
   'project_connect_telemetry.question':
@@ -1387,6 +1390,9 @@ export const pl: Dictionary = {
     'Zapisać te stałe nagłówki? LoadCraft wyśle wartość każdego, odczytaną z {file}, w każdym żądaniu na adres jego środowiska:',
   'project_save_env.question.environment': '{environment} ({address}): {headers}',
   'project_save_env.question.header': '{name} z {variable}',
+  'project_save_env.question.addresses':
+    'Zmienić adres tych środowisk? Od teraz LoadCraft wysyła każdy test, sprawdzenie i stały nagłówek każdego z nich na nowy adres:',
+  'project_save_env.question.address': '{environment} {field}: {current} → {requested}',
   'initProject.env.none': 'brak',
   'initProject.env.protectionSet': '{name}: ochrona ustawiona ({limit})',
   'initProject.env.protectionKept':
@@ -1438,6 +1444,26 @@ export const pl: Dictionary = {
     'Na środowisku „{environment}” nie ustawiono żądanego limitu i ochrony: zapis się nie udał albo LoadCraft go nie pokazuje. Środowisko może być niechronione.',
   'error.init_project_environment_not_protected.hint':
     'Nie uruchamiaj na nim testów. Ustaw limit w ustawieniach środowiska w LoadCraft (albo poproś o to użytkownika), potem sprawdź przez process_get_status.',
+  'error.env_address_not_changed.message':
+    'LoadCraft nie zapisał nowego adresu środowiska „{environment}”: zapis się nie udał albo LoadCraft go nie pokazuje.',
+  'error.env_address_not_changed.hint':
+    'Uruchom project_get_envs, żeby zobaczyć zapisany adres; popraw go w ustawieniach środowiska w LoadCraft (albo poproś o to użytkownika), potem uruchom project_check_env.',
+  'error.env_address_private.message':
+    'Adres {field} środowiska „{environment}” ({address}) jest adresem lokalnym albo prywatnym: LoadCraft osiągnie go tylko wtedy, gdy instancja ({instance}) działa z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Nic nie zapisano.',
+  'error.env_address_private.hint':
+    'Przejdź procedurę dla środowiska lokalnego (loadcraft-test, troubleshooting): zapytaj użytkownika, czy backend LoadCraft działa z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1 (ustawienie go i restart backendu to jego decyzja). Gdy potwierdzi, powtórz wywołanie z private_address: "instance_allows" przy tym środowisku, potem uruchom project_check_env. W przeciwnym razie użyj adresu osiągalnego dla LoadCraft: innego środowiska albo tunelu, który uruchamia użytkownik.',
+  'error.env_address_private_remote_instance.message':
+    'Adres {field} środowiska „{environment}” ({address}) jest adresem lokalnym albo prywatnym, a instancja LoadCraft ({instance}) nie działa na tym komputerze: nie osiągnie tego adresu. Nic nie zapisano.',
+  'error.env_address_private_remote_instance.hint':
+    'Użyj adresu osiągalnego z internetu: innego środowiska albo publicznego tunelu do aplikacji, który uruchamia użytkownik (wystawia aplikację na zewnątrz; sprawdź CORS i dozwolone hosty). private_address: "instance_allows" jest tylko dla instancji self-hosted w tej samej sieci, działającej z BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1, po potwierdzeniu przez użytkownika.',
+  'error.env_address_link_local.message':
+    'Adres {field} środowiska „{environment}” ({address}) jest adresem link-local: LoadCraft nie osiągnie go przy żadnym ustawieniu. Nic nie zapisano.',
+  'error.env_address_link_local.hint':
+    'Poproś użytkownika o inny adres aplikacji (localhost na komputerze z LoadCraft, adres w sieci prywatnej albo publiczny).',
+  'error.env_address_container_host.message':
+    'Adres {field} środowiska „{environment}” ({address}) używa host.docker.internal, który działa tylko wewnątrz kontenera; LoadCraft nie zapisze takiego adresu. Nic nie zapisano.',
+  'error.env_address_container_host.hint':
+    'Zapisz zamiast niego {localhost} (adres widziany z komputera, na którym działa LoadCraft): lokalny test sam przełoży go na sieć kontenera. To adres lokalny, więc przejdź procedurę dla środowiska lokalnego.',
   'error.init_project_address_invalid.message':
     'Adres {field} środowiska „{environment}” nie jest poprawnym adresem http(s).',
   'error.init_project_address_invalid.hint':

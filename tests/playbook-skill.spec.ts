@@ -187,6 +187,7 @@ const PANEL_IDS = [
   "generate-docs",
   "protect-environments",
   "shared-environment",
+  "local-environment",
   "choose-environment",
   "refresh-docs",
   "flow-method",
@@ -271,7 +272,7 @@ describe("PanelsCatalogTestCase", () => {
     panels = loadPanels();
   });
 
-  it("catalog lists exactly the sixteen panels", () => {
+  it("catalog lists exactly the seventeen panels", () => {
     expect(Object.keys(panels)).toEqual(PANEL_IDS);
   });
 

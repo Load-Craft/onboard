@@ -4521,7 +4521,7 @@
     {
       "name": "project_create",
       "title": "Create a LoadCraft project",
-      "description": "Create a project, or adopt the one with the same name, and bind this workspace to it: finds the LoadCraft project with this exact name or creates it (owned by the user of the API token) with its default environment, and binds this repository to it (loadcraft/project.json). Safe to repeat: nothing is created twice. The description is the overview text, else the plain description. Then save every environment with project_save_env.",
+      "description": "Create a project, or adopt the one with the same name, and bind this workspace to it: finds the LoadCraft project with this exact name or creates it (owned by the user of the API token) with its default environment, and binds this repository to it (loadcraft/project.json). Safe to repeat: nothing is created twice. The description is the overview text, else the plain description. Give the address LoadCraft will reach: a local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before the project is created unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Then save every environment with project_save_env and confirm the connection with project_check_env.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4559,6 +4559,11 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 500
+              },
+              "private_address": {
+                "description": "Only for a local or private address (localhost, 127.x, 10.x, 172.16-31.x, 192.168.x, a .local name): set it after the user confirmed that the LoadCraft instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Without it such an address is refused before anything is written; link-local and host.docker.internal are refused with it too.",
+                "type": "string",
+                "const": "instance_allows"
               }
             },
             "required": [
@@ -5089,7 +5094,7 @@
     {
       "name": "project_save_env",
       "title": "Save the environments of a LoadCraft project",
-      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection, never changes the address of an existing environment (differences are reported) and never deletes anything. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes in the dialog of the client. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5158,6 +5163,16 @@
                     ],
                     "additionalProperties": false
                   }
+                },
+                "private_address": {
+                  "description": "Only for a local or private address (localhost, 127.x, 10.x, 172.16-31.x, 192.168.x, a .local name): set it after the user confirmed that the LoadCraft instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Without it such an address is refused before anything is written; link-local and host.docker.internal are refused with it too.",
+                  "type": "string",
+                  "const": "instance_allows"
+                },
+                "change_address": {
+                  "description": "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes in the dialog of the client (old and new address shown). Without it a different address is only reported.",
+                  "type": "boolean",
+                  "const": true
                 }
               },
               "required": [

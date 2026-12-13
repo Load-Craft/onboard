@@ -1,13 +1,16 @@
 // `project_save_env`: the environments of the bound project with their load limits, fixed headers
 // and the default. Missing environments are created in the order of the request; an existing one
 // is compared, and only its protection is tightened to the requested limit and its fixed headers
-// set (addresses and a looser protection are never changed, only reported). Safe to repeat: an
-// environment is never created twice, and a duplicated one cannot be repaired through the API.
+// set (a looser protection is never applied; a different address only with `change_address`, the
+// repair of an address LoadCraft cannot reach, after the person's yes; otherwise both are
+// reported). A local or private address is refused before anything is written unless the call
+// carries the opt-in. Safe to repeat: an environment is never created twice, and a duplicated one
+// cannot be repaired through the API.
 
 import type { ToolContext } from '../../context.js';
 import * as z from 'zod';
 
-import { listEnvironmentRecords } from '../../api/environments.js';
+import { listEnvironmentRecords, type EnvironmentRecord } from '../../api/environments.js';
 import { getCompat } from '../../api/status.js';
 import { confirmOnce } from '../../consent/ask.js';
 import { ToolError } from '../../errors.js';
@@ -22,7 +25,10 @@ import {
 import { createResolver } from '../../resolve/handles.js';
 import type { ProcessUpdateInput } from '../../workspace/reducer.js';
 import { PROJECT_SAVE_ENV } from './meta.generated.js';
+import { refusePrivate } from './privateAddress.js';
 import {
+  addressChanges,
+  addressesToWrite,
   ensureEnvironments,
   environmentInput,
   planEnvironments,
@@ -36,7 +42,7 @@ import { content } from '../moduleCall.js';
 /** Said when the call carries a field the tool does not know. */
 const INPUT_HINT =
   'send only environments and env_file; an environment takes name, api, frontend, default, ' +
-  'limit and headers';
+  'limit, headers, private_address and change_address';
 
 const input = strictFields(INPUT_HINT, {
   environments: z
@@ -69,42 +75,67 @@ function originOf(address: string): string {
 }
 
 /**
- * A fixed header whose value comes from the env file is sent by LoadCraft to its environment's address, in
- * every request (a new environment's address is the call's; an existing one keeps its stored address): the model chose both, so the person says yes first, in the dialog of
- * the client. The question lists each environment that gets such a header (its name and the origin of its
- * API address) with each header and the key of the env file it comes from, never a value. It is asked
- * before anything is written: a no, a closed dialog or a client that cannot ask saves nothing at all.
+ * Two writes go to an address the model chose, so the person says yes first, in the dialog of the
+ * client, in one question: a stored address `change_address` replaces (each environment, its field,
+ * the stored and the new address), and a fixed header whose value comes from the env file, which
+ * LoadCraft sends in every request to its environment's address (each environment with the origin
+ * of the API address the header will go to, each header and the key of the env file, never a
+ * value). It is asked before anything is written: a no, a closed dialog or a client that cannot ask
+ * saves nothing at all.
  */
-async function askBeforeHeaders(
+function askBeforeWrites(
   ctx: ToolContext,
   project: { readonly id: string },
   file: string,
   planned: readonly PlannedEnvironment[],
-): Promise<void> {
-  const withHeaders = planned.filter((environment) => environment.headerRefs.length > 0);
-  if (withHeaders.length === 0) return;
-  // An environment that exists keeps its stored address (a different one is only reported), so its
-  // header goes there: the question names that address, never the one the call wrote for it.
-  const stored = new Map(
-    (await listEnvironmentRecords(ctx, project.id)).map((record) => [record.name, record.baseUrl]),
-  );
-  const lines = withHeaders.map((environment) =>
-    ctx.t('project_save_env.question.environment', {
-      environment: content(ctx, environment.name, MAX_LABEL),
-      address: content(
-        ctx,
-        originOf(stored.get(environment.name) ?? environment.baseUrl),
-        MAX_LABEL,
-      ),
-      headers: environment.headerRefs
-        .map((ref) => ctx.t('project_save_env.question.header', ref))
-        .join(', '),
-    }),
-  );
+  records: readonly EnvironmentRecord[],
+): void {
+  const stored = new Map(records.map((record) => [record.name, record]));
+  const shown = (address: string | null): string =>
+    address === null ? ctx.t('initProject.env.none') : content(ctx, address, MAX_LABEL);
+  const moves = planned.flatMap((environment) => {
+    const record = stored.get(environment.name);
+    return record === undefined
+      ? []
+      : addressChanges(record, environment).map((change) =>
+          ctx.t('project_save_env.question.address', {
+            environment: content(ctx, environment.name, MAX_LABEL),
+            field: ctx.t(`initProject.field.${change.field}`),
+            current: shown(change.current),
+            requested: shown(change.requested),
+          }),
+        );
+  });
+  // A stored environment keeps its stored API address unless this call replaces it: its header
+  // goes to the address it will have, and that is the one the question names.
+  const target = (environment: PlannedEnvironment): string => {
+    const record = stored.get(environment.name);
+    if (record === undefined) return environment.baseUrl;
+    const moved = addressChanges(record, environment).some((change) => change.field === 'api');
+    return moved ? environment.baseUrl : record.baseUrl;
+  };
+  const headers = planned
+    .filter((environment) => environment.headerRefs.length > 0)
+    .map((environment) =>
+      ctx.t('project_save_env.question.environment', {
+        environment: content(ctx, environment.name, MAX_LABEL),
+        address: content(ctx, originOf(target(environment)), MAX_LABEL),
+        headers: environment.headerRefs
+          .map((ref) => ctx.t('project_save_env.question.header', ref))
+          .join(', '),
+      }),
+    );
+  if (moves.length === 0 && headers.length === 0) return;
   const question = ctx.secrets.scrub(
-    [ctx.t('project_save_env.question', { file: content(ctx, file, MAX_LABEL) }), ...lines].join(
-      '\n',
-    ),
+    [
+      ...(moves.length === 0 ? [] : [ctx.t('project_save_env.question.addresses'), ...moves]),
+      ...(headers.length === 0
+        ? []
+        : [
+            ctx.t('project_save_env.question', { file: content(ctx, file, MAX_LABEL) }),
+            ...headers,
+          ]),
+    ].join('\n'),
   );
   const refusal = new ToolError('consent_missing', {
     params: { link: ctx.services.links.projects().url },
@@ -128,6 +159,14 @@ function savedEnvironment(
     ...(state.protectionSet ? { protectionSet: true } : {}),
     ...(hasCaps ? { caps: record.caps } : {}),
     ...(headers.length === 0 ? {} : { headers }),
+    ...(state.addressChanged.length === 0
+      ? {}
+      : {
+          addressChanged: state.addressChanged.map((change) => ({
+            field: change.field,
+            address: content(ctx, change.requested, MAX_LABEL),
+          })),
+        }),
     ...(state.differs.length === 0 ? {} : { differs: state.differs }),
   };
 }
@@ -154,8 +193,13 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     'read from an env file) and make one the default: adds the missing environments (a limit ' +
     'makes an environment protected) and marks the default. Safe to repeat: nothing is created ' +
     'twice. It tightens the protection of an environment to the requested limit, but never ' +
-    'loosens a protection, never changes the address of an existing environment (differences ' +
-    'are reported) and never deletes anything. When the documentation requires a fixed header ' +
+    'loosens a protection and never deletes anything. A different address of an existing ' +
+    'environment is only reported; change_address: true replaces it (repair only, for an ' +
+    'address LoadCraft cannot reach), after the user says yes in the dialog of the client. A ' +
+    'local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before ' +
+    'anything is written unless the environment carries private_address: "instance_allows", ' +
+    'set only after the user confirmed the instance runs with ' +
+    'BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header ' +
     'in every request (an API key) or the connection test answers 400 or 401 without one, an ' +
     'environment takes headers: [{ name, from_env }]: the name of the header and the name of ' +
     'the variable in the env file (env_file, default .env) that holds its value. Ask the user ' +
@@ -178,7 +222,10 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     const planned = await withHeaderValues(ctx, file, named);
     await getCompat(ctx);
     const project = await createResolver(ctx).project();
-    await askBeforeHeaders(ctx, project, file, planned);
+    const records = await listEnvironmentRecords(ctx, project.id);
+    // Before any question or write: an address LoadCraft cannot reach makes a dead environment.
+    refusePrivate(addressesToWrite(planned, records), ctx.config.appUrl);
+    askBeforeWrites(ctx, project, file, planned, records);
     const states = await ensureEnvironments(ctx, project.id, planned);
     const data: SaveEnvData = {
       environments: states.map((state, index) =>

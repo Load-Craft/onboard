@@ -340,7 +340,8 @@ export function registerProjectRoutes(fake: Fake): void {
   );
 
   // Update as the backend does it: only the fields the request carries change; the fake
-  // models the two this client sends, the protection flag and the workload caps.
+  // models those this client sends: the protection flag and the workload caps, the fixed
+  // headers, and the addresses (the repair of an address with `change_address`).
   fake.route(
     'PUT',
     '/api/v1/projects/{project_id}/environments/{environment_id}',
@@ -350,6 +351,8 @@ export function registerProjectRoutes(fake: Fake): void {
       refuseMask(body);
       const found = requireEnvironment(store, projectId, id);
       const updated = environments(store).update(found.id, {
+        ...(body.base_url == null ? {} : { base_url: body.base_url }),
+        ...(body.frontend_url == null ? {} : { frontend_url: body.frontend_url }),
         ...(body.protected == null ? {} : { protected: body.protected }),
         ...(body.workload_caps == null ? {} : { workload_caps: body.workload_caps }),
         ...(body.default_headers == null

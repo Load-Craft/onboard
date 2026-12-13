@@ -17,6 +17,7 @@ import {
   MASKED_VALUE,
   protectEnvironment,
   setDefaultEnvironment,
+  setEnvironmentAddress,
   setEnvironmentHeaders,
   type Caps,
   type EnvironmentRecord,
@@ -27,11 +28,13 @@ import type { EnvironmentDiff } from '../../render/views/projectSetup.js';
 import { readEnvValues } from '../../workspace/envFile.js';
 import { settleAll } from '../../http/operation.js';
 import { content } from '../moduleCall.js';
+import { PRIVATE_OPT_IN, type AddressToWrite } from './privateAddress.js';
 
 /** Said when an environment carries a field the tool does not know (`protected`, `limits`, …). */
 const LIMIT_HINT =
   'use limit: [max virtual users, max requests per second] to protect an environment, ' +
-  'headers: [{ name, from_env }] for a fixed header';
+  'headers: [{ name, from_env }] for a fixed header, private_address: "instance_allows" for a ' +
+  'local address the instance reaches, change_address: true to replace a stored address';
 /** Said when a header carries a field the tool does not know (a value written in the call). */
 const HEADER_HINT =
   'a header takes name and from_env only; a header value is never passed in the call: put it ' +
@@ -82,6 +85,17 @@ const headerInput = strictFields(HEADER_HINT, {
     ),
 });
 
+/** The opt-in for a local or private address; shared by `project_create` and `project_save_env`. */
+export const privateAddressInput = z
+  .literal(PRIVATE_OPT_IN)
+  .optional()
+  .describe(
+    'Only for a local or private address (localhost, 127.x, 10.x, 172.16-31.x, 192.168.x, a ' +
+      '.local name): set it after the user confirmed that the LoadCraft instance runs with ' +
+      'BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. Without it such an address is refused before ' +
+      'anything is written; link-local and host.docker.internal are refused with it too.',
+  );
+
 export const environmentInput = strictFields(LIMIT_HINT, {
   name: z.string().trim().min(1).max(100).describe('Environment name, unique in the project.'),
   api: z
@@ -122,6 +136,16 @@ export const environmentInput = strictFields(LIMIT_HINT, {
         'it. Each is { name, from_env: VARIABLE }. Ask the user for the variable name, never for ' +
         'the value. The call sets the headers of the environment to these (it replaces the set).',
     ),
+  private_address: privateAddressInput,
+  change_address: z
+    .literal(true)
+    .optional()
+    .describe(
+      'Repair only: the environment exists and its stored API or frontend address is wrong (a ' +
+        'project created with an address LoadCraft cannot reach). Replaces the stored address ' +
+        'with the one given here, after the user says yes in the dialog of the client (old and ' +
+        'new address shown). Without it a different address is only reported.',
+    ),
 });
 
 export type EnvironmentInput = z.infer<typeof environmentInput>;
@@ -140,6 +164,10 @@ export interface PlannedEnvironment {
   readonly headerRefs: readonly { readonly name: string; readonly variable: string }[];
   /** The same with their values, read from the env file (empty until `withHeaderValues`). */
   readonly headers: readonly HeaderToSet[];
+  /** The call carries `private_address: "instance_allows"`: the user confirmed the instance reaches it. */
+  readonly privateOptIn: boolean;
+  /** The call carries `change_address: true`: a stored address that differs is replaced. */
+  readonly changeAddress: boolean;
 }
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
@@ -212,6 +240,8 @@ export function planEnvironments(environments: readonly EnvironmentInput[]): Pla
       ...(maxVu === undefined || maxRps === undefined ? {} : { limit: { maxVu, maxRps } }),
       headerRefs: planHeaders(environment.name, environment.headers ?? []),
       headers: [],
+      privateOptIn: environment.private_address === PRIVATE_OPT_IN,
+      changeAddress: environment.change_address === true,
     };
   });
 }
@@ -323,7 +353,96 @@ export interface EnvironmentState {
   readonly created: boolean;
   /** The protection was set or tightened by this call. */
   readonly protectionSet: boolean;
+  /** The addresses this call replaced (`change_address`), as LoadCraft now stores them. */
+  readonly addressChanged: readonly AddressChange[];
   readonly differs: readonly EnvironmentDiff[];
+}
+
+/** A stored address `change_address` replaces: the field, the stored and the requested address. */
+export interface AddressChange {
+  readonly field: 'api' | 'frontend';
+  readonly current: string | null;
+  readonly requested: string;
+}
+
+/** The addresses of a stored environment the call replaces: only with `change_address`, only those that differ. */
+export function addressChanges(
+  record: EnvironmentRecord,
+  planned: PlannedEnvironment,
+): AddressChange[] {
+  if (!planned.changeAddress) return [];
+  const changes: AddressChange[] = [];
+  if (!sameAddress(record.baseUrl, planned.baseUrl)) {
+    changes.push({ field: 'api', current: record.baseUrl, requested: planned.baseUrl });
+  }
+  if (planned.frontendUrl !== undefined && !sameAddress(record.frontendUrl, planned.frontendUrl)) {
+    changes.push({
+      field: 'frontend',
+      current: record.frontendUrl,
+      requested: planned.frontendUrl,
+    });
+  }
+  return changes;
+}
+
+/**
+ * Every address the call writes: both of a new environment, the replaced ones of a stored one. An
+ * address of a stored environment the call does not replace is not written, so it is not checked.
+ */
+export function addressesToWrite(
+  planned: readonly PlannedEnvironment[],
+  stored: readonly EnvironmentRecord[],
+): AddressToWrite[] {
+  const byName = new Map(stored.map((record) => [record.name, record]));
+  return planned.flatMap((environment) => {
+    const record = byName.get(environment.name);
+    const fields: { field: 'api' | 'frontend'; url: string }[] =
+      record === undefined
+        ? [
+            { field: 'api', url: environment.baseUrl },
+            ...(environment.frontendUrl === undefined
+              ? []
+              : [{ field: 'frontend' as const, url: environment.frontendUrl }]),
+          ]
+        : addressChanges(record, environment).map((change) => ({
+            field: change.field,
+            url: change.requested,
+          }));
+    return fields.map((item) => ({
+      environment: environment.name,
+      ...item,
+      optedIn: environment.privateOptIn,
+    }));
+  });
+}
+
+/**
+ * Replaces the stored addresses `change_address` asks for (the person said yes before this runs).
+ * What the backend answers is checked: an address it did not store is the named error.
+ */
+async function applyAddress(
+  ctx: ToolContext,
+  projectId: string,
+  planned: PlannedEnvironment,
+  state: EnvironmentState,
+): Promise<EnvironmentState> {
+  const changes = addressChanges(state.record, planned);
+  if (changes.length === 0) return state;
+  const api = changes.find((change) => change.field === 'api')?.requested;
+  const frontend = changes.find((change) => change.field === 'frontend')?.requested;
+  const record = await setEnvironmentAddress(ctx, projectId, state.record.id, {
+    ...(api === undefined ? {} : { baseUrl: api }),
+    ...(frontend === undefined ? {} : { frontendUrl: frontend }),
+  });
+  if (addressChanges(record, planned).length > 0) {
+    throw new ToolError('env_address_not_changed', { params: { environment: planned.name } });
+  }
+  return {
+    ...state,
+    record: { ...state.record, baseUrl: record.baseUrl, frontendUrl: record.frontendUrl },
+    addressChanged: changes,
+    differs: differences(record, planned),
+  };
 }
 
 /**
@@ -431,8 +550,8 @@ async function applyHeaders(
 
 /**
  * Missing environments are created in the order of the request; existing ones are compared, and
- * only their protection is tightened to the requested limit (addresses and a looser protection
- * are never changed, only reported). The default moves to the requested one only when another one has it.
+ * only their protection is tightened to the requested limit (a looser protection is never applied,
+ * a different address only with `change_address`, after the person's yes; otherwise both are reported). The default moves to the requested one only when another one has it.
  */
 export async function ensureEnvironments(
   ctx: ToolContext,
@@ -450,15 +569,17 @@ export async function ensureEnvironments(
         record: stored,
         created: false,
         protectionSet: false,
+        addressChanged: [],
         differs: differences(stored, environment),
       };
-      const tightened = await tighten(ctx, projectId, environment, state);
+      const moved = await applyAddress(ctx, projectId, environment, state);
+      const tightened = await tighten(ctx, projectId, environment, moved);
       states.push(await applyHeaders(ctx, projectId, environment, tightened));
       continue;
     }
     const record = await createEnvironment(ctx, projectId, environment);
     checkHeadersStored(record, environment);
-    states.push({ record, created: true, protectionSet: false, differs: [] });
+    states.push({ record, created: true, protectionSet: false, addressChanged: [], differs: [] });
   }
   const defaultName = planned.find((environment) => environment.isDefault)?.name;
   const wanted = states.find((state) => state.record.name === defaultName);
