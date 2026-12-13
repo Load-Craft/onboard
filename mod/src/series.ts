@@ -58,6 +58,12 @@ export type ProgressEvent =
   | { readonly kind: 'snapshot'; readonly snapshot: OperationSnapshot }
   /** The mod gave up reading the operation. */
   | { readonly kind: 'end' }
+  /**
+   * The operation the session state follows now (`undefined`: none). A snapshot is read again only while the
+   * state follows its operation; once it no longer does (the report was read, the status lists the test no
+   * more, another operation took its place) the snapshot would stay as it was last read, mid-run, for good.
+   */
+  | { readonly kind: 'follow'; readonly handle: string | undefined }
   /** A live frame of the test came (`process_watch`): its rate and users now, no new sample of the series. */
   | {
       readonly kind: 'live';
@@ -102,6 +108,10 @@ export function withProgress(progress: ModProgress, event: ProgressEvent): ModPr
       return progress.call === event.call ? withoutCall(progress) : progress;
     case 'end':
       return emptied(progress);
+    case 'follow':
+      return progress.snapshot === undefined || progress.snapshot.operation === event.handle
+        ? progress
+        : emptied(progress);
     case 'snapshot': {
       const { snapshot } = event;
       // A test run, with or without a `run_start` call waiting for it.
