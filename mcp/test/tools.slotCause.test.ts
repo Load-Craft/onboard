@@ -887,7 +887,7 @@ describe('a lost connection is told as passing first (DOKTOR-02)', () => {
   });
 });
 
-describe('a registration slot that a generated key column or a file cannot fill (target-medusa)', () => {
+describe('a registration slot that a generated key column or a file cannot fill', () => {
   const KEY = 'target_key_publishablekey';
   const PATH = `/api/v1/projects/${SHOP_WORLD_IDS.project}/gatling/scenarios/${ZAKUPY}/slots/users/generate-feeder`;
   /** The backend's refusal of a generation that left the key column empty on every row. */
