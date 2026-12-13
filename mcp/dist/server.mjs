@@ -85237,7 +85237,7 @@ async function projectDescription(args, documents) {
   return text13 === "" ? void 0 : text13;
 }
 
-// src/tools/project/privateAddress.ts
+// src/tools/project/privateKind.ts
 import { isIP as isIP2 } from "node:net";
 var PRIVATE_OPT_IN = "instance_allows";
 var LOCAL_SUFFIXES = [".local", ".lan", ".home.arpa", ".internal", ".intranet"];
@@ -85284,6 +85284,8 @@ function instanceIsLocal(appUrl) {
   const kind2 = privateKind(appUrl);
   return kind2 === "loopback" || kind2 === "private";
 }
+
+// src/tools/project/privateAddress.ts
 function localhostOf(url2) {
   const parsed2 = new URL(url2);
   return `${parsed2.protocol}//localhost${parsed2.port === "" ? "" : `:${parsed2.port}`}`;

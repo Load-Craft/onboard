@@ -36,7 +36,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 
 import { ARROW, GAP, INDENT, SET_SEPARATOR } from '../src/render/suggestJourneysLayout.ts';
-import { PRIVATE_OPT_IN, privateKind } from '../src/tools/project/privateAddress.ts';
+import { PRIVATE_OPT_IN, privateKind } from '../src/tools/project/privateKind.ts';
 
 // ---- configuration --------------------------------------------------------------------------
 
