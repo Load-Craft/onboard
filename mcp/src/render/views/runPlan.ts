@@ -11,7 +11,7 @@ import {
 } from '../../profiles/caps.js';
 import type { Profile, ProfileType } from '../../profiles/presets.js';
 import { columns, inline, num, VIEW_WIDTH, visibleWidth, wrap } from '../primitives.js';
-import { slotCause } from '../slotCause.js';
+import { freshFileNote, slotCause } from '../slotCause.js';
 import { slotRef } from '../slotRef.js';
 
 export interface ProfileEntry {
@@ -134,14 +134,14 @@ function dataMarker(entry: ProfileEntry, t: Translator): string[] {
     .filter((slot) => slot.blocking)
     .map(
       (slot) =>
-        slotCause(slot, t) ??
-        (slot.have === null || slot.need === null
-          ? t('profiles.data.slotNone', { label: slotRef(slot.label, slot.slot, t) })
-          : t('profiles.data.slot', {
-              label: slotRef(slot.label, slot.slot, t),
-              have: num(slot.have, t.locale),
-              need: num(slot.need, t.locale),
-            })),
+        (slotCause(slot, t) ??
+          (slot.have === null || slot.need === null
+            ? t('profiles.data.slotNone', { label: slotRef(slot.label, slot.slot, t) })
+            : t('profiles.data.slot', {
+                label: slotRef(slot.label, slot.slot, t),
+                have: num(slot.have, t.locale),
+                need: num(slot.need, t.locale),
+              }))) + freshFileNote(slot, t),
     );
   if (short.length === 0) {
     return [t('profiles.data.refused', { reason: inline(entry.data.refusal ?? '—') })];

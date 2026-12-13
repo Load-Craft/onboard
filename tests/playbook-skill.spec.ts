@@ -2764,6 +2764,21 @@ describe("ProvisionAccountsTestCase", () => {
     );
   });
 
+  it("a slot of new identities is never offered a file, and its way on is the fix's", () => {
+    expect(step).toMatch(
+      /Such a slot reads only rows LoadCraft generated: a CSV file counts as accounts that already exist and is never read for it, so never offer one/,
+    );
+    expect(step).toMatch(
+      /a `target_key_<scheme>` column is the key of a security scheme[^.]*fixed header first[^.]*`scenario_regenerate` keeps that column/,
+    );
+    expect(step).toMatch(
+      /When the slot still blocks, tell the user it needs a change in LoadCraft/,
+    );
+    expect(step).toMatch(
+      /## 4a\.[^\n]*\n\nThis section is for a slot of accounts that sign in\. A slot of new identities for sign-up never reads a file/,
+    );
+  });
+
   it("the data hub is asked only for a slot without a way and after a yes to its card", () => {
     expect(step).toMatch(
       /When a slot of plain data has neither a listed call nor a file named in its fix[^.]*, or the user wants the data hub's proposals, call `data_suggest_actions` with `scenario`/,

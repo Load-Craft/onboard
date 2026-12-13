@@ -289,6 +289,10 @@ export const pl: Dictionary = {
   'data.cause.identity': ' · {identity}',
   'data.cause.regenerate':
     ' · wygeneruj na nowo zbiór „{dataset}” (id {id}): data_create_dataset ze scenario i slot robi nowe wiersze, albo wczytaj plik CSV z niezużytymi wartościami przez file i slot',
+  'data.cause.regenerate.fresh':
+    ' · wygeneruj na nowo zbiór „{dataset}” (id {id}): data_create_dataset ze scenario i slot robi nowe tożsamości; slot rejestracji nigdy nie czyta pliku',
+  'data.cause.freshFile':
+    ' · slot rejestracji czyta tylko wiersze zrobione przez LoadCraft, nigdy plik: jeśli „{dataset}” to podany plik, nie jest czytany (data_check_readiness podaje dalszą drogę)',
   'data.identity.fresh': 'nowe tożsamości do rejestracji (każda użyta raz)',
   'data.exclusive': 'wyłączne',
   'data.state.bound': 'przypięty',
@@ -315,6 +319,19 @@ export const pl: Dictionary = {
   'data.fix.data_from_file.secret_columns':
     'ma kolumnę z sekretem, a LoadCraft sekretów nie wymyśla',
   'data.fix.data_from_file.refused': 'LoadCraft odmówił: {detail}',
+  'data.fresh.way.key':
+    'kolumna {keys} niesie klucz schematu zabezpieczeń z dokumentacji API, a bieg czyta go najpierw ze stałego nagłówka środowiska dla tego schematu: dodaj środowisku ten nagłówek przez project_save_env (headers), nie wiąż ze slotem żadnego zbioru i wywołaj data_check_readiness dla tego środowiska (scenario_regenerate zostawia tę kolumnę); jeśli slot dalej blokuje, LoadCraft nie umie go dziś wypełnić i potrzebna jest zmiana w LoadCraft',
+  'data.fresh.way.columns':
+    'LoadCraft nie robi dla niego {columns}: jeśli rejestracja nie potrzebuje takiej wartości, scenario_regenerate z change_reason, który usuwa {columns} ze slotu, może to zmienić (decyduje LoadCraft); w przeciwnym razie wypełnienie slotu wymaga zmiany w LoadCraft',
+  'data.fresh.way.none':
+    'data_get_slots pokaże jego kolumny; wypełnienie slotu może wymagać zmiany w LoadCraft',
+  'data.fix.fresh_generated_only':
+    '{label}: LoadCraft nie umie zrobić jego nowych tożsamości{detail}, a slot rejestracji nigdy nie czyta pliku (CSV liczy się jako konta, które już istnieją) · {way}',
+  'data.fix.fresh.detail': ' (LoadCraft: {detail})',
+  'data.fix.fresh_file':
+    '{label}: slot rejestracji czyta tylko wiersze wygenerowane przez LoadCraft, nigdy plik: jeśli „{dataset}” to podany plik, nie jest czytany (liczy się jako konta, które już istnieją) · {way}',
+  'data.fix.fresh_file.generate':
+    'data_create_dataset ze scenario i slot zrobi jego nowe tożsamości; przypnij je zamiast pliku',
   'data.fix.column_mismatch': '{label}: zbiór ma złe kolumny',
   'data.fix.stale_pin': '{label}: wiązanie jest nieaktualne',
   'data.fix.empty_column': '{label}: zbiór ma pustą kolumnę',
@@ -511,6 +528,17 @@ export const pl: Dictionary = {
     'LoadCraft nigdy nie zmyśla wartości {columns} slotu {slot}: muszą być prawdziwe (login, sekret, wartość wskazująca coś, co istnieje w systemie docelowym).',
   'error.never_fabricated_columns.hint':
     'Podaj plik CSV z prawdziwymi wartościami kolumn {all} przez data_create_dataset z file, scenario i slot; narzędzia danych nie zaproponują już generowania dla tego slotu.',
+  'error.fresh_slot_refused.message':
+    'LoadCraft nie umie zrobić nowych tożsamości slotu {slot}: {detail}',
+  'error.fresh_slot_refused.hint':
+    'Slot rejestracji czyta tylko wiersze wygenerowane przez LoadCraft: plik CSV liczy się jako konta, które już istnieją, i nigdy nie jest dla niego czytany, więc o niego nie proś. Dalej: {way}. Nie proś data_create_dataset o ponowne generowanie tego slotu.',
+  'error.fresh_slot_refused.never': 'nigdy nie zmyśla wartości {columns}',
+  'error.fresh_slot_refused.no_source':
+    'żaden scenariusz celu nie deklaruje wszystkich jego kolumn',
+  'error.fresh_slot_file.message':
+    'Slot {slot} trzyma nowe tożsamości do rejestracji, a LoadCraft nigdy nie czyta dla niego pliku: plik liczy się jako konta, które już istnieją, i każdy użytkownik po pierwszym zostałby odrzucony.',
+  'error.fresh_slot_file.hint':
+    'Nic nie zostało przeczytane ani wysłane. Zrób jego wiersze przez data_create_dataset z samym scenario i slot; gdy LoadCraft nie umie, data_check_readiness poda dalszą drogę.',
   'error.slot_data_refused.message': 'LoadCraft odmówił zrobienia wierszy slotu {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narzędzia danych nie zaproponują już generowania dla tego slotu.',

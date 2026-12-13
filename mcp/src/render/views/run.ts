@@ -9,7 +9,7 @@ import type { SpentPool } from '../../contract/spentPool.js';
 import type { ClampNote, EnvironmentCaps } from '../../profiles/caps.js';
 import type { Profile, ProfileType } from '../../profiles/presets.js';
 import { clock, decimal, inline, ms, num, percent, VIEW_WIDTH, wrap } from '../primitives.js';
-import { slotCause } from '../slotCause.js';
+import { freshFileNote, slotCause } from '../slotCause.js';
 import { slotRef } from '../slotRef.js';
 
 /** One data slot of the check made with the load that was sent. */
@@ -82,17 +82,17 @@ export function dataShortage(demand: DataDemand, t: Translator): string {
     .filter((slot) => slot.blocking)
     .map(
       (slot) =>
-        slotCause(slot, t, NAME_LIMIT) ??
-        (slot.have === null || slot.need === null
-          ? t('runStart.data.slotNone', {
-              label: slotRef(slot.label, slot.slot, t, NAME_LIMIT),
-              status: slot.status,
-            })
-          : t('runStart.data.slotShort', {
-              label: slotRef(slot.label, slot.slot, t, NAME_LIMIT),
-              have: num(slot.have, t.locale),
-              need: num(slot.need, t.locale),
-            })),
+        (slotCause(slot, t, NAME_LIMIT) ??
+          (slot.have === null || slot.need === null
+            ? t('runStart.data.slotNone', {
+                label: slotRef(slot.label, slot.slot, t, NAME_LIMIT),
+                status: slot.status,
+              })
+            : t('runStart.data.slotShort', {
+                label: slotRef(slot.label, slot.slot, t, NAME_LIMIT),
+                have: num(slot.have, t.locale),
+                need: num(slot.need, t.locale),
+              }))) + freshFileNote(slot, t),
     );
   if (short.length > 0) return short.join('; ');
   return demand.refusal === null

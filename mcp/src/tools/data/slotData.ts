@@ -19,6 +19,8 @@ import { LoadcraftApiError } from '../../http/apiError.js';
 import { inline } from '../../render/primitives.js';
 import { content } from '../moduleCall.js';
 import type { RunTarget } from '../../resolve/handles.js';
+import { freshWayOn } from '../../render/freshWayOn.js';
+import { blockedColumns } from './freshSlot.js';
 import { dataSlotRemedy } from './plan.js';
 import { keepRefusal, readSlots, refusalsOf, type SlotsRead } from './readPlan.js';
 
@@ -28,6 +30,8 @@ const REFUSALS: ReadonlySet<number> = new Set([400, 404, 409, 422]);
 /** The code of the backend's refusal of columns it never makes up (a login, a secret, an id). */
 const NEVER_FABRICATED = 'never_fabricated_columns';
 const COLUMNS_SHOWN = 20;
+/** The most of the backend's refusal the error quotes. */
+const DETAIL_LIMIT = 300;
 const COLUMN_LIMIT = 80;
 
 /**
@@ -93,6 +97,9 @@ export async function planSlotData(
     hubReply: null,
     refused: refusalsOf(ctx, args.projectId, args.target.id),
   });
+  if (remedy.kind === 'generated_only') {
+    throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
+  }
   if (!plain || remedy.kind !== 'slot_generates') {
     const detail = inline(remedy.kind === 'file_only' ? (remedy.detail ?? '') : '', 200);
     const reason = !plain
@@ -121,7 +128,32 @@ export async function planSlotData(
   };
 }
 
-/** Makes the rows; a refusal of the backend is kept for the plan and answered with a file. */
+/**
+ * The refusal of the rows of a slot of new identities: LoadCraft cannot make them, and a file is
+ * never read for such a slot, so the way on names no file (see freshSlot.ts).
+ */
+function freshRefusal(
+  ctx: ToolContext,
+  slot: string,
+  columns: readonly string[],
+  detail: string | undefined,
+): ToolError {
+  return new ToolError('fresh_slot_refused', {
+    params: {
+      slot,
+      detail:
+        detail === undefined
+          ? ctx.t('error.fresh_slot_refused.no_source')
+          : inline(detail, DETAIL_LIMIT),
+      way: freshWayOn(ctx.t, columns),
+    },
+  });
+}
+
+/**
+ * Makes the rows; a refusal of the backend is kept for the plan and answered with a file, or, for a
+ * slot of new identities, with the way on that slot has.
+ */
 export async function makeSlotData(
   ctx: ToolContext,
   args: { projectId: string; target: RunTarget; slot: string },
@@ -142,6 +174,18 @@ export async function makeSlotData(
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error.message);
     const columns = plan.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
     const refused = neverFabricatedColumns(ctx, error);
+    if (plan.fresh) {
+      // The list of a `never_fabricated_columns` refusal names the columns; its sentence may name
+      // others, so it is not quoted then.
+      throw freshRefusal(
+        ctx,
+        args.slot,
+        refused ?? blockedColumns(error.message, columns),
+        refused === null
+          ? error.message
+          : ctx.t('error.fresh_slot_refused.never', { columns: refused.join(', ') }),
+      );
+    }
     if (refused !== null) {
       throw new ToolError(NEVER_FABRICATED, {
         params: {

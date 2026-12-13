@@ -92,7 +92,11 @@ function slotLine(item: SlotItem, index: number, t: Translator): string {
 }
 
 function optionsLine(item: SlotItem, t: Translator): string {
-  if (item.options_total === 0) return `   ${t('data_get_slots.options_none')}`;
+  if (item.options_total === 0) {
+    // A slot of new identities is offered only datasets LoadCraft made: a file is never one.
+    const none = item.identity_kind === 'fresh' ? 'options_none_fresh' : 'options_none';
+    return `   ${t(`data_get_slots.${none}`)}`;
+  }
   const shown = item.options.map(
     (option) =>
       `"${option.name}" [${option.id}] ${t.plural('data_get_slots.option_rows', option.rows)}`,

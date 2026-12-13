@@ -64,6 +64,8 @@ export const dataEn = {
     other: '{count} generated rows ride in the scenario',
   },
   'data_get_slots.options': 'compatible datasets ({count}): {items}',
+  'data_get_slots.options_none_fresh':
+    'compatible datasets: none (a registration slot is offered only datasets LoadCraft made, never a file)',
   'data_get_slots.options_none': 'compatible datasets: none',
   'data_get_slots.option_rows': { one: '{count} row', other: '{count} rows' },
   'data_get_generators.header': { one: '{count} generator:', other: '{count} generators:' },

@@ -21,6 +21,7 @@ import type {
   DataPlanView,
   SlotFault,
 } from '../../render/views/data.js';
+import { blockedColumns } from './freshSlot.js';
 
 /**
  * Statuses with which the test cannot start. `short_rows` is not one of them: the number of rows
@@ -43,6 +44,13 @@ const FAULTS: ReadonlySet<string> = new Set<SlotFault>([
 ]);
 
 const isFault = (status: SlotStatus): status is SlotFault => FAULTS.has(status);
+
+/** States of a registration slot a dataset it does not read can explain. */
+const FRESH_FILE_STATES: ReadonlySet<SlotStatus> = new Set<SlotStatus>([
+  'missing',
+  'column_mismatch',
+  'empty_column',
+]);
 
 const capitalized = (word: string): string => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -89,6 +97,17 @@ export type DataSlotRemedy =
       readonly detail?: string;
       /** The data hub's own reason, when it was asked and said one. */
       readonly hub?: string;
+    }
+  /**
+   * A slot of new identities LoadCraft cannot make the rows of. It reads only rows LoadCraft
+   * generated, so a file is no way on (see freshSlot.ts).
+   */
+  | {
+      readonly kind: 'generated_only';
+      /** The columns the generation cannot make; empty when nothing names one. */
+      readonly columns: string[];
+      /** What the backend said when it refused to generate the rows. */
+      readonly detail?: string;
     };
 
 export interface RemedyFacts {
@@ -125,9 +144,21 @@ export function dataSlotRemedy(slot: string, facts: RemedyFacts): DataSlotRemedy
     ...(facts.hubReply === null ? {} : { hub: facts.hubReply }),
   });
   const refused = facts.refused?.get(slot);
+  const fresh =
+    identityOf(
+      facts.members.flatMap((member) => member.slots.filter((spec) => spec.slot === slot)),
+    ) === 'fresh';
+  if (fresh && refused !== undefined) {
+    return {
+      kind: 'generated_only',
+      columns: blockedColumns(refused, required.length > 0 ? required : declared),
+      detail: refused,
+    };
+  }
   if (refused !== undefined) return fileOnly('refused', refused);
   const source = generationSourceOf(slot, required, facts.members);
   if ('scenarioId' in source) return { kind: 'slot_generates', scenarioId: source.scenarioId };
+  if (fresh) return { kind: 'generated_only', columns: [] };
   if (facts.proposed.some((action) => action.slot === slot && APPLIED_KINDS.has(action.kind))) {
     return { kind: 'suggested' };
   }
@@ -227,9 +258,15 @@ function proposedDataset(slot: string, facts: PlanFacts): string | undefined {
 function fixOf(slot: PlanSlot, facts: PlanFacts): PlanFix | undefined {
   if (!BLOCKING.has(slot.state)) return undefined;
   const base = { slot: slot.slot, label: slot.label };
-  if (isFault(slot.state)) return { kind: slot.state, ...base };
   const spec = facts.specs.find((candidate) => candidate.slot === slot.slot);
   const identity = slotIdentity(slot.slot, facts);
+  // "Wrong columns" or an empty column of a registration slot whose columns match: the dataset is
+  // not one the slot reads, which a fault's words would hide.
+  if (identity === 'fresh' && FRESH_FILE_STATES.has(slot.state)) {
+    const file = fileOfFreshSlot(slot.slot, facts);
+    if (file !== undefined) return freshFileFix(slot, file, facts);
+  }
+  if (isFault(slot.state)) return { kind: slot.state, ...base };
   if (identity === 'mixed') return { kind: 'slot_mixed', ...base };
   if (spec?.identityKind === 'existing' && facts.environment !== null) {
     const dataset = proposedDataset(slot.slot, facts);
@@ -250,6 +287,31 @@ function fixOf(slot: PlanSlot, facts: PlanFacts): PlanFix | undefined {
   return { kind: 'dataset_missing', ...base };
 }
 
+/**
+ * The dataset without a recipe bound to a blocking slot of new identities. The backend never reads a
+ * file for such a slot (a file counts as accounts that already exist); the list does not tell a file
+ * from rows a generation saved without a recipe, so the fix says it as a condition.
+ */
+function fileOfFreshSlot(slot: string, facts: PlanFacts): Dataset | undefined {
+  const verdict = facts.verdicts.find((item) => item.slot === slot);
+  if (verdict?.datasetId == null) return undefined;
+  const dataset = facts.datasets.find((item) => item.id === verdict.datasetId);
+  return dataset !== undefined && !dataset.hasRecipe ? dataset : undefined;
+}
+
+/** A slot of new identities bound to a file: the file is not read; the rows LoadCraft makes are. */
+function freshFileFix(slot: PlanSlot, file: Dataset, facts: PlanFacts): PlanFix {
+  const remedy = dataSlotRemedy(slot.slot, facts);
+  return {
+    kind: 'fresh_file',
+    slot: slot.slot,
+    label: slot.label,
+    dataset: file.name,
+    generate: remedy.kind === 'slot_generates',
+    columns: remedy.kind === 'generated_only' ? remedy.columns : [],
+  };
+}
+
 function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
   const base = { slot: slot.slot, label: slot.label };
   const remedy = dataSlotRemedy(slot.slot, facts);
@@ -258,6 +320,14 @@ function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
     return { kind: 'data_generate', ...base, ...(fresh ? { fresh: true as const } : {}) };
   }
   if (remedy.kind === 'suggested') return { kind: 'data_missing', ...base };
+  if (remedy.kind === 'generated_only') {
+    return {
+      kind: 'fresh_generated_only',
+      ...base,
+      columns: remedy.columns,
+      ...(remedy.detail === undefined ? {} : { detail: remedy.detail }),
+    };
+  }
   return {
     kind: 'data_from_file',
     ...base,

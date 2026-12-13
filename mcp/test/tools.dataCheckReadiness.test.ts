@@ -341,6 +341,7 @@ describe('data_check_readiness', () => {
           exclusive: true,
           generators: [],
           autoLinkedScenarioId: null,
+          hasRecipe: false,
         },
       ]);
       expect(JSON.stringify(datasets)).not.toContain(DATA_SENTINEL);
