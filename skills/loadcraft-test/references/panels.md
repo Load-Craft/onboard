@@ -40,6 +40,15 @@ Every question with fixed options is defined here, once, by id. Other files refe
 - Multi-select: no
 - After the answer: Yes: ask for the cap as plain text and pass it to `project_save_env`. No: register the environment without a cap. Unsure: treat it as shared.
 
+## local-environment
+- When: step 2, section 1a, as soon as an environment address is local or private, before `project_create`.
+- Header: Local env
+- Question: LoadCraft cannot reach `<address>` as it is. How should it reach the application?
+- Options: The instance allows private addresses — the LoadCraft backend runs with `BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1` (only for an instance on this machine or network) | A tunnel I run — I give its public `https` address | Another environment — I give an address reachable from LoadCraft
+- Recommended: the first option for a local instance; for a remote instance leave it out and recommend none
+- Multi-select: no
+- After the answer: first option: when the user has not set it yet, tell them what to set and to restart the backend, and wait for their word; then use the `localhost` address (section 1a) with `private_address: "instance_allows"`. Tunnel or another environment: use the address the user gives, without `private_address` when it is public. Then create the project (section 5) and confirm with `project_check_env`.
+
 ## choose-environment
 - When: step 2, after `project_apply_setup`, always; never pick the environment yourself. With one environment the project still asks: show it as plain text (name, address, limit, protection, documentation age) and ask to confirm it or to add another environment (see "How to ask").
 - Header: Environment

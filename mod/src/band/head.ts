@@ -1,11 +1,10 @@
 /**
- * The left part of a row of the band that outranks the others (the alarm, the decision): the title,
- * the project and the environment with the mark of a protected one, drawn as every other mode draws
+ * The left part of a row of the band that outranks the others (the alarm, the decision): the project and the environment with the mark of a protected one, drawn as every other mode draws
  * them. Pure: no `$`, no clock, no exception.
  */
 
 import type { ModState } from '../state/types.js';
-import { ACCENT, type Tree } from '../view/band.js';
+import type { Tree } from '../view/band.js';
 import { short } from '../view/tree.js';
 
 export type Style = Readonly<Record<string, string | number | boolean>>;
@@ -20,7 +19,6 @@ const NAME_LIMIT = 32;
 const PROTECTED_MARK = '⚠';
 export const GAP = '  ';
 
-export const TITLE: Style = { color: ACCENT, weight: 'bold' };
 export const LABEL: Style = { color: 'inactive' };
 export const GUARDED: Style = { color: 'error', weight: 'bold' };
 
@@ -28,10 +26,12 @@ export const size = (text: string): number => [...text].length;
 export const widthOf = (pieces: readonly Piece[]): number =>
   pieces.reduce((sum, piece) => sum + size(piece.text), 0);
 
-/** `LoadCraft · shop · perf ⚠` (the project and the environment only where the status has told them). */
-export function head(state: ModState, title: boolean): Piece[] {
+/**
+ * `shop · perf ⚠` (the project and the environment only where the status has told them). The name
+ * LoadCraft is not in the row: the line above the band carries it (`headerLine`).
+ */
+export function head(state: ModState): Piece[] {
   const pieces: Piece[] = [];
-  if (title) pieces.push({ text: 'LoadCraft', style: TITLE });
   const { project, environment } = state;
   if (project !== undefined) {
     if (pieces.length > 0) pieces.push({ text: ' · ', style: LABEL });

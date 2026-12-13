@@ -54,6 +54,7 @@ interface Environment {
   readonly frontend?: string;
   readonly default?: boolean;
   readonly limit?: readonly number[];
+  readonly private_address?: 'instance_allows';
 }
 
 interface Args {
@@ -450,7 +451,11 @@ describe('project_save_env', () => {
             ...SHOP_ARGS.environments.map((item) =>
               item.name === 'qa' ? { ...item, api: 'api-v2.qa.example.com' } : item,
             ),
-            { name: 'local', api: 'http://localhost:8080' },
+            {
+              name: 'local',
+              api: 'http://localhost:8080',
+              private_address: 'instance_allows' as const,
+            },
           ],
         };
         const { text } = await save(r, args);

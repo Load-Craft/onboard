@@ -54,23 +54,21 @@ export function alertAdviceKey(code: string | undefined): string | undefined {
 }
 
 interface Form {
-  readonly title: boolean;
   readonly scope: boolean;
   readonly advice: boolean;
   readonly short: boolean;
 }
 
 const FORMS: readonly Form[] = [
-  { title: true, scope: true, advice: true, short: false },
-  { title: false, scope: true, advice: true, short: false },
-  { title: false, scope: true, advice: false, short: false },
-  { title: false, scope: false, advice: false, short: false },
-  { title: false, scope: false, advice: false, short: true },
+  { scope: true, advice: true, short: false },
+  { scope: true, advice: false, short: false },
+  { scope: false, advice: false, short: false },
+  { scope: false, advice: false, short: true },
 ];
 
 function pieces(state: ModState, words: Words, form: Form, t: Translator): Piece[] {
   const params = words.params ?? {};
-  const scope: Piece[] = form.scope ? head(state, form.title) : guardMark(state);
+  const scope: Piece[] = form.scope ? head(state) : guardMark(state);
   const cause = form.short ? t(`${words.key}.short`, params) : t(words.key, params);
   const row: Piece[] = [...scope];
   if (row.length > 0) row.push({ text: GAP, style: HINT });

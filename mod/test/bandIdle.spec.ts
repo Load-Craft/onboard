@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { idleTree } from '../src/band/idle.js';
 import { reduce } from '../src/state/reduce.js';
 import { INITIAL_STATE, type ModState } from '../src/state/types.js';
-import { ACCENT, type Tree } from '../src/view/band.js';
+import type { Tree } from '../src/view/band.js';
 import {
   DAY,
   idleState,
@@ -61,13 +61,13 @@ describe('the row at each width', () => {
 
   it('155: the whole row', () => {
     expect(draw(state, 155)).toBe(
-      'LoadCraft  demo-app · staging  Ostatni: ✓ SLA · p95 412 ms ↘ 8% lepiej niż baseline · checkout-mix · 2 dni temu  → nowa dokumentacja: „zaktualizuj flowy”',
+      'demo-app · staging  Ostatni: ✓ SLA · p95 412 ms ↘ 8% lepiej niż baseline · checkout-mix · 2 dni temu  → nowa dokumentacja: „zaktualizuj flowy”',
     );
   });
 
   it('155: the same in English', () => {
     expect(draw(state, 155, 'en')).toBe(
-      'LoadCraft  demo-app · staging  Last: ✓ SLA · p95 412 ms ↘ 8% better than baseline · checkout-mix · 2 days ago  → new documentation: “update the flows”',
+      'demo-app · staging  Last: ✓ SLA · p95 412 ms ↘ 8% better than baseline · checkout-mix · 2 days ago  → new documentation: “update the flows”',
     );
   });
 
@@ -126,7 +126,7 @@ describe('the last result', () => {
       { baseline: 'set', p95_delta_pct: 23.4, error_delta_pp: 0 },
     );
     expect(draw(state, 170)).toBe(
-      'LoadCraft  demo-app · staging  Ostatni: ✓ SLA · p95 498 ms ↗ 23% gorzej niż baseline · checkout-mix · 3 h temu  → wolniej niż baseline (p95 +23%): „porównaj z baseline”',
+      'demo-app · staging  Ostatni: ✓ SLA · p95 498 ms ↗ 23% gorzej niż baseline · checkout-mix · 3 h temu  → wolniej niż baseline (p95 +23%): „porównaj z baseline”',
     );
   });
 
@@ -155,7 +155,7 @@ describe('the last result', () => {
     expect(failed.map((r) => r.text).join('')).toContain('1 380 ms');
   });
 
-  it('draws the title in the accent colour and the environment of a protected one in red', () => {
+  it('draws no title in the row and the environment of a protected one in red', () => {
     const tree = idleTree(
       idleState({ ...MOCKUP, environments: [{ name: 'prod', protected: true, active: true }] }),
       'pl',
@@ -163,10 +163,7 @@ describe('the last result', () => {
       NOW,
     );
     const pieces = runs(tree);
-    expect(pieces.find((r) => r.text === 'LoadCraft')?.props).toEqual({
-      color: ACCENT,
-      weight: 'bold',
-    });
+    expect(pieces.find((r) => r.text === 'LoadCraft')).toBeUndefined();
     expect(pieces.find((r) => r.text === '⚠ prod')?.props).toMatchObject({
       color: 'error',
       weight: 'bold',
@@ -200,7 +197,7 @@ describe('the last result', () => {
       },
       NOW,
     );
-    expect(draw(state, 155)).toBe('LoadCraft  demo-app · staging  Ostatni: 3 dni temu');
+    expect(draw(state, 155)).toBe('demo-app · staging  Ostatni: 3 dni temu');
   });
 
   it('names a verdict that is not about the SLA with words, even where the SLA word is dropped', () => {
@@ -218,15 +215,15 @@ describe('the last result', () => {
   it('is ready for the first test, with the phrase, when the project has no runs', () => {
     const state = one([], undefined, 'no_runs');
     expect(draw(state, 155)).toBe(
-      'LoadCraft  demo-app · staging  Gotowe do pierwszego testu  → „uruchom test”',
+      'demo-app · staging  Gotowe do pierwszego testu  → „uruchom test”',
     );
     expect(draw(state, 155, 'en')).toBe(
-      'LoadCraft  demo-app · staging  Ready for the first test  → “run a test”',
+      'demo-app · staging  Ready for the first test  → “run a test”',
     );
   });
 
   it('is the project and the environment alone when the status has nothing to say of runs', () => {
-    expect(draw(idleState({}), 155)).toBe('LoadCraft  demo-app · staging');
+    expect(draw(idleState({}), 155)).toBe('demo-app · staging');
   });
 
   it('is nothing before the first status and for a project that is not bound', () => {
@@ -239,13 +236,13 @@ describe('the last result', () => {
     expect(idleTree(unbound, 'pl', 155, NOW)).toBeUndefined();
   });
 
-  it('is one row with one Text that is cut at its right edge, never wrapped', () => {
+  it('is one row with one Text that is cut at its right edge, never wrapped, then the phrase as a press', () => {
     const tree = idleTree(idleState(MOCKUP), 'pl', 60, NOW);
-    expect(tree).toMatchObject({
-      type: 'Box',
-      props: { flexDirection: 'row' },
-      children: [{ type: 'Text', props: { wrap: 'truncate-end' } }],
-    });
+    expect(tree).toMatchObject({ type: 'Box', props: { flexDirection: 'row' } });
+    expect(tree?.children?.[0]).toMatchObject({ type: 'Text', props: { wrap: 'truncate-end' } });
+    const rest = (tree?.children ?? []).slice(1);
+    for (const node of rest) expect(node).toMatchObject({ type: 'Phrase' });
+    expect(rest.length).toBeLessThanOrEqual(1);
   });
 });
 

@@ -20,16 +20,14 @@ const MIN_REQUEST = 12;
 const REQUEST_LIMIT = 300;
 
 interface Form {
-  readonly title: boolean;
   readonly scope: boolean;
   readonly short: boolean;
 }
 
 const FORMS: readonly Form[] = [
-  { title: true, scope: true, short: false },
-  { title: false, scope: true, short: false },
-  { title: false, scope: true, short: true },
-  { title: false, scope: false, short: true },
+  { scope: true, short: false },
+  { scope: true, short: true },
+  { scope: false, short: true },
 ];
 
 /** The row of the decision for `width` cells. */
@@ -45,7 +43,7 @@ export function decisionTree(
   const columns = width - size(more);
   const request = mode.text === undefined ? '' : safe(mode.text, REQUEST_LIMIT);
   const fixed = (form: Form): Piece[] => {
-    const scope = form.scope ? head(state, form.title) : guardMark(state);
+    const scope = form.scope ? head(state) : guardMark(state);
     const words = t(form.short ? 'band.decision.short' : 'band.decision.long');
     return [
       ...scope,

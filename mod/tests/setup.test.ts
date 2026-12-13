@@ -119,7 +119,8 @@ test('the band shows the steps of a project that is being set up', CONFIGURED, a
   const row = await ui.find({ type: 'Text', text: /● Flows/ });
   expect(row?.text).toContain('shop · ⚠ qa');
   expect(row?.text).toContain('✓ API source');
-  expect(row?.text).toContain('→ say: “build the flows”');
+  expect(row?.text).toContain('→ say: ');
+  expect((await ui.find({ key: 'phrase' }))?.text).toContain('“build the flows”');
   await ui.unmount();
 });
 
@@ -141,7 +142,8 @@ test(
 
     const row = await ui.find({ type: 'Text', text: /\(brak projektu\)/ });
     expect(row?.text).toContain('● Projekt');
-    expect(row?.text).toContain('→ powiedz: „utwórz projekt”');
+    expect(row?.text).toContain('→ powiedz: ');
+    expect((await ui.find({ key: 'phrase' }))?.text).toContain('„utwórz projekt”');
     await ui.unmount();
   },
 );
@@ -160,8 +162,9 @@ test('a narrow band keeps the step and the phrase', CONFIGURED, async ($, on) =>
   });
 
   const row = await ui.find({ type: 'Text', text: /● Flows/ });
-  expect(row?.text).toContain('“build the flows”');
-  expect([...(row?.text ?? '')].length).toBeLessThanOrEqual(40);
+  const phrase = await ui.find({ key: 'phrase' });
+  expect(phrase?.text).toContain('“build the flows”');
+  expect([...`${row?.text ?? ''}${phrase?.text ?? ''}`].length).toBeLessThanOrEqual(40);
   await ui.unmount();
 });
 
@@ -179,5 +182,64 @@ test('VS Code has no band, so nothing of the row is drawn there', CONFIGURED, as
   });
 
   expect(await ui.find({ type: 'Text', text: /● Flows/ })).toBeUndefined();
+  await ui.unmount();
+});
+
+/** The prompt of the session: what the band read and filled, and what was sent (never anything). */
+function promptOf(on: Kit, draft: string) {
+  const seen = { filled: [] as string[], submitted: [] as string[] };
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }));
+  on('prompt.fill', ($, e) => {
+    seen.filled.push(String(e.text));
+    return { isFilled: true };
+  });
+  on('prompt.submit', ($, e, next) => {
+    seen.submitted.push(String(e.text));
+    return next(e);
+  });
+  return seen;
+}
+
+test(
+  'a press of the phrase puts it, bare, in an empty prompt and sends nothing',
+  CONFIGURED,
+  async ($, on) => {
+    const clock = mock.clock(on, { now: 1_000 });
+    serve(on, BOUND);
+    const seen = promptOf(on, '');
+    await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+    await clock.settle();
+
+    const ui = await $.ui.mount({
+      plugin: 'loadcraft',
+      surface: 'terminal',
+      component: 'AbovePrompt',
+      props: BAND_PROPS,
+    });
+    await ui.press({ key: 'phrase' });
+    await clock.settle();
+    expect(seen.filled).toEqual(['build the flows']);
+    expect(seen.submitted).toEqual([]);
+    await ui.unmount();
+  },
+);
+
+test('a press of the phrase never writes over a draft', CONFIGURED, async ($, on) => {
+  const clock = mock.clock(on, { now: 1_000 });
+  serve(on, BOUND);
+  const seen = promptOf(on, 'my own words');
+  await $.session.start({ surface: 'terminal', isInteractive: true, cwd: '/work' });
+  await clock.settle();
+
+  const ui = await $.ui.mount({
+    plugin: 'loadcraft',
+    surface: 'terminal',
+    component: 'AbovePrompt',
+    props: BAND_PROPS,
+  });
+  await ui.press({ key: 'phrase' });
+  await clock.settle();
+  expect(seen.filled).toEqual([]);
+  expect(seen.submitted).toEqual([]);
   await ui.unmount();
 });

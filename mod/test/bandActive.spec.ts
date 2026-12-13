@@ -141,7 +141,7 @@ const styleOf = (tree: Tree | undefined, needle: string | RegExp): Run['props'] 
 describe('test', () => {
   it('draws the progress bar, the percent, the times and the numbers at 160 columns', () => {
     const text = line(draw());
-    expect(text).toContain('LoadCraft');
+    expect(text).not.toContain('LoadCraft');
     expect(text).toContain('demo-app · staging');
     expect(text).toContain('● Test');
     expect(text).toContain('█████░░░░░░░');
@@ -256,10 +256,11 @@ describe('test', () => {
 describe('what gives way as the room narrows', () => {
   const at = (width: number, extra: Options = {}): string => line(draw({ ...extra, width }));
 
-  it('drops the title, then the time left, then shortens the line and the bar', () => {
+  it('has no title at any width; drops the time left, then shortens the line and the bar', () => {
     const wide = at(160);
     const mid = at(120);
-    expect(wide).toContain('LoadCraft');
+    expect(wide).not.toContain('LoadCraft');
+    expect(wide).toContain('zostało');
     expect(mid).not.toContain('LoadCraft');
     expect(mid).not.toContain('zostało');
     expect(mid).toContain('120 VU');
@@ -317,10 +318,11 @@ describe('operation', () => {
     expect(text).toContain('2/3');
   });
 
-  it('drops the title, then the bar, then the stage as the room narrows', () => {
+  it('has no title at any width; drops the bar, then the stage as the room narrows', () => {
     const at = (width: number): string =>
       line(draw({ mode: operation(), rows: [row()], snapshot: undefined, width }));
-    expect(at(160)).toContain('LoadCraft');
+    expect(at(160)).not.toContain('LoadCraft');
+    expect(at(160)).toContain('░');
     expect(at(100)).not.toContain('LoadCraft');
     expect(at(100)).toContain('░');
     expect(at(77)).not.toContain('░');

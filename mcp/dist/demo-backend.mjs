@@ -20249,6 +20249,8 @@ function registerProjectRoutes(fake) {
       refuseMask(body);
       const found = requireEnvironment(store, projectId, id);
       const updated = environments(store).update(found.id, {
+        ...body.base_url == null ? {} : { base_url: body.base_url },
+        ...body.frontend_url == null ? {} : { frontend_url: body.frontend_url },
         ...body.protected == null ? {} : { protected: body.protected },
         ...body.workload_caps == null ? {} : { workload_caps: body.workload_caps },
         ...body.default_headers == null ? {} : { default_headers: writeHeaders(fake, found.id, body.default_headers) ?? {} }

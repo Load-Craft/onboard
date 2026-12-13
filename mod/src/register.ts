@@ -82,7 +82,7 @@ import {
 import { isTerminal, parseSnapshot, type Notice, type OperationSnapshot } from './view/status.js';
 import { supports } from './capabilities.js';
 import { panelTexts, toLocale, type Locale } from './i18n.js';
-import { bandRow, bandTree, linksRow, withToggle } from './view/band.js';
+import { FRAME_ROWS, bandRow, bandTree, linksRow, withPhrases, withToggle } from './view/band.js';
 import { parseSelfCheck, type SelfCheckFacts } from './data/selfCheck.js';
 import { readFailure } from './data/lists.js';
 import { panelReadCall, type ReadArgs } from './data/reads.js';
@@ -2114,21 +2114,45 @@ async function openPanel($: Mods, view: PanelView, target: PanelTarget | undefin
   }
 }
 
-/** Puts `phrase` in the prompt box when it is empty, and says in the footer what came of it. */
-async function fillPhrase($: Mods, view: PanelView, locale: Locale, phrase: string): Promise<void> {
-  let outcome: FillOutcome;
+/**
+ * Puts `phrase` in the prompt box when it is empty, and says what came of it. The one read and the one
+ * fill of the prompt in the mod: the panel and the band both come here, and neither ever sends.
+ */
+async function fillPhrase($: Mods, phrase: string): Promise<FillOutcome> {
   try {
     if (fillPlan(await $.prompt.read()).fill) {
-      outcome = (await $.prompt.fill({ text: phrase })).isFilled
+      return (await $.prompt.fill({ text: phrase })).isFilled
         ? { kind: 'filled' }
         : { kind: 'refused', phrase };
-    } else {
-      outcome = { kind: 'draft', phrase };
     }
+    return { kind: 'draft', phrase };
   } catch {
-    outcome = { kind: 'refused', phrase };
+    return { kind: 'refused', phrase };
   }
-  await showNotice($, view, fillNotice(panelTexts(locale), outcome));
+}
+
+/** The phrase in the prompt from the panel: what came of it is said in the footer. */
+async function fillPanelPhrase(
+  $: Mods,
+  view: PanelView,
+  locale: Locale,
+  phrase: string,
+): Promise<void> {
+  await showNotice($, view, fillNotice(panelTexts(locale), await fillPhrase($, phrase)));
+}
+
+/**
+ * The press of the phrase in the band: the phrase goes in an empty prompt; a draft is never written
+ * over, and then (or when the prompt does not take it) a toast gives the phrase to retype.
+ */
+async function sayPhrase($: Mods, locale: Locale, phrase: string): Promise<void> {
+  const outcome = await fillPhrase($, phrase);
+  if (outcome.kind === 'filled') return;
+  try {
+    $.ui.toast(fillNotice(panelTexts(locale), outcome));
+  } catch {
+    // Nothing can be said; the phrase stays in the band.
+  }
 }
 
 /** Says `line` in the footer for a few seconds (or until the place changes), and draws the panel. */
@@ -2202,7 +2226,7 @@ async function pressEditor(
   const made = editorPhrase(t, editor);
   if ('phrase' in made) {
     view.editor = undefined;
-    await fillPhrase($, view, locale, made.phrase);
+    await fillPanelPhrase($, view, locale, made.phrase);
     return;
   }
   await showNotice(
@@ -2274,7 +2298,7 @@ async function pressPanel(
         await $.ui.invalidate('ui.render');
         return;
       case 'hint':
-        await fillPhrase($, view, locale, action.phrase);
+        await fillPanelPhrase($, view, locale, action.phrase);
         return;
       case 'editor':
         await pressEditor($, view, locale, action.op);
@@ -2308,7 +2332,7 @@ async function pressPanel(
           await stopTest($, gate, locale);
           return;
         }
-        if (said !== undefined) await fillPhrase($, view, locale, said);
+        if (said !== undefined) await fillPanelPhrase($, view, locale, said);
         return;
       }
       case 'open': {
@@ -2816,6 +2840,8 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
     // What the band returns: the first row, with the toggle at its end when the second row has something to say.
     let first: unknown;
     let lines: unknown[] = [];
+    // The line above our rows, where the band is drawn and has the room for it.
+    let frame: { readonly width: number } | undefined;
     // A collapsed band shows nothing: what the mod tells then is also a toast (`tell`).
     telling.collapsed = e.props.isCollapsed === true;
     try {
@@ -2876,6 +2902,19 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
                     : mode.kind === 'idle'
                       ? idleTree(current, locale, columns, now)
                       : undefined) ?? bandTree(current, locale, columns));
+      // The phrase the row tells the user to say is a press: it puts the phrase in the prompt.
+      if (tree !== undefined) {
+        const ui = $.ui.resolve(e);
+        tree = withPhrases(tree, (fill, label) =>
+          ui.Button({
+            key: 'phrase',
+            label,
+            plain: true,
+            dimColor: true,
+            onPress: () => sayPhrase($, locale, fill),
+          }),
+        );
+      }
       // The alarm is the whole band, and so is the row of what goes on: no row of progress beneath.
       if (drawn && mode.kind !== 'alert' && active === undefined) {
         const row = progressLine(shown, snapshot, {
@@ -2937,12 +2976,20 @@ export function register(on: On, options?: Readonly<Record<string, unknown>>): v
         lines = [...(expanded ? [second, ...(links === undefined ? [] : [links])] : []), ...lines];
       }
       first ??= tree;
+      const rows = (first === undefined ? 0 : 1) + lines.length;
+      frame =
+        drawn && rows > 0 && (e.props.maxRows ?? 0) >= rows + FRAME_ROWS
+          ? { width: e.props.bodyColumns }
+          : undefined;
     } catch {
       first = undefined;
       lines = [];
+      frame = undefined;
     }
     const beneath = await next(e);
-    return first === undefined && lines.length === 0 ? beneath : bandRow(first, beneath, lines);
+    return first === undefined && lines.length === 0
+      ? beneath
+      : bandRow(first, beneath, lines, frame);
   });
 
   // ---- Result drawing (MOD-07) ------------------------------------------------------------------

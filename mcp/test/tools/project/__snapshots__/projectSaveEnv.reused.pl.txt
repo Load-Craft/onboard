@@ -5,4 +5,5 @@ prod    chronione · limit 20 użytkowników / 5 zapytań/s
 local   bez limitu
 uwaga: środowisko qa ma inny adres API niż w żądaniu:
   https://api.qa.example.com (żądano https://api-v2.qa.example.com) — bez
-  zmian
+  zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true
+  przy nim (użytkownik potwierdza w oknie dialogowym)

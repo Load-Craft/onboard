@@ -6,7 +6,18 @@ import { pl } from '../../mcp/src/render/i18n/pl.js';
 import { SHOP_IDS } from '../../mcp/test/golden/index.js';
 import { reduce } from '../src/state/reduce.js';
 import { INITIAL_STATE, type ModState } from '../src/state/types.js';
-import { ACCENT, bandRow, bandTree, statusLine, type Tree } from '../src/view/band.js';
+import {
+  ACCENT,
+  FRAME_ROWS,
+  LINE_COLOR,
+  bandRow,
+  bandTree,
+  headerLine,
+  phraseRow,
+  statusLine,
+  withPhrases,
+  type Tree,
+} from '../src/view/band.js';
 
 const NOW = 1_700_000_000_000;
 const WIDE = 220;
@@ -141,21 +152,21 @@ describe('band: the steps', () => {
   it('step 2 in Polish: 01 done, 02 current, the rest ahead (full names when they fit)', () => {
     const tree = bandTree(STEP_2, 'pl', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · shop · perf  ✓ 01 Dokumentacja API  02 Projekt  03 Flow  04 Scenariusz  05 Dane testowe  06 Uruchomienie  07 Raport  08 Diagnoza',
+      'shop · perf  ✓ 01 Dokumentacja API  02 Projekt  03 Flow  04 Scenariusz  05 Dane testowe  06 Uruchomienie  07 Raport  08 Diagnoza',
     );
   });
 
   it('step 6 in English: five done, 06 current', () => {
     const tree = bandTree(STEP_6, 'en', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  06 Run  07 Report  08 Diagnosis',
+      'shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  06 Run  07 Report  08 Diagnosis',
     );
   });
 
   it('step 8 in Polish: seven done, 08 current', () => {
     const tree = bandTree(STEP_8, 'pl', WIDE);
     expect(line(tree)).toBe(
-      'LoadCraft · shop · perf  ✓ 01 Dokumentacja API  ✓ 02 Projekt  ✓ 03 Flow  ✓ 04 Scenariusz  ✓ 05 Dane testowe  ✓ 06 Uruchomienie  ✓ 07 Raport  08 Diagnoza',
+      'shop · perf  ✓ 01 Dokumentacja API  ✓ 02 Projekt  ✓ 03 Flow  ✓ 04 Scenariusz  ✓ 05 Dane testowe  ✓ 06 Uruchomienie  ✓ 07 Raport  08 Diagnoza',
     );
   });
 
@@ -247,7 +258,7 @@ describe('band: nothing to show', () => {
 
   it('a state with a project and no environment still shows the project', () => {
     const { environment: _environment, ...rest } = STEP_2;
-    expect(line(bandTree(rest, 'en', WIDE))).toMatch(/^LoadCraft · shop {2}✓ 01/);
+    expect(line(bandTree(rest, 'en', WIDE))).toMatch(/^shop {2}✓ 01/);
   });
 });
 
@@ -255,7 +266,7 @@ describe('band: protected environment', () => {
   it('a warning sign sits beside the name', () => {
     const state = stateOf(status('no_runs', { protectedEnv: true, env: 'qa' }));
     const tree = bandTree(state, 'en', WIDE);
-    expect(line(tree)).toContain('LoadCraft · shop · qa ⚠  ');
+    expect(line(tree)).toContain('shop · qa ⚠  ');
     expect(run(tree, '⚠')?.props).toMatchObject({ color: 'warning' });
   });
 
@@ -347,6 +358,59 @@ describe('bandRow: what lies beneath', () => {
   });
 });
 
+describe('headerLine: the line above the band', () => {
+  const textOf = (node: Tree | string): string =>
+    typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('');
+
+  it('is `── LoadCraft ` and the rule to the width, one cell to a column', () => {
+    const line = headerLine(40);
+    expect(textOf(line)).toBe(`── LoadCraft ${'─'.repeat(40 - 13)}`);
+    expect([...textOf(line)].length).toBe(40);
+  });
+
+  it('draws the rule in the colour of the prompt frame and the name in LoadCraft green, bold', () => {
+    const line = headerLine(60);
+    expect(LINE_COLOR).toBe('promptBorder');
+    expect(THEME_KEYS.has(LINE_COLOR)).toBe(true);
+    expect(line).toMatchObject({
+      type: 'Text',
+      props: { color: 'promptBorder', wrap: 'truncate-end' },
+    });
+    const name = (line.children ?? []).find(
+      (child): child is Tree => typeof child !== 'string' && textOf(child) === ' LoadCraft ',
+    );
+    expect(name?.props).toEqual({ color: ACCENT, weight: 'bold' });
+  });
+
+  it('has no rule after the name in a band narrower than the name, and never a negative repeat', () => {
+    for (const width of [0, 5, 13]) {
+      expect(() => headerLine(width)).not.toThrow();
+      expect(textOf(headerLine(width))).toBe('── LoadCraft ');
+    }
+  });
+});
+
+describe('bandRow: the frame', () => {
+  const tree = bandTree(STEP_6, 'en', WIDE);
+  if (tree === undefined) throw new Error('no tree');
+  const extra = { type: 'Text', children: ['second row'] };
+  const beneath = { type: 'Text', children: ['other mod'] };
+
+  it('opens with the line, then our rows, then what lies beneath, with no empty row', () => {
+    const row = bandRow(tree, beneath, [extra], { width: 80 });
+    expect(row.children).toEqual([headerLine(80), tree, extra, beneath]);
+    expect(FRAME_ROWS).toBe(1);
+  });
+
+  it('draws no line without a frame', () => {
+    expect(bandRow(tree, beneath, [extra]).children).toEqual([tree, extra, beneath]);
+  });
+
+  it('draws no line when we have no row of our own', () => {
+    expect(bandRow(undefined, beneath, [], { width: 80 }).children).toEqual([beneath]);
+  });
+});
+
 describe('statusLine', () => {
   it('is the short form of the row: project, environment, step, how many are done', () => {
     expect(statusLine(STEP_6, 'en')).toBe('LoadCraft · shop · perf · 06 Run (5/8)');
@@ -390,7 +454,7 @@ describe('band: a test that passed (FIX-25)', () => {
 
   it('07 is ticked although it is the current step, and 08 is shown as skipped', () => {
     expect(line(bandTree(REPORT_READ, 'en', WIDE))).toBe(
-      'LoadCraft · shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  ✓ 06 Run  ✓ 07 Report  — 08 Diagnosis (skipped)',
+      'shop · perf  ✓ 01 API docs  ✓ 02 Project  ✓ 03 Flows  ✓ 04 Scenario  ✓ 05 Test data  ✓ 06 Run  ✓ 07 Report  — 08 Diagnosis (skipped)',
     );
     expect(line(bandTree(REPORT_READ, 'pl', WIDE))).toContain(
       '✓ 07 Raport  — 08 Diagnoza (pominięty)',
@@ -434,5 +498,49 @@ describe('band: a test that passed (FIX-25)', () => {
     expect(statusLine(REPORT_READ, 'pl')).toBe(
       'LoadCraft · shop · perf · 07 Raport (7/8) · 08 pominięty',
     );
+  });
+});
+
+describe('phraseRow and withPhrases: the phrase the user can press', () => {
+  const text: Tree = { type: 'Text', props: { dimColor: true }, children: ['→ powiedz: '] };
+
+  it('is the Text alone when there is no phrase', () => {
+    expect(phraseRow([text])).toEqual({
+      type: 'Box',
+      props: { flexDirection: 'row' },
+      children: [{ type: 'Text', props: { wrap: 'truncate-end' }, children: [text] }],
+    });
+  });
+
+  it('puts the phrase after the Text, outside it: its label as text, what it fills as a prop', () => {
+    const row = phraseRow([text], {
+      label: '„utwórz projekt”',
+      fill: 'utwórz projekt',
+      style: { dimColor: true },
+    });
+    expect(row.children).toHaveLength(2);
+    expect(row.children?.[1]).toEqual({
+      type: 'Phrase',
+      props: { dimColor: true, fill: 'utwórz projekt' },
+      children: ['„utwórz projekt”'],
+    });
+  });
+
+  it('withPhrases makes each Phrase with what it fills and its label, and keeps the rest as it is', () => {
+    const row = phraseRow([text], { label: '„x”', fill: 'x', style: {} });
+    const made: [string, string][] = [];
+    const out = withPhrases(row, (fill, label) => {
+      made.push([fill, label]);
+      return { type: 'Text', children: ['BUTTON'] };
+    });
+    expect(made).toEqual([['x', '„x”']]);
+    expect(out.children?.[0]).toEqual(row.children?.[0]);
+    expect(out.children?.[1]).toEqual({ type: 'Text', children: ['BUTTON'] });
+    expect(JSON.stringify(out)).not.toContain('Phrase');
+  });
+
+  it('withPhrases leaves a tree with no Phrase equal to itself', () => {
+    const row = phraseRow([text]);
+    expect(withPhrases(row, () => 'never')).toEqual(row);
   });
 });
