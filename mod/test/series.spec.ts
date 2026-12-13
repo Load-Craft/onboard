@@ -277,7 +277,7 @@ describe('withProgress', () => {
     expect(withProgress(INITIAL_PROGRESS, { kind: 'end' })).toBe(INITIAL_PROGRESS);
   });
 
-  it('drops a snapshot mid-run once the state follows another operation or none (target-medusa)', () => {
+  it('drops a snapshot mid-run once the state follows another operation or none', () => {
     const live = withProgress(opened, { kind: 'snapshot', snapshot: running(100) });
     // While the state follows the test, its snapshot stays.
     expect(withProgress(live, { kind: 'follow', handle: HANDLE })).toBe(live);
