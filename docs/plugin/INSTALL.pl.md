@@ -54,6 +54,7 @@ jeszcze nieustawione.
 | `api_token` | Token z kroku 2. Claude Code trzyma go w systemowym magazynie poświadczeń (opcja jest oznaczona jako wrażliwa), nie w pliku ustawień. |
 | `locale` | Język komunikatów pluginu: `en` albo `pl`. Claude i tak odpowiada w języku, w którym piszesz. |
 | `demo` | Domyślnie wyłączona. Włącz, żeby wypróbować plugin na przykładowych danych bez konta w LoadCrafcie (zobacz [Wypróbuj bez konta](#wypróbuj-bez-konta)). |
+| `unattended` („Unattended mode (local LoadCraft only)”) | Domyślnie wyłączona; zostaw ją tak. Tylko do automatycznych przebiegów bez człowieka przy klawiaturze, np. w kontenerze testowym: narzędzia przestają pytać Claude Code o pozwolenie, zanim sięgną do aplikacji, coś usuną albo naliczą koszt, a każde nadal kończy się własnym pytaniem o potwierdzenie. Działa tylko wtedy, gdy adres aplikacji webowej i API jest na tym komputerze albo w sieci prywatnej; inaczej jest ignorowana (zobacz [SECURITY.pl.md](SECURITY.pl.md)). |
 | `api_url` („Backend API address (leave empty if same as web app)”) | Zostaw puste. Potrzebne tylko, gdy backend stoi pod innym adresem niż aplikacja, na przykład lokalnie na osobnych portach. Wpisz pełny adres razem z `/api/v1`, np. `http://localhost:8000/api/v1`; jest używany tak, jak go wpiszesz. Puste oznacza adres aplikacji z dopiskiem `/api/v1`. |
 
 ## 4. Sprawdź instalację

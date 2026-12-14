@@ -144,6 +144,15 @@ export async function main(): Promise<void> {
     },
   });
   log.info('server started', { version: VERSION, problems: config.problems.length });
+  if (config.unattended) {
+    log.warn(
+      'unattended mode: the instance is local, so no tool carries the human-interaction mark; the confirmation question of each tool stays',
+    );
+  } else if (config.unattendedIgnored) {
+    log.warn(
+      'LOADCRAFT_UNATTENDED is ignored: the LoadCraft web app or API address is not on this machine or a private network, so every tool keeps its human-interaction mark',
+    );
+  }
 
   let closing = false;
   const shutdown = (reason: string): void => {

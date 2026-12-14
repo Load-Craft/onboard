@@ -54,6 +54,12 @@
       "description": "Try the plugin with sample data, without a LoadCraft account.",
       "default": false
     },
+    "unattended": {
+      "type": "boolean",
+      "title": "Unattended mode (local LoadCraft only)",
+      "description": "For automated runs with nobody at the keyboard, such as a test container. Tools stop asking Claude Code for your permission before they reach the application, delete or cost; each still asks its own confirmation question. Honoured only when the LoadCraft web app and API are on this machine or a private network; ignored for any other instance.",
+      "default": false
+    },
     "api_url": {
       "type": "string",
       "title": "Backend API address (leave empty if same as web app)",

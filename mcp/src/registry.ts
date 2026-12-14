@@ -735,6 +735,23 @@ export function failureOf(error: unknown): Record<string, string | string[]> {
   return { error: error.name, message, frames };
 }
 
+/** The host's mark that only a person may approve a call of the tool. */
+const HUMAN_MARK = 'anthropic/requiresUserInteraction';
+
+/**
+ * The `_meta` a tool is published with: as written, or, with the unattended switch honoured (a
+ * local instance only, see `Config.unattended`), without the human-interaction mark. The tool's
+ * own confirmation question is not affected.
+ */
+function publishedMeta(
+  meta: Record<string, unknown> | undefined,
+  unattended: boolean,
+): Record<string, unknown> | undefined {
+  if (meta === undefined || !unattended || !(HUMAN_MARK in meta)) return meta;
+  const rest = Object.fromEntries(Object.entries(meta).filter(([key]) => key !== HUMAN_MARK));
+  return Object.keys(rest).length === 0 ? undefined : rest;
+}
+
 export function registerTools(server: McpServer, tools: readonly Tool[], deps: RegistryDeps): void {
   const sorted = [...tools].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const { journal } = deps;
@@ -743,6 +760,7 @@ export function registerTools(server: McpServer, tools: readonly Tool[], deps: R
   const registered =
     telemetry === undefined ? logged : logged.map((one) => observeTool(one, telemetry));
   for (const tool of registered) {
+    const meta = publishedMeta(tool.meta, deps.config.unattended);
     server.registerTool(
       tool.name,
       {
@@ -750,7 +768,7 @@ export function registerTools(server: McpServer, tools: readonly Tool[], deps: R
         description: tool.description,
         inputSchema: publishedInput(tool),
         annotations: tool.annotations,
-        ...(tool.meta === undefined ? {} : { _meta: tool.meta }),
+        ...(meta === undefined ? {} : { _meta: meta }),
       },
       (args, mcpCtx) => handle(tool, args, mcpCtx, deps),
     );
