@@ -3,7 +3,8 @@
 // returned, logged or quoted in an error.
 
 import { createHash } from 'node:crypto';
-import { basename } from 'node:path';
+import { readdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { ToolError } from '../errors.js';
 import { decodeUtf8, openChecked, readLimited, type FileLimit } from './fileRead.js';
 import { relativeToWorkspace, resolveInside } from './paths.js';
@@ -39,15 +40,73 @@ function notEnvFile(shown: string): ToolError {
   });
 }
 
+/** How deep below the project directory env files are looked for, and how many are named. */
+const FIND_DEPTH = 3;
+const FIND_SHOWN = 10;
+/** Directories never searched: dependencies and the repository's own files. */
+const FIND_SKIPPED: ReadonlySet<string> = new Set(['node_modules', '.git']);
+
+/**
+ * The env files of the project (`.env`, `.env.<suffix>`, `<name>.env`), at most 3 levels below its
+ * directory, as paths from it; `node_modules` and `.git` are skipped and no symlink is followed. Only
+ * names are read, never a file's content. A directory that cannot be read is passed over.
+ */
+export async function findEnvFiles(root: string): Promise<string[]> {
+  const found: string[] = [];
+  const walk = async (dir: string, rel: string, depth: number): Promise<void> => {
+    let entries;
+    try {
+      entries = await readdir(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      const path = rel === '' ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isFile() && isEnvFileName(entry.name)) found.push(path);
+      else if (entry.isDirectory() && depth < FIND_DEPTH && !FIND_SKIPPED.has(entry.name)) {
+        await walk(join(dir, entry.name), path, depth + 1);
+      }
+    }
+  };
+  await walk(root, '', 0);
+  return found;
+}
+
+/** A missing env file: the error names the env files the project has, so the call can name one of them. */
+async function envFileNotFound(root: string, error: ToolError): Promise<ToolError> {
+  const found = await findEnvFiles(root);
+  const listed = found.slice(0, FIND_SHOWN);
+  const more = found.length > listed.length ? `, … (+${String(found.length - listed.length)})` : '';
+  return new ToolError('file_not_found', {
+    params: {
+      file: error.params?.['file'] ?? '',
+      name: found.length === 0 ? 'env_file_none' : 'env_file',
+      found: `${listed.join(', ')}${more}`,
+    },
+    cause: error,
+  });
+}
+
 async function readEnvText(root: string, input: string): Promise<{ text: string; shown: string }> {
   // The name is checked before the file system is touched, so other files are not even probed.
   if (!isEnvFileName(lastSegment(input))) throw notEnvFile(lastSegment(input));
-  const path = resolveInside(root, input);
-  const shown = relativeToWorkspace(root, path);
-  // A symlink named like an env file must not lead to a file of another kind.
-  if (!isEnvFileName(basename(path))) throw notEnvFile(shown);
-
-  const { handle } = await openChecked(path, shown, { limit: ENV_LIMIT });
+  let path: string;
+  let shown: string;
+  let handle;
+  try {
+    path = resolveInside(root, input);
+    shown = relativeToWorkspace(root, path);
+    // A symlink named like an env file must not lead to a file of another kind.
+    if (!isEnvFileName(basename(path))) throw notEnvFile(shown);
+    ({ handle } = await openChecked(path, shown, { limit: ENV_LIMIT }));
+  } catch (error) {
+    // a missing file names the env files the project has; a path outside the project says nothing more
+    if (error instanceof ToolError && error.code === 'file_not_found') {
+      throw await envFileNotFound(root, error);
+    }
+    throw error;
+  }
   let bytes: Buffer;
   try {
     bytes = await readLimited(handle, shown, ENV_LIMIT);

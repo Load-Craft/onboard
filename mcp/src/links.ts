@@ -31,8 +31,10 @@ export interface Links {
   executionLive(pid: string, eid: string): Link;
   executionResults(pid: string, eid: string, tab?: ResultsTab): Link;
   compare(pid: string, a: string, b: string): Link;
-  /** The list of projects, where a project is deleted. */
+  /** The list of projects. */
   projects(): Link;
+  /** The settings of a project, whose Danger Zone deletes it (only a person signed in). */
+  projectSettings(pid: string): Link;
   /** The flows of a project, where flows are deleted. */
   flows(pid: string): Link;
   /** GitHub Sync of a project, where only a person signed in connects a repository. */
@@ -71,6 +73,7 @@ export function createLinks(appUrl: string): Links {
     compare: (pid, a, b) =>
       link('link.compare', project(pid, `/gatling/executions/compare?compare=${enc(a)},${enc(b)}`)),
     projects: () => link('link.projects', `${base}/projects`, true),
+    projectSettings: (pid) => link('link.projectSettings', project(pid, '/settings'), true),
     flows: (pid) => link('link.flows', project(pid, '/flows'), true),
     githubSync: (pid) => link('link.githubSync', project(pid, '/gatling/github'), true),
   };

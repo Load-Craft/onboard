@@ -291,6 +291,35 @@ describe('project_save_env: fixed headers of an environment', () => {
     expect(result.text).not.toContain(FILE_CANARY);
   });
 
+  it('a missing env file lists the env files of the project, paths only, never a value', async () => {
+    const r = await rig('empty', {
+      'config/app.env': `${VARIABLE}=${VALUE}\n`,
+      'deploy/stage/.env.local': `${VARIABLE}=${VALUE}\n`,
+      'node_modules/pkg/.env': 'IGNORED=1\n',
+      'a/b/c/d/.env': 'TOO_DEEP=1\n',
+      'notes.txt': 'not an env file\n',
+    });
+    const result = await saveOnly(r, call({ env_file: '.env' }));
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('file_not_found');
+    expect(result.text).toContain('config/app.env');
+    expect(result.text).toContain('deploy/stage/.env.local');
+    expect(result.text).not.toContain('node_modules');
+    expect(result.text).not.toContain('a/b/c/d/.env');
+    expect(result.text).not.toContain('notes.txt');
+    expect(result.text).not.toContain(FILE_CANARY);
+    expect(requestsOf(r)).toEqual([]);
+  });
+
+  it('a missing env file in a project without any says there is none', async () => {
+    const r = await rig('empty', { 'README.md': 'nothing here\n' });
+    const result = await saveOnly(r, call({ env_file: '.env' }));
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('file_not_found');
+    expect(result.text).toContain('no env file');
+    expect(requestsOf(r)).toEqual([]);
+  });
+
   it('keeps the other headers of an environment that the backend shows in clear', async () => {
     const r = await rig();
     await run(r, call());

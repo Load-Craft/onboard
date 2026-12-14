@@ -614,20 +614,10 @@ export const CANARY_CASES: readonly Case[] = [
   },
   {
     tool: 'project_delete',
-    label: 'the card of the project and what goes with it',
+    label: 'the answer that only the web app deletes a project',
     stage: 'executed',
-    personSaysYes: true,
-    args: () => ({ ids: SHOP_IDS.project }),
-  },
-  {
-    tool: 'project_delete',
-    label: 'a deletion after the yes of the person',
-    stage: 'executed',
-    personSaysYes: true,
-    before: async (drive) => {
-      await drive.once('project_delete', { ids: SHOP_IDS.project });
-      return {};
-    },
+    local: true,
+    refusedAs: 'needs_browser_session',
     args: () => ({ ids: SHOP_IDS.project }),
   },
   {

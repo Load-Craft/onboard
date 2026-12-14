@@ -1057,7 +1057,7 @@
     },
     {
       "name": "project_delete",
-      "title": "Delete LoadCraft projects for good",
+      "title": "Say where LoadCraft projects are deleted (the LoadCraft web app)",
       "params": [
         "confirm",
         "format",

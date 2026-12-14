@@ -115,16 +115,19 @@ describe('a credential in a name from the backend, outside the errors (project)'
     for (const text of await both(r, 'project_check_env', {})) expect(leaks(text)).toEqual([]);
   });
 
-  it('the consent cards of project_delete and flows_delete', async () => {
-    const r = await rig([projectDelete, flowsDelete]);
-    const project = await settleClock(r, r.call('project_delete', { ids: SHOP_IDS.project }));
+  it('the consent card of flows_delete', async () => {
+    const r = await rig([flowsDelete]);
     const flow = await settleClock(r, r.call('flows_delete', { flow_ids: SHOP_IDS.flowZakupy }));
-    for (const result of [project, flow]) {
-      expect(result.text).toContain('shop');
-      expect(leaks(result.text)).toEqual([]);
-      expect(leaks(JSON.stringify(result.outcome ?? null))).toEqual([]);
-    }
+    expect(leaks(flow.text)).toEqual([]);
+    expect(leaks(JSON.stringify(flow.outcome ?? null))).toEqual([]);
     expect(leaks(filesText(r.workspace))).toEqual([]);
+  });
+
+  it('project_delete reads no name: it answers needs_browser_session at once', async () => {
+    const r = await rig([projectDelete]);
+    const project = await settleClock(r, r.call('project_delete', { ids: SHOP_IDS.project }));
+    expect(project.text).toMatch(/^\[needs_browser_session\]/u);
+    expect(leaks(project.text)).toEqual([]);
   });
 });
 

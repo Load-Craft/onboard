@@ -16,6 +16,7 @@ export const LINK_KEYS = [
   'link.executionResults',
   'link.compare',
   'link.projects',
+  'link.projectSettings',
   'link.flows',
   'link.githubSync',
 ] as const;

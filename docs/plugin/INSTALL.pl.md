@@ -238,7 +238,8 @@ kończy się pytaniem, które zadaje Ci asystent, i usuwa tylko Twoje „tak”;
 środowisko, które nie jest chronione; jeśli tego nie chcesz, pomiń je także. Dozwolone czy nie, `project_set_profile` i `flows_migrate_docs` najpierw pokazują zmianę
 i zapisują ją dopiero po Twoim „tak”.
 
-Usunięcie (`project_delete`, `flows_delete`), jak każde inne wywołanie, które wymaga Twojej zgody, następuje
+Projekt usuwa się tylko w aplikacji LoadCraft, przez jego właściciela po zalogowaniu: żaden token API tego nie zrobi,
+więc `project_delete` niczego nie wysyła i podaje link do ustawień projektu (Danger Zone). Usunięcie flowów (`flows_delete`), jak każde inne wywołanie, które wymaga Twojej zgody, następuje
 dopiero po Twoim „tak” na pytanie, którym kończy się wywołanie: asystent zadaje je dosłownie i dopiero po Twoim
 wyraźnym „tak” wywołuje narzędzie jeszcze raz z jednorazowym tokenem, związanym dokładnie z tym wywołaniem
 (wygasa po 15 minutach, a zmieniony argument wymaga nowego pytania). To „tak” przechodzi przez asystenta: plugin

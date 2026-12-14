@@ -37,6 +37,7 @@ export const pl: Dictionary = {
   'link.executionResults': 'Wyniki',
   'link.compare': 'Porównanie',
   'link.projects': 'Projekty',
+  'link.projectSettings': 'Ustawienia projektu',
   'link.flows': 'Flowy',
   'link.githubSync': 'GitHub Sync',
 
@@ -73,6 +74,8 @@ export const pl: Dictionary = {
     'Token API nie może tego zrobić: zespołem, tokenami, integracjami, ochroną środowiska i samym projektem (jego usunięciem) zarządza tylko osoba zalogowana w aplikacji LoadCraft.',
   'error.needs_browser_session.hint':
     'Powiedz użytkownikowi, żeby zrobił to w aplikacji LoadCraft po zalogowaniu: zespół w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto → Tokeny API, ochronę środowiska w Environments na stronie Overview projektu, usunięcie projektu w Project settings (Danger Zone). Nie ponawiaj, także z innym ani z nowym tokenem: żaden token API tego nie zrobi.',
+  'error.needs_browser_session.hint.project_delete':
+    'Nic nie przeczytano ani nie wysłano. LoadCraft usuwa projekt tylko jego właścicielowi zalogowanemu w aplikacji; żaden token API tego nie zrobi, więc ta wtyczka też nie. Powiedz użytkownikowi, żeby usunął go tam: Project settings, Danger Zone, {link}. Nie ponawiaj, także z innym ani z nowym tokenem, i nie proś tu użytkownika o potwierdzenie usunięcia.',
   'error.needs_browser_session.hint.github_connect':
     'Nic nie przeczytano ani nie wysłano. Powiedz użytkownikowi, żeby połączył repozytorium w aplikacji LoadCraft po zalogowaniu: GitHub Sync projektu, {link}. Plik z tokenem nie jest do tego potrzebny. Nie ponawiaj, także z innym ani z nowym tokenem: żaden token API nie połączy GitHuba.',
   'error.not_found.message':
@@ -942,6 +945,10 @@ export const pl: Dictionary = {
   'error.workspace_not_found.message': 'Katalog projektu nie istnieje.',
   'error.file_not_found.message': 'Nie znaleziono pliku albo nie można go odczytać: {file}',
   'error.file_not_found.hint': 'Sprawdź ścieżkę względem katalogu projektu.',
+  'error.file_not_found.hint.env_file':
+    'Pliki env w katalogu projektu: {found}. Wywołaj ponownie z env_file ustawionym na ten, który ma zmienną (ścieżka od katalogu projektu).',
+  'error.file_not_found.hint.env_file_none':
+    'Projekt nie ma pliku env (.env, .env.<nazwa> ani <nazwa>.env) do 3 poziomów w głąb katalogu. Zapytaj użytkownika, gdzie trzyma tę wartość, albo poproś, żeby wpisał ją do pliku env, i podaj tę ścieżkę jako env_file.',
   'error.env_file_not_allowed.message':
     '{file} nie jest plikiem env; konta czytam tylko z plików .env, .env.* lub *.env.',
   'error.env_file_not_allowed.hint': 'Wskaż plik env z kluczami kont testowych.',
@@ -1771,12 +1778,18 @@ export const pl: Dictionary = {
   'build.flows.reason.refused': 'LoadCraft odmówił; druga próba skończy się tak samo',
   'build.flows.reason.validation':
     'flow wygenerowany przez LoadCraft nie przeszedł własnych kontroli; druga próba może skończyć się tak samo',
+  'build.flows.reason.validation_key_variable':
+    'flow wygenerowany przez LoadCraft nie przeszedł własnych sprawdzeń: używa klucza aplikacji jako zmiennej flow, której żaden krok nie definiuje; druga próba może skończyć się tak samo',
   'build.flows.reason.validation_auth':
     'Flow wygenerowany przez LoadCraft nie przeszedł kontroli autoryzacji: ścieżka wymaga logowania, a żaden krok nie woła endpointu tokenu; druga próba może skończyć się tak samo',
   'build.advice.too_large':
     'Podziel ścieżkę na mniejsze: wybierz propozycję z mniejszą liczbą takich operacji albo zbuduj flow z nagrania HAR lub z opisu (flows_import_har, flows_describe_journeys).',
   'build.advice.retry':
     'Wywołaj flows_generate_from_suggestions jeszcze raz z nazwami, które zawiodły; druga próba może się udać.',
+  'build.advice.checks':
+    'Walidacja LoadCrafta odrzuciła flow z powodu sprawdzeń wymienionych wyżej; druga próba może skończyć się tak samo. Powiedz użytkownikowi, co mówią, a potem wybierz inną propozycję z flows_suggest_journeys, opisz ścieżkę własnymi słowami (flows_describe_journeys) albo zbuduj flow z nagrania (flows_import_har).',
+  'build.advice.key_variable':
+    'Klucz aplikacji należy do stałego nagłówka środowiska, nie do flow: jeśli środowisko go jeszcze nie wysyła, ustaw go przez project_save_env (headers: [{ name, from_env }]) i wywołaj flows_generate_from_suggestions ponownie. Jeśli środowisko już go wysyła, a generator LoadCrafta i tak zrobił z niego zmienną flow, powiedz użytkownikowi, że to problem po stronie LoadCrafta, i wybierz inną propozycję, opisz ścieżkę (flows_describe_journeys) albo zbuduj ją z nagrania (flows_import_har).',
   'build.advice.auth':
     'Jeśli to ścieżka logowania albo konta, sprawdź, czy dokumentacja opisuje endpoint tokenu (bez niego LoadCraft nie dołoży kroku logowania); w innym razie wybierz inną propozycję z flows_suggest_journeys, opisz ścieżkę własnymi słowami (flows_describe_journeys) albo zbuduj flow z nagrania (flows_import_har).',
   'build.advice.fix':
