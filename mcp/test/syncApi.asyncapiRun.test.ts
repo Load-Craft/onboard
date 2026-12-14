@@ -116,7 +116,10 @@ function run(p: Project, args: string[]) {
   const result = spawnSync(process.execPath, [SCRIPT, '--root', p.root, ...args], {
     cwd: p.mcp,
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'] ?? '' },
+    env: {
+      PATH: process.env['PATH'] ?? '',
+      ...(process.env['TMPDIR'] === undefined ? {} : { TMPDIR: process.env['TMPDIR'] }),
+    },
     timeout: 120_000,
   });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };

@@ -20,6 +20,7 @@ function runGate(args: readonly string[]): Promise<{ code: number | null; out: s
       cwd: ROOT,
       env: {
         PATH: process.env.PATH ?? '',
+        ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
         HOME: process.env.HOME ?? '',
         LIVE_GATE_FAKE_SPEED: '600',
       },

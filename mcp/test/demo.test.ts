@@ -401,7 +401,10 @@ describe('dist', () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [join(dir, 'server.mjs')],
-      env: { PATH: process.env.PATH ?? '' },
+      env: {
+        PATH: process.env.PATH ?? '',
+        ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
+      },
       stderr: 'ignore',
     });
     try {
@@ -441,6 +444,7 @@ async function openSession(env: Record<string, string>, files = fixtureFiles()):
     cwd: workspace,
     env: {
       PATH: process.env.PATH ?? '',
+      ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
       LC_NET_GUARD_LOG: netLog,
       LOADCRAFT_LOCALE: 'pl',
       // Fast: 600 s of test take three seconds.
@@ -757,7 +761,12 @@ describe('the built server in demonstration mode', () => {
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [join(dir, 'server.mjs')],
-      env: { PATH: process.env.PATH ?? '', LOADCRAFT_DEMO: '1', LOADCRAFT_LOCALE: 'en' },
+      env: {
+        PATH: process.env.PATH ?? '',
+        ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
+        LOADCRAFT_DEMO: '1',
+        LOADCRAFT_LOCALE: 'en',
+      },
       stderr: 'ignore',
     });
     const client = new Client({ name: 'demo-test', version: '1.0.0' });
@@ -788,7 +797,11 @@ describe('the net guard', () => {
       process.execPath,
       ['--import', pathToFileURL(NET_GUARD).href, '--input-type=module', '-e', probe],
       {
-        env: { PATH: process.env.PATH ?? '', LC_NET_GUARD_LOG: log },
+        env: {
+          PATH: process.env.PATH ?? '',
+          ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
+          LC_NET_GUARD_LOG: log,
+        },
         timeout: 10_000,
       },
     );

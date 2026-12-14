@@ -465,7 +465,12 @@ describe('QA-08 D13: a configuration of the wrong shape is a refusal, not a cras
     return new Promise((done, fail) => {
       const child = spawn(process.execPath, [SCRIPT, ...args], {
         cwd: ROOT,
-        env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? '', ...ENV },
+        env: {
+          PATH: process.env.PATH ?? '',
+          ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
+          HOME: process.env.HOME ?? '',
+          ...ENV,
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       let err = '';
@@ -514,6 +519,7 @@ describe('QA-08 D11: an interrupted gate stops the way a limit does', () => {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH ?? '',
+        ...(process.env.TMPDIR === undefined ? {} : { TMPDIR: process.env.TMPDIR }),
         HOME: process.env.HOME ?? '',
         LIVE_GATE_FAKE_SPEED: '600',
       },

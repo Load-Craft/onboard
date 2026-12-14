@@ -99,7 +99,11 @@ function run(p: Project, args: string[], env: Record<string, string> = {}) {
   const result = spawnSync(process.execPath, [SCRIPT, '--root', p.root, ...args], {
     cwd: p.mcp,
     encoding: 'utf8',
-    env: { PATH: process.env['PATH'] ?? '', ...env },
+    env: {
+      PATH: process.env['PATH'] ?? '',
+      ...(process.env['TMPDIR'] === undefined ? {} : { TMPDIR: process.env['TMPDIR'] }),
+      ...env,
+    },
     timeout: 120_000,
   });
   return { code: result.status, out: `${result.stdout}${result.stderr}` };
@@ -264,7 +268,11 @@ function runAsync(p: Project, args: string[], env: Record<string, string>) {
     void import('node:child_process').then(({ spawn }) => {
       const child = spawn(process.execPath, [SCRIPT, '--root', p.root, ...args], {
         cwd: p.mcp,
-        env: { PATH: process.env['PATH'] ?? '', ...env },
+        env: {
+          PATH: process.env['PATH'] ?? '',
+          ...(process.env['TMPDIR'] === undefined ? {} : { TMPDIR: process.env['TMPDIR'] }),
+          ...env,
+        },
       });
       let out = '';
       child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()));
