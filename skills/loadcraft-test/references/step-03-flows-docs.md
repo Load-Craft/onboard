@@ -18,6 +18,8 @@ Ask with the panel `flow-method` from [panels.md](panels.md), unless the user's 
 
 ## 2. Get the proposals
 
+If the status reports `docs_differ`, settle it first as step 2 says: suggestions are built from the project's active documentation, not from the repository file.
+
 Call `flows_suggest_journeys`. Default arguments are right: it first proposes journeys by a free heuristic, then refines them with a model. Refinement takes minutes on a large API; tell the user before you start. Use `refine: false` only when the result says the network blocks the channel, or the user asks for the quick heuristic. Use `force: true` only when the documentation changed since the last refinement, or the user asks for new proposals.
 
 If the call returns `status: "running"` with a handle, continue with `process_wait` and that handle; never call `flows_suggest_journeys` again for the same documentation.

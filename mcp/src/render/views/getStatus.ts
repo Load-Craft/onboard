@@ -11,6 +11,7 @@ import { oldDocsLines } from './oldDocs.js';
 import { numberParts, testTime } from './run.js';
 import { slotRef } from '../slotRef.js';
 import type { AttentionItem, WorkView } from '../../status/workSummary.js';
+import type { DocsDiff, DocsSync } from '../../status/docsSync.js';
 
 export interface RunView {
   /** `e-` and the first 8 characters of the id: what `results_get_report` and `results_analyze_run` take. */
@@ -111,6 +112,7 @@ export type WarningSection = 'project' | 'environments' | 'flows' | 'scenarios';
 
 export interface StatusWarning {
   readonly code:
+    | 'docs_differ'
     | 'old_docs'
     | 'needs_input'
     | 'uncertain_fields'
@@ -134,6 +136,8 @@ export interface StatusWarning {
 export interface WarningFacts {
   readonly phase: Phase;
   readonly environments: number;
+  /** The repository's `loadcraft/openapi.json` is not the project's active documentation (`docs`). */
+  readonly docsDiffer: boolean;
   /** Environments whose last connection test failed, and those never tested (each by the backend's last probe). */
   readonly envFailed: WarningSubject;
   readonly envNever: WarningSubject;
@@ -188,6 +192,7 @@ export function statusWarnings(facts: WarningFacts): StatusWarning[] {
           ...about('env_unchecked', 'environments', facts.envNever, 'environment'),
         ];
   return [
+    ...warn('docs_differ', 'project', facts.docsDiffer ? 1 : 0),
     ...about('old_docs', 'flows', facts.oldDocs, 'flow'),
     ...about('needs_input', 'flows', facts.needsInput, 'flow'),
     ...warn('uncertain_fields', 'project', facts.uncertainFields, work ? 'blocker' : 'warning'),
@@ -330,6 +335,12 @@ export interface StatusData {
   readonly runsFiltered?: true;
   readonly operations: OperationView[];
   readonly section?: StatusSection;
+  /**
+   * The repository's `loadcraft/openapi.json` against the project's active OpenAPI documentation
+   * (`readDocsSync`): `same`, `differs` (with the operations only one side has, masked) or `unknown`
+   * (with the reason). Absent without the file, without active documentation, and for `from_panel`.
+   */
+  readonly docs?: DocsSync;
   /** Flows on an older docs version: the first names and how many more; absent when there is none. */
   readonly oldDocs?: { readonly flows: readonly string[]; readonly more: number };
   /** Flows the generator left open items on, by name, with the definite items. */
@@ -436,6 +447,50 @@ function environmentLines(environments: readonly EnvironmentFacts[], t: Translat
     environmentNotes(environment, t),
   ]);
   return [...columns(rows), ...more(environments.length - shown.length, t)];
+}
+
+/** The verdict on the repository documentation, and what to do when it is not the active one. */
+function docsLines(docs: DocsSync | undefined, t: Translator): string[] {
+  if (docs === undefined) return [];
+  const lines = (text: string): string[] => wrap(text, VIEW_WIDTH, INDENT.length);
+  if (docs.state === 'unknown') {
+    return lines(t('status.docs.unknown', { file: docs.file, reason: docs.reason }));
+  }
+  const commit = (value: string | null): string => (value === null ? '—' : value.slice(0, 12));
+  const params = {
+    file: docs.file,
+    repo: t.plural('updateOpenapi.operations', docs.repo.operations),
+    repoCommit: commit(docs.repo.commit),
+    project: t.plural('updateOpenapi.operations', docs.project.operations),
+    projectCommit: commit(docs.project.commit),
+    version: inline(docs.project.version),
+  };
+  if (docs.state === 'same') return lines(t('status.docs.same', params));
+  const side = (
+    key: 'status.docs.onlyInRepo' | 'status.docs.onlyInProject',
+    diff: DocsDiff,
+  ): string[] =>
+    diff.count === 0
+      ? []
+      : lines(
+          t.plural(key, diff.count, {
+            examples: diff.examples.map((example) => inline(example)).join(', '),
+            more:
+              diff.count > diff.examples.length
+                ? t('status.docs.more', { count: diff.count - diff.examples.length })
+                : '',
+          }),
+        );
+  return [
+    ...lines(t('status.docs.differs', params)),
+    ...(docs.onlyInRepo.count === 0 && docs.onlyInProject.count === 0
+      ? lines(t('status.docs.sameOperations'))
+      : [
+          ...side('status.docs.onlyInRepo', docs.onlyInRepo),
+          ...side('status.docs.onlyInProject', docs.onlyInProject),
+        ]),
+    ...lines(t('status.docs.next', { file: docs.file })),
+  ];
 }
 
 function countsLine(counts: StatusData['counts'], t: Translator): string {
@@ -604,6 +659,7 @@ export function renderGetStatus(data: StatusData, t: Translator): string {
           ...wrap(setupLine(data.project.name, data.setup, t), VIEW_WIDTH, INDENT.length),
           ...environmentLines(data.environments, t),
           countsLine(data.counts, t),
+          ...docsLines(data.docs, t),
           ...(data.oldDocs === undefined
             ? []
             : oldDocsLines(data.oldDocs.flows, data.oldDocs.more, 'list', t)),

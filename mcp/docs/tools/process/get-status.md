@@ -17,11 +17,15 @@ The project is the one this workspace is bound to (there is no `project` argumen
 
 ## Operations
 
-The reads of the catalog entry (meta, readiness, liveness, the identity and the session, the entry of the calling API token) and, for a bound project, the project, its statistics and its setup status; the flows, scenarios, compositions, environments and runs the status counts; a `preflight` adds the environment, the runs of the environment and the data pre-flights of `run_start`.
+The reads of the catalog entry (meta, readiness, liveness, the identity and the session, the entry of the calling API token) and, for a bound project, the project, its statistics and its setup status; the flows, scenarios, compositions, environments and runs the status counts; when the workspace has `loadcraft/openapi.json` (and the call has no `from_panel`), the project's active OpenAPI document (`GET /api/v1/projects/{project_id}/openapi`); a `preflight` adds the environment, the runs of the environment and the data pre-flights of `run_start`.
 
 ## The API token
 
 On a backend whose tokens carry scopes and an expiry (capability `api_token_scopes`) the status reads the entry of the token it calls with, `GET /api/v1/auth/api-tokens/self` (the list of the user's tokens, `GET /api/v1/auth/api-tokens`, answers a browser session only and refuses a token with 403). The line under the identity names its scopes (`read`, `run`, `write`) and the date it expires, with the days left; from 14 days before the date it adds what to do before then (a new token in LoadCraft, Account → API tokens, valid for up to 365 days, put in the plugin options). The data carries it as `identity.token`: `{ expiresAt, daysLeft, scopes }`; `null` when the credential is not an API token (the backend answers 404, the line says so); absent on a backend without the capability, which is not asked.
+
+## The repository docs against the active docs
+
+When the workspace has `loadcraft/openapi.json`, the status compares it with the project's active OpenAPI document (`src/status/docsSync.ts`) and carries the verdict as `docs`, in the text and in the data: `{ state: "same" | "differs", file, repo: { operations, commit }, project: { operations, commit, version }, onlyInRepo?, onlyInProject? }` or `{ state: "unknown", file, reason }`. `same`: the two are equal as JSON (key order aside; LoadCraft keeps an OpenAPI 3.0 document as it was sent). `differs`: `onlyInRepo` and `onlyInProject` are `{ count, examples }`, the operations (`METHOD /path`) only one side has, up to five examples each, masked; both counts 0 means the same operations with other content. `operations` counts the operations under `paths` of each document, `commit` is its `info.x-loadcraft-source.commit` (null without one). `unknown`: the file could not be read as an OpenAPI document (`reason` is the refusal's code, e.g. `openapi_not_json`), or LoadCraft did not answer the read (`project_docs_unreadable`). A `differs` verdict adds the warning `docs_differ` (section `project`, severity `warning`) and a line naming `project_import_docs` with the file; the next step is not changed, since an active version may document another commit on purpose. Absent without the file (nothing is read from LoadCraft then), without active OpenAPI documentation, and for a call with `from_panel`.
 
 ## Data for a client that draws
 

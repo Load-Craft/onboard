@@ -2310,7 +2310,8 @@ const PREFIXED_TOOL = new RegExp(
 const NOT_YET_SHIPPED_TOOLS = new Set<string>();
 // Snake-case words in skill text that are neither a tool, a tool parameter nor a server error code:
 // plugin settings and environment variable names.
-// The last two are the fix and reason words that tool results print for a slot and a failed flow.
+// The next two are the fix and reason words that tool results print for a slot and a failed flow;
+// the last is a warning code of process_get_status.
 const OTHER_IDENTIFIERS = [
   "api_token",
   "api_url",
@@ -2318,6 +2319,7 @@ const OTHER_IDENTIFIERS = [
   "loadcraft_url",
   "data_from_file",
   "too_large",
+  "docs_differ",
 ];
 
 type ToolsJson = {
