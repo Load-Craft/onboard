@@ -17,3 +17,8 @@ dev/plugin/
 # Claude Code writes this beside the ignored .claude-plugin/types/ when it loads the plugin folder;
 # it only extends ./.claude-plugin/types/tsconfig.json. Nothing tracked needs a root tsconfig.json.
 /tsconfig.json
+
+# Reports written by QA tester sessions (qa/README.md); they name runs and projects of a local instance.
+qa/reports/
+# Iteration reports of the QA coordinator (qa/README.md).
+qa/iterations/
