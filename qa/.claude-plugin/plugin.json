@@ -1,0 +1,5 @@
+{
+  "name": "loadcraft-qa",
+  "version": "0.1.0",
+  "description": "Development only: runs LoadCraft plugin QA scenarios live against a local LoadCraft instance and a local target, and reports to the coordinating session. Never shipped to users."
+}

@@ -10,3 +10,4 @@ skills/*/scripts/validate_*.mjs linguist-generated=true -diff -merge
 mcp/src/http/generated/api.d.ts linguist-generated=true -diff
 
 dev/** export-ignore
+qa/** export-ignore
