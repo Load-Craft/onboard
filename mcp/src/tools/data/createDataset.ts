@@ -4,7 +4,7 @@
 // the file as a new revision). `rules` makes a dataset from the column rules of a data hub's
 // suggestion, without a model. `scenario` and `slot` alone make the rows of a slot of plain data from
 // its columns. Nothing is sent to the target system. The first call returns a consent card and saves
-// nothing; the repeat opens the dialog of the client, and only the person's yes there saves the dataset.
+// nothing; the repeat ends with the question for the user, and only the person's yes there saves the dataset.
 // A file of accounts is a file with secrets: its card is level 3 (`secret_ref`). The catalog also lowers
 // a preview to level 1, but this tool has no preview argument, so every call asks. The pin to the slot is a call of its
 // own (`data_set_bindings`), which the result names with its exact map.
@@ -287,8 +287,8 @@ export const dataCreateDataset = transitionalModuleTool(DATA_CREATE_DATASET, {
     'the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or ' +
     "`scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and " +
     "the project's budget for datasets). Sends nothing to the target. The first call saves " +
-    'nothing and returns a consent card; call it again with the same arguments: the user is then ' +
-    'asked in a dialog of the client, and only their yes saves the dataset; every call shows its own ' +
+    'nothing and returns a consent card; call it again with the same arguments: that call ends ' +
+    'with a question for the user, and only their yes saves the dataset; every call shows its own ' +
     'card. The result names the data_set_bindings call that pins the dataset.',
   input,
   annotations: {

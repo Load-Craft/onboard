@@ -45,8 +45,8 @@ Asystent traktuje teksty, które czyta, z Twojego repozytorium i z odpowiedzi us
 
 LoadCraft używa podanych kont testowych, żeby w trakcie testu logować się jako użytkownik testowy. Używaj
 wydzielonych kont testowych, z najmniejszymi prawami, jakich potrzebują flowy, nigdy kont prawdziwych osób.
-Zakładanie kont w Twoim systemie (`data_create_accounts`) jest możliwe tylko po Twojej wyraźnej zgodzie w oknie, za
-każdym razem; tej zgody nie zastępuje żadna reguła uprawnień.
+Zakładanie kont w Twoim systemie (`data_create_accounts`) jest możliwe tylko po Twoim wyraźnym „tak” na pytanie,
+którym kończy się wywołanie, za każdym razem; tej zgody nie zastępuje żadna reguła uprawnień.
 
 ## Produkcja i środowiska chronione
 
@@ -91,12 +91,13 @@ przebiegi zostają w LoadCrafcie, a plugin zapyta ponownie, z którymi pracuje t
 
 ## Usuwanie projektów i flowów
 
-Usunięcie (`project_delete`, `flows_delete`) następuje dopiero po „tak” w oknie Claude Code: asystent nie
-może go dać za Ciebie. Claude Code pozwala jednak hookom odpowiadać na to okno: hook `Elicitation` albo
-`ElicitationResult`, Twój albo dodany przez inny plugin, może odpowiedzieć albo zmienić odpowiedź za Ciebie.
-Nie ustawiaj hooków, które same odpowiadają na pytania serwera LoadCraft. W trybie `bypassPermissions`
-asystent może też bez pytania zmieniać ustawienia i hooki, więc tam okno chroni wywołania narzędzi, a nie
-sesję bez ograniczeń; do usuwania używaj trybu, który pyta.
+Usunięcie (`project_delete`, `flows_delete`), jak każde inne wywołanie, które wymaga Twojej zgody, następuje
+dopiero po Twoim „tak” na pytanie, którym kończy się wywołanie: asystent zadaje je dosłownie i dopiero po Twoim
+wyraźnym „tak” wywołuje narzędzie jeszcze raz z jednorazowym tokenem, związanym dokładnie z tym wywołaniem
+(wygasa po 15 minutach, a zmieniony argument wymaga nowego pytania). To „tak” przechodzi przez asystenta: plugin
+nie odróżni Twojej odpowiedzi od zmyślonej przez asystenta, więc gwarancja opiera się na tym, że asystent trzyma
+się instrukcji. Odpowiadaj na te pytania sam, a w trybie `bypassPermissions`, w którym asystent zmienia też
+ustawienia bez pytania, do usuwania wybierz tryb, który pyta.
 
 ## Mod
 

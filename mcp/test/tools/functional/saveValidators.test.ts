@@ -108,7 +108,7 @@ describe('functional_save_validators: the card', () => {
         '  body_has_id: display_name: Body has id, description: The body names an id, priority: 5',
         '  fast_enough: scope: step',
         'Can be undone: an added validator is removed with functional_delete, one at a time',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_validators again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_validators again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -322,9 +322,8 @@ describe('functional_save_validators: the decision', () => {
       expect(result.text).not.toMatch(/^\[not_implemented\]/u);
     }
     const silent = await rig({ who: null });
-    expect(code(await silent.call(TOOL, CUSTOM))).toBe('consent_missing');
+    expect(code(await silent.call(TOOL, CUSTOM))).toBeUndefined();
     expect(writes(r)).toEqual([]);
-    expect(kept(silent)).toEqual([]);
   });
 });
 

@@ -106,7 +106,7 @@ describe('functional_suggest_validators: the card', () => {
         `  reads the API docs ${DOCS} and the recorded runs of the project`,
         'Cost: one LLM run; nothing is saved',
         'Nothing to undo: nothing is saved, the suggestion only proposes',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_suggest_validators again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_suggest_validators again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(r.fake.calls.filter((call) => call.path.startsWith('/api/v1/'))).toEqual([]);
@@ -209,9 +209,8 @@ describe('functional_suggest_validators: the decision', () => {
       expect(result.text).not.toMatch(/^\[not_implemented\]/u);
     }
     const silent = await rig({ who: null });
-    expect(code(await silent.call(TOOL, { docs_id: DOCS }))).toBe('consent_missing');
+    expect(code(await silent.call(TOOL, { docs_id: DOCS }))).toBeUndefined();
     expect(writes(r)).toEqual([]);
-    expect(kept(silent)).toEqual([]);
   });
 });
 

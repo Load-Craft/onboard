@@ -75,7 +75,7 @@ export function renderConsentCard(
   ].join('\n');
 }
 
-/** The question the client shows the person: plain text, the model never answers it. */
+/** The question the agent asks the user: plain text, the model never answers it. */
 export function renderConsentQuestion(data: Shared, view: CardView, t: Translator): string {
   return [view.title, ...view.lines, ...terms(data, view, t), t('consent.question.tick')].join(
     '\n',

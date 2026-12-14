@@ -1,7 +1,7 @@
 // The store of consent cards, one per call of a tool that asks (`tools/kit/consent.ts`; the deletions keep
 // their own token in `tools/delete/card.ts`): a card keeps here exactly what the write will do (its frozen
 // arguments) and a token that only the server reads. The yes is never a token the model repeats: it is the
-// answer of the person in the dialog of the client, given on the repeat of the call. Up to `CARDS_KEPT` cards per tool scope and project: a session that makes
+// answer of the person in the question the call ends with, given on the repeat of the call. Up to `CARDS_KEPT` cards per tool scope and project: a session that makes
 // a card for one slot and then another for the next slot keeps both, and the oldest goes when a sixth
 // comes (DOKTOR-12: one card per scope let the second card wipe the first before its yes).
 //

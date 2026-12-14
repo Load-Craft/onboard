@@ -386,14 +386,13 @@ describe('run_set_schedule: the card and the decision', () => {
     },
   );
 
-  it('a client that cannot ask is refused for a level-3 call and gets no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let n = 0; n < 2; n += 1) {
-      expect(code(await call(r, { cron: '0 3 * * *' }))).toBe('consent_missing');
+      expect(code(await call(r, { cron: '0 3 * * *' }))).toBeUndefined();
     }
-    expect(code(await call(r, { paused: false }))).toBe('consent_missing');
+    expect(code(await call(r, { paused: false }))).toBeUndefined();
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 
   it.each([

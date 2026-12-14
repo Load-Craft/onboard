@@ -1,6 +1,6 @@
 // `project_connect_telemetry`: connects the customer's log server as a source of evidence for the
 // diagnosis. The server is probed from the LoadCraft side first (nothing is stored when it does not
-// answer); then the person says yes in the dialog of the client (`confirmOnce`), and only then is it
+// answer); then the person says yes in the question the call ends with (`confirmOnce`), and only then is it
 // saved with the tools the backend will call. The model chose the address, and what that server
 // answers goes into the diagnosis, so a person approves it: the question names the origin of the
 // address (never its path), the label, the source it replaces and the tools; no value of a secret.
@@ -47,9 +47,9 @@ function originOf(address: string): string | null {
 }
 
 /**
- * The person's yes before the source is saved, in the dialog of the client: the project, the origin and
- * the label of the server, the source it replaces, the tools the backend may call. A no, a closed dialog
- * or a client that cannot ask ends with `consent_missing` and nothing is saved.
+ * The person's yes before the source is saved, in the question the call ends with: the project, the origin and
+ * the label of the server, the source it replaces, the tools the backend may call. A no
+ * (confirm: "no") ends with `consent_missing` and nothing is saved.
  */
 async function askBeforeSaving(
   ctx: ToolContext,
@@ -168,7 +168,7 @@ export const projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TE
     'of evidence for the diagnosis, and checks the connection. The backend calls only the tools ' +
     'whose required inputs are start and end, for the whole test plus two minutes on each side. ' +
     'Replaces the source the project had. A local (stdio) server cannot be used. Before it is ' +
-    'saved the server asks the user in the dialog of the client (the server address without its ' +
+    'saved the call ends with a question for the user (the server address without its ' +
     'path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): ' +
     'do not repeat the call on your own.',
   input,

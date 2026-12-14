@@ -360,11 +360,10 @@ describe('run_start_saved: the decision', () => {
     },
   );
 
-  it('a client that cannot ask anyone (a session with no person) is refused and gets no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
-    for (let n = 0; n < 2; n += 1) expect(code(await call(r))).toBe('consent_missing');
+    for (let n = 0; n < 2; n += 1) expect(code(await call(r))).toBeUndefined();
     expect(executes(r)).toBe(0);
-    expect(kept(r)).toEqual([]);
     expect(
       r.fake.calls.filter((c) => c.method !== 'GET' && !c.path.endsWith('/preflight')),
     ).toEqual([]);

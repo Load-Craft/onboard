@@ -421,12 +421,13 @@ describe('project_save_env: the person agrees before a header from the env file 
     },
   );
 
-  it('a client that cannot ask anyone gets the refusal, and nothing is saved', async () => {
+  it('without an answer of the user nothing is saved: the call ends with the question and its token', async () => {
     const r = await bound(null);
     const before = requestsOf(r).length;
     const result = await saveOnly(r, call());
-    expect(result.isError).toBe(true);
-    expect(result.text).toContain('[consent_missing]');
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain("Nothing was done yet: this needs the user's yes.");
+    expect(result.text).toMatch(/confirm: "[0-9a-f]{24}"/u);
     expect(writesAfter(r, before)).toEqual([]);
   });
 

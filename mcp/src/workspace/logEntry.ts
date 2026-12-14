@@ -445,7 +445,7 @@ export function buildLogEntry(call: LogEntryCall): LogEntryInput {
     ...(end.kind === 'error'
       ? { error_code: CODE_SHAPE.test(end.code) ? end.code : 'unknown' }
       : {}),
-    // the person said yes in the client's dialog; the question of the server leaves no card in the state
+    // the person said yes in the question the call ends with; the question of the server leaves no card in the state
     ...(given ? { consent: { via: 'client_dialog' as const } } : {}),
     ...(link !== '' && Url.safeParse(link).success ? { link } : {}),
     ...(handle === undefined ? {} : { handle: cut(secrets.scrub(handle), LIMIT.handle) }),

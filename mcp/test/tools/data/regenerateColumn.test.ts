@@ -206,7 +206,7 @@ describe('data_regenerate_column: the lowered call, a preview with a generator',
         '  Preview only: yes (nothing is saved)',
         'Cost: AI is about one LLM call',
         'Can be undone: a preview saves nothing',
-        'Nothing was done yet. Tell the user what this card says. To go on, call data_regenerate_column again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call data_regenerate_column again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(regenerations(r)).toEqual([]);
@@ -232,7 +232,7 @@ describe('data_regenerate_column: the card and the decision', () => {
         '  Preview only: no (the column is replaced in every row)',
         'Cost: a generator is free',
         'Can be undone: data_restore_dataset puts the previous content back',
-        'Nothing was done yet. Tell the user what this card says. To go on, call data_regenerate_column again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call data_regenerate_column again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(regenerations(r)).toEqual([]);
@@ -388,15 +388,14 @@ describe('data_regenerate_column: the card and the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card for a saving call', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     const target = firstFeeder(r);
     for (let call = 0; call < 2; call += 1) {
       const refused = await r.call(TOOL, { dataset_id: target.id, column: 'q' });
-      expect(errorCode(refused)).toBe('consent_missing');
+      expect(errorCode(refused)).toBeUndefined();
     }
     expect(regenerations(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 
   it('answers in Polish with every line of the card and of the preview', async () => {

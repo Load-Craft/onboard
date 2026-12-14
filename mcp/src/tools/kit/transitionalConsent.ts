@@ -2,7 +2,7 @@
 // (`kit/consent.ts`, docs/consent-card.md) is being redesigned; until it is, a tool that asks moves onto
 // the module structure (`tools/<module>/<object>.ts`, the catalog's name, module and log templates)
 // WITHOUT the card, and its consent stays exactly as it is today: its own `confirm_*` arguments, the
-// server's elicitation (`ask.ts`), the dialog of the mod.
+// the question for the user (`ask.ts`), the dialog of the mod.
 //
 // What makes the mode safe to leave in the code:
 // - one door: a tool is written in the mode only when its name is in `TRANSITIONAL_CONSENT`, one line

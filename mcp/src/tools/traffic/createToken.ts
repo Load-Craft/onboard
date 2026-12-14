@@ -3,7 +3,7 @@
 // The name, the description, the class, the consent level, the annotations and the card and log
 // templates are the catalog's (meta.generated.ts); this file holds the input, the reads and the view.
 // Consent: level 3, reason `secret`, on the gate of a tool that issues a secret (`asksForSecret`): the
-// card in the client's dialog every time, a session with no person is refused, and the kit refuses a card,
+// card in the question the call ends with every time, nothing runs without the user's yes, and the kit refuses a card,
 // an answer, a state update or an error that holds the secret. The card reads the tokens (a name an active
 // token has is refused before any question) and is bound to the name and the number of active tokens.
 // The secret: `callBackend` registers it with the secret scope of the call before the answer is returned;

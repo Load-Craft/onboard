@@ -22,6 +22,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["name"],
@@ -55,6 +61,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["kind", "item_id"],
@@ -150,6 +162,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["file"],

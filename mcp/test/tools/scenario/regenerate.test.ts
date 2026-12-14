@@ -447,7 +447,7 @@ describe('scenario_regenerate: refusals before any question', () => {
       expect(kept(r)).toEqual([]);
     }
     const mute = await rig({ who: null });
-    for (let n = 0; n < 2; n += 1) expect(code(await call(mute))).toBe('consent_missing');
+    for (let n = 0; n < 2; n += 1) expect(code(await call(mute))).toBeUndefined();
     expect(starts(mute)).toEqual([]);
   });
 });

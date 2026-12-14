@@ -1042,11 +1042,13 @@ describe('flows_record_journeys: the split is approved in the window of the clie
     },
   );
 
-  it('a client that cannot show a dialog is refused at once, with no card and no approval', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const { r, handles } = await rig({ who: null });
     await planned(r);
-    const refused = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
-    expect(refused.text).toMatch(/consent_missing/u);
+    const card = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(card.text).not.toMatch(/consent_missing/u);
+    const asked = await r.call('flows_record_journeys', { plan: PLAN, paths: 'all' });
+    expect(asked.text).toContain("Nothing was done yet: this needs the user's yes.");
     expect(approvals(handles)).toBe(0);
     expect(sent(r, 'split_resume')).toEqual([]);
   });

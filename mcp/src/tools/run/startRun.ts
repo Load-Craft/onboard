@@ -3,8 +3,8 @@
 // The name, the description, the class, the consent level, the annotations and the card and log templates are the
 // catalog's (meta.generated.ts); this file holds the input, the reads and the view.
 // Consent: level 3 for the reason `traffic` (docs/consent-card.md, "A tool that sends the load of a run"): every
-// call shows a card and asks the person in the dialog of the client; no argument carries the consent (there is no
-// `confirm_capped`: the strict schema refuses it) and a client that cannot ask is refused. Everything unsafe is
+// call shows a card and asks the person in the question the call ends with; no argument carries the consent (there is no
+// `confirm_capped`: the strict schema refuses it) and nothing runs without the user's yes. Everything unsafe is
 // refused in `card`, before any question: a protected environment with no limits, a profile the limits make
 // impossible, a run under way on another target, a data shortage under the load that will be sent. The card shows
 // the load AS IT WILL RUN (the asked and the capped numbers when the limits of the environment lower it); the

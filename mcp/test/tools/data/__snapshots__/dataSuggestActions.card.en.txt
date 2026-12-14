@@ -10,4 +10,4 @@ Consent needed (level 2) · Suggest the test data for checkout
     For: checkout
 Cost: up to 3 LLM calls (none when the data is ready)
 Nothing to undo: it applies nothing: the suggestion is only read
-Nothing was done yet. Tell the user what this card says. To go on, call data_suggest_actions again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.
+Nothing was done yet. Tell the user what this card says. To go on, call data_suggest_actions again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.

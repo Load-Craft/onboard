@@ -52,6 +52,7 @@ const PROBE: Tool = defineTool({
   description: 'A tool that asks the person.',
   input: z.strictObject({}),
   annotations: {},
+  asks: true,
   run: (ctx) => {
     confirmOnce(ctx, 'card-1', 'Go on?', new ToolError('consent_refused', { message: 'no' }));
     return Promise.resolve({ status: 'done' as const, data: {} });

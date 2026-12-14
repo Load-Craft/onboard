@@ -245,10 +245,10 @@ describe('flows_delete: only the person deletes', () => {
     },
   );
 
-  it('a client that cannot ask anyone is refused at once: no card, nothing deleted', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     const refused = await call(r, { flow_ids: ZAKUPY });
-    expect(code(refused)).toBe('consent_missing');
+    expect(code(refused)).toBeUndefined();
     expect(writes(r.fake.calls)).toEqual([]);
   });
 

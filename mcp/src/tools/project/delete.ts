@@ -3,7 +3,7 @@
 // The name, the description, the class, the consent level, the annotations and the card and log templates are the
 // catalog's (meta.generated.ts); this file holds the input, the reads, the deletion and the view.
 // Consent: level 3, `delete`, on the kit's card (docs/consent-card.md): the first call reads the projects and what goes
-// with each and makes the card; the repeat with the same arguments asks the person in the dialog of the client; only
+// with each and makes the card; the repeat with the same arguments asks the person in the question the call ends with; only
 // their yes sends the deletion. There is no `confirm`: the strict schema refuses it. A name of several projects makes no
 // card: the answer lists each of those projects with its id, and the user picks by id. One card names at most 5
 // projects, and a call naming more is refused before anything is read. A change of the projects (renamed, other numbers

@@ -251,13 +251,15 @@ describe('project_delete: only the person deletes', () => {
   );
 
   it.each(['current', 'legacy'] as const)(
-    '%s protocol: a client that cannot ask anyone is refused at once: no card, nothing deleted',
+    '%s protocol: without an answer of the user nothing is deleted: the card, then the question',
     async (era) => {
       const r = await rig({ who: null, era });
       const before = r.fake.calls.length;
-      const refused = await call(r, { ids: PROJECT });
-      expect(code(refused)).toBe('consent_missing');
-      expect(refused.text).toContain('https://app.loadcraft.io/projects');
+      const asked = await call(r, { ids: PROJECT });
+      expect(code(asked)).toBeUndefined();
+      expect(asked.text).toContain('Consent needed (level 3)');
+      const asked2 = await call(r, { ids: PROJECT });
+      expect(asked2.text).toContain("Nothing was done yet: this needs the user's yes.");
       expect(writes(r.fake.calls.slice(before))).toEqual([]);
       expect(projectExists(r)).toBe(true);
     },

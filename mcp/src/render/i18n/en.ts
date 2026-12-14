@@ -536,11 +536,11 @@ export const en = {
   'error.provision_environment_changed.message':
     'The environment {environment} is protected now, but it was not when this call read it, so the user was not asked: LoadCraft refused the accounts and nothing more was sent.',
   'error.provision_environment_changed.hint':
-    'Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and asks the user in the dialog of the client.',
+    'Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and ends with a question for the user.',
   'error.protected_environment_requires_acknowledgement.message':
     'This environment is protected: a run needs the explicit consent of the user.',
   'error.protected_environment_requires_acknowledgement.hint':
-    'Ask the user whether to run against this environment; repeat the same call and the user decides in the dialog.',
+    'Ask the user whether to run against this environment; repeat the same call and the user decides on the question it ends with.',
   'error.workload_exceeds_environment_caps.message':
     'The environment limits do not allow this load. Backend said: "{detail}"',
   'error.workload_exceeds_environment_caps.hint':
@@ -1291,7 +1291,7 @@ export const en = {
   'initProject.status.other': '{status}',
   'initProject.env.addressChanged': '{name}: {field} changed to {address}',
   'initProject.env.addressDiffers':
-    'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms in a dialog)',
+    'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms the question it ends with)',
   'initProject.env.differs':
     'warning: environment {name} has another {field} than requested: {current} (requested {requested}) — unchanged',
   'project_connect_telemetry.question':

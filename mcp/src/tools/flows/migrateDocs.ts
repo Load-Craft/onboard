@@ -7,8 +7,8 @@
 // - without `preview` the tool returns the consent card of the catalog entry and sends nothing that
 //   writes; the card's facts hold the whole write (the explicit flows with the versions the preview
 //   showed, the target version, the values to adopt and allow_unmatched); the repeat of the call opens
-//   the dialog of the client, and only the person's yes there writes what the card showed. A change of
-//   an argument or of a fact is a new card; no token passes through the model (docs/consent-card.md).
+//   the question the call ends with, and only the person's yes there writes what the card showed. A change of
+//   an argument or of a fact is a new card; the token of the question confirms only that card (docs/consent-card.md).
 //
 // An omitted `flow_ids` is resolved here to the flows on an older version, and the target is the card's
 // (also when another version was imported since): the server's defaults are never used. The write
@@ -561,8 +561,8 @@ export const flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
     'adopt_values adopts new example values. Each flow keeps its id and gets a new version; its ' +
     'scenarios stay attached and go stale (build them again with scenario_generate). Call it with ' +
     'preview: true first and show the result. Without preview it returns the consent card and ' +
-    'changes nothing; call it again with the same arguments: the user is then asked in a dialog of ' +
-    'the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from ' +
+    'changes nothing; call it again with the same arguments: that call ends with a question for ' +
+    'the user, and only their yes migrates. Values change only when adopted (adopt_value_ids from ' +
     'the preview, or adopt_values: "all"). The result names the version of each flow that undoes it.',
   input,
   annotations: {

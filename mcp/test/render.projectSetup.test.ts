@@ -307,7 +307,7 @@ describe('project setup: fields to review and differences', () => {
     const text = unwrapped((await run(r, args)).saveEnv?.text ?? '');
     const lines = text.split('\n');
     expect(lines.filter((line) => line.startsWith('uwaga:'))).toEqual([
-      'uwaga: środowisko qa ma inny adres API niż w żądaniu: https://api.qa.example.com (żądano https://api-v2.qa.example.com) — bez zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true przy nim (użytkownik potwierdza w oknie dialogowym)',
+      'uwaga: środowisko qa ma inny adres API niż w żądaniu: https://api.qa.example.com (żądano https://api-v2.qa.example.com) — bez zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true przy nim (użytkownik potwierdza pytanie, którym się skończy)',
       'uwaga: środowisko qa zostaje chronione: 100 użytkowników / 20 zapytań/s. Luźniejsza część żądania (max_vu 200, max_rps 40) nie została zastosowana; ochronę luzuje się albo zdejmuje tylko w interfejsie LoadCraft, ręcznie.',
     ]);
     // The warnings close the text: the result of the environments has no link.

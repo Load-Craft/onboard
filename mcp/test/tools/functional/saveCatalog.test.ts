@@ -133,7 +133,7 @@ describe('functional_save_catalog: the card', () => {
         '  display_name: "Rate limits"',
         '  input_generation_prompt: "Burst it"',
         'Can be undone: functional_delete removes the new entry',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_catalog again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_catalog again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -321,13 +321,12 @@ describe('functional_save_catalog: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
-      expect(code(await r.call(TOOL, NEW_TYPE))).toBe('consent_missing');
+      expect(code(await r.call(TOOL, NEW_TYPE))).toBeUndefined();
     }
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

@@ -9,7 +9,7 @@
 // Consent: level 3 for the reason `traffic` (a schedule starts a load run at every tick), and level 1
 // for a call that only clears or only pauses (`lowered`): those run at once and are never refused for
 // the limits of the environment. Every other call (a new cron, a resume, a cron with a pause) is a card
-// and the person's yes in the client's dialog. The saved load cannot be lowered by a schedule, so a
+// and the person's yes in the question the call ends with. The saved load cannot be lowered by a schedule, so a
 // schedule that will start runs is refused in `card`, before any question, when the environment's
 // limits do not allow the stored load (`weighSavedRun` of run_start_saved), and again after the yes on
 // fresh reads under the lock of the environment. The next start is the backend's: shown, never bound.

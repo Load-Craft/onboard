@@ -131,7 +131,7 @@ describe('scenario_compile_composition: the card', () => {
         '  nothing runs on the target and nothing is stored; the call waits for the build',
         'Cost: a backend build, up to 2 min; no LLM',
         'Nothing to undo: it only builds',
-        'Nothing was done yet. Tell the user what this card says. To go on, call scenario_compile_composition again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call scenario_compile_composition again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(builds(r)).toEqual([]);
@@ -329,12 +329,10 @@ describe('scenario_compile_composition: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
-    for (let call = 0; call < 2; call += 1)
-      expect(code(await r.call(TOOL, ARGS))).toBe('consent_missing');
+    for (let call = 0; call < 2; call += 1) expect(code(await r.call(TOOL, ARGS))).toBeUndefined();
     expect(builds(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 
   it('an unknown composition is not_found and arguments outside the catalog are refused, with no build', async () => {

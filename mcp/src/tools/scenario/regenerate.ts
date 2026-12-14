@@ -4,8 +4,8 @@
 // templates are the catalog's (meta.generated.ts); this file holds the input, the reads and the
 // view.
 // Consent: level 3, reason traffic (the self-check after the regeneration sends real requests, one
-// user and one pass, to the project's default environment), no lowering: the card in the client's
-// dialog every time, a session with no person is refused (`asksForRun`). Refused in `card`, before any
+// user and one pass, to the project's default environment), no lowering: the card and the
+// question every time, nothing runs without the user's yes (`asksForRun`). Refused in `card`, before any
 // question: a scenario whose source flow is gone. After the yes the same reads run again under a lock of
 // the scenario and are compared with the card (`scenario_regenerate_changed`).
 // The work is two existing operations in a row, none new: the regeneration is the kind

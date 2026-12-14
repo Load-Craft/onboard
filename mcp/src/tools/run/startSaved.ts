@@ -3,8 +3,8 @@
 // templates are the catalog's (meta.generated.ts); this file holds the input, the reads and the
 // view.
 // Consent: level 3 for the reason `traffic` (docs/consent-card.md, "A tool that sends the load of a
-// run"): a card and the person's yes in the client's dialog, every time; no argument carries the
-// consent and a client that cannot ask is refused. The execute request has no body, so the plugin
+// run"): a card and the person's yes in the question the call ends with, every time; no argument carries the
+// consent and nothing runs without the user's yes. The execute request has no body, so the plugin
 // cannot lower the load of a saved run: everything unsafe is refused in `card`, before any question
 // (a saved run the plugin cannot read, an environment whose limits the stored load is above or that
 // is protected with no limits, a run under way on the environment, a data shortage), and `run` checks

@@ -3,7 +3,7 @@
 // (`buildLogEntry`: the arguments as masked text, the module, the consent level), the route template of
 // a request, and counts. It never reads a header, a body, a query or a result.
 
-import { answerOf, QuestionForUser } from '../consent/ask.js';
+import { CONFIRM_NO, QuestionForUser } from '../consent/ask.js';
 import type { ToolContext } from '../context.js';
 import { ToolError } from '../errors.js';
 import { LoadcraftApiError } from '../http/apiError.js';
@@ -73,14 +73,10 @@ function describeCall(
   };
 }
 
-/** The answers the person gave to the questions of an earlier round of this call. */
+/** The answer the call hands back to a question an earlier call asked (`confirm`): a token or a no. */
 function answersOf(ctx: ToolContext): ('accepted' | 'declined')[] {
-  return Object.keys(ctx.inputResponses ?? {}).flatMap((key) => {
-    const answer = answerOf(ctx, key);
-    return answer === 'unasked'
-      ? []
-      : [answer === 'yes' ? ('accepted' as const) : ('declined' as const)];
-  });
+  if (ctx.confirm === undefined) return [];
+  return [ctx.confirm.trim().toLowerCase() === CONFIRM_NO ? 'declined' : 'accepted'];
 }
 
 /** One span, ended at once, for the question a call asked or the answer it came back with. */
@@ -106,7 +102,7 @@ export function observeTool<T extends ObservedTool>(tool: T, telemetry: Telemetr
           'lc.tool.name': tool.name,
           'lc.demo': ctx.config.demo,
           'lc.from_panel': originOf(args, fromPanel) === 'panel',
-          'lc.can_ask': ctx.canAsk === true,
+          'lc.confirm': ctx.confirm !== undefined,
         },
         async (span) => {
           const startedAt = ctx.clock.now();

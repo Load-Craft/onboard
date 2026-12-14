@@ -205,7 +205,7 @@ describe('lowered card: the lowered call', () => {
     expect(entry.consent).toBeUndefined();
   });
 
-  it('a client that cannot ask anyone still gets the lowered call', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     const done = await r.call('data_regenerate_column', { to: 'x', quiet: true });
     expect(done.isError, done.text).toBe(false);
@@ -243,18 +243,21 @@ describe('lowered card: every other call asks', () => {
     expect(drafts(r)).toEqual([]);
   });
 
-  it('a no, or a client that cannot ask, writes nothing', async () => {
+  it('a no, or no answer at all, writes nothing', async () => {
     const declined = await rig({ who: person('declined') });
     const args = { to: 'renamed' };
     await declined.call('data_regenerate_column', args);
     expect(code(await declined.call('data_regenerate_column', args))).toBe('consent_missing');
     expect(writes(declined)).toEqual([]);
     const mute = await rig({ who: null });
-    expect(code(await mute.call('data_regenerate_column', args))).toBe('consent_missing');
+    await mute.call('data_regenerate_column', args);
+    const asked = await mute.call('data_regenerate_column', args);
+    expect(asked.isError, asked.text).toBe(false);
+    expect(asked.text).toContain("Nothing was done yet: this needs the user's yes.");
     expect(writes(mute)).toEqual([]);
   });
 
-  it('the model has no argument that lowers a call: confirm, consent and level are refused', async () => {
+  it('the model has no argument that lowers a call: a non-token confirm, consent and level are refused', async () => {
     const r = await rig();
     for (const extra of [{ confirm: true }, { consent: 'given' }, { level: 1 }]) {
       const result = await r.call('data_regenerate_column', { to: 'x', ...extra });

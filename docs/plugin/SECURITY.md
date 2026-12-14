@@ -47,8 +47,8 @@ instructions.
 
 LoadCraft uses the test accounts you give it to sign in as a test user while the test runs. Use dedicated test
 accounts, with the least rights that the flows need, never accounts of real people. Creating accounts in your
-system (`data_create_accounts`) is possible only after your explicit approval in the dialog each time; that approval
-is not covered by any permission rule.
+system (`data_create_accounts`) is possible only after your explicit yes to the question the call ends with, each
+time; that approval is not covered by any permission rule.
 
 ## Production and protected environments
 
@@ -92,12 +92,13 @@ projects and runs stay in LoadCraft, and the plugin asks again which ones this f
 
 ## Deleting projects and flows
 
-A deletion (`project_delete`, `flows_delete`) goes ahead only after a yes in the Claude Code dialog: the
-assistant cannot give it in your place. Claude Code lets hooks answer that dialog, though: an `Elicitation` or
-`ElicitationResult` hook, yours or one that another plugin brings, can answer or change the answer for you. Do
-not set up hooks that answer the questions of the LoadCraft server by themselves. In `bypassPermissions` mode
-the assistant can also change settings and hooks without asking, so there the dialog guards tool calls, not a
-session without limits; for deletions, use a mode that asks.
+A deletion (`project_delete`, `flows_delete`), like every other call that needs your consent, goes ahead only after
+your yes to the question the call ends with: the assistant asks it word for word, and only on your explicit yes
+calls again with a one-time token bound to exactly that call (it expires after 15 minutes, and a changed
+argument needs a new question). That yes travels through the assistant: the plugin cannot tell your answer from
+one the assistant made up, so the guarantee rests on the assistant following its instructions. Answer these
+questions yourself, and in `bypassPermissions` mode, where the assistant also changes settings without asking,
+prefer a mode that asks for deletions.
 
 ## The mod
 

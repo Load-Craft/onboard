@@ -5,6 +5,7 @@
       "title": "Ask the data hub copilot in free form",
       "params": [
         "composition_id",
+        "confirm",
         "format",
         "message",
         "profile",
@@ -16,6 +17,7 @@
       "name": "data_check_dataset",
       "title": "Check a dataset against the target",
       "params": [
+        "confirm",
         "dataset_id",
         "env",
         "format",
@@ -38,6 +40,7 @@
       "name": "data_create_accounts",
       "title": "Create test accounts",
       "params": [
+        "confirm",
         "count",
         "environment",
         "max_wait_s",
@@ -52,6 +55,7 @@
       "name": "data_create_dataset",
       "title": "Create a dataset",
       "params": [
+        "confirm",
         "file",
         "name",
         "project",
@@ -66,6 +70,7 @@
       "name": "data_delete",
       "title": "Delete a dataset",
       "params": [
+        "confirm",
         "dataset_id",
         "force",
         "format"
@@ -76,6 +81,7 @@
       "name": "data_generate_dataset",
       "title": "Generate and save a dataset with AI for a flow",
       "params": [
+        "confirm",
         "enrich_with_llm",
         "feeder_type",
         "flow_id",
@@ -144,6 +150,7 @@
       "params": [
         "column",
         "config",
+        "confirm",
         "dataset_id",
         "format",
         "preview",
@@ -155,6 +162,7 @@
       "name": "data_regenerate_dataset",
       "title": "Regenerate a dataset's rows from its recipe",
       "params": [
+        "confirm",
         "dataset_id",
         "format",
         "mode",
@@ -196,6 +204,7 @@
       "name": "data_suggest_actions",
       "title": "Suggest the test data of a scenario",
       "params": [
+        "confirm",
         "environment",
         "project",
         "scenario"
@@ -206,6 +215,7 @@
       "name": "data_update_dataset",
       "title": "Update a dataset's definition or replace its rows from a file",
       "params": [
+        "confirm",
         "dataset_id",
         "description",
         "file",
@@ -230,6 +240,7 @@
       "name": "flows_ask_copilot",
       "title": "Ask the flow copilot for changes to a flow",
       "params": [
+        "confirm",
         "flow_id",
         "format",
         "message"
@@ -240,6 +251,7 @@
       "name": "flows_delete",
       "title": "Delete flows of a LoadCraft project for good",
       "params": [
+        "confirm",
         "flow_ids",
         "format",
         "kind",
@@ -252,6 +264,7 @@
       "title": "Plan flows from a description",
       "params": [
         "account",
+        "confirm",
         "description",
         "environment",
         "max_steps",
@@ -292,6 +305,7 @@
       "name": "flows_generate_from_endpoints",
       "title": "Generate a flow from endpoints",
       "params": [
+        "confirm",
         "description",
         "endpoints",
         "max_wait_s",
@@ -304,6 +318,7 @@
       "name": "flows_generate_from_har",
       "title": "Generate flows from a recording",
       "params": [
+        "confirm",
         "har",
         "max_wait_s",
         "name",
@@ -317,6 +332,7 @@
       "name": "flows_generate_from_suggestions",
       "title": "Generate flows from proposals",
       "params": [
+        "confirm",
         "max_wait_s",
         "project",
         "suggestions"
@@ -370,6 +386,7 @@
       "name": "flows_import_har",
       "title": "Import a HAR recording",
       "params": [
+        "confirm",
         "file",
         "project"
       ],
@@ -403,6 +420,7 @@
         "adopt_value_ids",
         "adopt_values",
         "allow_unmatched",
+        "confirm",
         "flow_ids",
         "preview",
         "project",
@@ -414,6 +432,7 @@
       "name": "flows_record_journeys",
       "title": "Approve and record flows from a description",
       "params": [
+        "confirm",
         "max_wait_s",
         "paths",
         "plan"
@@ -424,6 +443,7 @@
       "name": "flows_regenerate",
       "title": "Regenerate a flow from its recorded sources",
       "params": [
+        "confirm",
         "description",
         "flow_id",
         "format",
@@ -446,6 +466,7 @@
       "name": "flows_retry_walk",
       "title": "Retry one path of a finished walk",
       "params": [
+        "confirm",
         "format",
         "from_step",
         "part",
@@ -497,6 +518,7 @@
       "name": "flows_suggest_journeys",
       "title": "Suggest user journeys",
       "params": [
+        "confirm",
         "force",
         "max_wait_s",
         "project",
@@ -518,6 +540,7 @@
       "name": "functional_delete",
       "title": "Delete a functional item",
       "params": [
+        "confirm",
         "format",
         "item_id",
         "kind"
@@ -528,6 +551,7 @@
       "name": "functional_generate_payloads",
       "title": "Generate request payloads for flows and test types",
       "params": [
+        "confirm",
         "file",
         "flow_ids",
         "format",
@@ -539,6 +563,7 @@
       "name": "functional_generate_test_types",
       "title": "Generate the missing base test types",
       "params": [
+        "confirm",
         "format",
         "include_categories"
       ],
@@ -657,6 +682,7 @@
       "name": "functional_save_catalog",
       "title": "Save a custom catalog entry",
       "params": [
+        "confirm",
         "entry_id",
         "fields",
         "format",
@@ -735,6 +761,7 @@
       "name": "functional_save_test_types",
       "title": "Save test types in the project",
       "params": [
+        "confirm",
         "fields",
         "format",
         "items",
@@ -760,6 +787,7 @@
       "name": "functional_save_validators",
       "title": "Save validators in the project",
       "params": [
+        "confirm",
         "fields",
         "format",
         "items",
@@ -786,6 +814,7 @@
       "name": "functional_start_run",
       "title": "Start a functional run of flows with chosen test types on an environment",
       "params": [
+        "confirm",
         "env",
         "flow_ids",
         "format",
@@ -799,6 +828,7 @@
       "name": "functional_suggest_test_types",
       "title": "Suggest custom test types from the project's API docs",
       "params": [
+        "confirm",
         "docs_id",
         "focus_areas",
         "format"
@@ -809,6 +839,7 @@
       "name": "functional_suggest_validators",
       "title": "Suggest validators from the API docs and recorded runs",
       "params": [
+        "confirm",
         "docs_id",
         "format"
       ],
@@ -826,6 +857,7 @@
       "name": "github_disconnect",
       "title": "Disconnect the project from its GitHub repository",
       "params": [
+        "confirm",
         "format"
       ],
       "fields": []
@@ -864,6 +896,7 @@
       "title": "Push a composition's generated Gatling project to the repository",
       "params": [
         "composition_id",
+        "confirm",
         "create_pr",
         "format",
         "message"
@@ -874,6 +907,7 @@
       "name": "process_cancel",
       "title": "Cancel an operation",
       "params": [
+        "confirm",
         "from_panel",
         "operation",
         "project"
@@ -968,6 +1002,7 @@
       "title": "Analyze the setup of a LoadCraft project",
       "params": [
         "asyncapi",
+        "confirm",
         "description",
         "max_wait_s",
         "openapi",
@@ -979,7 +1014,8 @@
       "name": "project_apply_setup",
       "title": "Apply the setup of a LoadCraft project",
       "params": [
-        "analysis"
+        "analysis",
+        "confirm"
       ],
       "fields": []
     },
@@ -987,6 +1023,7 @@
       "name": "project_check_env",
       "title": "Test the connection of LoadCraft environments",
       "params": [
+        "confirm",
         "environment"
       ],
       "fields": []
@@ -995,6 +1032,7 @@
       "name": "project_connect_telemetry",
       "title": "Connect a log server",
       "params": [
+        "confirm",
         "enabled_tools",
         "label",
         "url"
@@ -1005,6 +1043,7 @@
       "name": "project_create",
       "title": "Create a LoadCraft project",
       "params": [
+        "confirm",
         "description",
         "environment",
         "name",
@@ -1020,6 +1059,7 @@
       "name": "project_delete",
       "title": "Delete LoadCraft projects for good",
       "params": [
+        "confirm",
         "format",
         "ids",
         "kind",
@@ -1031,6 +1071,7 @@
       "name": "project_disconnect_telemetry",
       "title": "Disconnect the project's log server",
       "params": [
+        "confirm",
         "format"
       ],
       "fields": []
@@ -1113,6 +1154,7 @@
       "name": "project_import_docs",
       "title": "Update the API documentation",
       "params": [
+        "confirm",
         "environment",
         "openapi",
         "project"
@@ -1153,6 +1195,7 @@
       "name": "project_save_env",
       "title": "Save the environments of a LoadCraft project",
       "params": [
+        "confirm",
         "env_file",
         "environments"
       ],
@@ -1172,6 +1215,7 @@
       "name": "project_save_member",
       "title": "Save a project member",
       "params": [
+        "confirm",
         "format",
         "role",
         "user_id"
@@ -1203,6 +1247,7 @@
       "title": "Set the project's HTTP settings for generated tests",
       "params": [
         "base_url",
+        "confirm",
         "format",
         "headers_env_file",
         "protocol"
@@ -1228,6 +1273,7 @@
       "name": "project_set_profile",
       "title": "Set fields of the profile of a LoadCraft project",
       "params": [
+        "confirm",
         "fields",
         "format"
       ],
@@ -1278,6 +1324,7 @@
       "name": "results_analyze_run",
       "title": "Diagnose a test run",
       "params": [
+        "confirm",
         "execution",
         "force",
         "max_wait_s",
@@ -1384,6 +1431,7 @@
       "name": "run_delete",
       "title": "Delete a run, a load profile or a saved run",
       "params": [
+        "confirm",
         "format",
         "item_id",
         "kind"
@@ -1459,6 +1507,7 @@
       "title": "Save a run definition for reuse",
       "params": [
         "composition_id",
+        "confirm",
         "environment_id",
         "feeder_bindings",
         "format",
@@ -1498,6 +1547,7 @@
       "name": "run_set_schedule",
       "title": "Set a saved run's cron schedule",
       "params": [
+        "confirm",
         "cron",
         "format",
         "paused",
@@ -1510,6 +1560,7 @@
       "title": "Run a load test",
       "params": [
         "composition_id",
+        "confirm",
         "environment_id",
         "format",
         "max_wait_s",
@@ -1529,6 +1580,7 @@
       "name": "run_start_saved",
       "title": "Start a saved run now and follow it",
       "params": [
+        "confirm",
         "format",
         "saved_run_id"
       ],
@@ -1538,6 +1590,7 @@
       "name": "scenario_ask_copilot",
       "title": "Ask the scenario copilot what to fix",
       "params": [
+        "confirm",
         "format",
         "message",
         "profile",
@@ -1559,6 +1612,7 @@
       "name": "scenario_check_drift",
       "title": "Check whether a scenario still matches its reference",
       "params": [
+        "confirm",
         "format",
         "reference_id",
         "reference_source",
@@ -1570,6 +1624,7 @@
       "name": "scenario_check_self",
       "title": "Check scenarios again",
       "params": [
+        "confirm",
         "project",
         "scenarios"
       ],
@@ -1580,6 +1635,7 @@
       "title": "Compile the Gatling project a run would ship",
       "params": [
         "composition_id",
+        "confirm",
         "format"
       ],
       "fields": []
@@ -1589,6 +1645,7 @@
       "title": "Delete a scenario or a composition",
       "params": [
         "composition_id",
+        "confirm",
         "format",
         "scenario_id"
       ],
@@ -1607,6 +1664,7 @@
       "name": "scenario_generate",
       "title": "Generate a load scenario",
       "params": [
+        "confirm",
         "data_mix",
         "flows",
         "max_wait_s",
@@ -1703,6 +1761,7 @@
       "title": "Regenerate a scenario from its source flow",
       "params": [
         "change_reason",
+        "confirm",
         "format",
         "scenario_id"
       ],
@@ -1737,6 +1796,7 @@
       "title": "Save a composition",
       "params": [
         "composition_id",
+        "confirm",
         "format",
         "members",
         "name",
@@ -1759,6 +1819,7 @@
       "name": "scenario_suggest_split",
       "title": "Suggest the traffic split",
       "params": [
+        "confirm",
         "flows",
         "name",
         "project"
@@ -1778,6 +1839,7 @@
       "name": "traffic_create_token",
       "title": "Create a traffic push token",
       "params": [
+        "confirm",
         "format",
         "name"
       ],
@@ -1787,6 +1849,7 @@
       "name": "traffic_delete",
       "title": "Delete traffic snapshots or revoke push tokens",
       "params": [
+        "confirm",
         "format",
         "item_id",
         "kind"
@@ -1815,6 +1878,7 @@
       "name": "traffic_import_snapshot",
       "title": "Import a production traffic file (JSON or CSV)",
       "params": [
+        "confirm",
         "file",
         "format",
         "mapping",

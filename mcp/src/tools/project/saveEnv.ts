@@ -75,12 +75,12 @@ function originOf(address: string): string {
 }
 
 /**
- * Two writes go to an address the model chose, so the person says yes first, in the dialog of the
- * client, in one question: a stored address `change_address` replaces (each environment, its field,
+ * Two writes go to an address the model chose, so the person says yes first, to the question the
+ * call ends with, one question: a stored address `change_address` replaces (each environment, its field,
  * the stored and the new address), and a fixed header whose value comes from the env file, which
  * LoadCraft sends in every request to its environment's address (each environment with the origin
  * of the API address the header will go to, each header and the key of the env file, never a
- * value). It is asked before anything is written: a no, a closed dialog or a client that cannot ask
+ * value). It is asked before anything is written: a no
  * saves nothing at all.
  */
 function askBeforeWrites(
@@ -195,7 +195,7 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     'twice. It tightens the protection of an environment to the requested limit, but never ' +
     'loosens a protection and never deletes anything. A different address of an existing ' +
     'environment is only reported; change_address: true replaces it (repair only, for an ' +
-    'address LoadCraft cannot reach), after the user says yes in the dialog of the client. A ' +
+    'address LoadCraft cannot reach), after the user says yes to the question the call ends with. A ' +
     'local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before ' +
     'anything is written unless the environment carries private_address: "instance_allows", ' +
     'set only after the user confirmed the instance runs with ' +
@@ -204,9 +204,9 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     'environment takes headers: [{ name, from_env }]: the name of the header and the name of ' +
     'the variable in the env file (env_file, default .env) that holds its value. Ask the user ' +
     'for the variable name, never a value: the value is read from the file, sent to LoadCraft ' +
-    'and shown nowhere. Before such a header is saved the server asks the user in the dialog ' +
-    'of the client (each environment, its API address, each header and its variable, never a ' +
-    'value); a no saves nothing (consent_missing): do not repeat the call on your own. The ' +
+    'and shown nowhere. Before such a header is saved the call ends with a question for the ' +
+    'user (each environment, its API address, each header and its variable, never a value); ' +
+    'a no saves nothing (consent_missing): do not repeat the call on your own. The ' +
     'headers of an environment are set to the ones listed (an environment without headers in ' +
     'the call keeps its own). Then test them with project_check_env.',
   input,

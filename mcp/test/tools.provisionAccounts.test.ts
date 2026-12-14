@@ -249,11 +249,11 @@ describe('data_create_accounts', () => {
     },
   );
 
-  it('a client that cannot ask anyone gets the refusal, and nothing is sent', async () => {
+  it('without an answer of the user nothing is sent: the call ends with the question', async () => {
     const r = await rig({ who: null });
     const result = await provision(r, 100, {}, { environment: 'qa' });
-    expect(result.isError).toBe(true);
-    expect(result.text).toContain('[consent_missing]');
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain("Nothing was done yet: this needs the user's yes.");
     expect(result.text).not.toContain('confirm_protected');
     expect(provisionCalls(r)).toBe(0);
     expect(writes(r)).toEqual([]);

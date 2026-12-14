@@ -62,7 +62,7 @@ export interface DoneOutcome<D> {
   /**
    * The call went through a consent card (`tools/kit/consent.ts`): `asked` when it only made the
    * card and waits for the person (the log entry is `queued`), `given` when it ran after their yes
-   * in the client's dialog (the entry names the channel).
+   * in the question the call ends with (the entry names the channel).
    */
   consent?: 'asked' | 'given';
 }

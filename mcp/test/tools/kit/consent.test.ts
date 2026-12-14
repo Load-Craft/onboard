@@ -1,9 +1,9 @@
 // The consent card of module tools (src/tools/kit/consent.ts, docs/consent-card.md), through the
 // whole server: two toy tools on real catalog entries (a level-2 write that renames the project, a
-// level-3 deletion that sends one DELETE), the fake backend over HTTP, and a client whose person
-// answers the server's question. What is compared is what reached the backend and the state file,
-// not only the text: a card writes nothing, only the person's yes to exactly that card runs the
-// tool, once, and nothing the model sends can stand in for that yes.
+// level-3 deletion that sends one DELETE), the fake backend over HTTP, and a session that plays the
+// agent and the user: it asks the question a call ends with and hands back the token on a yes. What is
+// compared is what reached the backend and the state file, not only the text: a card writes nothing,
+// only the token of exactly that card runs the tool, once, and a token never confirms another card.
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -214,12 +214,16 @@ function keptCard(r: ToolRig, tool: string): KeptCard | undefined {
   return state.drafts?.[`card:${tool}:${PROJECT}`]?.value.cards.at(-1);
 }
 
+/** The text with the confirmation token (random) in a fixed place-holder. */
+const masked = (text: string): string =>
+  text.replace(/confirm: "[0-9a-f]{24}"/gu, 'confirm: "<token>"');
+
 const CARD = [
   'Consent needed (level 2) · Rename "shop"',
   '  new name: "storefront"',
   'Cost: one upload',
   'Can be undone: the same tool with the previous name',
-  'Nothing was done yet. Tell the user what this card says. To go on, call data_update_dataset again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+  'Nothing was done yet. Tell the user what this card says. To go on, call data_update_dataset again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
 ].join('\n');
 
 describe('consent card: the first call', () => {
@@ -228,7 +232,7 @@ describe('consent card: the first call', () => {
     const r = await rig({ who });
     const result = await r.call('data_update_dataset', { name: 'storefront' });
     expect(result.isError, result.text).toBe(false);
-    expect(result.text).toBe(CARD);
+    expect(masked(result.text)).toBe(CARD);
     expect(writes(r)).toEqual([]);
     expect(who.asked).toEqual([]);
     expect(projectName(r)).toBe('shop');
@@ -272,13 +276,13 @@ describe('consent card: the first call', () => {
 
   it('answers in Polish with every line of the block', async () => {
     const r = await rig({ locale: 'pl' });
-    expect((await r.call('data_update_dataset', { name: 'storefront' })).text).toBe(
+    expect(masked((await r.call('data_update_dataset', { name: 'storefront' })).text)).toBe(
       [
         'Potrzebna zgoda (poziom 2) · Rename "shop"',
         '  new name: "storefront"',
         'Koszt: jedno wysłanie',
         'Da się cofnąć: to samo narzędzie z poprzednią nazwą',
-        'Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj data_update_dataset jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.',
+        'Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj data_update_dataset jeszcze raz z tymi samymi argumentami: to wywołanie zwróci pytanie do użytkownika i dopiero jego „tak” je uruchomi. Karta jest ważna 30 min.',
       ].join('\n'),
     );
   });
@@ -309,15 +313,18 @@ describe('consent card: the first call', () => {
     expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
   });
 
-  it('a client that cannot ask anyone gets consent_missing at once, with the link to the app, and no card', async () => {
+  it('without an answer nothing is written: the card, then the question with its token, again', async () => {
     const r = await rig({ who: null });
-    for (let call = 0; call < 3; call += 1) {
-      const refused = await r.call('data_update_dataset', { name: 'storefront' });
-      expect(code(refused)).toBe('consent_missing');
-      expect(refused.text).toContain('https://app.loadcraft.io');
+    const card = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(masked(card.text)).toBe(CARD);
+    for (let call = 0; call < 2; call += 1) {
+      const asked = await r.call('data_update_dataset', { name: 'storefront' });
+      expect(asked.isError, asked.text).toBe(false);
+      expect(asked.text).toContain("Nothing was done yet: this needs the user's yes.");
+      expect(asked.text).toContain('Rename "shop"');
+      expect(asked.text).toMatch(/confirm: "[0-9a-f]{24}"/u);
     }
     expect(writes(r)).toEqual([]);
-    expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
   });
 });
 
@@ -335,7 +342,7 @@ describe('consent card: the decision', () => {
         'new name: "storefront"',
         'Cost: one upload',
         'Can be undone: the same tool with the previous name',
-        'Tick the box to confirm. Anything else changes nothing.',
+        'Answer yes to confirm. Anything else changes nothing.',
       ].join('\n'),
     ]);
     expect(writes(r)).toEqual(['PUT ~']);
@@ -371,7 +378,7 @@ describe('consent card: the decision', () => {
       expect(keptCard(r, 'data_update_dataset')).toBeUndefined();
       // the next call starts from a card again; the person is not asked a second time by it
       const next = await r.call('data_update_dataset', { name: 'storefront' });
-      expect(next.text).toBe(CARD);
+      expect(masked(next.text)).toBe(CARD);
       expect(who.asked).toHaveLength(1);
     },
   );
@@ -448,7 +455,7 @@ describe('consent card: the decision', () => {
 });
 
 describe('consent card: what the model cannot do', () => {
-  it('no argument carries the decision: a made-up confirmation is refused as an unknown argument', async () => {
+  it('no argument carries the decision: the token of the card, a made-up confirmation or an unknown argument is refused', async () => {
     const who = person('declined');
     const r = await rig({ who });
     await r.call('data_update_dataset', { name: 'storefront' });
@@ -588,5 +595,48 @@ describe('consent card: which tools it may ask for', () => {
       expect(tool.implemented).toBe(true);
       expect(tool.onCard).toBe(true);
     }
+  });
+});
+
+describe('consent card: the confirmation token', () => {
+  const tokenOf = (text: string): string => /confirm: "([0-9a-f]{24})"/u.exec(text)?.[1] ?? '';
+
+  it('the token of the question runs the tool on the next call, once; it never confirms another card', async () => {
+    const r = await rig({ who: null });
+    const card = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(tokenOf(card.text)).toBe('');
+    const asked = await r.call('data_update_dataset', { name: 'storefront' });
+    expect(writes(r)).toEqual([]);
+    const token = tokenOf(asked.text);
+    expect(token).not.toBe('');
+    const done = await r.call('data_update_dataset', { name: 'storefront', confirm: token });
+    expect(done.text).toBe('renamed to "storefront"');
+    expect(writes(r)).toEqual(['PUT ~']);
+    const deletion = await r.call('scenario_delete', { flow_id: SHOP_IDS.flowZakupy });
+    expect(deletion.text).toContain('Consent needed (level 3)');
+    await r.call('scenario_delete', { flow_id: SHOP_IDS.flowZakupy });
+    const reused = await r.call('scenario_delete', {
+      flow_id: SHOP_IDS.flowZakupy,
+      confirm: token,
+    });
+    expect(code(reused)).toBe('confirmation_invalid');
+    expect(writes(r)).toEqual(['PUT ~']);
+  });
+
+  it('the token of one card never runs the card of other arguments, and confirm: "no" refuses', async () => {
+    const r = await rig({ who: null });
+    await r.call('data_update_dataset', { name: 'storefront' });
+    const storefront = await r.call('data_update_dataset', { name: 'storefront' });
+    await r.call('data_update_dataset', { name: 'store' });
+    await r.call('data_update_dataset', { name: 'store' });
+    const crossed = await r.call('data_update_dataset', {
+      name: 'store',
+      confirm: tokenOf(storefront.text),
+    });
+    expect(code(crossed)).toBe('confirmation_invalid');
+    const no = await r.call('data_update_dataset', { name: 'store', confirm: 'no' });
+    expect(code(no)).toBe('consent_missing');
+    expect(writes(r)).toEqual([]);
+    expect(projectName(r)).toBe('shop');
   });
 });

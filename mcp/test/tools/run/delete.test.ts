@@ -310,15 +310,13 @@ describe('run_delete: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card; the user deletes in the app', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
       const refused = await r.call(TOOL, OF.run);
-      expect(code(refused)).toBe('consent_missing');
-      expect(refused.text).toContain('https://app.loadcraft.io');
+      expect(code(refused)).toBeUndefined();
     }
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

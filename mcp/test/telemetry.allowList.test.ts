@@ -30,7 +30,7 @@ describe('the list', () => {
         'http.route',
         'lc.api_error.code',
         'lc.args',
-        'lc.can_ask',
+        'lc.confirm',
         'lc.consent.answer',
         'lc.consent.card',
         'lc.consent.level',

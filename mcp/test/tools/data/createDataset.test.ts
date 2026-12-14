@@ -443,7 +443,7 @@ describe('the consent card of data_create_dataset', () => {
     }
     const mute = await rig({ who: null });
     await mute.call('data_create_dataset', args).catch(() => undefined);
-    expect((await mute.call('data_create_dataset', args)).text).toMatch(/consent_missing/u);
+    expect((await mute.call('data_create_dataset', args)).text).not.toMatch(/consent_missing/u);
     expect(writesOf(mute)).toEqual([]);
   });
 

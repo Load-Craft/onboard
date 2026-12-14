@@ -7,8 +7,8 @@
 // Log: args "Start a functional run of {n} flows on {env}", result "functional run {run_id}:
 // {status}": the data of the result carries the fields.
 // Consent: level 3 for the reason `traffic` (docs/consent-card.md, "A tool that sends the load of a
-// run to the target"), no lowering: a card and the person's yes in the client's dialog, every time, no
-// argument carries it, a session with no person is refused. The card is read-only: the flows (names,
+// run to the target"), no lowering: a card and the person's yes in the question the call ends with, every time, no
+// argument carries it, nothing runs without the user's yes. The card is read-only: the flows (names,
 // versions), the test types, the environment (name, protection, the origin of its address) and, for a
 // retry, the old run; an unknown id is refused locally, naming ids only, and a retry of a run that is
 // not finished too. The card is bound to those facts (a flow edited, an environment moved to another

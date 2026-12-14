@@ -381,8 +381,11 @@ describe('flows_migrate_docs', () => {
       files: BOUND,
       fake: { meta: CAPABLE },
     });
-    // no dialog can be shown: not even a card is made
-    expect((await mute.call('flows_migrate_docs', {})).text).toMatch(/consent_missing/u);
+    // nobody answers: the card and then the question, never a write
+    expect((await mute.call('flows_migrate_docs', {})).text).not.toMatch(/consent_missing/u);
+    expect((await mute.call('flows_migrate_docs', {})).text).toContain(
+      "Nothing was done yet: this needs the user's yes.",
+    );
     expect(posts(mute, MIGRATE)).toEqual([]);
   });
 

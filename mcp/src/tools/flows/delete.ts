@@ -3,7 +3,7 @@
 // The name, the description, the class, the consent level, the annotations and the card and log templates are the
 // catalog's (meta.generated.ts); this file holds the input, the reads and the view.
 // Consent: level 3, `delete`, on the kit's card (docs/consent-card.md): the first call reads the flows and what stays
-// behind them and makes the card; the repeat with the same arguments asks the person in the dialog of the client; only
+// behind them and makes the card; the repeat with the same arguments asks the person in the question the call ends with; only
 // their yes sends the deletion. There is no `confirm`: the strict schema refuses it. A name of several flows makes no
 // card: the answer lists each of those flows with its id, version and time, and the user picks by id. One card names at
 // most 20 flows. A change of the flows (renamed, a new scenario on them, another version) is a new card. Nothing is

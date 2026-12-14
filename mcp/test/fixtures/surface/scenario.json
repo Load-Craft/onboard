@@ -40,6 +40,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -106,6 +112,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["reference_source", "reference_id"],
@@ -136,6 +148,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["scenarios"],
@@ -164,6 +182,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -196,6 +220,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -292,6 +322,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["name", "proportions"],
@@ -607,6 +643,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -757,6 +799,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -841,6 +889,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["name", "flows"],

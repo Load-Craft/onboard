@@ -71,13 +71,14 @@ describe('the phrase of the plugin that asks for the same call again', () => {
     // A new text of this kind must be sorted here: finishing an operation (the gate repeats the
     // call), or asking the user first and then trying again after a failure or a consent (the gate
     // does not repeat it: a consent card needs the person's dialog, a failure hint is not read at all).
-    // `consent.card.next` is the card of the module tools: the person confirms in a dialog of the
-    // client, there is no token to read.
+    // `consent.card.next` is the card of the module tools: its repeat ends with the question for the
+    // user; `consent.confirm.next` is that question, answered by the gate itself (`confirmationOf`).
     expect(asking).toEqual(
       [
         'build.har.advice.retry',
         'buildScenario.generationDone',
         'consent.card.next',
+        'consent.confirm.next',
         'error.har_session_expired.hint',
         'error.har_split_interrupted.hint',
         'error.plan_not_received.hint',

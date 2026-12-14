@@ -627,13 +627,12 @@ describe('traffic_import_snapshot: save=true, the card and the decision', () => 
     },
   );
 
-  it('a client that cannot ask anyone gets consent_missing and no card for a saving call', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
-      expect(code(await r.call(TOOL, { file: 'traffic/day.json' }))).toBe('consent_missing');
+      expect(code(await r.call(TOOL, { file: 'traffic/day.json' }))).toBeUndefined();
     }
     expect(saves(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 
   it('another argument is a new card: nobody is asked, nothing is sent', async () => {

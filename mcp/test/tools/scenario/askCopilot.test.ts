@@ -134,7 +134,7 @@ describe('scenario_ask_copilot: the card', () => {
         "  it proposes actions and applies none; the exchange is kept in the scenario's copilot history",
         'Cost: one or two LLM calls (the plan is tried once more when it fails)',
         'Nothing to undo: it only proposes; nothing of the scenario changes',
-        'Nothing was done yet. Tell the user what this card says. To go on, call scenario_ask_copilot again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call scenario_ask_copilot again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(asks(r)).toEqual([]);
@@ -185,7 +185,7 @@ describe('scenario_ask_copilot: the card', () => {
       '  proponuje akcje i żadnej nie stosuje; wymiana zostaje w historii copilota scenariusza',
       'Koszt: jedno lub dwa wywołania LLM (plan próbowany jeszcze raz, gdy zawiedzie)',
       'Nie ma czego cofać: tylko proponuje; nic w scenariuszu się nie zmienia',
-      'Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj scenario_ask_copilot jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.',
+      'Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj scenario_ask_copilot jeszcze raz z tymi samymi argumentami: to wywołanie zwróci pytanie do użytkownika i dopiero jego „tak” je uruchomi. Karta jest ważna 30 min.',
     ]);
     expect((await r.call(TOOL, QUESTION)).text).toBe(
       [
@@ -355,12 +355,11 @@ describe('scenario_ask_copilot: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1)
-      expect(code(await r.call(TOOL, QUESTION))).toBe('consent_missing');
+      expect(code(await r.call(TOOL, QUESTION))).toBeUndefined();
     expect(asks(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

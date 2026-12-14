@@ -603,11 +603,11 @@ export const pl: Dictionary = {
   'error.provision_environment_changed.message':
     'Środowisko {environment} jest teraz chronione, a nie było, gdy to wywołanie je odczytało, więc użytkownik nie został zapytany: LoadCraft odmówił założenia kont i nic więcej nie wysłano.',
   'error.provision_environment_changed.hint':
-    'Nie powtarzaj wywołania sam. Powiedz użytkownikowi, że środowisko się zmieniło; nowe wywołanie data_create_accounts odczyta je jeszcze raz i zapyta użytkownika w oknie klienta.',
+    'Nie powtarzaj wywołania sam. Powiedz użytkownikowi, że środowisko się zmieniło; nowe wywołanie data_create_accounts odczyta je jeszcze raz i skończy się pytaniem do użytkownika.',
   'error.protected_environment_requires_acknowledgement.message':
     'To środowisko jest chronione: uruchomienie wymaga wyraźnej zgody użytkownika.',
   'error.protected_environment_requires_acknowledgement.hint':
-    'Zapytaj użytkownika, czy uruchomić test na tym środowisku; powtórz to samo wywołanie, a użytkownik zdecyduje w oknie.',
+    'Zapytaj użytkownika, czy uruchomić test na tym środowisku; powtórz to samo wywołanie, a użytkownik zdecyduje, odpowiadając na pytanie, którym się skończy.',
   'error.workload_exceeds_environment_caps.message':
     'Limity środowiska nie pozwalają na to obciążenie. Backend napisał: „{detail}”',
   'error.workload_exceeds_environment_caps.hint':
@@ -1403,7 +1403,7 @@ export const pl: Dictionary = {
   'initProject.status.other': '{status}',
   'initProject.env.addressChanged': '{name}: {field} zmieniony na {address}',
   'initProject.env.addressDiffers':
-    'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true przy nim (użytkownik potwierdza w oknie dialogowym)',
+    'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian; tylko jeśli zapisany jest błędny, powtórz z change_address: true przy nim (użytkownik potwierdza pytanie, którym się skończy)',
   'initProject.env.differs':
     'uwaga: środowisko {name} ma inny {field} niż w żądaniu: {current} (żądano {requested}) — bez zmian',
   'project_connect_telemetry.question':

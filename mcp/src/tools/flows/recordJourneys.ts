@@ -1,6 +1,6 @@
 // `flows_record_journeys`: the approval of the plan `flows_describe_journeys` returned, and the walk that follows.
 // The approval is the person's: the call is level 3 (the walk acts in the target), so it answers with a consent
-// card (the walk, the paths, the environment) and, on its repeat, asks the person in the dialog of the client; the
+// card (the walk, the paths, the environment) and, on its repeat, asks the person in the question the call ends with; the
 // plan is sent on the run's channel only after their yes, and the channel replays the proposal to a socket that
 // opens late. A different set of paths, or a changed plan, is a new card. The model never approves a split.
 // LoadCraft's browser walks the approved paths one after another and records the API calls of

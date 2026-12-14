@@ -37,7 +37,7 @@ export const TELEMETRY_ATTRIBUTES: Readonly<Record<string, Kind>> = {
   'lc.error.code': id,
   'lc.demo': bool,
   'lc.from_panel': bool,
-  'lc.can_ask': bool,
+  'lc.confirm': bool,
   // The one free text: the arguments as the log of calls keeps them (masked, cut), never raw arguments.
   'lc.args': { kind: 'text', max: 300 },
   // lc.consent

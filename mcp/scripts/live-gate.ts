@@ -37,6 +37,7 @@ import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotoc
 
 import { ARROW, GAP, INDENT, SET_SEPARATOR } from '../src/render/suggestJourneysLayout.ts';
 import { PRIVATE_OPT_IN, privateKind } from '../src/tools/project/privateKind.ts';
+import { consentEn, consentPl } from '../src/render/i18n/consent.ts';
 
 // ---- configuration --------------------------------------------------------------------------
 
@@ -1910,12 +1911,21 @@ export interface Session {
 }
 
 /**
- * The person of the gate's client. The run itself is the owner's approval, so the dialog says yes; a step
+ * The user the gate's agent asks. The run itself is the owner's approval, so the answer is yes; a step
  * that checks a refusal sets `answer` to `no` for its call and back.
  */
 export interface Dialog {
   answer: 'yes' | 'no';
   asked: number;
+}
+
+const QUESTION_HEADS = [consentEn['consent.confirm.head'], consentPl['consent.confirm.head']];
+const CONFIRM_TOKEN = /confirm: "([0-9a-f]{24})"/u;
+
+/** The token of a result that ended with the question for the user (`consent/ask.ts`); else undefined. */
+export function confirmationOf(text: string): string | undefined {
+  if (!QUESTION_HEADS.some((head) => text.startsWith(head))) return undefined;
+  return CONFIRM_TOKEN.exec(text)?.[1];
 }
 
 const CALL_TIMEOUT_MS = 330_000;
@@ -1969,10 +1979,25 @@ async function call(
     maxWait !== undefined && WAITING_TOOLS.has(tool) && isObject(args)
       ? { ...args, max_wait_s: maxWait }
       : args;
-  const result = await session.client.callTool(
+  let result = await session.client.callTool(
     { name: tool, arguments: sent as Record<string, unknown> },
     { signal: session.signal, timeout: CALL_TIMEOUT_MS },
   );
+  // The question for the user: the gate is the agent and asks its user (`dialog`), then calls again with
+  // the token on a yes and with confirm "no" on a no, as the skill tells the agent to.
+  const token =
+    isObject(result) && result.isError !== true ? confirmationOf(textOf(result)) : undefined;
+  if (token !== undefined) {
+    session.dialog.asked += 1;
+    const answered = {
+      ...(sent as Record<string, unknown>),
+      confirm: session.dialog.answer === 'yes' ? token : 'no',
+    };
+    result = await session.client.callTool(
+      { name: tool, arguments: answered },
+      { signal: session.signal, timeout: CALL_TIMEOUT_MS },
+    );
+  }
   const record: CallRecord = {
     tool,
     args: sent,
@@ -4253,19 +4278,10 @@ async function runGate(
     partialLine = lines.pop() ?? '';
     for (const line of lines) onLogLine(line);
   });
-  // The dialog of the client: the run itself is the owner's approval (`LIVE_GATE_I_HAVE_APPROVAL`), so the gate
-  // answers the question of a consent card with a yes; a model never takes part in this session.
-  const client = new Client(
-    { name: 'loadcraft-live-gate', version: '1.0.0' },
-    { capabilities: { elicitation: { form: {} } } },
-  );
+  // The user of the gate: the run itself is the owner's approval (`LIVE_GATE_I_HAVE_APPROVAL`), so the gate
+  // answers the question a call ends with by a yes (`call`); a model never takes part in this session.
+  const client = new Client({ name: 'loadcraft-live-gate', version: '1.0.0' });
   const dialog: Dialog = { answer: 'yes', asked: 0 };
-  client.setRequestHandler('elicitation/create', () => {
-    dialog.asked += 1;
-    return dialog.answer === 'yes'
-      ? { action: 'accept' as const, content: { confirm: true } }
-      : { action: 'decline' as const };
-  });
   await client.connect(transport);
   const serverVersion = `${client.getServerVersion()?.name ?? '?'} ${client.getServerVersion()?.version ?? '?'}`;
 

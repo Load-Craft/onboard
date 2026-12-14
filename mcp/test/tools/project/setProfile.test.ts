@@ -314,7 +314,9 @@ describe('project_set_profile: a consent card first, the write on its repeat', (
     const mute = await toolRig({ tools: TOOLS, world: world('project'), files: BOUND });
     setStoredProfile(mute, STORED_PROFILE);
     await mute.call('project_set_profile', { fields }).catch(() => undefined);
-    expect((await mute.call('project_set_profile', { fields })).text).toMatch(/consent_missing/u);
+    expect((await mute.call('project_set_profile', { fields })).text).not.toMatch(
+      /consent_missing/u,
+    );
     expect(storedProfile(mute)['app_architecture']).toBe('mobile');
   });
 

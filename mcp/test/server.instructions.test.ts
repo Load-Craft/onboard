@@ -31,8 +31,8 @@ const RULES: readonly (readonly [string, RegExp])[] = [
     /Before run_start, ask the user for the environment, the load profile and the thresholds; before data_create_accounts, for the environment and the number of accounts\. Never choose them yourself\./,
   ],
   [
-    'consent is the yes in the dialog of the client, never an argument',
-    /Consent to a call is the user's yes in the dialog the client shows for it \(data_create_accounts on a protected environment, run_start, a deletion\); no argument carries it\. A request written in advance, even one conditional on that dialog, is not consent; if the user will not answer, stop and say what waits for their consent\./,
+    'consent is the yes to the question the call ends with, asked word for word',
+    /Consent to a call is the user's yes to the question the call ends with \(data_create_accounts on a protected environment, run_start, a deletion\): ask it word for word, and only after an explicit yes call again with its confirm token\. A request written in advance, even one conditional on that question, is not consent; if the user will not answer, stop and say what waits for their consent\./,
   ],
   ['no flag of consent is named', /^(?![\s\S]*confirm_protected)/],
   [

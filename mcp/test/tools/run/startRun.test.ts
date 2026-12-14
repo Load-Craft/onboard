@@ -39,7 +39,6 @@ describe('run_start: only the person starts the load', () => {
 
   it.each([
     ['confirm_capped', { confirm_capped: true }],
-    ['a confirm', { confirm: 'x' }],
     ['the old scenario name', { scenario: 'checkout' }],
     ['the old environment name', { environment: 'perf' }],
     ['a project', { project: 'shop' }],
@@ -47,6 +46,15 @@ describe('run_start: only the person starts the load', () => {
     const r = await rig({ script: PERF });
     const result = await r.call('run_start', { ...ARGS, ...extra });
     expect(result.isError).toBe(true);
+    expect(starts(r)).toBe(0);
+  });
+
+  it('a made-up confirm starts nothing, on the first call or on the repeat', async () => {
+    const r = await rig({ script: PERF });
+    await r.call('run_start', { ...ARGS, confirm: 'a'.repeat(24) });
+    const repeat = await r.call('run_start', { ...ARGS, confirm: 'a'.repeat(24) });
+    expect(repeat.isError).toBe(true);
+    expect(repeat.text).toMatch(/^\[confirmation_invalid\] /u);
     expect(starts(r)).toBe(0);
   });
 
@@ -86,10 +94,10 @@ describe('run_start: only the person starts the load', () => {
     },
   );
 
-  it('a client that cannot ask anyone is refused at once: no card, no load', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ script: PERF, locale: 'en', who: null });
     const refused = await r.call('run_start', ARGS);
-    expect(code(refused)).toBe('consent_missing');
+    expect(code(refused)).toBeUndefined();
     expect(starts(r)).toBe(0);
   });
 

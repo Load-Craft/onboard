@@ -229,7 +229,7 @@ describe('functional_generate_payloads: the card', () => {
       expect(starts(r)).toEqual([]);
     }
     const silent = await rig({ who: null });
-    expect((await silent.call(TOOL, args())).text).toMatch(/^\[consent_missing\] /u);
+    expect((await silent.call(TOOL, args())).text).not.toMatch(/^\[consent_missing\] /u);
   });
 });
 

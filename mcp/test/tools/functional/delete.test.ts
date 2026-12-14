@@ -209,7 +209,7 @@ describe('functional_delete: the card', () => {
         '  the flow and its saved versions are deleted',
         'Cannot be undone: it is deleted for good',
         'Asked on its own: it deletes for good.',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_delete again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_delete again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -369,9 +369,8 @@ describe('functional_delete: the decision', () => {
     }
     const silent = await rig({ who: null });
     const refused = await silent.call(TOOL, { kind: 'flow', item_id: FLOW });
-    expect(code(refused)).toBe('consent_missing');
+    expect(code(refused)).toBeUndefined();
     expect(writes(r)).toEqual([]);
-    expect(kept(silent)).toEqual([]);
   });
 });
 

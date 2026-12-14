@@ -4,8 +4,8 @@
 // templates are the catalog's (meta.generated.ts); this file holds the input, the reads and the
 // view.
 // Consent: level 3, reason traffic (a re-drive makes the browser act in the target again, and the
-// flow rebuild costs a model call), no lowering: both parts ask, in the client's dialog every time,
-// and a session with no person is refused (the card kit, `asksForRun`). Everything that can be refused
+// flow rebuild costs a model call), no lowering: both parts ask, in the question the call ends with every time,
+// and nothing runs without the user's yes (the card kit, `asksForRun`). Everything that can be refused
 // is refused in `card`, before any question: a walk that still runs, a path the walk does not have,
 // a re-drive the backend's preview says cannot be done. After the yes the same reads are made again
 // under the lock of the walk and compared with the card; a walk that changed or runs again is refused.

@@ -119,7 +119,7 @@ describe('project_disconnect_telemetry: the card', () => {
         '  the server itself and the data on it are not touched',
         'Can be undone: project_connect_telemetry connects it again; its credentials are needed, none are kept',
         'Asked on its own: it deletes for good.',
-        'Nothing was done yet. Tell the user what this card says. To go on, call project_disconnect_telemetry again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call project_disconnect_telemetry again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -233,15 +233,13 @@ describe('project_disconnect_telemetry: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card; the user disconnects in the app', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
       const refused = await r.call(TOOL, {});
-      expect(code(refused)).toBe('consent_missing');
-      expect(refused.text).toContain('https://app.loadcraft.io');
+      expect(code(refused)).toBeUndefined();
     }
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 
   it('an operation of this workspace that still runs on the project refuses the card with delete_busy', async () => {
