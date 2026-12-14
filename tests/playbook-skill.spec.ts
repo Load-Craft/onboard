@@ -474,7 +474,11 @@ describe("PlaybookSkillTestCase", () => {
   it("deletes only when the user asks, and only with the user's yes to the question of the call", () => {
     const rules = section(body, "Non-negotiable rules").replace(/\s+/g, " ");
     expect(rules).toMatch(
-      /`project_delete` or `flows_delete` only when the user asks in words to delete, never on your own/,
+      /`flows_delete` only when the user asks in words to delete, never on your own/,
+    );
+    // no API token may delete a project: the tool answers needs_browser_session at once
+    expect(rules).toMatch(
+      /`project_delete` never deletes[^.]*answers `needs_browser_session` with the project's settings/,
     );
     expect(rules).toMatch(
       /after its card, repeat the same call: it ends with the question of the panel `confirm-call`, and only the user's yes to that question is consent, never a yes written in advance/,

@@ -216,7 +216,7 @@
     },
     {
       "name": "project_delete",
-      "title": "Delete LoadCraft projects for good",
+      "title": "Say where LoadCraft projects are deleted (the LoadCraft web app)",
       "description": "Delete projects, environments, members, agent notes or own API tokens (kind + ids). Permanent.",
       "annotations": {
         "readOnlyHint": false,
@@ -232,13 +232,13 @@
             "enum": ["project"]
           },
           "ids": {
-            "description": "The projects to delete, ids comma-separated (1-5 per card).",
+            "description": "The projects to delete, ids comma-separated (1-5).",
             "type": "string",
             "minLength": 1,
             "maxLength": 4000
           },
           "names": {
-            "description": "Exact names of the projects, comma-separated (1-5 per card); a name several projects share gets a list to pick from.",
+            "description": "Exact names of the projects, comma-separated (1-5).",
             "type": "string",
             "minLength": 1,
             "maxLength": 8000
@@ -675,7 +675,7 @@
     {
       "name": "project_save_env",
       "title": "Save the environments of a LoadCraft project",
-      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env; a path from the project directory, such as config/app.env: a missing file is answered with the env files found) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,

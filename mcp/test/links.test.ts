@@ -70,6 +70,7 @@ describe('createLinks', () => {
       links.executionResults('p', 'e'),
       links.compare('p', 'a', 'b'),
       links.projects(),
+      links.projectSettings('p'),
       links.flows('p'),
       links.githubSync('p'),
     ].map((l) => l.labelKey);

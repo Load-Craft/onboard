@@ -19,6 +19,7 @@ import { needsInputUpdate, type FlowNeeds } from '../../flow/needsInput.js';
 import { maskOutline, maskQuestion, shownNameOf } from '../../flow/maskOutline.js';
 import { buildOutline, type FlowOutline } from '../../flow/outline.js';
 import { LoadcraftApiError } from '../../http/apiError.js';
+import { flowJobText, refusedByValidation } from '../../http/errors.js';
 import { startOrJoin, defineOperationKind, type OperationOutcome } from '../../ops/operation.js';
 import type { DoneOutcome } from '../../outcome.js';
 import type { Process } from '../../workspace/processState.js';
@@ -39,6 +40,7 @@ import { settleAll } from '../../http/operation.js';
 import { content as shownText } from '../moduleCall.js';
 
 /** Flows read at a time; the backend generates five baskets at a time too. */
+const TOOL = 'flows_generate_from_suggestions';
 const CONCURRENCY = 5;
 /** A basket without a flow this long after the start did not produce one. */
 const LOST_AFTER_MS = 10 * 60 * 1000;
@@ -49,6 +51,13 @@ const OVER_BUDGET_CODE = 'prompt_over_budget';
 /** How the generator starts the text of a flow that failed its own checks, and the check of credentials. */
 const VALIDATION_MARKER = 'hard-validation check';
 const AUTH_CHECK = '[AUTH_GROUNDING]';
+/**
+ * A check of the validator about a variable used before any step defines it, on a variable named like
+ * a key or a token: the generator made the application's key a flow variable, which no step produces,
+ * instead of taking it from the environment's fixed header.
+ */
+const KEY_VARIABLE_CHECK =
+  /\[variable_usage_order\][^\n]*Variable "([^"]*(?:key|token|secret)[^"]*)" used/iu;
 /** Prefix of the tag that lets the flows of a run be found without the channel. */
 const TAG_PREFIX = 'mcp-';
 
@@ -144,6 +153,11 @@ interface BasketState {
   readonly reason?: FailureReason;
   readonly category?: FailureCategory;
   readonly retryable?: boolean;
+  /**
+   * The text of a refusal of LoadCraft's validator, kept in memory only until the result is made:
+   * `flowJobText` shows its checks masked, never the rest of it.
+   */
+  readonly refusal?: string;
 }
 
 interface BatchState {
@@ -156,12 +170,15 @@ interface BatchState {
 function causeOf(
   error: string,
   retryable: boolean | undefined,
-): { reason?: FailureReason; category?: FailureCategory } {
+): { reason?: FailureReason; category?: FailureCategory; refusal?: string } {
   if (error.includes(`(${OVER_BUDGET_CODE})`)) return { reason: 'too_large' };
   if (error.includes(VALIDATION_MARKER)) {
-    return error.includes(AUTH_CHECK)
-      ? { reason: 'validation', category: 'auth' }
-      : { reason: 'validation' };
+    const refusal = refusedByValidation(error) ? { refusal: error } : {};
+    if (error.includes(AUTH_CHECK)) return { reason: 'validation', category: 'auth', ...refusal };
+    if (KEY_VARIABLE_CHECK.test(error)) {
+      return { reason: 'validation', category: 'key_variable', ...refusal };
+    }
+    return { reason: 'validation', ...refusal };
   }
   return retryable === false ? { reason: 'refused' } : {};
 }
@@ -303,7 +320,9 @@ export const batchGenerationOperation = defineOperationKind({
     );
     const built = read.flatMap((item) => (item.flow === undefined ? [] : [item.flow]));
     const failed: FailedFlow[] = [
-      ...state.baskets.filter((basket) => !(basket.status === 'complete')).map(failureOf),
+      ...state.baskets
+        .filter((basket) => !(basket.status === 'complete'))
+        .map((basket) => failureOf(ctx, basket)),
       ...read
         .filter((item) => item.flow === undefined)
         .map((item): FailedFlow => ({ name: item.basket.name, reason: 'unreadable' })),
@@ -342,12 +361,15 @@ export const batchGenerationOperation = defineOperationKind({
   view: renderBuildFlows,
 });
 
-function failureOf(basket: BasketState): FailedFlow {
+function failureOf(ctx: ToolContext, basket: BasketState): FailedFlow {
+  // the checks LoadCraft's validator named, masked; the rest of the text stays in the log
+  const checks = basket.refusal === undefined ? undefined : flowJobText(ctx, TOOL, basket.refusal);
   return {
     name: basket.name,
     ...(basket.reason === undefined ? {} : { reason: basket.reason }),
     ...(basket.category === undefined ? {} : { category: basket.category }),
     ...(basket.retryable === undefined ? {} : { retryable: basket.retryable }),
+    ...(checks === undefined || basket.refusal === undefined ? {} : { checks }),
   };
 }
 
