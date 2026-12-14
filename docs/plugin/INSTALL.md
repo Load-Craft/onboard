@@ -240,7 +240,8 @@ you delete in the app.
 do not want that, leave them out as well. Allowed or not, `project_set_profile` and `flows_migrate_docs` first show the change
 and write it only after your yes.
 
-A deletion (`project_delete`, `flows_delete`), like every other call that needs your consent, goes ahead only after
+A project is deleted only in the LoadCraft web app, by its owner signed in: no API token may, so `project_delete`
+sends nothing and gives you the link to the project's settings (Danger Zone). A deletion of flows (`flows_delete`), like every other call that needs your consent, goes ahead only after
 your yes to the question the call ends with: the assistant asks it word for word, and only on your explicit yes
 calls again with a one-time token bound to exactly that call (it expires after 15 minutes, and a changed
 argument needs a new question). That yes travels through the assistant: the plugin cannot tell your answer from

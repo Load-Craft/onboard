@@ -49,6 +49,7 @@ export const en = {
   'link.executionResults': 'Results',
   'link.compare': 'Comparison',
   'link.projects': 'Projects',
+  'link.projectSettings': 'Project settings',
   'link.flows': 'Flows',
   'link.githubSync': 'GitHub Sync',
 
@@ -85,6 +86,8 @@ export const en = {
     "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
   'error.needs_browser_session.hint':
     "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account → API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
+  'error.needs_browser_session.hint.project_delete':
+    'Nothing was read or sent. LoadCraft deletes a project only for its owner signed in to the web app; no API token may, so this plugin cannot. Tell the user to delete it there: Project settings, Danger Zone, {link}. Do not retry, not with another token or a new token either, and do not ask the user to confirm a deletion here.',
   'error.needs_browser_session.hint.github_connect':
     'Nothing was read or sent. Tell the user to connect the repository in the LoadCraft web app, signed in: GitHub Sync of the project, {link}. No token file is needed for it. Do not retry, not with another token or a new token either: no API token may connect GitHub.',
   'error.not_found.message':
@@ -873,6 +876,10 @@ export const en = {
   'error.workspace_not_found.message': 'The project directory does not exist.',
   'error.file_not_found.message': 'File not found or cannot be read: {file}',
   'error.file_not_found.hint': 'Check the path relative to the project directory.',
+  'error.file_not_found.hint.env_file':
+    'Env files in the project directory: {found}. Call again with env_file set to the one that holds the variable (a path from the project directory).',
+  'error.file_not_found.hint.env_file_none':
+    'The project has no env file (.env, .env.<name> or <name>.env) within 3 levels of its directory. Ask the user where the value is kept, or to put it in an env file, then pass that path as env_file.',
   'error.env_file_not_allowed.message':
     '{file} is not an env file; accounts are read only from .env, .env.* or *.env files.',
   'error.env_file_not_allowed.hint': 'Point to the env file that holds the test account keys.',
@@ -1635,12 +1642,18 @@ export const en = {
   'build.flows.reason.refused': 'LoadCraft refused it; a second try fails the same way',
   'build.flows.reason.validation':
     'the flow LoadCraft generated failed its own checks; a second try can fail the same way',
+  'build.flows.reason.validation_key_variable':
+    "The flow LoadCraft generated failed its checks: it uses the application's key as a flow variable that no step defines; a second try can fail the same way",
   'build.flows.reason.validation_auth':
     'The flow LoadCraft generated failed its checks on authorization: the journey needs a login, but no step calls the token endpoint; a second try can fail the same way',
   'build.advice.too_large':
     'Split the journey into smaller ones: pick a proposal with fewer of those operations, or build the flow from a HAR recording or a description (flows_import_har, flows_describe_journeys).',
   'build.advice.retry':
     'Call flows_generate_from_suggestions again with the failed names; a second try can succeed.',
+  'build.advice.checks':
+    "LoadCraft's validation refused the flow for the checks named above; a second try can fail the same way. Tell the user what they say, then pick another proposal from flows_suggest_journeys, describe the journey in your own words (flows_describe_journeys), or build the flow from a recording (flows_import_har).",
+  'build.advice.key_variable':
+    "The key of the application belongs in the environment's fixed header, not in the flow: if the environment does not send it yet, set it with project_save_env (headers: [{ name, from_env }]), then call flows_generate_from_suggestions again. If the environment already sends it, the generator of LoadCraft still made it a flow variable: tell the user this is a LoadCraft issue, and pick another proposal, describe the journey (flows_describe_journeys) or build it from a recording (flows_import_har).",
   'build.advice.auth':
     'If the journey is a login or an account one, check that the documentation describes the token endpoint (LoadCraft cannot add a login step without it); otherwise pick another proposal from flows_suggest_journeys, describe the journey in your own words (flows_describe_journeys), or build the flow from a recording (flows_import_har).',
   'build.advice.fix':

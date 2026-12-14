@@ -326,9 +326,9 @@ var require_permessage_deflate = __commonJS({
        * @private
        */
       acceptAsServer(offers) {
-        const opts3 = this._options;
+        const opts2 = this._options;
         const accepted = offers.find((params) => {
-          if (opts3.serverNoContextTakeover === false && params.server_no_context_takeover || params.server_max_window_bits && (opts3.serverMaxWindowBits === false || typeof opts3.serverMaxWindowBits === "number" && opts3.serverMaxWindowBits > params.server_max_window_bits) || typeof opts3.clientMaxWindowBits === "number" && (typeof params.client_max_window_bits === "number" ? opts3.clientMaxWindowBits > params.client_max_window_bits : !params.client_max_window_bits)) {
+          if (opts2.serverNoContextTakeover === false && params.server_no_context_takeover || params.server_max_window_bits && (opts2.serverMaxWindowBits === false || typeof opts2.serverMaxWindowBits === "number" && opts2.serverMaxWindowBits > params.server_max_window_bits) || typeof opts2.clientMaxWindowBits === "number" && (typeof params.client_max_window_bits === "number" ? opts2.clientMaxWindowBits > params.client_max_window_bits : !params.client_max_window_bits)) {
             return false;
           }
           return true;
@@ -336,18 +336,18 @@ var require_permessage_deflate = __commonJS({
         if (!accepted) {
           throw new Error("None of the extension offers can be accepted");
         }
-        if (opts3.serverNoContextTakeover) {
+        if (opts2.serverNoContextTakeover) {
           accepted.server_no_context_takeover = true;
         }
-        if (opts3.clientNoContextTakeover) {
+        if (opts2.clientNoContextTakeover) {
           accepted.client_no_context_takeover = true;
         }
-        if (typeof opts3.serverMaxWindowBits === "number") {
-          accepted.server_max_window_bits = opts3.serverMaxWindowBits;
+        if (typeof opts2.serverMaxWindowBits === "number") {
+          accepted.server_max_window_bits = opts2.serverMaxWindowBits;
         }
-        if (typeof opts3.clientMaxWindowBits === "number") {
-          accepted.client_max_window_bits = opts3.clientMaxWindowBits;
-        } else if (accepted.client_max_window_bits === true || opts3.clientMaxWindowBits === false) {
+        if (typeof opts2.clientMaxWindowBits === "number") {
+          accepted.client_max_window_bits = opts2.clientMaxWindowBits;
+        } else if (accepted.client_max_window_bits === true || opts2.clientMaxWindowBits === false) {
           delete accepted.client_max_window_bits;
         }
         return accepted;
@@ -1732,7 +1732,7 @@ var require_sender = __commonJS({
           opcode = 0;
         }
         if (options3.fin) this._firstFragment = true;
-        const opts3 = {
+        const opts2 = {
           [kByteLength]: byteLength,
           fin: options3.fin,
           generateMask: this._generateMask,
@@ -1744,14 +1744,14 @@ var require_sender = __commonJS({
         };
         if (isBlob(data)) {
           if (this._state !== DEFAULT) {
-            this.enqueue([this.getBlobData, data, this._compress, opts3, cb]);
+            this.enqueue([this.getBlobData, data, this._compress, opts2, cb]);
           } else {
-            this.getBlobData(data, this._compress, opts3, cb);
+            this.getBlobData(data, this._compress, opts2, cb);
           }
         } else if (this._state !== DEFAULT) {
-          this.enqueue([this.dispatch, data, this._compress, opts3, cb]);
+          this.enqueue([this.dispatch, data, this._compress, opts2, cb]);
         } else {
-          this.dispatch(data, this._compress, opts3, cb);
+          this.dispatch(data, this._compress, opts2, cb);
         }
       }
       /**
@@ -2685,7 +2685,7 @@ var require_websocket = __commonJS({
           sendAfterClose(this, data, cb);
           return;
         }
-        const opts3 = {
+        const opts2 = {
           binary: typeof data !== "string",
           mask: !this._isServer,
           compress: true,
@@ -2693,9 +2693,9 @@ var require_websocket = __commonJS({
           ...options3
         };
         if (!this._extensions[PerMessageDeflate2.extensionName]) {
-          opts3.compress = false;
+          opts2.compress = false;
         }
-        this._sender.send(data || EMPTY_BUFFER, opts3, cb);
+        this._sender.send(data || EMPTY_BUFFER, opts2, cb);
       }
       /**
        * Forcibly close the connection.
@@ -2785,7 +2785,7 @@ var require_websocket = __commonJS({
     WebSocket2.prototype.removeEventListener = removeEventListener;
     module.exports = WebSocket2;
     function initAsClient(websocket, address3, protocols, options3) {
-      const opts3 = {
+      const opts2 = {
         allowSynchronousEvents: true,
         autoPong: true,
         closeTimeout: CLOSE_TIMEOUT,
@@ -2809,9 +2809,9 @@ var require_websocket = __commonJS({
         path: void 0,
         port: void 0
       };
-      if (!protocolVersions.includes(opts3.protocolVersion)) {
+      if (!protocolVersions.includes(opts2.protocolVersion)) {
         throw new RangeError(
-          `Unsupported protocol version: ${opts3.protocolVersion} (supported versions: ${protocolVersions.join(", ")})`
+          `Unsupported protocol version: ${opts2.protocolVersion} (supported versions: ${protocolVersions.join(", ")})`
         );
       }
       let parsedUrl;
@@ -2853,26 +2853,26 @@ var require_websocket = __commonJS({
       const request = isSecure ? https.request : http.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
-      opts3.createConnection = opts3.createConnection || (isSecure ? tlsConnect : netConnect);
-      opts3.defaultPort = opts3.defaultPort || defaultPort;
-      opts3.port = parsedUrl.port || defaultPort;
-      opts3.host = parsedUrl.hostname.startsWith("[") ? parsedUrl.hostname.slice(1, -1) : parsedUrl.hostname;
-      opts3.headers = {
-        ...opts3.headers,
-        "Sec-WebSocket-Version": opts3.protocolVersion,
+      opts2.createConnection = opts2.createConnection || (isSecure ? tlsConnect : netConnect);
+      opts2.defaultPort = opts2.defaultPort || defaultPort;
+      opts2.port = parsedUrl.port || defaultPort;
+      opts2.host = parsedUrl.hostname.startsWith("[") ? parsedUrl.hostname.slice(1, -1) : parsedUrl.hostname;
+      opts2.headers = {
+        ...opts2.headers,
+        "Sec-WebSocket-Version": opts2.protocolVersion,
         "Sec-WebSocket-Key": key2,
         Connection: "Upgrade",
         Upgrade: "websocket"
       };
-      opts3.path = parsedUrl.pathname + parsedUrl.search;
-      opts3.timeout = opts3.handshakeTimeout;
-      if (opts3.perMessageDeflate) {
+      opts2.path = parsedUrl.pathname + parsedUrl.search;
+      opts2.timeout = opts2.handshakeTimeout;
+      if (opts2.perMessageDeflate) {
         perMessageDeflate = new PerMessageDeflate2({
-          ...opts3.perMessageDeflate,
+          ...opts2.perMessageDeflate,
           isServer: false,
-          maxPayload: opts3.maxPayload
+          maxPayload: opts2.maxPayload
         });
-        opts3.headers["Sec-WebSocket-Extensions"] = format({
+        opts2.headers["Sec-WebSocket-Extensions"] = format({
           [PerMessageDeflate2.extensionName]: perMessageDeflate.offer()
         });
       }
@@ -2885,36 +2885,36 @@ var require_websocket = __commonJS({
           }
           protocolSet.add(protocol);
         }
-        opts3.headers["Sec-WebSocket-Protocol"] = protocols.join(",");
+        opts2.headers["Sec-WebSocket-Protocol"] = protocols.join(",");
       }
-      if (opts3.origin) {
-        if (opts3.protocolVersion < 13) {
-          opts3.headers["Sec-WebSocket-Origin"] = opts3.origin;
+      if (opts2.origin) {
+        if (opts2.protocolVersion < 13) {
+          opts2.headers["Sec-WebSocket-Origin"] = opts2.origin;
         } else {
-          opts3.headers.Origin = opts3.origin;
+          opts2.headers.Origin = opts2.origin;
         }
       }
       if (parsedUrl.username || parsedUrl.password) {
         const username = querystring.unescape(parsedUrl.username);
         const password = querystring.unescape(parsedUrl.password);
-        opts3.auth = `${username}:${password}`;
+        opts2.auth = `${username}:${password}`;
       }
       if (isIpcUrl) {
-        const i = opts3.path.indexOf(":");
+        const i = opts2.path.indexOf(":");
         if (i === -1) {
-          opts3.socketPath = opts3.path;
-          opts3.path = "";
+          opts2.socketPath = opts2.path;
+          opts2.path = "";
         } else {
-          opts3.socketPath = opts3.path.slice(0, i);
-          opts3.path = opts3.path.slice(i + 1);
+          opts2.socketPath = opts2.path.slice(0, i);
+          opts2.path = opts2.path.slice(i + 1);
         }
       }
       let req;
-      if (opts3.followRedirects) {
+      if (opts2.followRedirects) {
         if (websocket._redirects === 0) {
           websocket._originalIpc = isIpcUrl;
           websocket._originalSecure = isSecure;
-          websocket._originalHostOrSocketPath = isIpcUrl ? opts3.socketPath : parsedUrl.host;
+          websocket._originalHostOrSocketPath = isIpcUrl ? opts2.socketPath : parsedUrl.host;
           const headers = options3 && options3.headers;
           options3 = { ...options3, headers: {} };
           if (headers) {
@@ -2923,25 +2923,25 @@ var require_websocket = __commonJS({
             }
           }
         } else if (websocket.listenerCount("redirect") === 0) {
-          const isSameHost = isIpcUrl ? websocket._originalIpc ? opts3.socketPath === websocket._originalHostOrSocketPath : false : websocket._originalIpc ? false : parsedUrl.host === websocket._originalHostOrSocketPath;
+          const isSameHost = isIpcUrl ? websocket._originalIpc ? opts2.socketPath === websocket._originalHostOrSocketPath : false : websocket._originalIpc ? false : parsedUrl.host === websocket._originalHostOrSocketPath;
           if (!isSameHost || websocket._originalSecure && !isSecure) {
-            delete opts3.headers.authorization;
-            delete opts3.headers.cookie;
-            if (!isSameHost) delete opts3.headers.host;
-            opts3.auth = void 0;
+            delete opts2.headers.authorization;
+            delete opts2.headers.cookie;
+            if (!isSameHost) delete opts2.headers.host;
+            opts2.auth = void 0;
           }
         }
-        if (opts3.auth && !options3.headers.authorization) {
-          options3.headers.authorization = "Basic " + Buffer.from(opts3.auth).toString("base64");
+        if (opts2.auth && !options3.headers.authorization) {
+          options3.headers.authorization = "Basic " + Buffer.from(opts2.auth).toString("base64");
         }
-        req = websocket._req = request(opts3);
+        req = websocket._req = request(opts2);
         if (websocket._redirects) {
           websocket.emit("redirect", websocket.url, req);
         }
       } else {
-        req = websocket._req = request(opts3);
+        req = websocket._req = request(opts2);
       }
-      if (opts3.timeout) {
+      if (opts2.timeout) {
         req.on("timeout", () => {
           abortHandshake(websocket, req, "Opening handshake has timed out");
         });
@@ -2954,8 +2954,8 @@ var require_websocket = __commonJS({
       req.on("response", (res) => {
         const location = res.headers.location;
         const statusCode = res.statusCode;
-        if (location && opts3.followRedirects && statusCode >= 300 && statusCode < 400) {
-          if (++websocket._redirects > opts3.maxRedirects) {
+        if (location && opts2.followRedirects && statusCode >= 300 && statusCode < 400) {
+          if (++websocket._redirects > opts2.maxRedirects) {
             abortHandshake(websocket, req, "Maximum redirects exceeded");
             return;
           }
@@ -3038,20 +3038,20 @@ var require_websocket = __commonJS({
           websocket._extensions[PerMessageDeflate2.extensionName] = perMessageDeflate;
         }
         websocket.setSocket(socket, head, {
-          allowSynchronousEvents: opts3.allowSynchronousEvents,
-          generateMask: opts3.generateMask,
-          maxBufferedChunks: opts3.maxBufferedChunks,
-          maxFragments: opts3.maxFragments,
-          maxPayload: opts3.maxPayload,
-          skipUTF8Validation: opts3.skipUTF8Validation
+          allowSynchronousEvents: opts2.allowSynchronousEvents,
+          generateMask: opts2.generateMask,
+          maxBufferedChunks: opts2.maxBufferedChunks,
+          maxFragments: opts2.maxFragments,
+          maxPayload: opts2.maxPayload,
+          skipUTF8Validation: opts2.skipUTF8Validation
         });
       });
-      if (opts3.finishRequest) {
-        opts3.finishRequest(req, websocket);
+      if (opts2.finishRequest) {
+        opts2.finishRequest(req, websocket);
       } else {
         req.end();
       }
-      return opts3;
+      return opts2;
     }
     function emitErrorAndClose(websocket, err) {
       websocket._readyState = WebSocket2.CLOSING;
@@ -5113,10 +5113,10 @@ function time(args) {
   return new RegExp(`^${timeSource(args)}$`);
 }
 function datetime(args) {
-  const opts3 = ["Z"];
+  const opts2 = ["Z"];
   if (args.offset)
-    opts3.push(`([+-](?:[01]\\d|2[0-3]):[0-5]\\d)`);
-  const qualified = `${timeSource({ precision: args.precision, seconds: true })}(?:${opts3.join("|")})`;
+    opts2.push(`([+-](?:[01]\\d|2[0-3]):[0-5]\\d)`);
+  const qualified = `${timeSource({ precision: args.precision, seconds: true })}(?:${opts2.join("|")})`;
   const timeRegex = args.local ? `${qualified}|${timeSource({ precision: args.precision })}` : qualified;
   return new RegExp(`^${dateSource}T(?:${timeRegex})$`);
 }
@@ -7608,8 +7608,8 @@ var error = () => {
         return `Invalid key in ${issue2.origin}`;
       case "invalid_union":
         if (issue2.options && Array.isArray(issue2.options) && issue2.options.length > 0) {
-          const opts3 = issue2.options.map((o) => `'${o}'`).join(" | ");
-          return `Invalid discriminator value. Expected ${opts3}`;
+          const opts2 = issue2.options.map((o) => `'${o}'`).join(" | ");
+          return `Invalid discriminator value. Expected ${opts2}`;
         }
         if (issue2.inclusive === false) {
           return "Invalid input: more than one option matched";
@@ -16508,13 +16508,13 @@ var require_scope = /* @__PURE__ */ __commonJSMin(((exports) => {
   exports.ValueScopeName = ValueScopeName;
   const line2 = (0, code_1._)`\n`;
   var ValueScope = class extends Scope {
-    constructor(opts3) {
-      super(opts3);
+    constructor(opts2) {
+      super(opts2);
       this._values = {};
-      this._scope = opts3.scope;
+      this._scope = opts2.scope;
       this.opts = {
-        ...opts3,
-        _n: opts3.lines ? line2 : code_1.nil
+        ...opts2,
+        _n: opts2.lines ? line2 : code_1.nil
       };
     }
     get() {
@@ -16788,8 +16788,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       super();
       this.nodes = nodes;
     }
-    render(opts3) {
-      return this.nodes.reduce((code, n) => code + n.render(opts3), "");
+    render(opts2) {
+      return this.nodes.reduce((code, n) => code + n.render(opts2), "");
     }
     optimizeNodes() {
       const { nodes } = this;
@@ -16818,8 +16818,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
     }
   };
   var BlockNode = class extends ParentNode {
-    render(opts3) {
-      return "{" + opts3._n + super.render(opts3) + "}" + opts3._n;
+    render(opts2) {
+      return "{" + opts2._n + super.render(opts2) + "}" + opts2._n;
     }
   };
   var Root = class extends ParentNode {
@@ -16832,9 +16832,9 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       super(nodes);
       this.condition = condition;
     }
-    render(opts3) {
-      let code = `if(${this.condition})` + super.render(opts3);
-      if (this.else) code += "else " + this.else.render(opts3);
+    render(opts2) {
+      let code = `if(${this.condition})` + super.render(opts2);
+      if (this.else) code += "else " + this.else.render(opts2);
       return code;
     }
     optimizeNodes() {
@@ -16877,8 +16877,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       super();
       this.iteration = iteration;
     }
-    render(opts3) {
-      return `for(${this.iteration})` + super.render(opts3);
+    render(opts2) {
+      return `for(${this.iteration})` + super.render(opts2);
     }
     optimizeNames(names4, constants2) {
       if (!super.optimizeNames(names4, constants2)) return;
@@ -16897,10 +16897,10 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this.from = from;
       this.to = to;
     }
-    render(opts3) {
-      const varKind = opts3.es5 ? scope_1.varKinds.var : this.varKind;
+    render(opts2) {
+      const varKind = opts2.es5 ? scope_1.varKinds.var : this.varKind;
       const { name: name2, from, to } = this;
-      return `for(${varKind} ${name2}=${from}; ${name2}<${to}; ${name2}++)` + super.render(opts3);
+      return `for(${varKind} ${name2}=${from}; ${name2}<${to}; ${name2}++)` + super.render(opts2);
     }
     get names() {
       return addExprNames(addExprNames(super.names, this.from), this.to);
@@ -16914,8 +16914,8 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this.name = name2;
       this.iterable = iterable;
     }
-    render(opts3) {
-      return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts3);
+    render(opts2) {
+      return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts2);
     }
     optimizeNames(names4, constants2) {
       if (!super.optimizeNames(names4, constants2)) return;
@@ -16933,22 +16933,22 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       this.args = args;
       this.async = async;
     }
-    render(opts3) {
-      return `${this.async ? "async " : ""}function ${this.name}(${this.args})` + super.render(opts3);
+    render(opts2) {
+      return `${this.async ? "async " : ""}function ${this.name}(${this.args})` + super.render(opts2);
     }
   };
   Func.kind = "func";
   var Return = class extends ParentNode {
-    render(opts3) {
-      return "return " + super.render(opts3);
+    render(opts2) {
+      return "return " + super.render(opts2);
     }
   };
   Return.kind = "return";
   var Try = class extends BlockNode {
-    render(opts3) {
-      let code = "try" + super.render(opts3);
-      if (this.catch) code += this.catch.render(opts3);
-      if (this.finally) code += this.finally.render(opts3);
+    render(opts2) {
+      let code = "try" + super.render(opts2);
+      if (this.catch) code += this.catch.render(opts2);
+      if (this.finally) code += this.finally.render(opts2);
       return code;
     }
     optimizeNodes() {
@@ -16977,25 +16977,25 @@ var require_codegen = /* @__PURE__ */ __commonJSMin(((exports) => {
       super();
       this.error = error2;
     }
-    render(opts3) {
-      return `catch(${this.error})` + super.render(opts3);
+    render(opts2) {
+      return `catch(${this.error})` + super.render(opts2);
     }
   };
   Catch.kind = "catch";
   var Finally = class extends BlockNode {
-    render(opts3) {
-      return "finally" + super.render(opts3);
+    render(opts2) {
+      return "finally" + super.render(opts2);
     }
   };
   Finally.kind = "finally";
   var CodeGen = class {
-    constructor(extScope, opts3 = {}) {
+    constructor(extScope, opts2 = {}) {
       this._values = {};
       this._blockStarts = [];
       this._constants = {};
       this.opts = {
-        ...opts3,
-        _n: opts3.lines ? "\n" : ""
+        ...opts2,
+        _n: opts2.lines ? "\n" : ""
       };
       this._extScope = extScope;
       this._scope = new scope_1.Scope({ parent: extScope });
@@ -17273,8 +17273,8 @@ var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.alwaysValidSchema = alwaysValidSchema;
   function checkUnknownRules(it, schema = it.schema) {
-    const { opts: opts3, self } = it;
-    if (!opts3.strictSchema) return;
+    const { opts: opts2, self } = it;
+    if (!opts2.strictSchema) return;
     if (typeof schema === "boolean") return;
     const rules = self.RULES.keywords;
     for (const key2 in schema) if (!rules[key2]) checkStrictMode(it, `unknown keyword: "${key2}"`);
@@ -17502,10 +17502,10 @@ var require_errors = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   function extraErrorProps(cxt, { params, message: message2 }, keyValues) {
     const { keyword, data, schemaValue, it } = cxt;
-    const { opts: opts3, propertyName, topSchemaRef, schemaPath } = it;
+    const { opts: opts2, propertyName, topSchemaRef, schemaPath } = it;
     keyValues.push([E.keyword, keyword], [E.params, typeof params == "function" ? params(cxt) : params || (0, codegen_1._)`{}`]);
-    if (opts3.messages) keyValues.push([E.message, typeof message2 == "function" ? message2(cxt) : message2]);
-    if (opts3.verbose) keyValues.push([E.schema, schemaValue], [E.parentSchema, (0, codegen_1._)`${topSchemaRef}${schemaPath}`], [names_1.default.data, data]);
+    if (opts2.messages) keyValues.push([E.message, typeof message2 == "function" ? message2(cxt) : message2]);
+    if (opts2.verbose) keyValues.push([E.schema, schemaValue], [E.parentSchema, (0, codegen_1._)`${topSchemaRef}${schemaPath}`], [names_1.default.data, data]);
     if (propertyName) keyValues.push([E.propertyName, propertyName]);
   }
 }));
@@ -17654,11 +17654,11 @@ var require_dataType = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.getJSONTypes = getJSONTypes;
   function coerceAndCheckDataType(it, types) {
-    const { gen, data, opts: opts3 } = it;
-    const coerceTo = coerceToTypes(types, opts3.coerceTypes);
+    const { gen, data, opts: opts2 } = it;
+    const coerceTo = coerceToTypes(types, opts2.coerceTypes);
     const checkTypes = types.length > 0 && !(coerceTo.length === 0 && types.length === 1 && (0, applicability_1.schemaHasRulesForType)(it, types[0]));
     if (checkTypes) {
-      const wrongType = checkDataTypes(types, data, opts3.strictNumbers, DataType.Wrong);
+      const wrongType = checkDataTypes(types, data, opts2.strictNumbers, DataType.Wrong);
       gen.if(wrongType, () => {
         if (coerceTo.length) coerceData(it, types, coerceTo);
         else reportTypeError(it);
@@ -17678,12 +17678,12 @@ var require_dataType = /* @__PURE__ */ __commonJSMin(((exports) => {
     return coerceTypes ? types.filter((t) => COERCIBLE.has(t) || coerceTypes === "array" && t === "array") : [];
   }
   function coerceData(it, types, coerceTo) {
-    const { gen, data, opts: opts3 } = it;
+    const { gen, data, opts: opts2 } = it;
     const dataType = gen.let("dataType", (0, codegen_1._)`typeof ${data}`);
     const coerced = gen.let("coerced", (0, codegen_1._)`undefined`);
-    if (opts3.coerceTypes === "array") gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(types, data, opts3.strictNumbers), () => gen.assign(coerced, data)));
+    if (opts2.coerceTypes === "array") gen.if((0, codegen_1._)`${dataType} == 'object' && Array.isArray(${data}) && ${data}.length == 1`, () => gen.assign(data, (0, codegen_1._)`${data}[0]`).assign(dataType, (0, codegen_1._)`typeof ${data}`).if(checkDataTypes(types, data, opts2.strictNumbers), () => gen.assign(coerced, data)));
     gen.if((0, codegen_1._)`${coerced} !== undefined`);
-    for (const t of coerceTo) if (COERCIBLE.has(t) || t === "array" && opts3.coerceTypes === "array") coerceSpecificType(t);
+    for (const t of coerceTo) if (COERCIBLE.has(t) || t === "array" && opts2.coerceTypes === "array") coerceSpecificType(t);
     gen.else();
     reportTypeError(it);
     gen.endIf();
@@ -17800,7 +17800,7 @@ var require_defaults = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.assignDefaults = assignDefaults;
   function assignDefault(it, prop, defaultValue) {
-    const { gen, compositeRule, data, opts: opts3 } = it;
+    const { gen, compositeRule, data, opts: opts2 } = it;
     if (defaultValue === void 0) return;
     const childData = (0, codegen_1._)`${data}${(0, codegen_1.getProperty)(prop)}`;
     if (compositeRule) {
@@ -17808,7 +17808,7 @@ var require_defaults = /* @__PURE__ */ __commonJSMin(((exports) => {
       return;
     }
     let condition = (0, codegen_1._)`${childData} === undefined`;
-    if (opts3.useDefaults === "empty") condition = (0, codegen_1._)`${condition} || ${childData} === null || ${childData} === ""`;
+    if (opts2.useDefaults === "empty") condition = (0, codegen_1._)`${condition} || ${childData} === null || ${childData} === ""`;
     gen.if(condition, (0, codegen_1._)`${childData} = ${(0, codegen_1.stringify)(defaultValue)}`);
   }
 }));
@@ -17827,8 +17827,8 @@ var require_code = /* @__PURE__ */ __commonJSMin(((exports) => {
     });
   }
   exports.checkReportMissingProp = checkReportMissingProp;
-  function checkMissingProp({ gen, data, it: { opts: opts3 } }, properties, missing) {
-    return (0, codegen_1.or)(...properties.map((prop) => (0, codegen_1.and)(noPropertyInData(gen, data, prop, opts3.ownProperties), (0, codegen_1._)`${missing} = ${prop}`)));
+  function checkMissingProp({ gen, data, it: { opts: opts2 } }, properties, missing) {
+    return (0, codegen_1.or)(...properties.map((prop) => (0, codegen_1.and)(noPropertyInData(gen, data, prop, opts2.ownProperties), (0, codegen_1._)`${missing} = ${prop}`)));
   }
   exports.checkMissingProp = checkMissingProp;
   function reportMissingProp(cxt, missing) {
@@ -17879,9 +17879,9 @@ var require_code = /* @__PURE__ */ __commonJSMin(((exports) => {
   }
   exports.callValidateCode = callValidateCode;
   const newRegExp = (0, codegen_1._)`new RegExp`;
-  function usePattern({ gen, it: { opts: opts3 } }, pattern) {
-    const u = opts3.unicodeRegExp ? "u" : "";
-    const { regExp } = opts3.code;
+  function usePattern({ gen, it: { opts: opts2 } }, pattern) {
+    const u = opts2.unicodeRegExp ? "u" : "";
+    const { regExp } = opts2.code;
     const rx = regExp(pattern, u);
     return gen.scopeValue("pattern", {
       key: rx.toString(),
@@ -18022,14 +18022,14 @@ var require_keyword = /* @__PURE__ */ __commonJSMin(((exports) => {
     return !schemaType.length || schemaType.some((st) => st === "array" ? Array.isArray(schema) : st === "object" ? schema && typeof schema == "object" && !Array.isArray(schema) : typeof schema == st || allowUndefined && typeof schema == "undefined");
   }
   exports.validSchemaType = validSchemaType;
-  function validateKeywordUsage({ schema, opts: opts3, self, errSchemaPath }, def, keyword) {
+  function validateKeywordUsage({ schema, opts: opts2, self, errSchemaPath }, def, keyword) {
     if (Array.isArray(def.keyword) ? !def.keyword.includes(keyword) : def.keyword !== keyword) throw new Error("ajv implementation error");
     const deps = def.dependencies;
     if (deps === null || deps === void 0 ? void 0 : deps.some((kwd) => !Object.prototype.hasOwnProperty.call(schema, kwd))) throw new Error(`parent schema must have dependencies of ${keyword}: ${deps.join(",")}`);
     if (def.validateSchema) {
       if (!def.validateSchema(schema[keyword])) {
         const msg = `keyword "${keyword}" value is invalid at path "${errSchemaPath}": ` + self.errorsText(def.validateSchema.errors);
-        if (opts3.validateSchema === "log") self.logger.error(msg);
+        if (opts2.validateSchema === "log") self.logger.error(msg);
         else throw new Error(msg);
       }
     }
@@ -18071,9 +18071,9 @@ var require_subschema = /* @__PURE__ */ __commonJSMin(((exports) => {
     if (data !== void 0 && dataProp !== void 0) throw new Error('both "data" and "dataProp" passed, only one allowed');
     const { gen } = it;
     if (dataProp !== void 0) {
-      const { errorPath, dataPathArr, opts: opts3 } = it;
+      const { errorPath, dataPathArr, opts: opts2 } = it;
       dataContextProps(gen.let("data", (0, codegen_1._)`${it.data}${(0, codegen_1.getProperty)(dataProp)}`, true));
-      subschema.errorPath = (0, codegen_1.str)`${errorPath}${(0, util_1.getErrorPath)(dataProp, dpType, opts3.jsPropertySyntax)}`;
+      subschema.errorPath = (0, codegen_1.str)`${errorPath}${(0, util_1.getErrorPath)(dataProp, dpType, opts2.jsPropertySyntax)}`;
       subschema.parentDataProperty = (0, codegen_1._)`${dataProp}`;
       subschema.dataPathArr = [...dataPathArr, subschema.parentDataProperty];
     }
@@ -18130,17 +18130,17 @@ var require_fast_deep_equal = /* @__PURE__ */ __commonJSMin(((exports, module) =
   };
 }));
 var require_json_schema_traverse = /* @__PURE__ */ __commonJSMin(((exports, module) => {
-  var traverse = module.exports = function(schema, opts3, cb) {
-    if (typeof opts3 == "function") {
-      cb = opts3;
-      opts3 = {};
+  var traverse = module.exports = function(schema, opts2, cb) {
+    if (typeof opts2 == "function") {
+      cb = opts2;
+      opts2 = {};
     }
-    cb = opts3.cb || cb;
+    cb = opts2.cb || cb;
     var pre = typeof cb == "function" ? cb : cb.pre || function() {
     };
     var post = cb.post || function() {
     };
-    _traverse(opts3, pre, post, schema, "", schema);
+    _traverse(opts2, pre, post, schema, "", schema);
   };
   traverse.keywords = {
     additionalItems: true,
@@ -18186,16 +18186,16 @@ var require_json_schema_traverse = /* @__PURE__ */ __commonJSMin(((exports, modu
     maxProperties: true,
     minProperties: true
   };
-  function _traverse(opts3, pre, post, schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex) {
+  function _traverse(opts2, pre, post, schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex) {
     if (schema && typeof schema == "object" && !Array.isArray(schema)) {
       pre(schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex);
       for (var key2 in schema) {
         var sch = schema[key2];
         if (Array.isArray(sch)) {
-          if (key2 in traverse.arrayKeywords) for (var i = 0; i < sch.length; i++) _traverse(opts3, pre, post, sch[i], jsonPtr + "/" + key2 + "/" + i, rootSchema, jsonPtr, key2, schema, i);
+          if (key2 in traverse.arrayKeywords) for (var i = 0; i < sch.length; i++) _traverse(opts2, pre, post, sch[i], jsonPtr + "/" + key2 + "/" + i, rootSchema, jsonPtr, key2, schema, i);
         } else if (key2 in traverse.propsKeywords) {
-          if (sch && typeof sch == "object") for (var prop in sch) _traverse(opts3, pre, post, sch[prop], jsonPtr + "/" + key2 + "/" + escapeJsonPtr(prop), rootSchema, jsonPtr, key2, schema, prop);
-        } else if (key2 in traverse.keywords || opts3.allKeys && !(key2 in traverse.skipKeywords)) _traverse(opts3, pre, post, sch, jsonPtr + "/" + key2, rootSchema, jsonPtr, key2, schema);
+          if (sch && typeof sch == "object") for (var prop in sch) _traverse(opts2, pre, post, sch[prop], jsonPtr + "/" + key2 + "/" + escapeJsonPtr(prop), rootSchema, jsonPtr, key2, schema, prop);
+        } else if (key2 in traverse.keywords || opts2.allKeys && !(key2 in traverse.skipKeywords)) _traverse(opts2, pre, post, sch, jsonPtr + "/" + key2, rootSchema, jsonPtr, key2, schema);
       }
       post(schema, jsonPtr, rootSchema, parentJsonPtr, parentKeyword, parentSchema, keyIndex);
     }
@@ -18355,40 +18355,40 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     validateFunction(it, () => (0, boolSchema_1.topBoolOrEmptySchema)(it));
   }
   exports.validateFunctionCode = validateFunctionCode;
-  function validateFunction({ gen, validateName, schema, schemaEnv, opts: opts3 }, body2) {
-    if (opts3.code.es5) gen.func(validateName, (0, codegen_1._)`${names_1.default.data}, ${names_1.default.valCxt}`, schemaEnv.$async, () => {
-      gen.code((0, codegen_1._)`"use strict"; ${funcSourceUrl(schema, opts3)}`);
-      destructureValCxtES5(gen, opts3);
+  function validateFunction({ gen, validateName, schema, schemaEnv, opts: opts2 }, body2) {
+    if (opts2.code.es5) gen.func(validateName, (0, codegen_1._)`${names_1.default.data}, ${names_1.default.valCxt}`, schemaEnv.$async, () => {
+      gen.code((0, codegen_1._)`"use strict"; ${funcSourceUrl(schema, opts2)}`);
+      destructureValCxtES5(gen, opts2);
       gen.code(body2);
     });
-    else gen.func(validateName, (0, codegen_1._)`${names_1.default.data}, ${destructureValCxt(opts3)}`, schemaEnv.$async, () => gen.code(funcSourceUrl(schema, opts3)).code(body2));
+    else gen.func(validateName, (0, codegen_1._)`${names_1.default.data}, ${destructureValCxt(opts2)}`, schemaEnv.$async, () => gen.code(funcSourceUrl(schema, opts2)).code(body2));
   }
-  function destructureValCxt(opts3) {
-    return (0, codegen_1._)`{${names_1.default.instancePath}="", ${names_1.default.parentData}, ${names_1.default.parentDataProperty}, ${names_1.default.rootData}=${names_1.default.data}${opts3.dynamicRef ? (0, codegen_1._)`, ${names_1.default.dynamicAnchors}={}` : codegen_1.nil}}={}`;
+  function destructureValCxt(opts2) {
+    return (0, codegen_1._)`{${names_1.default.instancePath}="", ${names_1.default.parentData}, ${names_1.default.parentDataProperty}, ${names_1.default.rootData}=${names_1.default.data}${opts2.dynamicRef ? (0, codegen_1._)`, ${names_1.default.dynamicAnchors}={}` : codegen_1.nil}}={}`;
   }
-  function destructureValCxtES5(gen, opts3) {
+  function destructureValCxtES5(gen, opts2) {
     gen.if(names_1.default.valCxt, () => {
       gen.var(names_1.default.instancePath, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.instancePath}`);
       gen.var(names_1.default.parentData, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.parentData}`);
       gen.var(names_1.default.parentDataProperty, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.parentDataProperty}`);
       gen.var(names_1.default.rootData, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.rootData}`);
-      if (opts3.dynamicRef) gen.var(names_1.default.dynamicAnchors, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.dynamicAnchors}`);
+      if (opts2.dynamicRef) gen.var(names_1.default.dynamicAnchors, (0, codegen_1._)`${names_1.default.valCxt}.${names_1.default.dynamicAnchors}`);
     }, () => {
       gen.var(names_1.default.instancePath, (0, codegen_1._)`""`);
       gen.var(names_1.default.parentData, (0, codegen_1._)`undefined`);
       gen.var(names_1.default.parentDataProperty, (0, codegen_1._)`undefined`);
       gen.var(names_1.default.rootData, names_1.default.data);
-      if (opts3.dynamicRef) gen.var(names_1.default.dynamicAnchors, (0, codegen_1._)`{}`);
+      if (opts2.dynamicRef) gen.var(names_1.default.dynamicAnchors, (0, codegen_1._)`{}`);
     });
   }
   function topSchemaObjCode(it) {
-    const { schema, opts: opts3, gen } = it;
+    const { schema, opts: opts2, gen } = it;
     validateFunction(it, () => {
-      if (opts3.$comment && schema.$comment) commentKeyword(it);
+      if (opts2.$comment && schema.$comment) commentKeyword(it);
       checkNoDefault(it);
       gen.let(names_1.default.vErrors, null);
       gen.let(names_1.default.errors, 0);
-      if (opts3.unevaluated) resetEvaluated(it);
+      if (opts2.unevaluated) resetEvaluated(it);
       typeAndKeywords(it);
       returnResults(it);
     });
@@ -18399,9 +18399,9 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     gen.if((0, codegen_1._)`${it.evaluated}.dynamicProps`, () => gen.assign((0, codegen_1._)`${it.evaluated}.props`, (0, codegen_1._)`undefined`));
     gen.if((0, codegen_1._)`${it.evaluated}.dynamicItems`, () => gen.assign((0, codegen_1._)`${it.evaluated}.items`, (0, codegen_1._)`undefined`));
   }
-  function funcSourceUrl(schema, opts3) {
-    const schId = typeof schema == "object" && schema[opts3.schemaId];
-    return schId && (opts3.code.source || opts3.code.process) ? (0, codegen_1._)`/*# sourceURL=${schId} */` : codegen_1.nil;
+  function funcSourceUrl(schema, opts2) {
+    const schId = typeof schema == "object" && schema[opts2.schemaId];
+    return schId && (opts2.code.source || opts2.code.process) ? (0, codegen_1._)`/*# sourceURL=${schId} */` : codegen_1.nil;
   }
   function subschemaCode(it, valid) {
     if (isSchemaObj(it)) {
@@ -18422,8 +18422,8 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     return typeof it.schema != "boolean";
   }
   function subSchemaObjCode(it, valid) {
-    const { schema, gen, opts: opts3 } = it;
-    if (opts3.$comment && schema.$comment) commentKeyword(it);
+    const { schema, gen, opts: opts2 } = it;
+    if (opts2.$comment && schema.$comment) commentKeyword(it);
     updateContext(it);
     checkAsyncSchema(it);
     const errsCount = gen.const("_errs", names_1.default.errors);
@@ -18440,12 +18440,12 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaKeywords(it, types, !(0, dataType_1.coerceAndCheckDataType)(it, types), errsCount);
   }
   function checkRefsAndKeywords(it) {
-    const { schema, errSchemaPath, opts: opts3, self } = it;
-    if (schema.$ref && opts3.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
+    const { schema, errSchemaPath, opts: opts2, self } = it;
+    if (schema.$ref && opts2.ignoreKeywordsWithRef && (0, util_1.schemaHasRulesButRef)(schema, self.RULES)) self.logger.warn(`$ref: keywords ignored in schema at path "${errSchemaPath}"`);
   }
   function checkNoDefault(it) {
-    const { schema, opts: opts3 } = it;
-    if (schema.default !== void 0 && opts3.useDefaults && opts3.strictSchema) (0, util_1.checkStrictMode)(it, "default is ignored in the schema root");
+    const { schema, opts: opts2 } = it;
+    if (schema.default !== void 0 && opts2.useDefaults && opts2.strictSchema) (0, util_1.checkStrictMode)(it, "default is ignored in the schema root");
   }
   function updateContext(it) {
     const schId = it.schema[it.opts.schemaId];
@@ -18454,21 +18454,21 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
   function checkAsyncSchema(it) {
     if (it.schema.$async && !it.schemaEnv.$async) throw new Error("async schema in sync schema");
   }
-  function commentKeyword({ gen, schemaEnv, schema, errSchemaPath, opts: opts3 }) {
+  function commentKeyword({ gen, schemaEnv, schema, errSchemaPath, opts: opts2 }) {
     const msg = schema.$comment;
-    if (opts3.$comment === true) gen.code((0, codegen_1._)`${names_1.default.self}.logger.log(${msg})`);
-    else if (typeof opts3.$comment == "function") {
+    if (opts2.$comment === true) gen.code((0, codegen_1._)`${names_1.default.self}.logger.log(${msg})`);
+    else if (typeof opts2.$comment == "function") {
       const schemaPath = (0, codegen_1.str)`${errSchemaPath}/$comment`;
       const rootName = gen.scopeValue("root", { ref: schemaEnv.root });
       gen.code((0, codegen_1._)`${names_1.default.self}.opts.$comment(${msg}, ${schemaPath}, ${rootName}.schema)`);
     }
   }
   function returnResults(it) {
-    const { gen, schemaEnv, validateName, ValidationError, opts: opts3 } = it;
+    const { gen, schemaEnv, validateName, ValidationError, opts: opts2 } = it;
     if (schemaEnv.$async) gen.if((0, codegen_1._)`${names_1.default.errors} === 0`, () => gen.return(names_1.default.data), () => gen.throw((0, codegen_1._)`new ${ValidationError}(${names_1.default.vErrors})`));
     else {
       gen.assign((0, codegen_1._)`${validateName}.errors`, names_1.default.vErrors);
-      if (opts3.unevaluated) assignEvaluated(it);
+      if (opts2.unevaluated) assignEvaluated(it);
       gen.return((0, codegen_1._)`${names_1.default.errors} === 0`);
     }
   }
@@ -18477,13 +18477,13 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     if (items instanceof codegen_1.Name) gen.assign((0, codegen_1._)`${evaluated}.items`, items);
   }
   function schemaKeywords(it, types, typeErrors, errsCount) {
-    const { gen, schema, data, allErrors, opts: opts3, self } = it;
+    const { gen, schema, data, allErrors, opts: opts2, self } = it;
     const { RULES: RULES2 } = self;
-    if (schema.$ref && (opts3.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES2))) {
+    if (schema.$ref && (opts2.ignoreKeywordsWithRef || !(0, util_1.schemaHasRulesButRef)(schema, RULES2))) {
       gen.block(() => keywordCode(it, "$ref", RULES2.all.$ref.definition));
       return;
     }
-    if (!opts3.jtd) checkStrictTypes(it, types);
+    if (!opts2.jtd) checkStrictTypes(it, types);
     gen.block(() => {
       for (const group2 of RULES2.rules) groupKeywords(group2);
       groupKeywords(RULES2.post);
@@ -18491,7 +18491,7 @@ var require_validate = /* @__PURE__ */ __commonJSMin(((exports) => {
     function groupKeywords(group2) {
       if (!(0, applicability_1.shouldUseGroup)(schema, group2)) return;
       if (group2.type) {
-        gen.if((0, dataType_2.checkDataType)(group2.type, data, opts3.strictNumbers));
+        gen.if((0, dataType_2.checkDataType)(group2.type, data, opts2.strictNumbers));
         iterateKeywords(it, group2);
         if (types.length === 1 && types[0] === group2.type && typeErrors) {
           gen.else();
@@ -19673,7 +19673,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const normalizedB = normalizeComparableURI(uriB, options3);
     return normalizedA !== void 0 && normalizedB !== void 0 && normalizedA === normalizedB;
   }
-  function serialize(cmpts, opts3) {
+  function serialize(cmpts, opts2) {
     const component = {
       host: cmpts.host,
       scheme: cmpts.scheme,
@@ -19690,7 +19690,7 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       secure: cmpts.secure,
       error: ""
     };
-    const options3 = Object.assign({}, opts3);
+    const options3 = Object.assign({}, opts2);
     const uriTokens = [];
     if (component.scheme) component.scheme = decodeValidScheme(component.scheme);
     const schemeHandler = getSchemeHandler(options3.scheme || component.scheme);
@@ -19752,8 +19752,8 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     }
     return false;
   }
-  function parseWithStatus(uri, opts3) {
-    const options3 = Object.assign({}, opts3);
+  function parseWithStatus(uri, opts2) {
+    const options3 = Object.assign({}, opts2);
     const parsed2 = {
       scheme: void 0,
       userinfo: void 0,
@@ -19859,16 +19859,16 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       malformedScheme
     };
   }
-  function parse2(uri, opts3) {
-    return parseWithStatus(uri, opts3).parsed;
+  function parse2(uri, opts2) {
+    return parseWithStatus(uri, opts2).parsed;
   }
-  function normalizeString(uri, opts3) {
-    return normalizeStringWithStatus(uri, opts3).normalized;
+  function normalizeString(uri, opts2) {
+    return normalizeStringWithStatus(uri, opts2).normalized;
   }
-  function normalizeStringWithStatus(uri, opts3) {
-    const { parsed: parsed2, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = parseWithStatus(uri, opts3);
+  function normalizeStringWithStatus(uri, opts2) {
+    const { parsed: parsed2, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = parseWithStatus(uri, opts2);
     return {
-      normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize(parsed2, opts3),
+      normalized: malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? uri : serialize(parsed2, opts2),
       malformedAuthorityOrPort,
       malformedPercentEncoding,
       malformedSchemeSpecific,
@@ -19876,15 +19876,15 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
       malformedScheme
     };
   }
-  function normalizeComparableURI(uri, opts3) {
+  function normalizeComparableURI(uri, opts2) {
     if (typeof uri !== "string" && typeof uri !== "object") return;
     let value2;
     try {
-      value2 = typeof uri === "string" ? uri : serialize(uri, opts3);
+      value2 = typeof uri === "string" ? uri : serialize(uri, opts2);
     } catch {
       return;
     }
-    const { normalized, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = normalizeStringWithStatus(value2, opts3);
+    const { normalized, malformedAuthorityOrPort, malformedPercentEncoding, malformedSchemeSpecific, malformedHost, malformedScheme } = normalizeStringWithStatus(value2, opts2);
     return malformedAuthorityOrPort || malformedPercentEncoding || malformedSchemeSpecific || malformedHost || malformedScheme ? void 0 : normalized;
   }
   const fastUri = {
@@ -20044,16 +20044,16 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
     };
   }
   var Ajv2 = class {
-    constructor(opts3 = {}) {
+    constructor(opts2 = {}) {
       this.schemas = {};
       this.refs = {};
       this.formats = {};
       this._compilations = /* @__PURE__ */ new Set();
       this._loading = {};
       this._cache = /* @__PURE__ */ new Map();
-      opts3 = this.opts = {
-        ...opts3,
-        ...requiredOptions(opts3)
+      opts2 = this.opts = {
+        ...opts2,
+        ...requiredOptions(opts2)
       };
       const { es5, lines: lines2 } = this.opts.code;
       this.scope = new codegen_2.ValueScope({
@@ -20062,20 +20062,20 @@ var require_core$3 = /* @__PURE__ */ __commonJSMin(((exports) => {
         es5,
         lines: lines2
       });
-      this.logger = getLogger(opts3.logger);
-      const formatOpt = opts3.validateFormats;
-      opts3.validateFormats = false;
+      this.logger = getLogger(opts2.logger);
+      const formatOpt = opts2.validateFormats;
+      opts2.validateFormats = false;
       this.RULES = (0, rules_1.getRules)();
-      checkOptions.call(this, removedOptions, opts3, "NOT SUPPORTED");
-      checkOptions.call(this, deprecatedOptions, opts3, "DEPRECATED", "warn");
+      checkOptions.call(this, removedOptions, opts2, "NOT SUPPORTED");
+      checkOptions.call(this, deprecatedOptions, opts2, "DEPRECATED", "warn");
       this._metaOpts = getMetaSchemaOptions.call(this);
-      if (opts3.formats) addInitialFormats.call(this);
+      if (opts2.formats) addInitialFormats.call(this);
       this._addVocabularies();
       this._addDefaultMetaSchema();
-      if (opts3.keywords) addInitialKeywords.call(this, opts3.keywords);
-      if (typeof opts3.meta == "object") this.addMetaSchema(opts3.meta);
+      if (opts2.keywords) addInitialKeywords.call(this, opts2.keywords);
+      if (typeof opts2.meta == "object") this.addMetaSchema(opts2.meta);
       addInitialSchemas.call(this);
-      opts3.validateFormats = formatOpt;
+      opts2.validateFormats = formatOpt;
     }
     _addVocabularies() {
       this.addKeyword("$async");
@@ -20500,7 +20500,7 @@ var require_ref = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaType: "string",
     code(cxt) {
       const { gen, schema: $ref, it } = cxt;
-      const { baseId, schemaEnv: env, validateName, opts: opts3, self } = it;
+      const { baseId, schemaEnv: env, validateName, opts: opts2, self } = it;
       const { root } = env;
       if (($ref === "#" || $ref === "#/") && baseId === root.baseId) return callRootRef();
       const schOrEnv = compile_1.resolveRef.call(self, root, baseId, $ref);
@@ -20516,7 +20516,7 @@ var require_ref = /* @__PURE__ */ __commonJSMin(((exports) => {
         callRef(cxt, getValidate(cxt, sch), sch, sch.$async);
       }
       function inlineRefSchema(sch) {
-        const schName = gen.scopeValue("schema", opts3.code.source === true ? {
+        const schName = gen.scopeValue("schema", opts2.code.source === true ? {
           ref: sch,
           code: (0, codegen_1.stringify)(sch)
         } : { ref: sch });
@@ -20540,8 +20540,8 @@ var require_ref = /* @__PURE__ */ __commonJSMin(((exports) => {
   exports.getValidate = getValidate;
   function callRef(cxt, v, sch, $async) {
     const { gen, it } = cxt;
-    const { allErrors, schemaEnv: env, opts: opts3 } = it;
-    const passCxt = opts3.passContext ? names_1.default.this : codegen_1.nil;
+    const { allErrors, schemaEnv: env, opts: opts2 } = it;
+    const passCxt = opts2.passContext ? names_1.default.this : codegen_1.nil;
     if ($async) callAsyncRef();
     else callSyncRef();
     function callAsyncRef() {
@@ -20783,12 +20783,12 @@ var require_required = /* @__PURE__ */ __commonJSMin(((exports) => {
     },
     code(cxt) {
       const { gen, schema, schemaCode, data, $data, it } = cxt;
-      const { opts: opts3 } = it;
+      const { opts: opts2 } = it;
       if (!$data && schema.length === 0) return;
-      const useLoop = schema.length >= opts3.loopRequired;
+      const useLoop = schema.length >= opts2.loopRequired;
       if (it.allErrors) allErrorsMode();
       else exitOnErrorMode();
-      if (opts3.strictRequired) {
+      if (opts2.strictRequired) {
         const props = cxt.parentSchema.properties;
         const { definedProperties } = cxt.it;
         for (const requiredKey of schema) if ((props === null || props === void 0 ? void 0 : props[requiredKey]) === void 0 && !definedProperties.has(requiredKey)) {
@@ -20815,13 +20815,13 @@ var require_required = /* @__PURE__ */ __commonJSMin(((exports) => {
       function loopAllRequired() {
         gen.forOf("prop", schemaCode, (prop) => {
           cxt.setParams({ missingProperty: prop });
-          gen.if((0, code_1.noPropertyInData)(gen, data, prop, opts3.ownProperties), () => cxt.error());
+          gen.if((0, code_1.noPropertyInData)(gen, data, prop, opts2.ownProperties), () => cxt.error());
         });
       }
       function loopUntilMissing(missing, valid) {
         cxt.setParams({ missingProperty: missing });
         gen.forOf(missing, schemaCode, () => {
-          gen.assign(valid, (0, code_1.propertyInData)(gen, data, missing, opts3.ownProperties));
+          gen.assign(valid, (0, code_1.propertyInData)(gen, data, missing, opts2.ownProperties));
           gen.if((0, codegen_1.not)(valid), () => {
             cxt.error();
             gen.break();
@@ -21107,12 +21107,12 @@ var require_items = /* @__PURE__ */ __commonJSMin(((exports) => {
       cxt.ok(valid);
     });
     function checkStrictTuple(sch) {
-      const { opts: opts3, errSchemaPath } = it;
+      const { opts: opts2, errSchemaPath } = it;
       const l = schArr.length;
       const fullTuple = l === sch.minItems && (l === sch.maxItems || sch[extraItems] === false);
-      if (opts3.strictTuples && !fullTuple) {
+      if (opts2.strictTuples && !fullTuple) {
         const msg = `"${keyword}" is ${l}-tuple, but minItems or maxItems/${extraItems} are not specified or different at path "${errSchemaPath}"`;
-        (0, util_1.checkStrictMode)(it, msg, opts3.strictTuples);
+        (0, util_1.checkStrictMode)(it, msg, opts2.strictTuples);
       }
     }
   }
@@ -21373,9 +21373,9 @@ var require_additionalProperties = /* @__PURE__ */ __commonJSMin(((exports) => {
     code(cxt) {
       const { gen, schema, parentSchema, data, errsCount, it } = cxt;
       if (!errsCount) throw new Error("ajv implementation error");
-      const { allErrors, opts: opts3 } = it;
+      const { allErrors, opts: opts2 } = it;
       it.props = true;
-      if (opts3.removeAdditional !== "all" && (0, util_1.alwaysValidSchema)(it, schema)) return;
+      if (opts2.removeAdditional !== "all" && (0, util_1.alwaysValidSchema)(it, schema)) return;
       const props = (0, code_1.allSchemaProperties)(parentSchema.properties);
       const patProps = (0, code_1.allSchemaProperties)(parentSchema.patternProperties);
       checkAdditionalProperties();
@@ -21400,7 +21400,7 @@ var require_additionalProperties = /* @__PURE__ */ __commonJSMin(((exports) => {
         gen.code((0, codegen_1._)`delete ${data}[${key2}]`);
       }
       function additionalPropertyCode(key2) {
-        if (opts3.removeAdditional === "all" || opts3.removeAdditional && schema === false) {
+        if (opts2.removeAdditional === "all" || opts2.removeAdditional && schema === false) {
           deleteAdditional(key2);
           return;
         }
@@ -21412,7 +21412,7 @@ var require_additionalProperties = /* @__PURE__ */ __commonJSMin(((exports) => {
         }
         if (typeof schema == "object" && !(0, util_1.alwaysValidSchema)(it, schema)) {
           const valid = gen.name("valid");
-          if (opts3.removeAdditional === "failing") {
+          if (opts2.removeAdditional === "failing") {
             applyAdditionalSchema(key2, valid, false);
             gen.if((0, codegen_1.not)(valid), () => {
               cxt.reset();
@@ -21497,11 +21497,11 @@ var require_patternProperties = /* @__PURE__ */ __commonJSMin(((exports) => {
     schemaType: "object",
     code(cxt) {
       const { gen, schema, data, parentSchema, it } = cxt;
-      const { opts: opts3 } = it;
+      const { opts: opts2 } = it;
       const patterns = (0, code_1.allSchemaProperties)(schema);
       const alwaysValidPatterns = patterns.filter((p) => (0, util_1.alwaysValidSchema)(it, schema[p]));
       if (patterns.length === 0 || alwaysValidPatterns.length === patterns.length && (!it.opts.unevaluated || it.props === true)) return;
-      const checkProperties = opts3.strictSchema && !opts3.allowMatchingProperties && parentSchema.properties;
+      const checkProperties = opts2.strictSchema && !opts2.allowMatchingProperties && parentSchema.properties;
       const valid = gen.name("valid");
       if (it.props !== true && !(it.props instanceof codegen_1.Name)) it.props = (0, util_2.evaluatedPropsToName)(gen, it.props);
       const { props } = it;
@@ -21763,14 +21763,14 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
     },
     code(cxt, ruleType) {
       const { gen, data, $data, schema, schemaCode, it } = cxt;
-      const { opts: opts3, errSchemaPath, schemaEnv, self } = it;
-      if (!opts3.validateFormats) return;
+      const { opts: opts2, errSchemaPath, schemaEnv, self } = it;
+      if (!opts2.validateFormats) return;
       if ($data) validate$DataFormat();
       else validateFormat();
       function validate$DataFormat() {
         const fmts = gen.scopeValue("formats", {
           ref: self.formats,
-          code: opts3.code.formats
+          code: opts2.code.formats
         });
         const fDef = gen.const("fDef", (0, codegen_1._)`${fmts}[${schemaCode}]`);
         const fType = gen.let("fType");
@@ -21778,7 +21778,7 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
         gen.if((0, codegen_1._)`typeof ${fDef} == "object" && !(${fDef} instanceof RegExp)`, () => gen.assign(fType, (0, codegen_1._)`${fDef}.type || "string"`).assign(format, (0, codegen_1._)`${fDef}.validate`), () => gen.assign(fType, (0, codegen_1._)`"string"`).assign(format, fDef));
         cxt.fail$data((0, codegen_1.or)(unknownFmt(), invalidFmt()));
         function unknownFmt() {
-          if (opts3.strictSchema === false) return codegen_1.nil;
+          if (opts2.strictSchema === false) return codegen_1.nil;
           return (0, codegen_1._)`${schemaCode} && !${format}`;
         }
         function invalidFmt() {
@@ -21797,7 +21797,7 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
         const [fmtType, format, fmtRef] = getFormat(formatDef);
         if (fmtType === ruleType) cxt.pass(validCondition());
         function unknownFormat() {
-          if (opts3.strictSchema === false) {
+          if (opts2.strictSchema === false) {
             self.logger.warn(unknownMsg());
             return;
           }
@@ -21807,7 +21807,7 @@ var require_format$2 = /* @__PURE__ */ __commonJSMin(((exports) => {
           }
         }
         function getFormat(fmtDef) {
-          const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts3.code.formats ? (0, codegen_1._)`${opts3.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
+          const code = fmtDef instanceof RegExp ? (0, codegen_1.regexpCode)(fmtDef) : opts2.code.formats ? (0, codegen_1._)`${opts2.code.formats}${(0, codegen_1.getProperty)(schema)}` : void 0;
           const fmt = gen.scopeValue("formats", {
             key: schema,
             ref: fmtDef,
@@ -22773,9 +22773,9 @@ var require__2019 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   const json_schema_2019_09_1 = require_json_schema_2019_09();
   const META_SCHEMA_ID = "https://json-schema.org/draft/2019-09/schema";
   var Ajv2019 = class extends core_1.default {
-    constructor(opts3 = {}) {
+    constructor(opts2 = {}) {
       super({
-        ...opts3,
+        ...opts2,
         dynamicRef: true,
         next: true,
         unevaluated: true
@@ -23221,9 +23221,9 @@ var require__2020 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   const json_schema_2020_12_1 = require_json_schema_2020_12();
   const META_SCHEMA_ID = "https://json-schema.org/draft/2020-12/schema";
   var Ajv2020 = class extends core_1.default {
-    constructor(opts3 = {}) {
+    constructor(opts2 = {}) {
       super({
-        ...opts3,
+        ...opts2,
         dynamicRef: true,
         next: true,
         unevaluated: true
@@ -23535,15 +23535,15 @@ var require_limit = /* @__PURE__ */ __commonJSMin(((exports) => {
     error: error2,
     code(cxt) {
       const { gen, data, schemaCode, keyword, it } = cxt;
-      const { opts: opts3, self } = it;
-      if (!opts3.validateFormats) return;
+      const { opts: opts2, self } = it;
+      if (!opts2.validateFormats) return;
       const fCxt = new ajv_1.KeywordCxt(it, self.RULES.all.format.definition, "format");
       if (fCxt.$data) validate$DataFormat();
       else validateFormat();
       function validate$DataFormat() {
         const fmts = gen.scopeValue("formats", {
           ref: self.formats,
-          code: opts3.code.formats
+          code: opts2.code.formats
         });
         const fmt = gen.const("fmt", (0, codegen_1._)`${fmts}[${fCxt.schemaCode}]`);
         cxt.fail$data((0, codegen_1.or)((0, codegen_1._)`typeof ${fmt} != "object"`, (0, codegen_1._)`${fmt} instanceof RegExp`, (0, codegen_1._)`typeof ${fmt}.compare != "function"`, compareCode(fmt)));
@@ -23556,7 +23556,7 @@ var require_limit = /* @__PURE__ */ __commonJSMin(((exports) => {
         const fmt = gen.scopeValue("formats", {
           key: format,
           ref: fmtDef,
-          code: opts3.code.formats ? (0, codegen_1._)`${opts3.code.formats}${(0, codegen_1.getProperty)(format)}` : void 0
+          code: opts2.code.formats ? (0, codegen_1._)`${opts2.code.formats}${(0, codegen_1.getProperty)(format)}` : void 0
         });
         cxt.fail$data(compareCode(fmt));
       }
@@ -23579,14 +23579,14 @@ var require_dist = /* @__PURE__ */ __commonJSMin(((exports, module) => {
   const codegen_1 = require_codegen();
   const fullName = new codegen_1.Name("fullFormats");
   const fastName = new codegen_1.Name("fastFormats");
-  const formatsPlugin = (ajv, opts3 = { keywords: true }) => {
-    if (Array.isArray(opts3)) {
-      addFormats2(ajv, opts3, formats_1.fullFormats, fullName);
+  const formatsPlugin = (ajv, opts2 = { keywords: true }) => {
+    if (Array.isArray(opts2)) {
+      addFormats2(ajv, opts2, formats_1.fullFormats, fullName);
       return ajv;
     }
-    const [formats, exportName] = opts3.mode === "fast" ? [formats_1.fastFormats, fastName] : [formats_1.fullFormats, fullName];
-    addFormats2(ajv, opts3.formats || formats_1.formatNames, formats, exportName);
-    if (opts3.keywords) (0, limit_1.default)(ajv);
+    const [formats, exportName] = opts2.mode === "fast" ? [formats_1.fastFormats, fastName] : [formats_1.fullFormats, fullName];
+    addFormats2(ajv, opts2.formats || formats_1.formatNames, formats, exportName);
+    if (opts2.keywords) (0, limit_1.default)(ajv);
     return ajv;
   };
   formatsPlugin.get = (name2, mode = "full") => {
@@ -30315,6 +30315,7 @@ function createLinks(appUrl) {
     ),
     compare: (pid, a, b) => link("link.compare", project(pid, `/gatling/executions/compare?compare=${enc(a)},${enc(b)}`)),
     projects: () => link("link.projects", `${base3}/projects`, true),
+    projectSettings: (pid) => link("link.projectSettings", project(pid, "/settings"), true),
     flows: (pid) => link("link.flows", project(pid, "/flows"), true),
     githubSync: (pid) => link("link.githubSync", project(pid, "/gatling/github"), true)
   };
@@ -36036,6 +36037,7 @@ var en = {
   "link.executionResults": "Results",
   "link.compare": "Comparison",
   "link.projects": "Projects",
+  "link.projectSettings": "Project settings",
   "link.flows": "Flows",
   "link.githubSync": "GitHub Sync",
   "operation.channelUnavailable": "The live channel is unavailable; checking the result every 5 s.",
@@ -36058,6 +36060,7 @@ var en = {
   "error.token_scope_missing.hint": 'Tell the user: create a new API token in LoadCraft (Account \u2192 API tokens) with the "{scope}" scope ticked (a token without chosen scopes gets "read" and "run" only), put it in the plugin options (/plugin, loadcraft, api_token), then run /loadcraft:doctor. Do not call again with this token.',
   "error.needs_browser_session.message": "LoadCraft does not let an API token do this: only a person signed in to the LoadCraft web app manages the team, the tokens, the integrations, an environment's protection and the project itself (its deletion).",
   "error.needs_browser_session.hint": "Tell the user to do it in the LoadCraft web app, signed in: the team in the project's Team Access, GitHub in GitHub Sync, the traffic tokens in Production traffic, the API tokens in Account \u2192 API tokens, the protection of an environment in Environments on the project's Overview, the deletion of the project in Project settings (Danger Zone). Do not retry, not with another token or a new token either: no API token may do it.",
+  "error.needs_browser_session.hint.project_delete": "Nothing was read or sent. LoadCraft deletes a project only for its owner signed in to the web app; no API token may, so this plugin cannot. Tell the user to delete it there: Project settings, Danger Zone, {link}. Do not retry, not with another token or a new token either, and do not ask the user to confirm a deletion here.",
   "error.needs_browser_session.hint.github_connect": "Nothing was read or sent. Tell the user to connect the repository in the LoadCraft web app, signed in: GitHub Sync of the project, {link}. No token file is needed for it. Do not retry, not with another token or a new token either: no API token may connect GitHub.",
   "error.not_found.message": "LoadCraft does not know this item: it was never created, was deleted, or belongs to another project.",
   "error.not_found.hint": "Check the identifier, or list the items first and pick one from the list.{available}",
@@ -36577,6 +36580,8 @@ var en = {
   "error.workspace_not_found.message": "The project directory does not exist.",
   "error.file_not_found.message": "File not found or cannot be read: {file}",
   "error.file_not_found.hint": "Check the path relative to the project directory.",
+  "error.file_not_found.hint.env_file": "Env files in the project directory: {found}. Call again with env_file set to the one that holds the variable (a path from the project directory).",
+  "error.file_not_found.hint.env_file_none": "The project has no env file (.env, .env.<name> or <name>.env) within 3 levels of its directory. Ask the user where the value is kept, or to put it in an env file, then pass that path as env_file.",
   "error.env_file_not_allowed.message": "{file} is not an env file; accounts are read only from .env, .env.* or *.env files.",
   "error.env_file_not_allowed.hint": "Point to the env file that holds the test account keys.",
   "error.file_changed.message": "{file} changed after it was checked.",
@@ -37139,9 +37144,12 @@ var en = {
   "build.flows.reason.too_large": "LoadCraft refused it: the journey covers too many operations, or schemas too large, for the model; a second try fails the same way",
   "build.flows.reason.refused": "LoadCraft refused it; a second try fails the same way",
   "build.flows.reason.validation": "the flow LoadCraft generated failed its own checks; a second try can fail the same way",
+  "build.flows.reason.validation_key_variable": "The flow LoadCraft generated failed its checks: it uses the application's key as a flow variable that no step defines; a second try can fail the same way",
   "build.flows.reason.validation_auth": "The flow LoadCraft generated failed its checks on authorization: the journey needs a login, but no step calls the token endpoint; a second try can fail the same way",
   "build.advice.too_large": "Split the journey into smaller ones: pick a proposal with fewer of those operations, or build the flow from a HAR recording or a description (flows_import_har, flows_describe_journeys).",
   "build.advice.retry": "Call flows_generate_from_suggestions again with the failed names; a second try can succeed.",
+  "build.advice.checks": "LoadCraft's validation refused the flow for the checks named above; a second try can fail the same way. Tell the user what they say, then pick another proposal from flows_suggest_journeys, describe the journey in your own words (flows_describe_journeys), or build the flow from a recording (flows_import_har).",
+  "build.advice.key_variable": "The key of the application belongs in the environment's fixed header, not in the flow: if the environment does not send it yet, set it with project_save_env (headers: [{ name, from_env }]), then call flows_generate_from_suggestions again. If the environment already sends it, the generator of LoadCraft still made it a flow variable: tell the user this is a LoadCraft issue, and pick another proposal, describe the journey (flows_describe_journeys) or build it from a recording (flows_import_har).",
   "build.advice.auth": "If the journey is a login or an account one, check that the documentation describes the token endpoint (LoadCraft cannot add a login step without it); otherwise pick another proposal from flows_suggest_journeys, describe the journey in your own words (flows_describe_journeys), or build the flow from a recording (flows_import_har).",
   "build.advice.fix": "LoadCraft refused this journey and the reason is not shown here. Pick another proposal from flows_suggest_journeys, describe the journey in your own words (flows_describe_journeys), or build the flow from a recording (flows_import_har). If it is a login or an account journey, check that the documentation describes the token endpoint.",
   "error.no_suggestions.message": "No journey proposals are saved for this project.",
@@ -37460,6 +37468,7 @@ var pl = {
   "link.executionResults": "Wyniki",
   "link.compare": "Por\xF3wnanie",
   "link.projects": "Projekty",
+  "link.projectSettings": "Ustawienia projektu",
   "link.flows": "Flowy",
   "link.githubSync": "GitHub Sync",
   "operation.channelUnavailable": "Kana\u0142 na \u017Cywo jest niedost\u0119pny; sprawdzam wynik co 5 s.",
@@ -37482,6 +37491,7 @@ var pl = {
   "error.token_scope_missing.hint": "Powiedz u\u017Cytkownikowi: niech utworzy w LoadCraft nowy token API (Konto \u2192 Tokeny API) z zaznaczonym zakresem \u201E{scope}\u201D (token bez wybranych zakres\xF3w dostaje tylko \u201Eread\u201D i \u201Erun\u201D), wpisze go w opcjach wtyczki (/plugin, loadcraft, api_token) i uruchomi /loadcraft:doctor. Nie wywo\u0142uj ponownie z tym tokenem.",
   "error.needs_browser_session.message": "Token API nie mo\u017Ce tego zrobi\u0107: zespo\u0142em, tokenami, integracjami, ochron\u0105 \u015Brodowiska i samym projektem (jego usuni\u0119ciem) zarz\u0105dza tylko osoba zalogowana w aplikacji LoadCraft.",
   "error.needs_browser_session.hint": "Powiedz u\u017Cytkownikowi, \u017Ceby zrobi\u0142 to w aplikacji LoadCraft po zalogowaniu: zesp\xF3\u0142 w Team Access projektu, GitHub w GitHub Sync, tokeny ruchu w Production traffic, tokeny API w Konto \u2192 Tokeny API, ochron\u0119 \u015Brodowiska w Environments na stronie Overview projektu, usuni\u0119cie projektu w Project settings (Danger Zone). Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem: \u017Caden token API tego nie zrobi.",
+  "error.needs_browser_session.hint.project_delete": "Nic nie przeczytano ani nie wys\u0142ano. LoadCraft usuwa projekt tylko jego w\u0142a\u015Bcicielowi zalogowanemu w aplikacji; \u017Caden token API tego nie zrobi, wi\u0119c ta wtyczka te\u017C nie. Powiedz u\u017Cytkownikowi, \u017Ceby usun\u0105\u0142 go tam: Project settings, Danger Zone, {link}. Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem, i nie pro\u015B tu u\u017Cytkownika o potwierdzenie usuni\u0119cia.",
   "error.needs_browser_session.hint.github_connect": "Nic nie przeczytano ani nie wys\u0142ano. Powiedz u\u017Cytkownikowi, \u017Ceby po\u0142\u0105czy\u0142 repozytorium w aplikacji LoadCraft po zalogowaniu: GitHub Sync projektu, {link}. Plik z tokenem nie jest do tego potrzebny. Nie ponawiaj, tak\u017Ce z innym ani z nowym tokenem: \u017Caden token API nie po\u0142\u0105czy GitHuba.",
   "error.not_found.message": "LoadCraft nie zna tej pozycji: nie powsta\u0142a, zosta\u0142a usuni\u0119ta albo nale\u017Cy do innego projektu.",
   "error.not_found.hint": "Sprawd\u017A identyfikator albo najpierw wypisz pozycje i wybierz jedn\u0105 z listy.{available}",
@@ -38073,6 +38083,8 @@ var pl = {
   "error.workspace_not_found.message": "Katalog projektu nie istnieje.",
   "error.file_not_found.message": "Nie znaleziono pliku albo nie mo\u017Cna go odczyta\u0107: {file}",
   "error.file_not_found.hint": "Sprawd\u017A \u015Bcie\u017Ck\u0119 wzgl\u0119dem katalogu projektu.",
+  "error.file_not_found.hint.env_file": "Pliki env w katalogu projektu: {found}. Wywo\u0142aj ponownie z env_file ustawionym na ten, kt\xF3ry ma zmienn\u0105 (\u015Bcie\u017Cka od katalogu projektu).",
+  "error.file_not_found.hint.env_file_none": "Projekt nie ma pliku env (.env, .env.<nazwa> ani <nazwa>.env) do 3 poziom\xF3w w g\u0142\u0105b katalogu. Zapytaj u\u017Cytkownika, gdzie trzyma t\u0119 warto\u015B\u0107, albo popro\u015B, \u017Ceby wpisa\u0142 j\u0105 do pliku env, i podaj t\u0119 \u015Bcie\u017Ck\u0119 jako env_file.",
   "error.env_file_not_allowed.message": "{file} nie jest plikiem env; konta czytam tylko z plik\xF3w .env, .env.* lub *.env.",
   "error.env_file_not_allowed.hint": "Wska\u017C plik env z kluczami kont testowych.",
   "error.file_changed.message": "Plik {file} zmieni\u0142 si\u0119 po sprawdzeniu.",
@@ -38708,9 +38720,12 @@ var pl = {
   "build.flows.reason.too_large": "LoadCraft odm\xF3wi\u0142: \u015Bcie\u017Cka obejmuje za du\u017Co operacji albo zbyt rozbudowane schematy jak na model; druga pr\xF3ba sko\u0144czy si\u0119 tak samo",
   "build.flows.reason.refused": "LoadCraft odm\xF3wi\u0142; druga pr\xF3ba sko\u0144czy si\u0119 tak samo",
   "build.flows.reason.validation": "flow wygenerowany przez LoadCraft nie przeszed\u0142 w\u0142asnych kontroli; druga pr\xF3ba mo\u017Ce sko\u0144czy\u0107 si\u0119 tak samo",
+  "build.flows.reason.validation_key_variable": "flow wygenerowany przez LoadCraft nie przeszed\u0142 w\u0142asnych sprawdze\u0144: u\u017Cywa klucza aplikacji jako zmiennej flow, kt\xF3rej \u017Caden krok nie definiuje; druga pr\xF3ba mo\u017Ce sko\u0144czy\u0107 si\u0119 tak samo",
   "build.flows.reason.validation_auth": "Flow wygenerowany przez LoadCraft nie przeszed\u0142 kontroli autoryzacji: \u015Bcie\u017Cka wymaga logowania, a \u017Caden krok nie wo\u0142a endpointu tokenu; druga pr\xF3ba mo\u017Ce sko\u0144czy\u0107 si\u0119 tak samo",
   "build.advice.too_large": "Podziel \u015Bcie\u017Ck\u0119 na mniejsze: wybierz propozycj\u0119 z mniejsz\u0105 liczb\u0105 takich operacji albo zbuduj flow z nagrania HAR lub z opisu (flows_import_har, flows_describe_journeys).",
   "build.advice.retry": "Wywo\u0142aj flows_generate_from_suggestions jeszcze raz z nazwami, kt\xF3re zawiod\u0142y; druga pr\xF3ba mo\u017Ce si\u0119 uda\u0107.",
+  "build.advice.checks": "Walidacja LoadCrafta odrzuci\u0142a flow z powodu sprawdze\u0144 wymienionych wy\u017Cej; druga pr\xF3ba mo\u017Ce sko\u0144czy\u0107 si\u0119 tak samo. Powiedz u\u017Cytkownikowi, co m\xF3wi\u0105, a potem wybierz inn\u0105 propozycj\u0119 z flows_suggest_journeys, opisz \u015Bcie\u017Ck\u0119 w\u0142asnymi s\u0142owami (flows_describe_journeys) albo zbuduj flow z nagrania (flows_import_har).",
+  "build.advice.key_variable": "Klucz aplikacji nale\u017Cy do sta\u0142ego nag\u0142\xF3wka \u015Brodowiska, nie do flow: je\u015Bli \u015Brodowisko go jeszcze nie wysy\u0142a, ustaw go przez project_save_env (headers: [{ name, from_env }]) i wywo\u0142aj flows_generate_from_suggestions ponownie. Je\u015Bli \u015Brodowisko ju\u017C go wysy\u0142a, a generator LoadCrafta i tak zrobi\u0142 z niego zmienn\u0105 flow, powiedz u\u017Cytkownikowi, \u017Ce to problem po stronie LoadCrafta, i wybierz inn\u0105 propozycj\u0119, opisz \u015Bcie\u017Ck\u0119 (flows_describe_journeys) albo zbuduj j\u0105 z nagrania (flows_import_har).",
   "build.advice.auth": "Je\u015Bli to \u015Bcie\u017Cka logowania albo konta, sprawd\u017A, czy dokumentacja opisuje endpoint tokenu (bez niego LoadCraft nie do\u0142o\u017Cy kroku logowania); w innym razie wybierz inn\u0105 propozycj\u0119 z flows_suggest_journeys, opisz \u015Bcie\u017Ck\u0119 w\u0142asnymi s\u0142owami (flows_describe_journeys) albo zbuduj flow z nagrania (flows_import_har).",
   "build.advice.fix": "LoadCraft odm\xF3wi\u0142 tej \u015Bcie\u017Cki, a przyczyny tu nie wida\u0107. Wybierz inn\u0105 propozycj\u0119 z flows_suggest_journeys, opisz \u015Bcie\u017Ck\u0119 w\u0142asnymi s\u0142owami (flows_describe_journeys) albo zbuduj flow z nagrania (flows_import_har). Je\u015Bli to \u015Bcie\u017Cka logowania albo konta, sprawd\u017A, czy dokumentacja opisuje endpoint tokenu.",
   "error.no_suggestions.message": "Dla tego projektu nie ma zapisanych propozycji \u015Bcie\u017Cek.",
@@ -44339,17 +44354,6 @@ function writeBinding(root, input26) {
 `);
   return binding;
 }
-function removeBinding(root, projectId, currentUrl) {
-  let binding;
-  try {
-    binding = readBinding(root, currentUrl);
-  } catch {
-    return false;
-  }
-  if (binding?.project.id !== projectId) return false;
-  unlinkSync(join3(root, "loadcraft", "project.json"));
-  return true;
-}
 
 // src/workspace/rebind.ts
 var union2 = (first, second) => [
@@ -44417,20 +44421,6 @@ function rebindState(state, projectId) {
 }
 function bindProject(store, newId) {
   return store.writeState((state) => rebindState(state, newId));
-}
-function forgetProjectsState(state, projectIds) {
-  const gone = new Set(projectIds);
-  const kept2 = Object.entries(state.process).filter(([key2]) => !gone.has(key2));
-  const unbind2 = state.bound_project_id !== void 0 && gone.has(state.bound_project_id);
-  if (kept2.length === Object.keys(state.process).length && !unbind2) return state;
-  const { bound_project_id: bound, ...rest2 } = state;
-  return {
-    ...unbind2 ? rest2 : { ...rest2, ...bound === void 0 ? {} : { bound_project_id: bound } },
-    process: Object.fromEntries(kept2)
-  };
-}
-function forgetProjects(store, projectIds) {
-  return store.writeState((state) => forgetProjectsState(state, projectIds));
 }
 
 // src/workspace/processKey.ts
@@ -49349,7 +49339,7 @@ function createResolver(ctx) {
     const more2 = names4.length - LISTED;
     return more2 > 0 ? t("resolve.more", { names: shown5, count: more2 }) : shown5;
   }
-  function notFound3(kind2, raw, names4) {
+  function notFound2(kind2, raw, names4) {
     const subject = t(`resolve.kind.${kind2}`);
     const input26 = shownName3(raw);
     const sentence2 = names4.length === 0 ? t("resolve.notFound.empty", { kind: subject, name: input26 }) : t("resolve.notFound", { kind: subject, name: input26, names: listed2(names4) });
@@ -49377,7 +49367,7 @@ function createResolver(ctx) {
     const [only] = matches2;
     if (matches2.length === 1 && only !== void 0) return { id: only.id, name: only.name };
     if (matches2.length > 1) throw ambiguous(kind2, wanted, matches2.map(describe4));
-    throw notFound3(
+    throw notFound2(
       kind2,
       wanted,
       items.map((item) => item.name)
@@ -49408,7 +49398,7 @@ function createResolver(ctx) {
     const items = recent.map((item) => ({ id: item.id, name: shortExecution(item.id) }));
     const prefix = EXECUTION_PREFIX.exec(wanted)?.[1]?.toLowerCase();
     if (prefix === void 0 || prefix.length < SHORT_LENGTH) {
-      throw notFound3(
+      throw notFound2(
         "execution",
         wanted,
         items.map((item) => item.name)
@@ -49424,7 +49414,7 @@ function createResolver(ctx) {
         matches2.map((item) => `${item.name} (${item.id})`)
       );
     }
-    throw notFound3(
+    throw notFound2(
       "execution",
       wanted,
       items.map((item) => item.name)
@@ -49455,7 +49445,7 @@ function createResolver(ctx) {
       );
     }
     const names4 = [...new Set([...compositions, ...scenarios].map((item) => item.name))];
-    throw notFound3("target", wanted, names4);
+    throw notFound2("target", wanted, names4);
   }
   return {
     project: async (input26) => {
@@ -49627,8 +49617,8 @@ async function issueCard(ctx, scope, projectId, frozen) {
 }
 function currentCard(ctx, scope, projectId, frozen) {
   const cards = cardsOf(ctx, scope, projectId);
-  const same8 = frozen === void 0 ? void 0 : cards.find((one) => sameFrozen(one.frozen, frozen));
-  const card = same8 ?? [...cards].reverse().find((one) => !expired(ctx, one));
+  const same7 = frozen === void 0 ? void 0 : cards.find((one) => sameFrozen(one.frozen, frozen));
+  const card = same7 ?? [...cards].reverse().find((one) => !expired(ctx, one));
   if (card === void 0) return { ok: false, reason: "missing" };
   if (expired(ctx, card)) return { ok: false, reason: "expired" };
   return { ok: true, token: card.token, frozen: card.frozen };
@@ -50543,9 +50533,9 @@ async function raceAbort(work, signal) {
     if (onAbort !== void 0) signal.removeEventListener("abort", onAbort);
   }
 }
-async function pollUntil(read3, opts3) {
-  const { deadlineMs, signal, clock: clock2 } = opts3;
-  const interval = opts3.intervalMs ?? defaultInterval;
+async function pollUntil(read3, opts2) {
+  const { deadlineMs, signal, clock: clock2 } = opts2;
+  const interval = opts2.intervalMs ?? defaultInterval;
   const delayFor = (attempt2) => typeof interval === "function" ? interval(attempt2) : interval;
   const start = clock2.now();
   let attempt = 0;
@@ -50567,8 +50557,8 @@ async function pollUntil(read3, opts3) {
       lastError = error2;
     }
     if (fresh !== void 0) {
-      await opts3.onState?.(fresh.state, clock2.now() - start);
-      if (opts3.isTerminal(fresh.state)) return { state: fresh.state, timedOut: false };
+      await opts2.onState?.(fresh.state, clock2.now() - start);
+      if (opts2.isTerminal(fresh.state)) return { state: fresh.state, timedOut: false };
     }
     const remaining = deadlineMs - (clock2.now() - start);
     if (remaining <= 0) {
@@ -50883,16 +50873,16 @@ async function followChannel(ctx, spec, channel, id, follow3) {
     handle2?.close();
   }
 }
-function awaitOperation(ctx, kind2, id, opts3) {
+function awaitOperation(ctx, kind2, id, opts2) {
   const { telemetry } = ctx.services;
-  const wait2 = () => waitForOperation(ctx, kind2, id, opts3);
+  const wait2 = () => waitForOperation(ctx, kind2, id, opts2);
   return telemetry === void 0 ? wait2() : observeWait(telemetry, kind2.kind, ctx, wait2);
 }
-async function waitForOperation(ctx, kind2, id, opts3) {
+async function waitForOperation(ctx, kind2, id, opts2) {
   const writes = createWriteChain();
   let outcome3;
   try {
-    outcome3 = await followOperation(ctx, kind2, id, opts3, writes);
+    outcome3 = await followOperation(ctx, kind2, id, opts2, writes);
   } catch (error2) {
     await writes.flush().catch(() => void 0);
     throw error2;
@@ -50900,10 +50890,10 @@ async function waitForOperation(ctx, kind2, id, opts3) {
   await writes.flush();
   return outcome3;
 }
-async function followOperation(ctx, kind2, id, opts3, writes) {
+async function followOperation(ctx, kind2, id, opts2, writes) {
   const { spec } = kind2;
   const handle2 = encodeHandle(spec.kind, id);
-  const resolved = resolveSaved(ctx, spec.saved, handle2, opts3.saved);
+  const resolved = resolveSaved(ctx, spec.saved, handle2, opts2.saved);
   const { startedAt } = resolved;
   let saved8 = resolved.saved;
   ctx.progress.attach?.(handle2);
@@ -50935,7 +50925,7 @@ async function followOperation(ctx, kind2, id, opts3, writes) {
     observe2(state2);
   };
   await keep2();
-  const deadline = ctx.clock.now() + callWaitS(opts3.maxWaitS) * 1e3;
+  const deadline = ctx.clock.now() + callWaitS(opts2.maxWaitS) * 1e3;
   let note;
   const report = (state2) => {
     const { message: message2, fraction } = spec.describe(state2, ctx.t);
@@ -51002,8 +50992,8 @@ async function followOperation(ctx, kind2, id, opts3, writes) {
       deadline,
       saved: () => saved8,
       seen,
-      ...opts3.respond === void 0 ? {} : { respond: opts3.respond },
-      ...opts3.connected === void 0 ? {} : { connected: opts3.connected }
+      ...opts2.respond === void 0 ? {} : { respond: opts2.respond },
+      ...opts2.connected === void 0 ? {} : { connected: opts2.connected }
     });
     state = result.state;
     switch (result.kind) {
@@ -51111,9 +51101,9 @@ function kindOf(kinds, handle2) {
   }
   return { defined, id };
 }
-async function resumeOperation(ctx, kinds, handle2, opts3) {
+async function resumeOperation(ctx, kinds, handle2, opts2) {
   const { defined, id } = kindOf(kinds, handle2);
-  return defined.resume(ctx, id, opts3.maxWaitS);
+  return defined.resume(ctx, id, opts2.maxWaitS);
 }
 function snapshotOperation(ctx, kinds, handle2) {
   const { defined, id } = kindOf(kinds, handle2);
@@ -55080,7 +55070,8 @@ import { readdirSync } from "node:fs";
 
 // src/workspace/envFile.ts
 import { createHash as createHash7 } from "node:crypto";
-import { basename } from "node:path";
+import { readdir as readdir2 } from "node:fs/promises";
+import { basename, join as join7 } from "node:path";
 var DEFAULT_EMAIL_KEY = "TEST_USER_EMAIL";
 var DEFAULT_PASSWORD_KEY = "TEST_USER_PASSWORD";
 var ENV_LIMIT = { bytes: 256 * 1024, label: "256 KB" };
@@ -55096,12 +55087,59 @@ function notEnvFile(shown5) {
     params: { file: shown5 }
   });
 }
+var FIND_DEPTH = 3;
+var FIND_SHOWN = 10;
+var FIND_SKIPPED = /* @__PURE__ */ new Set(["node_modules", ".git"]);
+async function findEnvFiles(root) {
+  const found = [];
+  const walk4 = async (dir, rel, depth) => {
+    let entries;
+    try {
+      entries = await readdir2(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    for (const entry of entries) {
+      const path = rel === "" ? entry.name : `${rel}/${entry.name}`;
+      if (entry.isFile() && isEnvFileName(entry.name)) found.push(path);
+      else if (entry.isDirectory() && depth < FIND_DEPTH && !FIND_SKIPPED.has(entry.name)) {
+        await walk4(join7(dir, entry.name), path, depth + 1);
+      }
+    }
+  };
+  await walk4(root, "", 0);
+  return found;
+}
+async function envFileNotFound(root, error2) {
+  const found = await findEnvFiles(root);
+  const listed2 = found.slice(0, FIND_SHOWN);
+  const more2 = found.length > listed2.length ? `, \u2026 (+${String(found.length - listed2.length)})` : "";
+  return new ToolError("file_not_found", {
+    params: {
+      file: error2.params?.["file"] ?? "",
+      name: found.length === 0 ? "env_file_none" : "env_file",
+      found: `${listed2.join(", ")}${more2}`
+    },
+    cause: error2
+  });
+}
 async function readEnvText(root, input26) {
   if (!isEnvFileName(lastSegment(input26))) throw notEnvFile(lastSegment(input26));
-  const path = resolveInside(root, input26);
-  const shown5 = relativeToWorkspace(root, path);
-  if (!isEnvFileName(basename(path))) throw notEnvFile(shown5);
-  const { handle: handle2 } = await openChecked(path, shown5, { limit: ENV_LIMIT });
+  let path;
+  let shown5;
+  let handle2;
+  try {
+    path = resolveInside(root, input26);
+    shown5 = relativeToWorkspace(root, path);
+    if (!isEnvFileName(basename(path))) throw notEnvFile(shown5);
+    ({ handle: handle2 } = await openChecked(path, shown5, { limit: ENV_LIMIT }));
+  } catch (error2) {
+    if (error2 instanceof ToolError && error2.code === "file_not_found") {
+      throw await envFileNotFound(root, error2);
+    }
+    throw error2;
+  }
   let bytes3;
   try {
     bytes3 = await readLimited(handle2, shown5, ENV_LIMIT);
@@ -55654,9 +55692,9 @@ function needsInputUpdate(process3, read3, tool, scope) {
     return open3.length === 0 ? void 0 : { problems: { close: [{ code: NEEDS_INPUT_CODE }] } };
   }
   const shown5 = new Set(ids);
-  const counted4 = found.filter((flow) => shown5.has(flow.id)).reduce((sum, flow) => sum + flow.definite, 0);
+  const counted3 = found.filter((flow) => shown5.has(flow.id)).reduce((sum, flow) => sum + flow.definite, 0);
   const earlier = open3.reduce((most, problem) => Math.max(most, problem.definite_count ?? 0), 0);
-  const definite = kept2.length === 0 ? counted4 : Math.max(counted4, earlier);
+  const definite = kept2.length === 0 ? counted3 : Math.max(counted3, earlier);
   const [only] = open3;
   if (open3.length === 1 && only !== void 0 && sameIds2(only.flow_ids ?? [], ids) && only.definite_count === definite) {
     return void 0;
@@ -56166,7 +56204,8 @@ var MAX_STEPS2 = 5;
 function detailOf2(failure3, t) {
   if (failure3.reason === void 0) return void 0;
   const suffix = failure3.reason === "validation" && failure3.category !== void 0 ? `_${failure3.category}` : "";
-  return t(`build.flows.reason.${failure3.reason}${suffix}`);
+  const reason = t(`build.flows.reason.${failure3.reason}${suffix}`);
+  return failure3.checks === void 0 ? reason : `${reason}. ${failure3.checks}`;
 }
 function failureSummary(failure3, t) {
   const detail2 = detailOf2(failure3, t);
@@ -56235,8 +56274,14 @@ function retryLines(data, t) {
 }
 function adviceKey(failed2) {
   if (failed2.some((failure3) => failure3.reason === "too_large")) return "build.advice.too_large";
+  if (failed2.some((failure3) => failure3.category === "key_variable")) {
+    return "build.advice.key_variable";
+  }
   if (failed2.some((failure3) => failure3.category === "auth" && failure3.retryable !== true)) {
     return "build.advice.auth";
+  }
+  if (failed2.some((failure3) => failure3.checks !== void 0 && failure3.retryable !== true)) {
+    return "build.advice.checks";
   }
   return failed2.some((failure3) => failure3.retryable !== true) ? "build.advice.fix" : void 0;
 }
@@ -56284,12 +56329,14 @@ function renderBuildFlows(data, t) {
 }
 
 // src/tools/flows/fromSuggestions.ts
+var TOOL = "flows_generate_from_suggestions";
 var CONCURRENCY = 5;
 var LOST_AFTER_MS = 10 * 60 * 1e3;
 var SHOWN_NAMES = 10;
 var OVER_BUDGET_CODE = "prompt_over_budget";
 var VALIDATION_MARKER = "hard-validation check";
 var AUTH_CHECK = "[AUTH_GROUNDING]";
+var KEY_VARIABLE_CHECK = /\[variable_usage_order\][^\n]*Variable "([^"]*(?:key|token|secret)[^"]*)" used/iu;
 var TAG_PREFIX = "mcp-";
 var proposalsSchema = object({
   specHash: string2().nullable(),
@@ -56352,7 +56399,12 @@ var runSchema = object({
 function causeOf(error2, retryable) {
   if (error2.includes(`(${OVER_BUDGET_CODE})`)) return { reason: "too_large" };
   if (error2.includes(VALIDATION_MARKER)) {
-    return error2.includes(AUTH_CHECK) ? { reason: "validation", category: "auth" } : { reason: "validation" };
+    const refusal2 = refusedByValidation(error2) ? { refusal: error2 } : {};
+    if (error2.includes(AUTH_CHECK)) return { reason: "validation", category: "auth", ...refusal2 };
+    if (KEY_VARIABLE_CHECK.test(error2)) {
+      return { reason: "validation", category: "key_variable", ...refusal2 };
+    }
+    return { reason: "validation", ...refusal2 };
   }
   return retryable === false ? { reason: "refused" } : {};
 }
@@ -56469,7 +56521,7 @@ var batchGenerationOperation = defineOperationKind({
     );
     const built = read3.flatMap((item) => item.flow === void 0 ? [] : [item.flow]);
     const failed2 = [
-      ...state.baskets.filter((basket) => !(basket.status === "complete")).map(failureOf2),
+      ...state.baskets.filter((basket) => !(basket.status === "complete")).map((basket) => failureOf2(ctx, basket)),
       ...read3.filter((item) => item.flow === void 0).map((item) => ({ name: item.basket.name, reason: "unreadable" }))
     ];
     const outlines = built.map((item) => item.outline);
@@ -56500,12 +56552,14 @@ var batchGenerationOperation = defineOperationKind({
   },
   view: renderBuildFlows
 });
-function failureOf2(basket) {
+function failureOf2(ctx, basket) {
+  const checks = basket.refusal === void 0 ? void 0 : flowJobText(ctx, TOOL, basket.refusal);
   return {
     name: basket.name,
     ...basket.reason === void 0 ? {} : { reason: basket.reason },
     ...basket.category === void 0 ? {} : { category: basket.category },
-    ...basket.retryable === void 0 ? {} : { retryable: basket.retryable }
+    ...basket.retryable === void 0 ? {} : { retryable: basket.retryable },
+    ...checks === void 0 || basket.refusal === void 0 ? {} : { checks }
   };
 }
 var MAX_LABEL = 120;
@@ -58442,7 +58496,7 @@ var flowsImportHar = transitionalModuleTool(FLOWS_IMPORT_HAR, {
 var SPLIT_LIMIT_MS = 6e5;
 var LOST_AFTER_MS3 = 31e4;
 var MAX_NAME3 = 80;
-var TOOL = "flows_generate_from_har";
+var TOOL2 = "flows_generate_from_har";
 var SHOWN_NAMES2 = 10;
 var SESSION_LOST = "HAR session not found";
 var SANITIZED_WARNING = "sanitized_export";
@@ -58480,7 +58534,7 @@ async function builtData(ctx, projectId, flows, options3) {
     },
     // Every flow is named in the text by its link: the model sees nothing else.
     links: outlines.map((outline) => ctx.services.links.flow(projectId, outline.flowId)),
-    update: flowsUpdate(built, ctx.state.process(), TOOL)
+    update: flowsUpdate(built, ctx.state.process(), TOOL2)
   };
 }
 async function sessionExpired(ctx, recordingKey, cause) {
@@ -58554,7 +58608,7 @@ var harGenerationOperation = defineOperationKind({
         params: {
           name: content(ctx, saved8.name, MAX_NAME3),
           detail: ctx.t("build.flows.reason.not_created"),
-          tool: TOOL
+          tool: TOOL2
         }
       });
     }
@@ -58580,7 +58634,7 @@ var harGenerationOperation = defineOperationKind({
 });
 function cancelledGeneration(name2) {
   return new ToolError("flow_generation_cancelled", {
-    params: { name: inline(name2, MAX_NAME3), tool: TOOL }
+    params: { name: inline(name2, MAX_NAME3), tool: TOOL2 }
   });
 }
 async function failureOf3(ctx, error2, saved8) {
@@ -58622,7 +58676,7 @@ async function generateOne(ctx, recording, name2, maxWaitS) {
       const existing = listed2.find((flow) => flow.name.trim().toLowerCase() === wanted);
       if (existing !== void 0) {
         throw new ToolError("flow_exists", {
-          params: { name: content(ctx, existing.name, MAX_NAME3), tool: TOOL }
+          params: { name: content(ctx, existing.name, MAX_NAME3), tool: TOOL2 }
         });
       }
       const id = randomUUID3();
@@ -59035,7 +59089,7 @@ async function getFlowGenerationStatus(api, projectId, runId) {
 var SHOWN_IDS = 10;
 var CLOSEST_PER_ID = 3;
 var MAX_NAME4 = 80;
-var TOOL2 = "flows_generate_from_endpoints";
+var TOOL3 = "flows_generate_from_endpoints";
 var METHODS = /* @__PURE__ */ new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 var SPACED = /^([A-Za-z]+)\s+(\/.*)$/u;
 var COLONED = /^([A-Za-z]+):(\/.*)$/u;
@@ -59186,14 +59240,14 @@ var flowGenerationOperation = defineOperationKind({
     if (saved8.regenerate !== void 0)
       return finishRegeneration(ctx, state, saved8, saved8.regenerate);
     if (state.phase === "cancelled")
-      throw new ToolError("flow_generation_cancelled", { params: { name: name2, tool: TOOL2 } });
+      throw new ToolError("flow_generation_cancelled", { params: { name: name2, tool: TOOL3 } });
     const built = state.phase === "completed" && state.flowId !== void 0 ? await readBuilt(ctx, saved8.projectId, state.flowId) : void 0;
     if (built === void 0) {
-      const detail2 = flowJobText(ctx, TOOL2, state.error) ?? ctx.t(
+      const detail2 = flowJobText(ctx, TOOL3, state.error) ?? ctx.t(
         state.phase === "completed" ? "build.flows.reason.unreadable" : "build.manual.noDetail"
       );
       const code = refusedByValidation(state.error) ? "flow_generation_refused" : "flow_generation_failed";
-      throw new ToolError(code, { params: { name: name2, detail: detail2, tool: TOOL2 } });
+      throw new ToolError(code, { params: { name: name2, detail: detail2, tool: TOOL3 } });
     }
     return {
       status: "done",
@@ -59205,7 +59259,7 @@ var flowGenerationOperation = defineOperationKind({
         ...saved8.unchecked === void 0 ? {} : { uncheckedFlows: saved8.unchecked }
       },
       links: [ctx.services.links.flow(saved8.projectId, built.outline.flowId)],
-      update: flowsUpdate([built], ctx.state.process(), TOOL2)
+      update: flowsUpdate([built], ctx.state.process(), TOOL3)
     };
   },
   view: renderBuildFlows
@@ -59222,7 +59276,7 @@ async function buildFromEndpoints(ctx, args) {
       const existing = listed2.flows.find((flow) => flow.name.trim().toLowerCase() === wanted);
       if (existing !== void 0) {
         throw new ToolError("flow_exists", {
-          params: { name: content(ctx, existing.name, MAX_NAME4), tool: TOOL2 }
+          params: { name: content(ctx, existing.name, MAX_NAME4), tool: TOOL3 }
         });
       }
       let runId;
@@ -62690,14 +62744,14 @@ function scenarioSteps(state) {
   return { done: Math.min(done2, newest.total), total: newest.total };
 }
 function checksProgress(scenarios) {
-  const counted4 = scenarios.map((scenario) => ({
+  const counted3 = scenarios.map((scenario) => ({
     final: scenario.final,
     count: scenarioSteps(scenario.state)
   }));
-  const known = counted4.flatMap((scenario) => scenario.count === null ? [] : [scenario.count]);
+  const known = counted3.flatMap((scenario) => scenario.count === null ? [] : [scenario.count]);
   if (known.length === 0) {
-    const ended3 = counted4.filter((scenario) => scenario.final).length;
-    const all = counted4.length;
+    const ended3 = counted3.filter((scenario) => scenario.final).length;
+    const all = counted3.length;
     return {
       steps: null,
       fraction: all === 0 ? 1 : Math.min(ended3 / all, ended3 === all ? 1 : UNFINISHED_CAP)
@@ -62708,7 +62762,7 @@ function checksProgress(scenarios) {
   let total = 0;
   let shownDone = 0;
   let shownTotal = 0;
-  for (const scenario of counted4) {
+  for (const scenario of counted3) {
     const weight = scenario.count?.total ?? mean2;
     total += weight;
     done2 += scenario.final ? weight : scenario.count?.done ?? 0;
@@ -62717,7 +62771,7 @@ function checksProgress(scenarios) {
       shownDone += scenario.final ? scenario.count.total : scenario.count.done;
     }
   }
-  const ended2 = counted4.every((scenario) => scenario.final);
+  const ended2 = counted3.every((scenario) => scenario.final);
   return {
     steps: { done: shownDone, total: shownTotal },
     fraction: ended2 ? 1 : Math.min(done2 / total, UNFINISHED_CAP)
@@ -63205,9 +63259,9 @@ function runHandle2(runId) {
   return `e-${runId.slice(0, 8).toLowerCase()}`;
 }
 function pickNamed(ctx, kindText2, input26, items) {
-  const same8 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+  const same7 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
   const wanted = input26.trim();
-  const found = items.filter((item) => same8(item.id, wanted) || same8(item.name, wanted));
+  const found = items.filter((item) => same7(item.id, wanted) || same7(item.name, wanted));
   const [only] = found;
   if (found.length === 1 && only !== void 0) return only;
   const shown5 = inline(wanted, LIMITS2.name);
@@ -64033,8 +64087,8 @@ function memberFlow(member, sources) {
 async function checkSameFlows(ctx, projectId, name2, flows, members2, sources) {
   const wanted = new Set(flows.map((flow) => flow.id));
   const have = members2.map((member) => memberFlow(member, sources));
-  const same8 = members2.length === flows.length && have.every((flowId) => flowId !== null && wanted.has(flowId)) && new Set(have).size === wanted.size;
-  if (same8) return;
+  const same7 = members2.length === flows.length && have.every((flowId) => flowId !== null && wanted.has(flowId)) && new Set(have).size === wanted.size;
+  if (same7) return;
   const known = await listFlows2(ctx, projectId);
   const saved8 = members2.map(
     (member, index) => known.find((flow) => flow.id === have[index])?.name ?? member.scenarioName
@@ -65393,8 +65447,8 @@ function stepOf2(document) {
   return void 0;
 }
 function errorViews(groups2) {
-  const counted4 = groups2.filter((group2) => group2.count > 0).sort((a, b) => b.count - a.count);
-  const errors = counted4.slice(0, MAX_ERROR_GROUPS).map((group2) => {
+  const counted3 = groups2.filter((group2) => group2.count > 0).sort((a, b) => b.count - a.count);
+  const errors = counted3.slice(0, MAX_ERROR_GROUPS).map((group2) => {
     const endpoint2 = singleEndpoint(group2);
     return {
       status: group2.status,
@@ -65403,7 +65457,7 @@ function errorViews(groups2) {
       ...group2.status === null && group2.message !== "" ? { message: group2.message } : {}
     };
   });
-  return { errors, more: Math.max(0, counted4.length - errors.length) };
+  return { errors, more: Math.max(0, counted3.length - errors.length) };
 }
 function evidenceViews(document, ranked) {
   const views = [];
@@ -67126,9 +67180,9 @@ function unsureAfterApply(setup, unsure) {
 }
 function appliedUpdate(setup, checked2, open3, next) {
   const probed = conformanceNote(checked2);
-  const same8 = open3.length === next.length && open3.every((field3, i) => field3 === next[i]);
+  const same7 = open3.length === next.length && open3.every((field3, i) => field3 === next[i]);
   return {
-    ...same8 ? {} : { problems: uncertainProblems(next, "project_apply_setup") },
+    ...same7 ? {} : { problems: uncertainProblems(next, "project_apply_setup") },
     checks: {
       project: {
         setup_applied: { ok: setup.complete },
@@ -67361,7 +67415,7 @@ function clampLine(data, t) {
   return wrap(t(key2, params), VIEW_WIDTH, 2);
 }
 function dataLine2(data, t) {
-  const counted4 = data.dataCheck.filter((slot) => slot.have !== null && slot.need !== null).map(
+  const counted3 = data.dataCheck.filter((slot) => slot.have !== null && slot.need !== null).map(
     (slot) => (
       // the inequality as the numbers have it: a slot the check lets run with fewer rows than the
       // load reads (rows read again) is not said to have enough (plugin 6.7)
@@ -67372,7 +67426,7 @@ function dataLine2(data, t) {
       })
     )
   );
-  return wrap([t("runStart.data.ok"), ...counted4].join(" \xB7 "), VIEW_WIDTH, 2);
+  return wrap([t("runStart.data.ok"), ...counted3].join(" \xB7 "), VIEW_WIDTH, 2);
 }
 function renderRunStarted(data, t) {
   return [
@@ -71932,7 +71986,7 @@ function single(projectId, detail2) {
 // src/tools/functional/payloadFile.ts
 import { randomBytes as randomBytes9 } from "node:crypto";
 import { linkSync, lstatSync, mkdirSync as mkdirSync2, unlinkSync as unlinkSync2, writeFileSync } from "node:fs";
-import { dirname as dirname3, join as join7, posix } from "node:path";
+import { dirname as dirname3, join as join8, posix } from "node:path";
 var PAYLOADS_DIR = "loadcraft/payloads";
 var FILE_MODE = 420;
 var DIR_MODE = 493;
@@ -71949,7 +72003,7 @@ function ensureDir(root, rel) {
   let at = "";
   for (const part of rel.split("/").filter((item) => item !== "" && item !== ".")) {
     at = at === "" ? part : `${at}/${part}`;
-    if (entryAt(join7(root, at)) === null) mkdirSync2(join7(root, at), { mode: DIR_MODE });
+    if (entryAt(join8(root, at)) === null) mkdirSync2(join8(root, at), { mode: DIR_MODE });
     resolveInside(root, at);
   }
   return resolveInside(root, at === "" ? "." : at);
@@ -71957,7 +72011,7 @@ function ensureDir(root, rel) {
 function checkPayloadFile(root, given) {
   resolveInside(root, ".");
   if (given === void 0) {
-    if (entryAt(join7(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
+    if (entryAt(join8(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
     return void 0;
   }
   const rel = posix.normalize(given.replaceAll("\\", "/"));
@@ -71968,7 +72022,7 @@ function checkPayloadFile(root, given) {
   let at = "";
   for (const part of parts.slice(0, -1)) {
     at = at === "" ? part : `${at}/${part}`;
-    if (entryAt(join7(root, at)) === null) break;
+    if (entryAt(join8(root, at)) === null) break;
     resolveInside(root, at);
   }
   return rel;
@@ -71981,16 +72035,16 @@ function savePayloads(root, given, runId, bytes3) {
   ensureDir(root, dirname3(rel));
   const dir = resolveInside(root, dirname3(rel));
   if (given === void 0) {
-    const ignore = join7(dir, ".gitignore");
+    const ignore = join8(dir, ".gitignore");
     if (entryAt(ignore) === null) writeFileSync(ignore, "*\n", { flag: "wx", mode: FILE_MODE });
   }
-  const temporary = join7(dir, `.${randomBytes9(4).toString("hex")}.tmp`);
+  const temporary = join8(dir, `.${randomBytes9(4).toString("hex")}.tmp`);
   writeFileSync(temporary, bytes3, { flag: "wx", mode: FILE_MODE });
   try {
     for (let n = 1; n <= MAX_NAMES; n += 1) {
       const name2 = nameOf3(rel, n);
       try {
-        linkSync(temporary, join7(dir, posix.basename(name2)));
+        linkSync(temporary, join8(dir, posix.basename(name2)));
         return name2;
       } catch (error2) {
         if (error2.code !== "EEXIST") throw error2;
@@ -84117,8 +84171,8 @@ function singleEndpoint2(group2) {
   return only !== void 0 && others.length === 0 ? only : void 0;
 }
 function errorsOf2(groups2) {
-  const counted4 = groups2.filter((group2) => group2.count > 0).sort((a, b) => b.count - a.count);
-  const errors = counted4.slice(0, MAX_ERROR_GROUPS2).map((group2) => {
+  const counted3 = groups2.filter((group2) => group2.count > 0).sort((a, b) => b.count - a.count);
+  const errors = counted3.slice(0, MAX_ERROR_GROUPS2).map((group2) => {
     const endpoint2 = singleEndpoint2(group2);
     const phrase = group2.status === null ? void 0 : REASON_PHRASES[group2.status];
     return {
@@ -84129,7 +84183,7 @@ function errorsOf2(groups2) {
       ...endpoint2 === void 0 ? {} : { endpoint: endpoint2 }
     };
   });
-  return { errors, more: Math.max(0, counted4.length - errors.length) };
+  return { errors, more: Math.max(0, counted3.length - errors.length) };
 }
 async function readGroups2(ctx, projectId, executionId) {
   try {
@@ -86361,93 +86415,76 @@ var projectCreate = transitionalModuleTool(PROJECT_CREATE, {
   render: renderProjectCreate
 });
 
-// src/render/views/deletion.ts
-var NAME_LIMIT23 = 80;
-var ID_LIMIT = 64;
-var INDENT13 = "  ";
-function countText(count2, t) {
-  if (count2 === null) return t("delete.count.unknown");
-  return count2.more ? t("delete.count.more", { n: count2.n }) : String(count2.n);
-}
-function plainName(name2) {
-  return inline(name2, NAME_LIMIT23).replace(/["“”„«»]/gu, "'");
-}
-function itemText(kind2, item, t) {
-  const name2 = plainName(item.name);
-  const id = inline(item.id, ID_LIMIT);
-  if (kind2 === "project" || item.version === void 0) {
-    return t("delete.item.project", { name: name2, id });
-  }
-  return t("delete.item.flow", {
-    name: name2,
-    id,
-    version: item.version,
-    at: inline((item.at ?? "").slice(0, 16).replace("T", " "), 20)
-  });
-}
-function renderChoice(data, t) {
-  return [
-    ...wrap(t.plural(`delete.choice.${data.kind}`, data.ambiguous.length), VIEW_WIDTH, 2),
-    ...data.ambiguous.flatMap((entry) => [
-      `${INDENT13}${t(`delete.choice.name.${data.kind}`, {
-        name: plainName(entry.name),
-        count: entry.matches.length
-      })}`,
-      ...entry.matches.map((item) => `${INDENT13}${INDENT13}${itemText(data.kind, item, t)}`)
-    ]),
-    `\u2192 ${t(`delete.choice.next.${data.kind}`)}`
-  ].join("\n");
-}
-function renderDone(data, t) {
-  const title = data.kind === "project" ? t.plural("delete.done.project", data.count) : t.plural("delete.done.flow", data.count, {
-    project: plainName(data.project?.name ?? "")
-  });
-  return [
-    ...wrap(`${title}; ${t("delete.done.irreversible")}:`, VIEW_WIDTH, 2),
-    ...data.deleted.map((item) => `${INDENT13}${itemText(data.kind, item, t)}`),
-    ...data.failed.length === 0 ? [] : wrap(
-      t("delete.done.failed", {
-        ids: data.failed.map((id) => inline(id, ID_LIMIT)).join(", ")
-      }),
-      VIEW_WIDTH,
-      2
-    ),
-    ...data.unbound === true ? wrap(t("delete.done.unbound"), VIEW_WIDTH, 2) : [],
-    ...data.unbindFailed === true ? wrap(t("delete.done.unbindFailed"), VIEW_WIDTH, 2) : [],
-    ...data.kind === "flow" && data.count > 0 ? wrap(t("delete.done.flows.reset"), VIEW_WIDTH, 2) : []
-  ].join("\n");
-}
-function renderDelete(data, t) {
-  return "choice" in data ? renderChoice(data, t) : renderDone(data, t);
+// src/tools/flows/commaList.ts
+function commaList(text13) {
+  if (text13 === void 0) return [];
+  const items = text13.split(",").map((item) => item.trim()).filter((item) => item !== "");
+  return [...new Set(items)];
 }
 
-// src/render/project/delete.ts
-function cardViewProjectDelete(facts, t) {
+// src/tools/project/delete.ts
+var MAX_PROJECTS = 5;
+var UUID11 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+function idsOf4(args) {
+  const ids = commaList(args.ids).map((id) => id.toLowerCase());
+  const names4 = commaList(args.names);
+  if (ids.length > 0 && names4.length > 0) refuseRule("project_delete_one_of");
+  if (ids.length === 0 && names4.length === 0) refuseRule("project_delete_none");
+  if (ids.length > MAX_PROJECTS || names4.length > MAX_PROJECTS) {
+    refuseRule("project_delete_too_many");
+  }
+  if (ids.some((id) => !UUID11.test(id))) refuseRule("project_delete_ids");
+  return ids;
+}
+function sessionOnly(ctx, args) {
+  const ids = idsOf4(args);
+  const [only] = ids;
+  const link = ids.length === 1 && only !== void 0 ? ctx.services.links.projectSettings(only) : ctx.services.links.projects();
+  return Promise.reject(
+    new ToolError("needs_browser_session", { params: { name: "project_delete", link: link.url } })
+  );
+}
+var projectDelete = moduleTool(PROJECT_DELETE, {
+  title: "Say where LoadCraft projects are deleted (the LoadCraft web app)",
+  input: {
+    kind: _enum(["project"]).default("project").describe("What to delete: project."),
+    ids: string2().min(1).max(4e3).optional().describe("The projects to delete, ids comma-separated (1-5)."),
+    names: string2().min(1).max(8e3).optional().describe("Exact names of the projects, comma-separated (1-5).")
+  },
+  // every call ends here: no API token may delete a project
+  card: sessionOnly,
+  // never called: the card hook above always answers with the error
+  cardView: (facts) => facts,
+  run: sessionOnly,
+  render: (data) => data
+});
+
+// src/render/project/disconnectTelemetry.ts
+function cardViewDisconnectTelemetry(facts, t) {
   return {
-    title: t.plural("project_delete.card.title", facts.count, {
-      names: facts.items.map((item) => plainName(item.name)).join(", ")
-    }),
+    title: t("project_disconnect_telemetry.card.title"),
     lines: [
-      ...facts.items.flatMap((item) => [
-        itemText("project", item, t),
-        `  ${t("delete.goes.project", {
-          flows: countText(item.counts.flows, t),
-          scenarios: countText(item.counts.scenarios, t),
-          compositions: countText(item.counts.compositions, t),
-          docs: countText(item.counts.docs, t),
-          environments: countText(item.counts.environments, t),
-          datasets: countText(item.counts.datasets, t),
-          runs: countText(item.counts.runs, t)
-        })}`
-      ]),
-      ...facts.bound === void 0 ? [] : [t("delete.bound", { name: plainName(facts.bound) })],
-      ...facts.testsUnknown === true ? [t("delete.tests.unknown")] : []
+      t("project_disconnect_telemetry.card.server", {
+        label: facts.label,
+        host: facts.host ?? t("project_disconnect_telemetry.no_host")
+      }),
+      t.plural("project_disconnect_telemetry.card.tools", facts.tools, {
+        count: num(facts.tools, t.locale)
+      }),
+      t("project_disconnect_telemetry.card.stays")
     ],
-    undo: t("project_delete.card.undo")
+    undo: t("project_disconnect_telemetry.card.undo")
   };
 }
-function renderProjectDelete(data, t) {
-  return renderDelete(data, t);
+function renderDisconnectTelemetry(data, t) {
+  if (!data.disconnected) return t("project_disconnect_telemetry.none");
+  return [
+    t("project_disconnect_telemetry.done", {
+      label: data.label ?? "",
+      host: data.host ?? t("project_disconnect_telemetry.no_host")
+    }),
+    t("project_disconnect_telemetry.again")
+  ].join("\n");
 }
 
 // src/tools/delete/checks.ts
@@ -86456,17 +86493,6 @@ var listedCount = (n, limit = LIST_LIMIT4) => ({
   n,
   more: n >= limit
 });
-var exactCount = (n) => ({ n, more: false });
-function sumCounts(a, b) {
-  return a === null || b === null ? null : { n: a.n + b.n, more: a.more || b.more };
-}
-async function counted(read3) {
-  try {
-    return await read3();
-  } catch {
-    return null;
-  }
-}
 function boundProject(ctx) {
   try {
     return readProjectBinding(ctx)?.project;
@@ -86537,314 +86563,6 @@ function maskedChoice(ctx, choice) {
       matches: entry.matches.map((item) => ({ ...item, name: shownName2(ctx, item.name) }))
     }))
   };
-}
-
-// src/tools/flows/commaList.ts
-function commaList(text13) {
-  if (text13 === void 0) return [];
-  const items = text13.split(",").map((item) => item.trim()).filter((item) => item !== "");
-  return [...new Set(items)];
-}
-
-// src/tools/project/delete.ts
-var MAX_PROJECTS = 5;
-var PROJECT_PAGES_MAX2 = 100;
-var SHOWN_NAMES3 = 10;
-var UUID11 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-function callOf(args) {
-  const ids = commaList(args.ids).map((id) => id.toLowerCase());
-  const names4 = commaList(args.names);
-  if (ids.length > 0 && names4.length > 0) refuseRule("project_delete_one_of");
-  if (ids.length === 0 && names4.length === 0) refuseRule("project_delete_none");
-  if (ids.length > MAX_PROJECTS || names4.length > MAX_PROJECTS) {
-    refuseRule("project_delete_too_many");
-  }
-  if (ids.some((id) => !UUID11.test(id))) refuseRule("project_delete_ids");
-  return { ids: ids.sort(), names: names4.sort() };
-}
-var same5 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
-var opts = (ctx) => ({
-  signal: ctx.signal,
-  secrets: ctx.secrets
-});
-function notFound(what) {
-  return new ToolError("not_found", { params: { available: ` ${what}` } });
-}
-async function projectById(ctx, id) {
-  try {
-    const project = await callOperation(
-      ctx.services.http,
-      "get_project_api_v1_projects__project_id__get",
-      { path: { project_id: id } },
-      opts(ctx)
-    );
-    return { id: project.id, name: project.name };
-  } catch (error2) {
-    if (error2 instanceof LoadcraftApiError && error2.status === 404) {
-      throw notFound(`No project has the id ${inline(id, 64)}.`);
-    }
-    throw error2;
-  }
-}
-async function allProjects(ctx) {
-  const projects = [];
-  for (let page2 = 0; page2 < PROJECT_PAGES_MAX2; page2 += 1) {
-    const data = await callOperation(
-      ctx.services.http,
-      "list_projects_api_v1_projects_get",
-      { query: { limit: LIST_LIMIT4, offset: page2 * LIST_LIMIT4 } },
-      opts(ctx)
-    );
-    for (const item of data.projects) projects.push({ id: item.id, name: item.name });
-    if (data.projects.length < LIST_LIMIT4) break;
-  }
-  return projects;
-}
-async function resolveProjects(ctx, call) {
-  const byId = await settleAll(call.ids.map((id) => projectById(ctx, id)));
-  const all = call.names.length === 0 ? [] : await allProjects(ctx);
-  const ambiguous = [];
-  const byName = [];
-  for (const name2 of call.names) {
-    const matches2 = all.filter((project) => same5(project.name, name2));
-    if (matches2.length === 0) {
-      const shown5 = all.slice(0, SHOWN_NAMES3).map((project) => `"${content(ctx, project.name, 80)}"`);
-      throw notFound(
-        `No project is named "${content(ctx, name2, 120)}"${shown5.length === 0 ? "" : `; projects: ${shown5.join(", ")}`}.`
-      );
-    }
-    if (matches2.length > 1) ambiguous.push({ name: name2, matches: matches2 });
-    else byName.push(...matches2);
-  }
-  if (ambiguous.length > 0) {
-    return { kind: "choice", data: { choice: true, kind: "project", ambiguous } };
-  }
-  const seen = /* @__PURE__ */ new Set();
-  const items = [...byId, ...byName].filter(
-    (item) => !seen.has(item.id) && Boolean(seen.add(item.id))
-  );
-  return { kind: "items", items };
-}
-async function countsOf2(ctx, projectId, runs) {
-  const path = { project_id: projectId };
-  const [flows, scenarios, compositions, openapi, asyncapi, environments, functional] = await settleAll([
-    counted(
-      async () => exactCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_flows_api_v1_projects__project_id__flows_get",
-          { path, query: { limit: 1 } },
-          opts(ctx)
-        )).total
-      )
-    ),
-    counted(
-      async () => listedCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_scenarios_api_v1_projects__project_id__gatling_scenarios_get",
-          { path, query: { limit: LIST_LIMIT4 } },
-          opts(ctx)
-        )).scenarios.length
-      )
-    ),
-    counted(
-      async () => listedCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_compositions_api_v1_projects__project_id__gatling_compositions_get",
-          { path, query: { limit: LIST_LIMIT4 } },
-          opts(ctx)
-        )).compositions.length
-      )
-    ),
-    counted(
-      async () => exactCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_project_openapi_specs_api_v1_projects__project_id__openapi_specs_get",
-          { path, query: { limit: 1 } },
-          opts(ctx)
-        )).total
-      )
-    ),
-    counted(
-      async () => exactCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_project_asyncapi_specs_api_v1_projects__project_id__asyncapi_specs_get",
-          { path, query: { limit: 1 } },
-          opts(ctx)
-        )).total
-      )
-    ),
-    counted(
-      async () => exactCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_project_environments_api_v1_projects__project_id__environments_get",
-          { path },
-          opts(ctx)
-        )).total
-      )
-    ),
-    counted(
-      async () => exactCount(
-        (await callOperation(
-          ctx.services.http,
-          "list_executions_api_v1_projects__project_id__executions_get",
-          { path, query: { limit: 1 } },
-          opts(ctx)
-        )).total
-      )
-    )
-  ]);
-  return {
-    flows,
-    scenarios,
-    compositions,
-    docs: sumCounts(openapi, asyncapi),
-    environments,
-    // the list of datasets carries their whole content: no cheap read counts them
-    datasets: null,
-    runs: sumCounts(runs.count, functional)
-  };
-}
-async function refuseBusy2(ctx, items, strict) {
-  const runs = /* @__PURE__ */ new Map();
-  let testsUnknown = false;
-  for (const item of items) {
-    const target = `project "${shownName2(ctx, item.name)}"`;
-    const operation = liveOperation(ctx, item.id);
-    if (operation !== void 0) throw busy(operation, target);
-    const read3 = await readRuns(ctx, item.id);
-    const [test] = read3.running;
-    if (test !== void 0) throw busy(testName(test), target);
-    if (!read3.known && strict) throw unchecked(target);
-    if (!read3.known) testsUnknown = true;
-    runs.set(item.id, read3);
-  }
-  return { testsUnknown, runs };
-}
-async function unbind(ctx, gone) {
-  try {
-    const unbound = gone.some((id) => removeBinding(ctx.config.stateRoot, id, ctx.config.appUrl));
-    if (gone.length > 0) {
-      await forgetProjects(
-        createProcessStore(ctx.config.stateRoot, {
-          secrets: ctx.secrets,
-          clock: ctx.clock
-        }),
-        gone
-      );
-    }
-    return { unbound, unbindFailed: false };
-  } catch (error2) {
-    ctx.log.warn("repository not unbound after a deletion", {
-      cause: error2 instanceof Error ? error2.message : String(error2)
-    });
-    return { unbound: false, unbindFailed: true };
-  }
-}
-var projectDelete = moduleTool(PROJECT_DELETE, {
-  title: "Delete LoadCraft projects for good",
-  input: {
-    kind: _enum(["project"]).default("project").describe("What to delete: project."),
-    ids: string2().min(1).max(4e3).optional().describe("The projects to delete, ids comma-separated (1-5 per card)."),
-    names: string2().min(1).max(8e3).optional().describe(
-      "Exact names of the projects, comma-separated (1-5 per card); a name several projects share gets a list to pick from."
-    )
-  },
-  async card(ctx, args) {
-    const call = callOf(args);
-    const resolved = await resolveProjects(ctx, call);
-    if (resolved.kind === "choice") return { unchanged: maskedChoice(ctx, resolved.data) };
-    const { items } = resolved;
-    const { testsUnknown, runs } = await refuseBusy2(ctx, items, false);
-    const withCounts = await settleAll(
-      items.map(async (item) => ({
-        ...item,
-        counts: await countsOf2(
-          ctx,
-          item.id,
-          runs.get(item.id) ?? { count: null, running: [], known: false }
-        )
-      }))
-    );
-    const shown5 = withCounts.map((item) => ({ ...item, name: shownName2(ctx, item.name) }));
-    const bound = boundProject(ctx);
-    const boundItem = bound === void 0 ? void 0 : shown5.find((item) => item.id === bound.id);
-    const facts = {
-      kind: "project",
-      names: namesOf3(shown5),
-      count: shown5.length,
-      items: shown5,
-      ...boundItem === void 0 ? {} : { bound: boundItem.name },
-      ...testsUnknown ? { testsUnknown } : {}
-    };
-    return { facts };
-  },
-  cardView: cardViewProjectDelete,
-  async run(ctx, _args, facts) {
-    const items = facts.items.map(({ id, name: name2 }) => ({ id, name: name2 }));
-    await refuseBusy2(ctx, items, true);
-    const answer = await callOperation(
-      ctx.services.http,
-      "batch_delete_projects_api_v1_projects_batch_delete_post",
-      { body: { project_ids: items.map((item) => item.id) } },
-      opts(ctx)
-    );
-    const failed2 = new Set(answer.failed_ids ?? []);
-    const deleted = items.filter((item) => !failed2.has(item.id));
-    const { unbound, unbindFailed } = await unbind(
-      ctx,
-      deleted.map((item) => item.id)
-    );
-    const names4 = namesOf3(deleted);
-    const data = {
-      kind: "project",
-      count: deleted.length,
-      names: names4,
-      deleted,
-      failed: [...failed2],
-      ...unbound ? { unbound } : {},
-      ...unbindFailed ? { unbindFailed } : {}
-    };
-    return {
-      status: "done",
-      data,
-      update: { log: { values: { names: names4.slice(0, 120) } } }
-    };
-  },
-  render: renderProjectDelete
-});
-
-// src/render/project/disconnectTelemetry.ts
-function cardViewDisconnectTelemetry(facts, t) {
-  return {
-    title: t("project_disconnect_telemetry.card.title"),
-    lines: [
-      t("project_disconnect_telemetry.card.server", {
-        label: facts.label,
-        host: facts.host ?? t("project_disconnect_telemetry.no_host")
-      }),
-      t.plural("project_disconnect_telemetry.card.tools", facts.tools, {
-        count: num(facts.tools, t.locale)
-      }),
-      t("project_disconnect_telemetry.card.stays")
-    ],
-    undo: t("project_disconnect_telemetry.card.undo")
-  };
-}
-function renderDisconnectTelemetry(data, t) {
-  if (!data.disconnected) return t("project_disconnect_telemetry.none");
-  return [
-    t("project_disconnect_telemetry.done", {
-      label: data.label ?? "",
-      host: data.host ?? t("project_disconnect_telemetry.no_host")
-    }),
-    t("project_disconnect_telemetry.again")
-  ].join("\n");
 }
 
 // src/tools/project/disconnectTelemetry.ts
@@ -87052,7 +86770,7 @@ function getActiveExecutions(ctx, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT24 = 120;
+var NAME_LIMIT23 = 120;
 var RUNS_SHOWN = 20;
 var KNOWN_TYPES = /* @__PURE__ */ new Set([
   "project_created",
@@ -87069,7 +86787,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
   "failed",
   "cancelled"
 ]);
-var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT24);
+var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
 function slaOf(verdict) {
   const status = verdict?.["status"];
   return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" ? status : null;
@@ -87096,9 +86814,9 @@ function runOf2(ctx, run) {
   return {
     run: handleOf(run.id),
     run_id: run.id,
-    project: content(ctx, run.project_name, NAME_LIMIT24),
+    project: content(ctx, run.project_name, NAME_LIMIT23),
     projectId: run.project_id,
-    scenario: content(ctx, run.scenario_name, NAME_LIMIT24),
+    scenario: content(ctx, run.scenario_name, NAME_LIMIT23),
     status: STATUSES2.has(run.status) ? run.status : "running",
     progress: run.progress,
     startedAt: run.started_at,
@@ -87224,7 +86942,7 @@ var KIND_NAME = {
 function dayOf(at) {
   return /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? null;
 }
-function countsOf3(item, t) {
+function countsOf2(item, t) {
   const parts = [];
   if (item.endpoints_count !== null) {
     parts.push(t.plural("project_get_docs.endpoints", item.endpoints_count));
@@ -87249,7 +86967,7 @@ function detailLines2(data, item, t) {
   const day6 = dayOf(item.at);
   const facts = [
     ...item.spec_version === null ? [] : [`${KIND_NAME[data.kind]} ${item.spec_version}`],
-    ...countsOf3(item, t),
+    ...countsOf2(item, t),
     ...day6 === null ? [] : [t("project_get_docs.uploaded", { day: day6 })]
   ];
   const lines2 = [
@@ -87276,7 +86994,7 @@ function versionLine(item, index, t) {
     item.selected && t("project_get_docs.flag.selected")
   ]);
   const day6 = dayOf(item.at);
-  const tail = [...countsOf3(item, t), ...day6 === null ? [] : [day6], item.id].join(", ");
+  const tail = [...countsOf2(item, t), ...day6 === null ? [] : [day6], item.id].join(", ");
   return `${String(index + 1)}. "${item.title}" v${item.version}${flags} ${tail}`;
 }
 function renderGetDocs(data, t) {
@@ -87333,7 +87051,7 @@ function listFlows3(ctx, path, query) {
   });
 }
 var BACKEND_MAX = 100;
-var NAME_LIMIT25 = 100;
+var NAME_LIMIT24 = 100;
 var SOURCE_LIMIT = 40;
 var INPUT = {
   query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
@@ -87354,7 +87072,7 @@ var flowsList = moduleTool(FLOWS_LIST, {
     );
     const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : void 0;
     const rows = matching.slice(0, args.limit).map((flow) => {
-      const name2 = content(ctx, flow.name, NAME_LIMIT25);
+      const name2 = content(ctx, flow.name, NAME_LIMIT24);
       return {
         id: flow.id,
         name: name2,
@@ -88091,25 +87809,25 @@ async function getTestTypesSource(api, projectId) {
 }
 
 // src/render/views/migrateDocs.ts
-var NAME_LIMIT26 = 60;
+var NAME_LIMIT25 = 60;
 var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
-var ID_LIMIT2 = 300;
+var ID_LIMIT = 300;
 var ROWS = 12;
-var INDENT14 = "  ";
+var INDENT13 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
   const id = inline(version3.id.slice(0, ID_SHOWN), ID_SHOWN);
-  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT26);
+  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT25);
   const detail2 = [day6, version3.version === null ? void 0 : id].filter(
     (part) => part !== void 0 && part !== ""
   );
   return detail2.length === 0 ? named3 : `${named3} (${detail2.join(", ")})`;
 }
 function indented2(text13, depth = 1) {
-  const lead = INDENT14.repeat(depth);
-  return wrap(text13, VIEW_WIDTH - lead.length, INDENT14.length).map((line2) => lead + line2);
+  const lead = INDENT13.repeat(depth);
+  return wrap(text13, VIEW_WIDTH - lead.length, INDENT13.length).map((line2) => lead + line2);
 }
 function capped(items, draw, t) {
   const shown5 = items.slice(0, ROWS).flatMap(draw);
@@ -88131,18 +87849,18 @@ function countsText(counts, t) {
   });
 }
 function valueLine(value2, t) {
-  const field3 = `${inline(value2.step, NAME_LIMIT26)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT26)}`;
+  const field3 = `${inline(value2.step, NAME_LIMIT25)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT25)}`;
   const from = value2.from === void 0 ? "\u2014" : inline(value2.from, VALUE_LIMIT2);
   const to = value2.action === "remove" ? t("migrateDocs.value.removed") : value2.to === void 0 ? "\u2014" : inline(value2.to, VALUE_LIMIT2);
   const kind2 = t(`migrateDocs.kind.${value2.kind}`);
   const line2 = indented2(`${t("migrateDocs.value")}  ${field3}  ${from} \u2192 ${to} (${kind2})`);
-  return value2.adoptable ? [...line2, `${INDENT14.repeat(2)}${t("migrateDocs.value.id")} ${inline(value2.id, ID_LIMIT2)}`] : [...line2, ...indented2(t("migrateDocs.value.notAdoptable"), 2)];
+  return value2.adoptable ? [...line2, `${INDENT13.repeat(2)}${t("migrateDocs.value.id")} ${inline(value2.id, ID_LIMIT)}`] : [...line2, ...indented2(t("migrateDocs.value.notAdoptable"), 2)];
 }
 function detailLines3(flow, t, staleKey) {
   const steps = capped(
     flow.unmatched,
     (step2) => indented2(
-      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT26)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
+      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT25)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
         `migrateDocs.reason.${step2.reason ?? "unbound"}`
       )})`
     ),
@@ -88153,9 +87871,9 @@ function detailLines3(flow, t, staleKey) {
     flow.checks,
     (check) => indented2(
       t("migrateDocs.check", {
-        step: inline(check.step, NAME_LIMIT26),
+        step: inline(check.step, NAME_LIMIT25),
         selector: inline(check.selector, TEXT_LIMIT8),
-        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT26)
+        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT25)
       })
     ),
     t
@@ -88166,12 +87884,12 @@ function detailLines3(flow, t, staleKey) {
     })
   );
   const scenarios = flow.scenarios.length === 0 ? [] : indented2(
-    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT26)).join(", ") })
+    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT25)).join(", ") })
   );
   return [...steps, ...values, ...checks, ...dropped, ...scenarios];
 }
 function planLines2(flow, target, t) {
-  const name2 = inline(flow.name, NAME_LIMIT26);
+  const name2 = inline(flow.name, NAME_LIMIT25);
   if (flow.refusal !== void 0) {
     return wrap(
       `${name2}  ${t("migrateDocs.refused", { reason: refusalText(flow.refusal, t) })}`,
@@ -88181,7 +87899,7 @@ function planLines2(flow, target, t) {
   }
   const head = [
     flow.version === null ? void 0 : `v${String(flow.version)}`,
-    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT26)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT26)}`,
+    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT25)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT25)}`,
     flow.counts === void 0 ? void 0 : countsText(flow.counts, t)
   ].filter((part) => part !== void 0);
   return [
@@ -88211,7 +87929,7 @@ function adoptText(adopt, t) {
   return adopt.kind === "picked" ? t.plural("migrateDocs.card.picked", adopt.count) : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 function cardViewMigrate(data, t) {
-  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT26)).join(", ");
+  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT25)).join(", ");
   const rows = [
     [t("migrateDocs.card.flows"), names4],
     [t("migrateDocs.card.target"), docsVersionText(data.target)],
@@ -88230,7 +87948,7 @@ function cardViewMigrate(data, t) {
   };
 }
 function resultLines(flow, t) {
-  const name2 = inline(flow.name, NAME_LIMIT26);
+  const name2 = inline(flow.name, NAME_LIMIT25);
   if (flow.outcome === "refused" || flow.refusal !== void 0) {
     const reason = flow.refusal === void 0 ? t("migrateDocs.refusal.unknown") : refusalText(flow.refusal, t);
     return wrap(`${name2}  ${t("migrateDocs.refused", { reason })}`, VIEW_WIDTH, 2);
@@ -88285,7 +88003,7 @@ function renderMigrateDocs(data, t) {
 }
 
 // src/tools/flows/migrateDocs.ts
-var TOOL3 = "flows_migrate_docs";
+var TOOL4 = "flows_migrate_docs";
 var CAPABILITY = "flows_spec_migration";
 var LIST_FLOWS = "list_flows_api_v1_projects__project_id__flows_get";
 var LIST_DOCS = "list_project_openapi_specs_api_v1_projects__project_id__openapi_specs_get";
@@ -88311,14 +88029,14 @@ var previewSchema = object({
   versions: record(string2(), number2().int()),
   at: number2()
 });
-var previewKey = (projectId) => `${TOOL3}:preview:${projectId}`;
+var previewKey = (projectId) => `${TOOL4}:preview:${projectId}`;
 function readPreview(ctx, projectId, target) {
   const parsed2 = previewSchema.safeParse(ctx.state.get("drafts", previewKey(projectId))?.value);
   if (!parsed2.success || parsed2.data.target !== target) return void 0;
   return ctx.clock.now() - parsed2.data.at > CARD_TTL_MINUTES * 6e4 ? void 0 : parsed2.data;
 }
 async function discardMigrationCards(ctx, projectId) {
-  await discardCard(ctx, TOOL3, projectId);
+  await discardCard(ctx, TOOL4, projectId);
   if (ctx.state.get("drafts", previewKey(projectId)) !== void 0) {
     await ctx.state.delete("drafts", previewKey(projectId));
   }
@@ -88347,11 +88065,11 @@ function versionOf(docs, id) {
 function currentOf(docs) {
   return docs.current_spec_id ?? docs.specs.find((spec) => spec.is_current === true)?.id ?? null;
 }
-var same6 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+var same5 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
 async function namedFlows(resolver, projectId, names4, rows) {
   const picked = await settleAll(
     names4.map(async (wanted) => {
-      const hits = rows.filter((row3) => same6(row3.id, wanted) || same6(row3.name, wanted));
+      const hits = rows.filter((row3) => same5(row3.id, wanted) || same5(row3.name, wanted));
       const [only] = hits;
       if (hits.length === 1 && only !== void 0) return only;
       const handle2 = await resolver.flow(projectId, wanted);
@@ -88498,7 +88216,7 @@ async function migrate(ctx, projectId, frozen, current, docs) {
     update = oldDocsUpdate(
       ctx.state.process(),
       outdatedFlows(after.flows, current),
-      TOOL3,
+      TOOL4,
       after.total > after.flows.length
     );
   } catch (error2) {
@@ -88512,7 +88230,7 @@ async function migrate(ctx, projectId, frozen, current, docs) {
     update = oldDocsUpdate(
       ctx.state.process(),
       left.map((id) => ({ id })),
-      TOOL3
+      TOOL4
     );
   }
   const data = {
@@ -88549,7 +88267,7 @@ async function readWorld(ctx, args) {
   const rows = listed2.flows;
   const partial2 = listed2.total > rows.length;
   const current = currentOf(docs);
-  const warning = oldDocsUpdate(ctx.state.process(), outdatedFlows(rows, current), TOOL3, partial2);
+  const warning = oldDocsUpdate(ctx.state.process(), outdatedFlows(rows, current), TOOL4, partial2);
   const target = args.target_spec_id ?? current;
   if (target === null) throw new ToolError("no_openapi_spec");
   if (args.target_spec_id !== void 0 && !docs.specs.some((spec) => spec.id === target)) {
@@ -88626,7 +88344,7 @@ async function previewRun(ctx, args) {
     { path: { project_id: world.project.id }, body: { flow_ids: flowIds, target_spec_id: target } },
     { signal: ctx.signal, secrets: ctx.secrets }
   );
-  await discardCard(ctx, TOOL3, world.project.id);
+  await discardCard(ctx, TOOL4, world.project.id);
   const versions = Object.fromEntries(
     preview.flows.filter((planned) => planned.refusal === null || planned.refusal === void 0).flatMap(
       (planned) => planned.current_version === null || planned.current_version === void 0 ? [] : [[planned.flow_id, planned.current_version]]
@@ -88693,7 +88411,7 @@ var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
 });
 
 // src/render/views/updateOpenapi.ts
-var NAME_LIMIT27 = 80;
+var NAME_LIMIT26 = 80;
 var COMMIT_SHOWN = 7;
 var GAP6 = "  ";
 function versionLabel(data, t) {
@@ -88701,7 +88419,7 @@ function versionLabel(data, t) {
     return inline(data.previousCommit.slice(0, COMMIT_SHOWN), COMMIT_SHOWN);
   }
   if (data.previousVersion !== void 0 && data.previousVersion !== "") {
-    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT27) });
+    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT26) });
   }
   return void 0;
 }
@@ -88741,7 +88459,7 @@ function renderUpdateOpenapi(data, t) {
     text13.push(...oldDocsLines(data.oldFlows, 0, "list", t));
   }
   if (data.conformance !== void 0) {
-    const name2 = inline(data.conformance.environment, NAME_LIMIT27);
+    const name2 = inline(data.conformance.environment, NAME_LIMIT26);
     const lead = visibleWidth(name2) + GAP6.length;
     const [first = "", ...rest2] = wrap(
       conformanceText(data.conformance.result, t),
@@ -88756,7 +88474,7 @@ function renderUpdateOpenapi(data, t) {
 // src/workspace/worktrees.ts
 import { execFile as execFile2 } from "node:child_process";
 import { lstatSync as lstatSync2, readFileSync as readFileSync6, realpathSync as realpathSync2 } from "node:fs";
-import { dirname as dirname4, isAbsolute as isAbsolute2, join as join8, relative as relative2, resolve as resolve4, sep as sep2 } from "node:path";
+import { dirname as dirname4, isAbsolute as isAbsolute2, join as join9, relative as relative2, resolve as resolve4, sep as sep2 } from "node:path";
 var GIT_TIMEOUT_MS = 1e4;
 var GIT_OUTPUT_LIMIT = 1024 * 1024;
 var GIT_LOCATION = [
@@ -88812,7 +88530,7 @@ function real(path) {
   }
 }
 function belongsTo(tree, common) {
-  const dotGit = join8(tree, ".git");
+  const dotGit = join9(tree, ".git");
   let info;
   try {
     info = lstatSync2(dotGit);
@@ -88824,8 +88542,8 @@ function belongsTo(tree, common) {
   try {
     const pointer = /^gitdir: (.+)$/m.exec(readFileSync6(dotGit, "utf8"));
     const entry = pointer?.[1] === void 0 ? void 0 : real(resolve4(tree, pointer[1].trim()));
-    if (entry === void 0 || dirname4(entry) !== join8(common, "worktrees")) return false;
-    const back = readFileSync6(join8(entry, "gitdir"), "utf8").trim();
+    if (entry === void 0 || dirname4(entry) !== join9(common, "worktrees")) return false;
+    const back = readFileSync6(join9(entry, "gitdir"), "utf8").trim();
     return real(resolve4(entry, back)) === real(dotGit);
   } catch {
     return false;
@@ -89049,7 +88767,7 @@ function listProjects2(ctx, query) {
 function searchDashboard(ctx, query) {
   return callBackend(ctx, "search_dashboard_api_v1_search_get", { query });
 }
-var NAME_LIMIT28 = 120;
+var NAME_LIMIT27 = 120;
 var TEXT_LIMIT9 = 300;
 var TYPES = /* @__PURE__ */ new Set(["api", "frontend", "both"]);
 var HITS = /* @__PURE__ */ new Set(["page", "project", "scenario", "execution"]);
@@ -89058,7 +88776,7 @@ var text7 = (ctx, value2, max) => value2 === null || value2 === void 0 || value2
 function rowOf6(ctx, project, current) {
   return {
     id: project.id,
-    name: content(ctx, project.name, NAME_LIMIT28),
+    name: content(ctx, project.name, NAME_LIMIT27),
     description: text7(ctx, project.description, TEXT_LIMIT9),
     type: TYPES.has(project.project_type) ? project.project_type : "api",
     baseUrl: text7(ctx, project.base_url, TEXT_LIMIT9),
@@ -89075,7 +88793,7 @@ function rowOf6(ctx, project, current) {
 function hitOf(ctx, hit) {
   return {
     type: HITS.has(hit.type) ? hit.type : "other",
-    title: content(ctx, hit.title, NAME_LIMIT28),
+    title: content(ctx, hit.title, NAME_LIMIT27),
     subtitle: text7(ctx, hit.subtitle, TEXT_LIMIT9),
     id: hit.id,
     run: hit.type === "execution" && UUID12.test(hit.id) ? handleOf(hit.id) : null,
@@ -89112,7 +88830,7 @@ var projectList = moduleTool(PROJECT_LIST, {
       const items2 = answer2.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
-        query: content(ctx, query, NAME_LIMIT28),
+        query: content(ctx, query, NAME_LIMIT27),
         count: answer2.results.length,
         shown: items2.length,
         limit,
@@ -89382,7 +89100,7 @@ function savedUpdate(ctx, states) {
 }
 var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
   title: "Save the environments of a LoadCraft project",
-  description: 'Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.',
+  description: 'Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env; a path from the project directory, such as config/app.env: a missing file is answered with the env files found) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.',
   input: input15,
   annotations: {
     readOnlyHint: false,
@@ -90118,7 +89836,7 @@ function getProject3(ctx, path) {
 function updateProject(ctx, path, body2) {
   return callBackend(ctx, "update_project_api_v1_projects__project_id__put", { path, body: body2 });
 }
-var NAME_LIMIT29 = 100;
+var NAME_LIMIT28 = 100;
 var projectUpdate = moduleTool(PROJECT_UPDATE, {
   title: "Update a project's name or description",
   input: {
@@ -90138,7 +89856,7 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
       ...nameChanged ? ["name"] : [],
       ...descriptionChanged ? ["description"] : []
     ];
-    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT29);
+    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT28);
     const shownDescription = (text13) => thirdPartyOrNull(ctx, text13, LIMITS2.sentence);
     if (changed2.length === 0) {
       const data2 = {
@@ -90595,7 +90313,7 @@ function recordChangeResolutions(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT30 = 100;
+var NAME_LIMIT29 = 100;
 var MAX_IDS2 = 50;
 var KNOWN_SHOWN = 10;
 var WARNINGS_SHOWN2 = 10;
@@ -90693,7 +90411,7 @@ var flowsApplyCopilotChanges = moduleTool(FLOWS_APPLY_COPILOT_CHANGES, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT30),
+      name: thirdParty(ctx, before.name, NAME_LIMIT29),
       message_id: thirdParty(ctx, args.message_id, LIMITS2.name),
       requested: requested.length,
       applied,
@@ -90849,6 +90567,66 @@ var flowsAskCopilot = moduleTool(FLOWS_ASK_COPILOT, {
   render: renderAskFlowCopilot
 });
 
+// src/render/views/deletion.ts
+var NAME_LIMIT30 = 80;
+var ID_LIMIT2 = 64;
+var INDENT14 = "  ";
+function countText(count2, t) {
+  if (count2 === null) return t("delete.count.unknown");
+  return count2.more ? t("delete.count.more", { n: count2.n }) : String(count2.n);
+}
+function plainName(name2) {
+  return inline(name2, NAME_LIMIT30).replace(/["“”„«»]/gu, "'");
+}
+function itemText(kind2, item, t) {
+  const name2 = plainName(item.name);
+  const id = inline(item.id, ID_LIMIT2);
+  if (kind2 === "project" || item.version === void 0) {
+    return t("delete.item.project", { name: name2, id });
+  }
+  return t("delete.item.flow", {
+    name: name2,
+    id,
+    version: item.version,
+    at: inline((item.at ?? "").slice(0, 16).replace("T", " "), 20)
+  });
+}
+function renderChoice(data, t) {
+  return [
+    ...wrap(t.plural(`delete.choice.${data.kind}`, data.ambiguous.length), VIEW_WIDTH, 2),
+    ...data.ambiguous.flatMap((entry) => [
+      `${INDENT14}${t(`delete.choice.name.${data.kind}`, {
+        name: plainName(entry.name),
+        count: entry.matches.length
+      })}`,
+      ...entry.matches.map((item) => `${INDENT14}${INDENT14}${itemText(data.kind, item, t)}`)
+    ]),
+    `\u2192 ${t(`delete.choice.next.${data.kind}`)}`
+  ].join("\n");
+}
+function renderDone(data, t) {
+  const title = data.kind === "project" ? t.plural("delete.done.project", data.count) : t.plural("delete.done.flow", data.count, {
+    project: plainName(data.project?.name ?? "")
+  });
+  return [
+    ...wrap(`${title}; ${t("delete.done.irreversible")}:`, VIEW_WIDTH, 2),
+    ...data.deleted.map((item) => `${INDENT14}${itemText(data.kind, item, t)}`),
+    ...data.failed.length === 0 ? [] : wrap(
+      t("delete.done.failed", {
+        ids: data.failed.map((id) => inline(id, ID_LIMIT2)).join(", ")
+      }),
+      VIEW_WIDTH,
+      2
+    ),
+    ...data.unbound === true ? wrap(t("delete.done.unbound"), VIEW_WIDTH, 2) : [],
+    ...data.unbindFailed === true ? wrap(t("delete.done.unbindFailed"), VIEW_WIDTH, 2) : [],
+    ...data.kind === "flow" && data.count > 0 ? wrap(t("delete.done.flows.reset"), VIEW_WIDTH, 2) : []
+  ].join("\n");
+}
+function renderDelete(data, t) {
+  return "choice" in data ? renderChoice(data, t) : renderDone(data, t);
+}
+
 // src/render/flows/delete.ts
 function cardViewFlowsDelete(facts, t) {
   return {
@@ -90875,9 +90653,9 @@ function renderFlowsDelete(data, t) {
 // src/tools/flows/delete.ts
 var MAX_FLOWS2 = 20;
 var MAX_NAMED = 100;
-var SHOWN_NAMES4 = 10;
+var SHOWN_NAMES3 = 10;
 var UUID14 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
-function callOf2(args) {
+function callOf(args) {
   const ids = commaList(args.flow_ids).map((id) => id.toLowerCase());
   const names4 = commaList(args.names);
   if (ids.length > 0 && names4.length > 0) refuseRule("flows_delete_one_of");
@@ -90886,8 +90664,8 @@ function callOf2(args) {
   if (ids.some((id) => !UUID14.test(id))) refuseRule("flows_delete_ids");
   return { ids: ids.sort(), names: names4.sort() };
 }
-var same7 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
-var opts2 = (ctx) => ({
+var same6 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+var opts = (ctx) => ({
   signal: ctx.signal,
   secrets: ctx.secrets
 });
@@ -90897,7 +90675,7 @@ var itemOf6 = (flow) => ({
   version: flow.current_version,
   at: flow.updated_at
 });
-function notFound2(what) {
+function notFound(what) {
   return new ToolError("not_found", { params: { available: ` ${what}` } });
 }
 async function flowById(ctx, projectId, id) {
@@ -90907,12 +90685,12 @@ async function flowById(ctx, projectId, id) {
         ctx.services.http,
         "get_flow_api_v1_projects__project_id__flows__flow_id__get",
         { path: { project_id: projectId, flow_id: id } },
-        opts2(ctx)
+        opts(ctx)
       )
     );
   } catch (error2) {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) {
-      throw notFound2(`No flow of this project has the id ${inline(id, 64)}.`);
+      throw notFound(`No flow of this project has the id ${inline(id, 64)}.`);
     }
     throw error2;
   }
@@ -90925,7 +90703,7 @@ async function resolveFlows(ctx, project, call) {
     ctx.services.http,
     "list_flows_api_v1_projects__project_id__flows_get",
     { path: { project_id: project.id }, query: { limit: LIST_LIMIT4 } },
-    opts2(ctx)
+    opts(ctx)
   );
   const partial2 = list8.total > list8.flows.length;
   if (partial2 && call.names.length > 0) {
@@ -90945,10 +90723,10 @@ async function resolveFlows(ctx, project, call) {
   const ambiguous = [];
   const byName = [];
   for (const name2 of call.names) {
-    const matches2 = list8.flows.filter((flow) => same7(flow.name, name2)).map(itemOf6);
+    const matches2 = list8.flows.filter((flow) => same6(flow.name, name2)).map(itemOf6);
     if (matches2.length === 0) {
-      const shown5 = list8.flows.slice(0, SHOWN_NAMES4).map((flow) => `"${content(ctx, flow.name, 80)}"`);
-      throw notFound2(
+      const shown5 = list8.flows.slice(0, SHOWN_NAMES3).map((flow) => `"${content(ctx, flow.name, 80)}"`);
+      throw notFound(
         `No flow is named "${content(ctx, name2, 120)}"${shown5.length === 0 ? "" : `; flows: ${shown5.join(", ")}`}.`
       );
     }
@@ -90973,7 +90751,7 @@ async function dependentsOf(ctx, projectId, flowIds) {
       ctx.services.http,
       "list_scenarios_api_v1_projects__project_id__gatling_scenarios_get",
       { path, query: { limit: LIST_LIMIT4 } },
-      opts2(ctx)
+      opts(ctx)
     );
     scenarios = new Set(
       data.scenarios.filter((row3) => flowIds.has(row3.source_flow_id ?? "")).map((row3) => row3.id)
@@ -90992,7 +90770,7 @@ async function dependentsOf(ctx, projectId, flowIds) {
         ctx.services.http,
         "list_compositions_api_v1_projects__project_id__gatling_compositions_get",
         { path, query: { limit: LIST_LIMIT4 } },
-        opts2(ctx)
+        opts(ctx)
       );
       compositions = new Set(
         data.compositions.filter((row3) => row3.scenarios.some((member) => built.has(member.scenario_id))).map((row3) => row3.id)
@@ -91010,7 +90788,7 @@ async function dependentsOf(ctx, projectId, flowIds) {
     compositions
   };
 }
-async function refuseBusy3(ctx, project, dependents, strict) {
+async function refuseBusy2(ctx, project, dependents, strict) {
   const target = `project "${shownName2(ctx, project.name)}"`;
   const operation = liveOperation(ctx, project.id);
   if (operation !== void 0) throw busy(operation, target);
@@ -91052,13 +90830,13 @@ var flowsDelete = moduleTool(FLOWS_DELETE, {
     )
   },
   async card(ctx, args) {
-    const call = callOf2(args);
+    const call = callOf(args);
     const found = await createResolver(ctx).project("");
     const project = { id: found.id, name: found.name };
     const planned = await plan2(ctx, project, call);
     if (planned.kind === "choice") return { unchanged: maskedChoice(ctx, planned.data) };
     const { items, dependents } = planned;
-    const testsUnknown = await refuseBusy3(ctx, project, dependents, false);
+    const testsUnknown = await refuseBusy2(ctx, project, dependents, false);
     const shown5 = items.map((item) => ({ ...item, name: shownName2(ctx, item.name) }));
     const facts = {
       kind: "flow",
@@ -91082,12 +90860,12 @@ var flowsDelete = moduleTool(FLOWS_DELETE, {
       ...at === void 0 ? {} : { at }
     }));
     const dependents = await dependentsOf(ctx, project.id, new Set(items.map((item) => item.id)));
-    await refuseBusy3(ctx, project, dependents, true);
+    await refuseBusy2(ctx, project, dependents, true);
     const deletion = await callOperation(
       ctx.services.http,
       "batch_delete_flows_api_v1_projects__project_id__flows_batch_delete_post",
       { path: { project_id: project.id }, body: { flow_ids: items.map((item) => item.id) } },
-      opts2(ctx)
+      opts(ctx)
     );
     const failed2 = new Set(deletion.failed_ids ?? []);
     const deleted = items.filter((item) => !failed2.has(item.id));
@@ -91343,7 +91121,7 @@ import {
   unlinkSync as unlinkSync3,
   writeFileSync as writeFileSync2
 } from "node:fs";
-import { join as join9 } from "node:path";
+import { join as join10 } from "node:path";
 var WALKS_DIR = "loadcraft/walks";
 var FILE_MODE2 = 420;
 var DIR_MODE2 = 493;
@@ -91362,13 +91140,13 @@ function entryAt2(path) {
   }
 }
 function ensureDir2(root, rel) {
-  if (entryAt2(join9(root, rel)) === null) mkdirSync3(join9(root, rel), { mode: DIR_MODE2 });
+  if (entryAt2(join10(root, rel)) === null) mkdirSync3(join10(root, rel), { mode: DIR_MODE2 });
   resolveInside(root, rel);
 }
 var walkDirOf = (handle2) => `${WALKS_DIR}/${handle2}`;
 function savedAs(root, handle2, name2) {
-  if (entryAt2(join9(root, walkDirOf(handle2))) === null) return [];
-  return readdirSync2(join9(root, walkDirOf(handle2))).filter((file) => {
+  if (entryAt2(join10(root, walkDirOf(handle2))) === null) return [];
+  return readdirSync2(join10(root, walkDirOf(handle2))).filter((file) => {
     const dot = file.lastIndexOf(".");
     return dot > 0 && file.slice(0, dot) === name2 && KNOWN.has(file.slice(dot + 1));
   });
@@ -91376,7 +91154,7 @@ function savedAs(root, handle2, name2) {
 function checkImageTarget(root, handle2, name2, overwrite) {
   resolveInside(root, ".");
   for (const rel of ["loadcraft", WALKS_DIR, walkDirOf(handle2)]) {
-    if (entryAt2(join9(root, rel)) !== null) resolveInside(root, rel);
+    if (entryAt2(join10(root, rel)) !== null) resolveInside(root, rel);
   }
   const taken = savedAs(root, handle2, name2);
   if (taken.length > 0 && !overwrite) {
@@ -91388,20 +91166,20 @@ function checkImageTarget(root, handle2, name2, overwrite) {
 function saveImage(root, handle2, name2, extension2, bytes3, overwrite) {
   ensureDir2(root, "loadcraft");
   ensureDir2(root, WALKS_DIR);
-  const ignore = join9(root, WALKS_DIR, ".gitignore");
+  const ignore = join10(root, WALKS_DIR, ".gitignore");
   if (entryAt2(ignore) === null) writeFileSync2(ignore, "*\n", { flag: "wx", mode: FILE_MODE2 });
   ensureDir2(root, walkDirOf(handle2));
   const dir = resolveInside(root, walkDirOf(handle2));
   const file = `${name2}.${extension2}`;
-  const temporary = join9(dir, `.${randomBytes11(4).toString("hex")}.tmp`);
+  const temporary = join10(dir, `.${randomBytes11(4).toString("hex")}.tmp`);
   writeFileSync2(temporary, bytes3, { flag: "wx", mode: FILE_MODE2 });
   try {
     if (overwrite) {
-      for (const old of savedAs(root, handle2, name2)) unlinkSync3(join9(dir, old));
-      renameSync4(temporary, join9(dir, file));
+      for (const old of savedAs(root, handle2, name2)) unlinkSync3(join10(dir, old));
+      renameSync4(temporary, join10(dir, file));
     } else {
       try {
-        linkSync2(temporary, join9(dir, file));
+        linkSync2(temporary, join10(dir, file));
       } catch (error2) {
         if (error2.code === "EEXIST") {
           throw new ToolError("flows_walk_image_exists", {
@@ -92019,7 +91797,7 @@ var flowsGetWalks = moduleTool(FLOWS_GET_WALKS, {
 // src/tools/flows/recordJourneys.ts
 var ADVICE3 = "Update the LoadCraft server, or record the journeys in a browser and use flows_import_har.";
 var MAX_NAME7 = 60;
-var SHOWN_NAMES5 = 10;
+var SHOWN_NAMES4 = 10;
 var ANY_AGE = Number.POSITIVE_INFINITY;
 var SHORT_HANDLE2 = /^r-([0-9a-f]{8})$/iu;
 var input19 = strictObject({
@@ -92063,7 +91841,7 @@ function choosePaths(ctx, plan3, proposed, wanted) {
   const known = new Set(proposed.flatMap((path) => keysOf2(nameOf4(path))));
   const unknown2 = wanted.filter((name2) => !known.has(nameKey2(name2)));
   if (unknown2.length > 0) {
-    const shown5 = proposed.slice(0, SHOWN_NAMES5).map((path) => quoted6(ctx, nameOf4(path)));
+    const shown5 = proposed.slice(0, SHOWN_NAMES4).map((path) => quoted6(ctx, nameOf4(path)));
     const more2 = proposed.length - shown5.length;
     throw new ToolError("record_unknown_paths", {
       params: {
@@ -94450,7 +94228,7 @@ function renderRecipeFile(data, t) {
 // src/tools/scenario/exportFile.ts
 import { randomBytes as randomBytes12 } from "node:crypto";
 import { linkSync as linkSync3, lstatSync as lstatSync4, mkdirSync as mkdirSync4, unlinkSync as unlinkSync4, writeFileSync as writeFileSync3 } from "node:fs";
-import { join as join10 } from "node:path";
+import { join as join11 } from "node:path";
 var EXPORTS_DIR = "loadcraft/exports";
 var FILE_MODE3 = 420;
 var DIR_MODE3 = 493;
@@ -94464,13 +94242,13 @@ function entryAt3(path) {
   }
 }
 function ensureDir3(root, rel) {
-  if (entryAt3(join10(root, rel)) === null) mkdirSync4(join10(root, rel), { mode: DIR_MODE3 });
+  if (entryAt3(join11(root, rel)) === null) mkdirSync4(join11(root, rel), { mode: DIR_MODE3 });
   resolveInside(root, rel);
 }
 function checkExportTarget(root) {
   resolveInside(root, ".");
-  if (entryAt3(join10(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
-  if (entryAt3(join10(root, EXPORTS_DIR)) !== null) resolveInside(root, EXPORTS_DIR);
+  if (entryAt3(join11(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
+  if (entryAt3(join11(root, EXPORTS_DIR)) !== null) resolveInside(root, EXPORTS_DIR);
 }
 function nameOf5(scenarioId, n) {
   const base3 = `scenario-${scenarioId.slice(0, 8).toLowerCase()}`;
@@ -94479,16 +94257,16 @@ function nameOf5(scenarioId, n) {
 function saveExport(root, scenarioId, bytes3) {
   ensureDir3(root, "loadcraft");
   ensureDir3(root, EXPORTS_DIR);
-  const ignore = join10(root, EXPORTS_DIR, ".gitignore");
+  const ignore = join11(root, EXPORTS_DIR, ".gitignore");
   if (entryAt3(ignore) === null) writeFileSync3(ignore, "*\n", { flag: "wx", mode: FILE_MODE3 });
   const dir = resolveInside(root, EXPORTS_DIR);
-  const temporary = join10(dir, `.${randomBytes12(4).toString("hex")}.tmp`);
+  const temporary = join11(dir, `.${randomBytes12(4).toString("hex")}.tmp`);
   writeFileSync3(temporary, bytes3, { flag: "wx", mode: FILE_MODE3 });
   try {
     for (let n = 1; n <= MAX_NAMES2; n += 1) {
       const name2 = nameOf5(scenarioId, n);
       try {
-        linkSync3(temporary, join10(dir, name2));
+        linkSync3(temporary, join11(dir, name2));
         return `${EXPORTS_DIR}/${name2}`;
       } catch (error2) {
         if (error2.code !== "EEXIST") throw error2;
@@ -94502,7 +94280,7 @@ function saveExport(root, scenarioId, bytes3) {
 function saveRecipe(root, zipPath, text13) {
   if (!zipPath.startsWith(`${EXPORTS_DIR}/`) || !zipPath.endsWith(".zip")) return null;
   const rel = `${zipPath.slice(0, -".zip".length)}.run.md`;
-  const target = join10(resolveInside(root, EXPORTS_DIR), rel.slice(EXPORTS_DIR.length + 1));
+  const target = join11(resolveInside(root, EXPORTS_DIR), rel.slice(EXPORTS_DIR.length + 1));
   if (entryAt3(target) !== null) return null;
   try {
     writeFileSync3(target, text13, { flag: "wx", mode: FILE_MODE3 });
@@ -101093,7 +100871,7 @@ import {
   unlinkSync as unlinkSync5,
   writeFileSync as writeFileSync4
 } from "node:fs";
-import { join as join11, posix as posix2 } from "node:path";
+import { join as join12, posix as posix2 } from "node:path";
 var MAX_FILES = 400;
 var MAX_TOTAL_BYTES = 64 * 1024 * 1024;
 var PARALLEL = 4;
@@ -101138,7 +100916,7 @@ function entryAt4(path) {
   }
 }
 function ensureDir4(root, rel) {
-  if (entryAt4(join11(root, rel)) === null) mkdirSync5(join11(root, rel), { mode: DIR_MODE4 });
+  if (entryAt4(join12(root, rel)) === null) mkdirSync5(join12(root, rel), { mode: DIR_MODE4 });
   resolveInside(root, rel);
 }
 function reportDirOf(run) {
@@ -101146,20 +100924,20 @@ function reportDirOf(run) {
 }
 function checkTarget2(root, run, overwrite) {
   resolveInside(root, ".");
-  if (entryAt4(join11(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
-  if (entryAt4(join11(root, REPORTS_DIR)) !== null) resolveInside(root, REPORTS_DIR);
+  if (entryAt4(join12(root, "loadcraft")) !== null) resolveInside(root, "loadcraft");
+  if (entryAt4(join12(root, REPORTS_DIR)) !== null) resolveInside(root, REPORTS_DIR);
   const target = reportDirOf(run);
-  if (entryAt4(join11(root, target)) === null) return;
+  if (entryAt4(join12(root, target)) === null) return;
   if (!overwrite) throw new ToolError("report_exists", { params: { run, path: `${target}/` } });
   resolveInside(root, target);
 }
 function stage(root, run) {
   ensureDir4(root, "loadcraft");
   ensureDir4(root, REPORTS_DIR);
-  const ignore = join11(root, REPORTS_DIR, ".gitignore");
+  const ignore = join12(root, REPORTS_DIR, ".gitignore");
   if (entryAt4(ignore) === null) writeFileSync4(ignore, "*\n", { flag: "wx", mode: FILE_MODE4 });
   const rel = `${REPORTS_DIR}/.${run}.${randomBytes13(4).toString("hex")}.tmp`;
-  mkdirSync5(join11(root, rel), { mode: DIR_MODE4 });
+  mkdirSync5(join12(root, rel), { mode: DIR_MODE4 });
   const dir = resolveInside(root, rel);
   return {
     dir,
@@ -101168,8 +100946,8 @@ function stage(root, run) {
       try {
         const parts = path.split("/");
         if (parts.length > 1)
-          mkdirSync5(join11(dir, ...parts.slice(0, -1)), { recursive: true, mode: DIR_MODE4 });
-        writeFileSync4(join11(dir, ...parts), bytes3, { flag: "wx", mode: FILE_MODE4 });
+          mkdirSync5(join12(dir, ...parts.slice(0, -1)), { recursive: true, mode: DIR_MODE4 });
+        writeFileSync4(join12(dir, ...parts), bytes3, { flag: "wx", mode: FILE_MODE4 });
         return true;
       } catch (error2) {
         const code = error2.code;
@@ -101180,7 +100958,7 @@ function stage(root, run) {
   };
 }
 function commit(root, run, staging) {
-  const target = join11(root, reportDirOf(run));
+  const target = join12(root, reportDirOf(run));
   const old = entryAt4(target);
   if (old === null) {
     renameSync5(staging.dir, target);
@@ -101956,7 +101734,7 @@ import {
   unlinkSync as unlinkSync6,
   writeSync as writeSync2
 } from "node:fs";
-import { join as join12 } from "node:path";
+import { join as join13 } from "node:path";
 var SECRETS_DIR = "loadcraft/secrets";
 var FILE_MODE5 = 384;
 var DIR_MODE5 = 448;
@@ -101982,8 +101760,8 @@ function ensureFolder(root) {
   let at = "";
   for (const part of SECRETS_DIR.split("/")) {
     at = at === "" ? part : `${at}/${part}`;
-    if (!exists(join12(root, at)))
-      mkdirSync6(join12(root, at), { mode: at === SECRETS_DIR ? DIR_MODE5 : 493 });
+    if (!exists(join13(root, at)))
+      mkdirSync6(join13(root, at), { mode: at === SECRETS_DIR ? DIR_MODE5 : 493 });
     const real2 = resolveInside(root, at);
     if (!lstatSync6(real2).isDirectory()) throw new SecretFileError("not_a_folder");
   }
@@ -101999,7 +101777,7 @@ function writeSecretFile(root, name2, content2) {
     const code = error2.code;
     throw new SecretFileError(code === "path_outside_workspace" ? "outside" : "io");
   }
-  const ignore = join12(dir, ".gitignore");
+  const ignore = join13(dir, ".gitignore");
   try {
     if (!exists(ignore)) {
       const handle3 = openSync2(ignore, "wx", FILE_MODE5);
@@ -102012,7 +101790,7 @@ function writeSecretFile(root, name2, content2) {
   } catch {
     throw new SecretFileError("io");
   }
-  const target = join12(dir, name2);
+  const target = join13(dir, name2);
   let handle2;
   try {
     handle2 = openSync2(target, "wx", FILE_MODE5);
@@ -102077,7 +101855,7 @@ function renderTrafficDelete(data, t) {
 
 // src/render/traffic/getPushSetup.ts
 var MB2 = 1024 * 1024;
-function counted2(count2, shown5, t) {
+function counted(count2, shown5, t) {
   return shown5 < count2 ? t("traffic_get_push_setup.count_first", { count: count2, shown: shown5 }) : t("traffic_get_push_setup.count", { count: count2 });
 }
 function tokenLine(token, t) {
@@ -102118,7 +101896,7 @@ function renderGetPushSetup(data, t) {
   if (windows.count > 0) {
     lines2.push(
       t("traffic_get_push_setup.windows", {
-        counted: counted2(windows.count, windows.items.length, t),
+        counted: counted(windows.count, windows.items.length, t),
         windows: windows.items.map((window) => `${span(window.start, window.end)} ${window.reason}`).join("; ")
       })
     );
@@ -102127,7 +101905,7 @@ function renderGetPushSetup(data, t) {
   if (runs.count > 0) {
     lines2.push(
       t("traffic_get_push_setup.runs", {
-        counted: counted2(runs.count, runs.items.length, t),
+        counted: counted(runs.count, runs.items.length, t),
         runs: runs.items.map(
           (run) => run.target === null ? t("traffic_get_push_setup.run", { run: run.run, at: minute4(run.start) }) : t("traffic_get_push_setup.run_on", {
             run: run.run,
@@ -102946,7 +102724,7 @@ function renderListSnapshots(data, t) {
 
 // src/render/traffic/getSnapshot.ts
 var VALUES_SHOWN = 12;
-function counted3(key2, count2, shown5, t) {
+function counted2(key2, count2, shown5, t) {
   return t(key2, {
     counted: shown5 < count2 ? t("traffic_get_snapshot.count_first", { count: count2, shown: shown5 }) : t("traffic_get_snapshot.count", { count: count2 })
   });
@@ -103010,18 +102788,18 @@ function renderGetSnapshot(data, t) {
   lines2.push(t("traffic_get_snapshot.quality", { quality: quality.join(", ") }));
   if (data.gaps.count > 0) {
     lines2.push(
-      `${counted3("traffic_get_snapshot.gaps", data.gaps.count, data.gaps.items.length, t)} ${intervals(data.gaps.items)}`
+      `${counted2("traffic_get_snapshot.gaps", data.gaps.count, data.gaps.items.length, t)} ${intervals(data.gaps.items)}`
     );
   }
   if (data.unusable.count > 0) {
     lines2.push(
-      `${counted3("traffic_get_snapshot.unusable", data.unusable.count, data.unusable.items.length, t)} ${intervals(data.unusable.items)}`
+      `${counted2("traffic_get_snapshot.unusable", data.unusable.count, data.unusable.items.length, t)} ${intervals(data.unusable.items)}`
     );
   }
   const windows = data.excluded_windows;
   if (windows.count > 0) {
     lines2.push(
-      `${counted3("traffic_get_snapshot.excluded", windows.count, windows.items.length, t)} ${windows.items.map((item) => `${span(item.start, item.end)} ${item.reason}`).join("; ")}`
+      `${counted2("traffic_get_snapshot.excluded", windows.count, windows.items.length, t)} ${windows.items.map((item) => `${span(item.start, item.end)} ${item.reason}`).join("; ")}`
     );
   }
   const profile = data.session_profile;
@@ -103686,12 +103464,12 @@ var trafficImportSnapshot = moduleTool(TRAFFIC_IMPORT_SNAPSHOT, {
       };
     }
     const preview = read3.snapshot;
-    const same8 = preview.already_saved;
-    if (same8 !== null && same8 !== void 0) {
+    const same7 = preview.already_saved;
+    if (same7 !== null && same7 !== void 0) {
       const quality = previewQuality(preview.report);
       const data = {
         mode: "saved",
-        snapshot_id: same8.id,
+        snapshot_id: same7.id,
         created: false,
         ...summaryOf(ctx, file, format, preview, preview.report.routes?.length ?? 0, quality)
       };
@@ -104050,13 +103828,13 @@ var functionalCompareRuns = moduleTool(FUNCTIONAL_COMPARE_RUNS, {
     );
     const all = (answer.blocks ?? []).map((entry) => blockOf2(ctx, entry));
     const differing = all.filter((block) => block.verdict !== "same");
-    const same8 = all.filter((block) => block.verdict === "same");
-    const blocks = [...differing, ...same8].slice(0, BLOCKS_SHOWN2);
+    const same7 = all.filter((block) => block.verdict === "same");
+    const blocks = [...differing, ...same7].slice(0, BLOCKS_SHOWN2);
     const data = {
       run_id: run,
       other,
       changed: differing.length,
-      same: same8.length,
+      same: same7.length,
       sameFlowVersions: answer.same_flow_versions,
       environments: {
         run: answer.environment_a_id ?? null,

@@ -439,24 +439,31 @@ describe('flows_generate_from_suggestions from proposals', () => {
       const VALIDATION =
         'Generated flow failed 1 hard-validation check(s):\n  - [AUTH_GROUNDING] Auth required (apiKey) but no step calls the token endpoint POST /auth/members/{provider} (fix: add a login step)';
 
-      it('is recognised by the marker and gets advice about the token endpoint', async () => {
+      it('is recognised by the marker, shows the check LoadCraft named and gets advice about the token endpoint', async () => {
         const rg = await rig(world(VALIDATION, false), { locale: 'en' });
         const result = await settle(
           rg.r,
           rg.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
         );
-        expect(structured(result).data.failed).toEqual([
-          { name: 'konto', reason: 'validation', category: 'auth', retryable: false },
-        ]);
+        const [failed] = structured(result).data.failed;
+        expect(failed).toMatchObject({
+          name: 'konto',
+          reason: 'validation',
+          category: 'auth',
+          retryable: false,
+        });
+        expect(failed?.checks).toContain('[AUTH_GROUNDING] Auth required (apiKey)');
         const text = flat(result.text);
         expect(text).toMatch(
           /konto: error\s+The flow LoadCraft generated failed its checks on authorization/u,
         );
+        expect(text).toContain(
+          "LoadCraft's validation refused the flow it built: [AUTH_GROUNDING]",
+        );
         expect(text).toMatch(
           /→ [^→]*documentation describes the token endpoint[^→]*flows_describe_journeys/u,
         );
-        expect(text).not.toContain('AUTH_GROUNDING');
-        expect(text).not.toContain('/auth/customer');
+        // the check is shown, the header line of the backend's text is not
         expect(text).not.toContain('hard-validation');
       });
 
@@ -467,10 +474,12 @@ describe('flows_generate_from_suggestions from proposals', () => {
           rg.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
         );
         expect(flat(result.text)).toMatch(/→ [^→]*dokumentacj[^→]*endpoint tokenu/u);
-        expect(result.text).not.toContain('AUTH_GROUNDING');
+        expect(flat(result.text)).toContain(
+          'walidacja LoadCrafta odrzuciła zbudowany flow: [AUTH_GROUNDING]',
+        );
       });
 
-      it('keeps another validator check as a validation failure without the auth category', async () => {
+      it('keeps another validator check as a validation failure without the auth category, and shows it', async () => {
         const other =
           'Generated flow failed 1 hard-validation check(s):\n  - [STEP_ORDER] something';
         const rg = await rig(world(other, false), { locale: 'en' });
@@ -478,10 +487,67 @@ describe('flows_generate_from_suggestions from proposals', () => {
           rg.r,
           rg.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
         );
-        expect(structured(result).data.failed).toEqual([
-          { name: 'konto', reason: 'validation', retryable: false },
-        ]);
+        const [failed] = structured(result).data.failed;
+        expect(failed).toMatchObject({ name: 'konto', reason: 'validation', retryable: false });
+        expect(failed?.category).toBeUndefined();
+        expect(flat(result.text)).toContain('[STEP_ORDER] something');
         expect(flat(result.text)).not.toContain('failed its checks on authorization');
+        expect(flat(result.text)).toMatch(/→ [^→]*for the checks named above/u);
+        expect(flat(result.text)).not.toContain('the reason is not shown here');
+      });
+
+      it('a key the generator made a flow variable gets advice about the fixed header of the environment', async () => {
+        const keyVariable =
+          'Generated flow failed 1 hard-validation check(s):\n  - [variable_usage_order] block 864aefaa: Variable "api_key" used in list_orders before it is defined by any transform.';
+        const rg = await rig(world(keyVariable, false), { locale: 'en' });
+        const result = await settle(
+          rg.r,
+          rg.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
+        );
+        const [failed] = structured(result).data.failed;
+        expect(failed).toMatchObject({ reason: 'validation', category: 'key_variable' });
+        const text = flat(result.text);
+        expect(text).toContain('[variable_usage_order]');
+        expect(text).toContain('api_key');
+        expect(text).toMatch(/→ [^→]*fixed header[^→]*project_save_env[^→]*LoadCraft/u);
+        const pl = await rig(world(keyVariable, false), { locale: 'pl' });
+        const plResult = await settle(
+          pl.r,
+          pl.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
+        );
+        expect(flat(plResult.text)).toMatch(/→ [^→]*stałego nagłówka[^→]*project_save_env/u);
+      });
+
+      it('a secret in the text of a check is masked', async () => {
+        const leaky =
+          'Generated flow failed 1 hard-validation check(s):\n  - [STEP_ORDER] header Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXNlbnRpbmVs was sent';
+        const rg = await rig(world(leaky, false), { locale: 'en' });
+        const result = await settle(
+          rg.r,
+          rg.r.call('flows_generate_from_suggestions', { suggestions: THREE }),
+        );
+        expect(result.text).toContain('[STEP_ORDER]');
+        expect(result.text).not.toContain('c2lnbmF0dXJlLXNlbnRpbmVs');
+        expect(JSON.stringify(result.outcome)).not.toContain('c2lnbmF0dXJlLXNlbnRpbmVs');
+      });
+
+      it('a single journey whose flow failed its checks: the error names the checks', async () => {
+        const keyVariable =
+          'Generated flow failed 1 hard-validation check(s):\n  - [variable_usage_order] Variable "api_key" used in list_orders before it is defined by any transform.';
+        const rg = await rig(
+          { plans: [{ name: 'konto', error: { message: keyVariable, retryable: false } }] },
+          { locale: 'en' },
+        );
+        const result = await settle(
+          rg.r,
+          rg.r.call('flows_generate_from_suggestions', { suggestions: ['konto'] }),
+        );
+        expect(result.isError).toBe(true);
+        const text = flat(result.text);
+        expect(text).toContain('[build_flows_failed]');
+        expect(text).toContain('[variable_usage_order]');
+        expect(text).not.toContain('the reason is not shown here');
+        expect(text).toMatch(/→ [^→]*fixed header[^→]*project_save_env/u);
       });
     });
 

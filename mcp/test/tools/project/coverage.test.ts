@@ -41,7 +41,9 @@ const UNUSED: UnusedOperations = {
   create_project_api_v1_projects_post:
     'project_create creates the project of a new name: called in create.test.ts; this workspace is bound to its project already',
   delete_project_api_v1_projects__project_id__delete:
-    'project_delete deletes the projects of a card in one batch request',
+    'project_delete sends nothing: no API token may delete a project (needs_browser_session)',
+  batch_delete_projects_api_v1_projects_batch_delete_post:
+    'project_delete sends nothing: no API token may delete a project (needs_browser_session)',
   delete_environment_api_v1_projects__project_id__environments__environment_id__delete:
     'project_delete deletes kind project only: no environment',
   delete_agent_guidance_entry_api_v1_projects__project_id__agent_guidance__entry_id__delete:
@@ -84,7 +86,6 @@ const ASYNC_OLD = '2f6a9c13-8e47-4d05-a1b3-7c5d0e9f2b64';
 const NEW_MEMBER = '9c4a7e10-5b28-4f63-a0d9-1e6b3c8f2a75';
 const NOTE = '3f2a9c0b7d4e4a51b8c6d2e1f09a7b34';
 const ENV = SHOP_WORLD_IDS.environments.perf;
-const DOOMED = '3c9e1a57-8d24-4b6f-a0c3-5e7d2f9b1a64';
 
 function seed(fake: Fake): void {
   seedShop(fake.store, { stage: 'project' });
@@ -111,8 +112,6 @@ function seed(fake: Fake): void {
   ]);
   seedTeamMember(fake.store, PROJECT, { id: 'm1', user_id: 'u1', role: 'owner' }, true);
   seedAreaPrefixes(fake.store, PROJECT, ['/auth']);
-  const projects = fake.store.collection<{ id: string; name: string }>(SHOP_COLLECTIONS.projects);
-  projects.insert({ ...projects.require(PROJECT), id: DOOMED, name: 'doomed' });
   seedActivity(fake.store, []);
   seedActiveRuns(fake.store, []);
   const login = fake.store
@@ -188,9 +187,6 @@ describe('module project: the tests call every operation of the written tools', 
         'project_save_member',
         { user_id: id, role: 'editor' },
       ]),
-      // a project other than the bound one: the card, then the yes of the person (one batch request)
-      ['project_delete', { ids: DOOMED }],
-      ['project_delete', { ids: DOOMED }],
       // the card of the fields, then the yes of the person (one update of the project)
       ['project_set_profile', { fields: { app_architecture: 'ssr' } }],
       ['project_set_profile', { fields: { app_architecture: 'ssr' } }],

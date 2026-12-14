@@ -29,8 +29,11 @@ export type FailureReason =
   /** The flow LoadCraft generated failed its own checks; `category` says which kind. */
   | 'validation';
 
-/** The kind of check a `validation` failure is about. */
-export type FailureCategory = 'auth';
+/**
+ * The kind of check a `validation` failure is about: `auth`, a login step is missing; `key_variable`,
+ * the generator made the application's key a flow variable no step defines.
+ */
+export type FailureCategory = 'auth' | 'key_variable';
 
 export interface FailedFlow {
   readonly name: string;
@@ -40,6 +43,8 @@ export interface FailedFlow {
   readonly category?: FailureCategory;
   /** The failure can go away on a second try. */
   readonly retryable?: boolean;
+  /** Only with `validation`: the checks LoadCraft's validator named, masked, on one line. */
+  readonly checks?: string;
 }
 
 export interface BuildFlowsData {
@@ -72,7 +77,8 @@ function detailOf(failure: FailedFlow, t: Translator): string | undefined {
   if (failure.reason === undefined) return undefined;
   const suffix =
     failure.reason === 'validation' && failure.category !== undefined ? `_${failure.category}` : '';
-  return t(`build.flows.reason.${failure.reason}${suffix}`);
+  const reason = t(`build.flows.reason.${failure.reason}${suffix}`);
+  return failure.checks === undefined ? reason : `${reason}. ${failure.checks}`;
 }
 
 /** `name: what went wrong`, for a message that lists failures. */
@@ -163,10 +169,23 @@ function retryLines(data: BuildFlowsData, t: Translator): string[] {
 /** The advice the failures call for; absent when only the retry line applies. */
 export function adviceKey(
   failed: readonly FailedFlow[],
-): 'build.advice.too_large' | 'build.advice.auth' | 'build.advice.fix' | undefined {
+):
+  | 'build.advice.too_large'
+  | 'build.advice.auth'
+  | 'build.advice.key_variable'
+  | 'build.advice.checks'
+  | 'build.advice.fix'
+  | undefined {
   if (failed.some((failure) => failure.reason === 'too_large')) return 'build.advice.too_large';
+  if (failed.some((failure) => failure.category === 'key_variable')) {
+    return 'build.advice.key_variable';
+  }
   if (failed.some((failure) => failure.category === 'auth' && failure.retryable !== true)) {
     return 'build.advice.auth';
+  }
+  // the checks LoadCraft named are shown with the failure: the advice does not say the reason is hidden
+  if (failed.some((failure) => failure.checks !== undefined && failure.retryable !== true)) {
+    return 'build.advice.checks';
   }
   return failed.some((failure) => failure.retryable !== true) ? 'build.advice.fix' : undefined;
 }

@@ -202,7 +202,9 @@ export const projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
     'BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header ' +
     'in every request (an API key) or the connection test answers 400 or 401 without one, an ' +
     'environment takes headers: [{ name, from_env }]: the name of the header and the name of ' +
-    'the variable in the env file (env_file, default .env) that holds its value. Ask the user ' +
+    'the variable in the env file (env_file, default .env; a path from the project directory, ' +
+    'such as config/app.env: a missing file is answered with the env files found) that holds its ' +
+    'value. Ask the user ' +
     'for the variable name, never a value: the value is read from the file, sent to LoadCraft ' +
     'and shown nowhere. Before such a header is saved the call ends with a question for the ' +
     'user (each environment, its API address, each header and its variable, never a value); ' +
