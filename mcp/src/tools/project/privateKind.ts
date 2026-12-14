@@ -66,3 +66,13 @@ export function instanceIsLocal(appUrl: string): boolean {
   const kind = privateKind(appUrl);
   return kind === 'loopback' || kind === 'private';
 }
+
+/**
+ * Whether an address of the LoadCraft instance (its web app or its API) is on this machine or a
+ * private network, as the unattended switch reads it: also `host.docker.internal`, the way a
+ * container on this machine reaches a local instance. Link-local and public addresses are not.
+ */
+export function reachesLocalInstance(url: string): boolean {
+  const kind = privateKind(url);
+  return kind === 'loopback' || kind === 'private' || kind === 'container_host';
+}

@@ -28393,6 +28393,58 @@ function secretValuesAt(value2, paths, named3) {
   return [...new Set(out)];
 }
 
+// src/tools/project/privateKind.ts
+import { isIP } from "node:net";
+var PRIVATE_OPT_IN = "instance_allows";
+var LOCAL_SUFFIXES = [".local", ".lan", ".home.arpa", ".internal", ".intranet"];
+function ipv4Kind(address3) {
+  const [a = -1, b = -1] = address3.split(".").map(Number);
+  if (a === 127 || a === 0) return "loopback";
+  if (a === 169 && b === 254) return "link_local";
+  if (a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168) return "private";
+  if (a === 100 && b >= 64 && b <= 127) return "private";
+  return void 0;
+}
+function mappedIpv4(address3) {
+  const match = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/u.exec(address3);
+  if (match === null) return void 0;
+  const high = Number.parseInt(match[1] ?? "0", 16);
+  const low = Number.parseInt(match[2] ?? "0", 16);
+  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
+}
+function ipv6Kind(address3) {
+  if (address3 === "::1" || address3 === "::") return "loopback";
+  const mapped = mappedIpv4(address3);
+  if (mapped !== void 0) return ipv4Kind(mapped);
+  const first = Number.parseInt(address3.split(":")[0] || "0", 16);
+  if ((first & 65472) === 65152) return "link_local";
+  if ((first & 65024) === 64512) return "private";
+  return void 0;
+}
+function privateKind(url2) {
+  let host;
+  try {
+    host = new URL(url2).hostname.toLowerCase();
+  } catch {
+    return void 0;
+  }
+  const bare2 = host.replace(/^\[|\]$/gu, "").replace(/\.$/u, "");
+  if (bare2 === "host.docker.internal") return "container_host";
+  if (bare2 === "localhost" || bare2.endsWith(".localhost")) return "loopback";
+  if (isIP(bare2) === 4) return ipv4Kind(bare2);
+  if (isIP(bare2) === 6) return ipv6Kind(bare2);
+  if (!bare2.includes(".")) return "private";
+  return LOCAL_SUFFIXES.some((suffix) => bare2.endsWith(suffix)) ? "private" : void 0;
+}
+function instanceIsLocal(appUrl) {
+  const kind2 = privateKind(appUrl);
+  return kind2 === "loopback" || kind2 === "private";
+}
+function reachesLocalInstance(url2) {
+  const kind2 = privateKind(url2);
+  return kind2 === "loopback" || kind2 === "private" || kind2 === "container_host";
+}
+
 // src/config.ts
 var DEFAULT_DEMO_SPEED = 30;
 var MAX_DEMO_SPEED = 1e4;
@@ -28432,6 +28484,9 @@ function readUrl(env, key2, problems) {
 }
 function isDemoSwitch(env) {
   return env["LOADCRAFT_DEMO"] === "1" || env["LOADCRAFT_DEMO"] === "true";
+}
+function isUnattendedSwitch(env) {
+  return env["LOADCRAFT_UNATTENDED"] === "1" || env["LOADCRAFT_UNATTENDED"] === "true";
 }
 function demoConflicts(env) {
   const isSet2 = (key2) => {
@@ -28473,6 +28528,9 @@ function loadConfig(env, cwd) {
   const locale = localeValue === "pl" ? "pl" : "en";
   const levelValue = read(env, "LOADCRAFT_LOG_LEVEL");
   const logLevel = LOG_LEVELS.find((level) => level === levelValue) ?? "info";
+  const unattendedRequested = isUnattendedSwitch(env);
+  const local = reachesLocalInstance(appUrl) && reachesLocalInstance(apiUrl);
+  const unattended = unattendedRequested && local;
   const workspaceValue = read(env, "LOADCRAFT_WORKSPACE");
   const workspaceRoot = resolve(cwd, workspaceValue ?? ".");
   return Object.freeze({
@@ -28483,6 +28541,8 @@ function loadConfig(env, cwd) {
     workspaceRoot,
     stateRoot: workspaceRoot,
     demo,
+    unattended,
+    unattendedIgnored: unattendedRequested && !local,
     demoSpeed,
     logLevel,
     problems: Object.freeze(problems)
@@ -47000,6 +47060,12 @@ function failureOf(error2) {
   const message2 = error2.message.slice(0, FAILURE_MESSAGE_LIMIT);
   return { error: error2.name, message: message2, frames };
 }
+var HUMAN_MARK = "anthropic/requiresUserInteraction";
+function publishedMeta(meta2, unattended) {
+  if (meta2 === void 0 || !unattended || !(HUMAN_MARK in meta2)) return meta2;
+  const rest2 = Object.fromEntries(Object.entries(meta2).filter(([key2]) => key2 !== HUMAN_MARK));
+  return Object.keys(rest2).length === 0 ? void 0 : rest2;
+}
 function registerTools(server, tools11, deps) {
   const sorted2 = [...tools11].sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
   const { journal } = deps;
@@ -47007,6 +47073,7 @@ function registerTools(server, tools11, deps) {
   const logged2 = sorted2.map((one) => journal === void 0 ? one : withLog(one, journal));
   const registered = telemetry === void 0 ? logged2 : logged2.map((one) => observeTool(one, telemetry));
   for (const tool of registered) {
+    const meta2 = publishedMeta(tool.meta, deps.config.unattended);
     server.registerTool(
       tool.name,
       {
@@ -47014,7 +47081,7 @@ function registerTools(server, tools11, deps) {
         description: tool.description,
         inputSchema: publishedInput(tool),
         annotations: tool.annotations,
-        ...tool.meta === void 0 ? {} : { _meta: tool.meta }
+        ...meta2 === void 0 ? {} : { _meta: meta2 }
       },
       (args, mcpCtx) => handle(tool, args, mcpCtx, deps)
     );
@@ -51755,7 +51822,7 @@ function renderCancel(data, t) {
 
 // src/tools/flows/describeJourneys.ts
 import { createHash as createHash9 } from "node:crypto";
-import { isIP } from "node:net";
+import { isIP as isIP2 } from "node:net";
 
 // src/tools/flows/meta.generated.ts
 var FLOWS_SUGGEST_JOURNEYS = {
@@ -57257,7 +57324,7 @@ function isPrivateAddress(url2) {
   }
   const bare2 = host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
   if (bare2 === "localhost" || bare2.endsWith(".localhost")) return true;
-  switch (isIP(bare2)) {
+  switch (isIP2(bare2)) {
     case 4:
       return v4Private(bare2);
     case 6:
@@ -57277,7 +57344,7 @@ function hostOf(url2) {
 function isLinkLocalAddress(url2) {
   const host = hostOf(url2);
   if (host === void 0) return false;
-  switch (isIP(host)) {
+  switch (isIP2(host)) {
     case 4:
       return v4LinkLocal(host);
     case 6: {
@@ -57292,7 +57359,7 @@ function isLoopbackAddress(url2) {
   const host = hostOf(url2);
   if (host === void 0) return false;
   if (host === "localhost" || host.endsWith(".localhost")) return true;
-  switch (isIP(host)) {
+  switch (isIP2(host)) {
     case 4:
       return host.startsWith("127.");
     case 6:
@@ -85400,54 +85467,6 @@ async function projectDescription(args, documents) {
   return text13 === "" ? void 0 : text13;
 }
 
-// src/tools/project/privateKind.ts
-import { isIP as isIP2 } from "node:net";
-var PRIVATE_OPT_IN = "instance_allows";
-var LOCAL_SUFFIXES = [".local", ".lan", ".home.arpa", ".internal", ".intranet"];
-function ipv4Kind(address3) {
-  const [a = -1, b = -1] = address3.split(".").map(Number);
-  if (a === 127 || a === 0) return "loopback";
-  if (a === 169 && b === 254) return "link_local";
-  if (a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168) return "private";
-  if (a === 100 && b >= 64 && b <= 127) return "private";
-  return void 0;
-}
-function mappedIpv4(address3) {
-  const match = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/u.exec(address3);
-  if (match === null) return void 0;
-  const high = Number.parseInt(match[1] ?? "0", 16);
-  const low = Number.parseInt(match[2] ?? "0", 16);
-  return [high >> 8, high & 255, low >> 8, low & 255].join(".");
-}
-function ipv6Kind(address3) {
-  if (address3 === "::1" || address3 === "::") return "loopback";
-  const mapped = mappedIpv4(address3);
-  if (mapped !== void 0) return ipv4Kind(mapped);
-  const first = Number.parseInt(address3.split(":")[0] || "0", 16);
-  if ((first & 65472) === 65152) return "link_local";
-  if ((first & 65024) === 64512) return "private";
-  return void 0;
-}
-function privateKind(url2) {
-  let host;
-  try {
-    host = new URL(url2).hostname.toLowerCase();
-  } catch {
-    return void 0;
-  }
-  const bare2 = host.replace(/^\[|\]$/gu, "").replace(/\.$/u, "");
-  if (bare2 === "host.docker.internal") return "container_host";
-  if (bare2 === "localhost" || bare2.endsWith(".localhost")) return "loopback";
-  if (isIP2(bare2) === 4) return ipv4Kind(bare2);
-  if (isIP2(bare2) === 6) return ipv6Kind(bare2);
-  if (!bare2.includes(".")) return "private";
-  return LOCAL_SUFFIXES.some((suffix) => bare2.endsWith(suffix)) ? "private" : void 0;
-}
-function instanceIsLocal(appUrl) {
-  const kind2 = privateKind(appUrl);
-  return kind2 === "loopback" || kind2 === "private";
-}
-
 // src/tools/project/privateAddress.ts
 function localhostOf(url2) {
   const parsed2 = new URL(url2);
@@ -108711,6 +108730,15 @@ async function main() {
     }
   });
   log.info("server started", { version: VERSION, problems: config2.problems.length });
+  if (config2.unattended) {
+    log.warn(
+      "unattended mode: the instance is local, so no tool carries the human-interaction mark; the confirmation question of each tool stays"
+    );
+  } else if (config2.unattendedIgnored) {
+    log.warn(
+      "LOADCRAFT_UNATTENDED is ignored: the LoadCraft web app or API address is not on this machine or a private network, so every tool keeps its human-interaction mark"
+    );
+  }
   let closing = false;
   const shutdown = (reason) => {
     if (closing) return;

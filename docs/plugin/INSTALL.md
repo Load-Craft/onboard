@@ -56,6 +56,7 @@ that are still unset.
 | `api_token` | The token from step 2. Claude Code keeps it in your system's credential store (it is marked sensitive), not in a settings file. |
 | `locale` | The language of the plugin's messages: `en` or `pl`. Claude answers you in the language you write in either way. |
 | `demo` | Off by default. Turn it on to try the plugin on sample data without a LoadCraft account (see [Try it without an account](#try-it-without-an-account)). |
+| `unattended` ("Unattended mode (local LoadCraft only)") | Off by default; leave it off. Only for automated runs with nobody at the keyboard, such as a test container: tools stop asking Claude Code for permission before they reach the application, delete or cost, and each still ends with its own confirmation question. Honoured only when the web app and API addresses are on this machine or a private network; ignored otherwise (see [SECURITY.md](SECURITY.md)). |
 | `api_url` ("Backend API address (leave empty if same as web app)") | Leave empty. Only needed when the backend runs at a different address than the web app, for example local development with separate ports. Enter the full address including `/api/v1`, for example `http://localhost:8000/api/v1`; it is used as entered. Empty means the web app address plus `/api/v1`. |
 
 ## 4. Check the installation

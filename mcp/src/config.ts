@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { Secret } from './secret.js';
+import { reachesLocalInstance } from './tools/project/privateKind.js';
 
 export type Locale = 'en' | 'pl';
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
@@ -16,6 +17,14 @@ export interface Config {
    */
   readonly stateRoot: string;
   readonly demo: boolean;
+  /**
+   * `LOADCRAFT_UNATTENDED` asked for and honoured: the instance's web app and API are both on this
+   * machine or a private network. Then no tool carries the host's human-interaction mark, so a
+   * headless client can work; the server's own confirmation question stays.
+   */
+  readonly unattended: boolean;
+  /** The switch was asked for but the instance is not local, so it is off (logged at start). */
+  readonly unattendedIgnored: boolean;
   /** Demonstration mode only: how many times faster than real time the sample backend's clock runs. */
   readonly demoSpeed: number;
   readonly logLevel: LogLevel;
@@ -71,6 +80,11 @@ function readUrl(env: NodeJS.ProcessEnv, key: string, problems: string[]): strin
  */
 function isDemoSwitch(env: NodeJS.ProcessEnv): boolean {
   return env['LOADCRAFT_DEMO'] === '1' || env['LOADCRAFT_DEMO'] === 'true';
+}
+
+/** The unattended switch, read like the demonstration switch: exactly `1` or `true`. */
+function isUnattendedSwitch(env: NodeJS.ProcessEnv): boolean {
+  return env['LOADCRAFT_UNATTENDED'] === '1' || env['LOADCRAFT_UNATTENDED'] === 'true';
 }
 
 /**
@@ -137,6 +151,12 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd: string): Config {
   const levelValue = read(env, 'LOADCRAFT_LOG_LEVEL');
   const logLevel = LOG_LEVELS.find((level) => level === levelValue) ?? 'info';
 
+  // Never for a remote instance: there a person approves every call that reaches out, deletes or
+  // costs. Ignored rather than refused, so the tools keep working with the mark in place.
+  const unattendedRequested = isUnattendedSwitch(env);
+  const local = reachesLocalInstance(appUrl) && reachesLocalInstance(apiUrl);
+  const unattended = unattendedRequested && local;
+
   const workspaceValue = read(env, 'LOADCRAFT_WORKSPACE');
   const workspaceRoot = resolve(cwd, workspaceValue ?? '.');
 
@@ -148,6 +168,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd: string): Config {
     workspaceRoot,
     stateRoot: workspaceRoot,
     demo,
+    unattended,
+    unattendedIgnored: unattendedRequested && !local,
     demoSpeed,
     logLevel,
     problems: Object.freeze(problems),

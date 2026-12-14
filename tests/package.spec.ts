@@ -185,10 +185,16 @@ describe("PackageLayoutTestCase", () => {
         "LOADCRAFT_API_URL",
         "LOADCRAFT_API_TOKEN",
         "LOADCRAFT_DEMO",
+        "LOADCRAFT_UNATTENDED",
         "LOADCRAFT_LOCALE",
         "LOADCRAFT_WORKSPACE",
       ]),
     );
+    // The unattended option is a boolean that is off by default and reaches the server as
+    // LOADCRAFT_UNATTENDED; the server honours it for a local instance only.
+    expect(userConfig["unattended"]?.["type"]).toBe("boolean");
+    expect(userConfig["unattended"]?.["default"]).toBe(false);
+    expect(loadcraftServer().env["LOADCRAFT_UNATTENDED"]).toBe("${user_config.unattended}");
     expect(userConfig["api_token"]?.["sensitive"]).toBe(true);
     // The demo option is a boolean that is off by default and reaches the server as LOADCRAFT_DEMO.
     expect(userConfig["demo"]?.["type"]).toBe("boolean");

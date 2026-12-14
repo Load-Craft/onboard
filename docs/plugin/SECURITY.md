@@ -61,6 +61,11 @@ Load tests can hurt a system that real people use. The plugin is built to make t
   numbers. Claude says plainly in the report that the load was capped.
 - `run_start` asks for your approval every time, whatever your permission rules say, and is refused in a
   non-interactive session (`claude -p`).
+- The `unattended` option is the one exception, meant for automated test runs such as a QA container. It drops
+  Claude Code's own permission prompt from the tools that reach the application, delete or cost, so a
+  non-interactive session can use them; each tool still ends with its confirmation question. It is honoured only
+  when both the LoadCraft web app and its API are on this machine or a private network (or `host.docker.internal`),
+  and ignored for any other instance, so it can never loosen anything on a shared or hosted LoadCraft.
 
 ## Where the token lives, and how to revoke it
 

@@ -60,6 +60,12 @@ trudno było to zrobić przez pomyłkę:
   pomniejszone liczby. Claude mówi wprost w raporcie, że obciążenie zostało przycięte.
 - `run_start` prosi o Twoją zgodę za każdym razem, niezależnie od reguł uprawnień, i jest odrzucany w sesji
   nieinteraktywnej (`claude -p`).
+- Jedynym wyjątkiem jest opcja `unattended`, przeznaczona do automatycznych przebiegów testowych, np. w kontenerze
+  QA. Wyłącza własne pytanie Claude Code o pozwolenie przy narzędziach, które sięgają do aplikacji, usuwają albo
+  kosztują, więc sesja nieinteraktywna może z nich korzystać; każde narzędzie nadal kończy się swoim pytaniem
+  o potwierdzenie. Działa tylko wtedy, gdy zarówno aplikacja webowa LoadCrafta, jak i jego API są na tym komputerze
+  albo w sieci prywatnej (albo pod `host.docker.internal`). Dla każdej innej instancji jest ignorowana, więc nigdy
+  niczego nie poluzuje we wspólnym ani hostowanym LoadCrafcie.
 
 ## Gdzie leży token i jak go odwołać
 
