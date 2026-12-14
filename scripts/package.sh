@@ -16,7 +16,8 @@ rm -f dist/*.zip
 
 STANDALONE=(loadcraft-openapi loadcraft-journeys loadcraft-asyncapi loadcraft-overview)
 
-stage="$(mktemp -d)"
+# Under $TMPDIR when it is set: macOS mktemp -d without a template ignores it.
+stage="$(mktemp -d "${TMPDIR:-/tmp}/lc-package.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 export TZ=UTC LC_ALL=C
 

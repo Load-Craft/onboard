@@ -239,7 +239,14 @@ describe("PackageLayoutTestCase", () => {
 
   it("test_token_prefix_stays_out_of_shipped_files", () => {
     const needle = Buffer.from("lc_pat_");
-    const allowedDirs = new Set([".git", "node_modules", "tests", "docs"]);
+    // .claude holds local, untracked state (agent worktrees, settings), never shipped.
+    const allowedDirs = new Set([
+      ".git",
+      ".claude",
+      "node_modules",
+      "tests",
+      "docs",
+    ]);
     const walk = (dir: string): string[] =>
       readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
         const path = join(dir, entry.name);
