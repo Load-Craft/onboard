@@ -31,6 +31,7 @@ import {
 } from '../src/demo/index.js';
 import { ALL_TOOLS } from '../src/tools/index.js';
 import { CANARY } from './helpers/canary.js';
+import { questionOf } from './helpers/mcp.js';
 import { toolRig } from './helpers/rig.js';
 import { fixtureFiles } from './e2e/driver.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
@@ -452,30 +453,28 @@ async function openSession(env: Record<string, string>, files = fixtureFiles()):
   transport.stderr?.on('data', (chunk: Buffer | string) => {
     stderr += String(chunk);
   });
-  // the person behind the client says yes to the question a consent card asks (the dialog of the client)
-  const client = new Client(
-    { name: 'demo-test', version: '1.0.0' },
-    { capabilities: { elicitation: { form: {} } } },
-  );
-  client.setRequestHandler('elicitation/create', () => ({
-    action: 'accept' as const,
-    content: { confirm: true },
-  }));
+  const client = new Client({ name: 'demo-test', version: '1.0.0' });
   await client.connect(transport);
+  const once = async (name: string, args: Record<string, unknown>) => {
+    const result = await client.callTool({ name, arguments: args }, { timeout: HANG_GUARD_MS });
+    const content = Array.isArray(result.content) ? result.content : [];
+    const text = content
+      .map((block: { type?: string; text?: string }) =>
+        block.type === 'text' ? (block.text ?? '') : '',
+      )
+      .join('\n');
+    return { text, isError: result.isError === true };
+  };
   return {
     client,
     workspace,
     netLog,
     stderr: () => stderr,
+    // the user the agent asks says yes to the question a call ends with: the call comes again with the token
     async call(name, args) {
-      const result = await client.callTool({ name, arguments: args }, { timeout: HANG_GUARD_MS });
-      const content = Array.isArray(result.content) ? result.content : [];
-      const text = content
-        .map((block: { type?: string; text?: string }) =>
-          block.type === 'text' ? (block.text ?? '') : '',
-        )
-        .join('\n');
-      return { text, isError: result.isError === true };
+      const first = await once(name, args);
+      const asked = first.isError ? undefined : questionOf(first.text);
+      return asked === undefined ? first : once(name, { ...args, confirm: asked.token });
     },
     close: () => client.close(),
   };

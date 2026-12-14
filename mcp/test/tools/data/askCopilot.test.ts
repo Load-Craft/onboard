@@ -115,7 +115,7 @@ describe('data_ask_copilot: the card', () => {
         '  it proposes actions; none is applied or saved',
         'Cost: one to three model calls (LLM) for this turn',
         'Nothing to undo: the data stays as it is',
-        'Nothing was done yet. Tell the user what this card says. To go on, call data_ask_copilot again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call data_ask_copilot again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(posts(r)).toEqual([]);
@@ -298,15 +298,12 @@ describe('data_ask_copilot: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card, and the copilot is not asked', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
-      expect(code(await r.call(TOOL, { message: 'x', scenario_id: SCENARIO }))).toBe(
-        'consent_missing',
-      );
+      expect(code(await r.call(TOOL, { message: 'x', scenario_id: SCENARIO }))).toBeUndefined();
     }
     expect(posts(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

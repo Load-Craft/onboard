@@ -7,4 +7,4 @@ Potrzebna zgoda (poziom 2) · Migracja 3 flowów na bieżącą wersję dokumenta
   Flowy na starszej wersji: 3
   Każdy flow zachowa id i dostanie nową wersję; jego scenariusze zostaną podpięte i staną się nieaktualne.
 Da się cofnąć: poprzednia wersja każdego flowu (przywrócenie)
-Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj flows_migrate_docs jeszcze raz z tymi samymi argumentami: użytkownik dostanie wtedy okno z prośbą o potwierdzenie i dopiero jego „tak” w tym oknie uruchomi wywołanie. Karta jest ważna 30 min.
+Nic jeszcze nie zrobiono. Powiedz użytkownikowi, co jest na tej karcie. Żeby iść dalej, wywołaj flows_migrate_docs jeszcze raz z tymi samymi argumentami: to wywołanie zwróci pytanie do użytkownika i dopiero jego „tak” je uruchomi. Karta jest ważna 30 min.

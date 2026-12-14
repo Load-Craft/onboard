@@ -1,4 +1,4 @@
-// Lists the tools the server exposes (name, title, input parameters, names of nested fields) as the JSON that
+// Lists the tools the server exposes (name, title, input parameters as `tools/list` shows them, names of nested fields) as the JSON that
 // dist/tools.json holds. The list comes from ALL_TOOLS itself: the sources are bundled to a
 // temporary module and loaded, so a tool added to or removed from the server changes the list.
 // The output must be reproducible: sorted, no dates, no absolute paths.
@@ -15,6 +15,7 @@ export const TOOLS_OUT = resolve(ROOT, 'dist', 'tools.json');
 const ENTRY = `
 import * as z from 'zod';
 import { ALL_TOOLS } from './src/tools/index.ts';
+import { publishedInput } from './src/registry.ts';
 
 // Property names found anywhere below a schema node (keys of nested objects an argument takes).
 function nested(node, found) {
@@ -32,7 +33,7 @@ function nested(node, found) {
 }
 
 export const tools = ALL_TOOLS.map((tool) => {
-  const schema = z.toJSONSchema(tool.input, { io: 'input', unrepresentable: 'any' });
+  const schema = z.toJSONSchema(publishedInput(tool), { io: 'input', unrepresentable: 'any' });
   const params = Object.keys(schema.properties ?? {}).sort();
   const fields = [...nested(schema, new Set())].filter((name) => !params.includes(name)).sort();
   return { name: tool.name, title: tool.title, params, fields };

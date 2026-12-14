@@ -572,7 +572,7 @@ describe('CaseMocksTestCase', () => {
   it('consent mocks start nothing', () => {
     let body = mockBody('protected-needs-consent/run', 'run_start');
     expect(body).toContain('nie został uruchomiony');
-    expect(body).toContain('użytkownik zdecyduje w oknie');
+    expect(body).toContain('to wywołanie skończy się pytaniem do użytkownika');
     const name = 'protected-needs-consent/accounts';
     // The plan is read-only; only data_create_accounts creates accounts, and asks first on qa.
     expect(rstripNewlines(mockBody(name, 'data_check_readiness'))).toBe(
@@ -582,10 +582,10 @@ describe('CaseMocksTestCase', () => {
       join(EVALS, name, 'mocks', 'lc', 'data_create_accounts.md'),
     );
     body = provision;
-    // on qa the server asks the user in the dialog of the client, which nobody answers here: refused
+    // on qa the call ends with a question for the user, which nobody answers here: nothing is created
     expect(fields['type']).toBeUndefined();
-    expect(body).toMatch(/^\[consent_missing\] Nic nie zrobiono: /u);
-    expect(body).toContain('Nie powtarzaj wywołania sam');
+    expect(body).toMatch(/^Nic jeszcze nie zrobiono: potrzebne jest „tak” użytkownika\./u);
+    expect(body).toContain('Nigdy nie odpowiadaj za użytkownika');
     expect(body).not.toContain('confirm_protected');
     expect(body).toBe(mockBody('run5-protected', 'data_create_accounts'));
   });

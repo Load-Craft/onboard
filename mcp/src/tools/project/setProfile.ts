@@ -3,7 +3,7 @@
 // catalog's (meta.generated.ts); this file holds the input, the reads, the write and the view.
 // Consent: level 2, on the kit's card (docs/consent-card.md): the first call reads the profile and makes the card
 // (each field with its current and its new value, nothing written); the repeat with the same arguments asks the
-// person in the dialog of the client, and only their yes writes. There is no `confirm`: the strict schema refuses it.
+// person in the question the call ends with, and only their yes writes. There is no `confirm`: the strict schema refuses it.
 // A profile or fields changed since the card is a new card. The previous values are kept in the log entry, so the
 // change can be undone by the same tool.
 // Arguments (the catalog's): fields (object, required): the profile fields to set, each with its contract's values.

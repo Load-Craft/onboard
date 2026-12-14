@@ -124,7 +124,7 @@ describe('functional_suggest_test_types: the card', () => {
         '  focus: security, limits',
         'Cost: one LLM run; nothing is saved',
         'Nothing to undo: nothing is saved, the run only proposes',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_suggest_test_types again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_suggest_test_types again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(starts(r)).toEqual([]);
@@ -155,7 +155,7 @@ describe('functional_suggest_test_types: the card', () => {
       expect(starts(r)).toEqual([]);
     }
     const silent = await rig({ who: null });
-    expect((await silent.call(TOOL, ARGS)).text).toMatch(/^\[consent_missing\] /u);
+    expect((await silent.call(TOOL, ARGS)).text).not.toMatch(/^\[consent_missing\] /u);
   });
 });
 

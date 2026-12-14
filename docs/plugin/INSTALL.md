@@ -232,19 +232,20 @@ Claude Code asks for them every time anyway), `data_create_dataset` (it can send
 `scenario_check_self` and `scenario_generate` (they send one test user through your application; generating a scenario ends with that check), `flows_describe_journeys` and `flows_record_journeys` (a browser walks your application
 and may sign in), `flows_import_har` and `flows_generate_from_har` (they send a recording that holds a real session), `results_get_traces` (it shows the requests a test sent and the answers of your application), `process_cancel` (it stops a test)
 and `project_delete` and `flows_delete` (they delete for good). Whatever this list says, Claude Code asks you
-before every call of the two deletions (also in bypass and auto mode), and the deletion itself asks once more in
-a dialog of Claude Code, where only your yes deletes; where nobody can answer (`claude -p`) they are refused and
+before every call of the two deletions (also in bypass and auto mode), and the deletion itself ends with a question
+the assistant asks you, where only your yes deletes; where nobody can answer (`claude -p`) nothing is deleted and
 you delete in the app.
 `project_check_env`, `project_apply_setup` and `project_import_docs` may send a few check requests to an environment that is not protected; if you
 do not want that, leave them out as well. Allowed or not, `project_set_profile` and `flows_migrate_docs` first show the change
 and write it only after your yes.
 
-A deletion (`project_delete`, `flows_delete`) goes ahead only after a yes in the Claude Code dialog: the
-assistant cannot give it in your place. Claude Code lets hooks answer that dialog, though: an `Elicitation` or
-`ElicitationResult` hook, yours or one that another plugin brings, can answer or change the answer for you. Do
-not set up hooks that answer the questions of the LoadCraft server by themselves. In `bypassPermissions` mode
-the assistant can also change settings and hooks without asking, so there the dialog guards tool calls, not a
-session without limits; for deletions, use a mode that asks.
+A deletion (`project_delete`, `flows_delete`), like every other call that needs your consent, goes ahead only after
+your yes to the question the call ends with: the assistant asks it word for word, and only on your explicit yes
+calls again with a one-time token bound to exactly that call (it expires after 15 minutes, and a changed
+argument needs a new question). That yes travels through the assistant: the plugin cannot tell your answer from
+one the assistant made up, so the guarantee rests on the assistant following its instructions. Answer these
+questions yourself, and in `bypassPermissions` mode, where the assistant also changes settings without asking,
+prefer a mode that asks for deletions.
 
 ## Update
 

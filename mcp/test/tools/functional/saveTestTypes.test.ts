@@ -107,7 +107,7 @@ describe('functional_save_test_types: the card', () => {
         '  rate_burst: category: load, display_name: Rate burst, default_count: 5',
         '  slow_start: description: Starts slowly',
         'Can be undone: an added test type is removed with functional_delete, one at a time',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_test_types again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_save_test_types again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -326,9 +326,8 @@ describe('functional_save_test_types: the decision', () => {
       expect(result.text).not.toMatch(/^\[not_implemented\]/u);
     }
     const silent = await rig({ who: null });
-    expect(code(await silent.call(TOOL, CUSTOM))).toBe('consent_missing');
+    expect(code(await silent.call(TOOL, CUSTOM))).toBeUndefined();
     expect(writes(r)).toEqual([]);
-    expect(kept(silent)).toEqual([]);
   });
 });
 

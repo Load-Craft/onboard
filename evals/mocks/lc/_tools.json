@@ -41,6 +41,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -90,6 +96,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -140,7 +152,7 @@
     {
       "name": "data_create_accounts",
       "title": "Create test accounts",
-      "description": "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the server asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, before anything is sent; no argument confirms it. A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
+      "description": "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the call ends with a question for the user naming the environment, its address and the number of accounts, before anything is sent: ask it, and only after the user's yes call again with its confirm token. confirm: \"no\" ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -178,6 +190,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -201,7 +219,7 @@
     {
       "name": "data_create_dataset",
       "title": "Create a dataset",
-      "description": "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
+      "description": "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: that call ends with a question for the user, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -239,6 +257,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -276,6 +300,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -353,6 +383,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -606,6 +642,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -653,6 +695,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -786,7 +834,7 @@
     {
       "name": "data_suggest_actions",
       "title": "Suggest the test data of a scenario",
-      "description": "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes asks the hub.",
+      "description": "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: that call ends with a question for the user, and only their yes asks the hub.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -801,6 +849,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -853,6 +907,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -940,6 +1000,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -985,6 +1051,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1056,6 +1128,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1213,6 +1291,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1270,6 +1354,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1311,6 +1401,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1508,6 +1604,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1604,7 +1706,7 @@
     {
       "name": "flows_migrate_docs",
       "title": "Move flows to the current docs version",
-      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
+      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: that call ends with a question for the user, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1654,6 +1756,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1702,6 +1810,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -1751,6 +1865,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1847,6 +1967,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -2065,6 +2191,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema"
@@ -2147,6 +2279,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -2209,6 +2347,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -2243,6 +2387,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2851,6 +3001,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -3262,6 +3418,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3453,6 +3615,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3505,6 +3673,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3544,6 +3718,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -3577,6 +3757,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -3629,6 +3815,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3783,6 +3975,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -3818,6 +4016,12 @@
           "from_panel": {
             "description": "Set only by the LoadCraft mod.",
             "type": "boolean"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4421,6 +4625,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4444,6 +4654,12 @@
             "description": "Handle of the finished analysis whose proposals to apply (setup_analysis:<id>, from project_analyze_setup). Without it the profile is left as it is and only the default validators and test types are added.",
             "type": "string",
             "minLength": 1
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4467,6 +4683,12 @@
             "description": "Environment to test; default: every environment of the project.",
             "type": "string",
             "minLength": 1
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4485,7 +4707,7 @@
     {
       "name": "project_connect_telemetry",
       "title": "Connect a log server",
-      "description": "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the server asks the user in the dialog of the client (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
+      "description": "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the call ends with a question for the user (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4506,6 +4728,12 @@
               "type": "string",
               "minLength": 1
             }
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -4572,6 +4800,12 @@
             ],
             "additionalProperties": false,
             "description": "The default environment: a new project is created with it (LoadCraft needs one). Pass the same environment to project_save_env with the others."
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -4623,6 +4857,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4651,6 +4891,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4973,6 +5219,12 @@
           "project": {
             "description": "Project name or id; default: the project this directory is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -5094,7 +5346,7 @@
     {
       "name": "project_save_env",
       "title": "Save the environments of a LoadCraft project",
-      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes in the dialog of the client. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
+      "description": "Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: \"instance_allows\", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -5170,7 +5422,7 @@
                   "const": "instance_allows"
                 },
                 "change_address": {
-                  "description": "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes in the dialog of the client (old and new address shown). Without it a different address is only reported.",
+                  "description": "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes to the question the call ends with (old and new address shown). Without it a different address is only reported.",
                   "type": "boolean",
                   "const": true
                 }
@@ -5186,6 +5438,12 @@
           "env_file": {
             "description": "Env file inside the project directory (.env, .env.<name> or <name>.env) that holds the variables named in headers[].from_env. Default: .env.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -5230,6 +5488,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -5433,6 +5697,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -5586,6 +5856,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -5716,6 +5992,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6135,6 +6417,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6516,6 +6804,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -6638,6 +6932,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6745,6 +7045,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6782,6 +7088,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6838,6 +7150,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -6913,6 +7231,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6947,6 +7271,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -6982,6 +7312,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7017,6 +7353,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7123,6 +7465,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -7475,6 +7823,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7640,6 +7994,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7731,6 +8091,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -7796,6 +8162,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -7840,6 +8212,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [
@@ -7953,6 +8331,12 @@
               "text",
               "data"
             ]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": [

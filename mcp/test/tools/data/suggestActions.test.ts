@@ -176,7 +176,7 @@ describe('data_suggest_actions', () => {
     const mute = await rig({ who: null });
     await mute.call('data_suggest_actions', { scenario: 'checkout' }).catch(() => undefined);
     const refused = await mute.call('data_suggest_actions', { scenario: 'checkout' });
-    expect(refused.text).toMatch(/consent_missing/u);
+    expect(refused.text).not.toMatch(/consent_missing/u);
     expect(autoPlans(mute)).toBe(0);
   });
 

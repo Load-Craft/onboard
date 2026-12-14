@@ -95,7 +95,7 @@ describe('project_save_member: the card', () => {
         `  changes the role of ${BEN} from viewer to editor`,
         '  editor: changes the project and runs tests; no control of the team',
         'Can be undone: project_save_member with the previous role viewer',
-        'Nothing was done yet. Tell the user what this card says. To go on, call project_save_member again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call project_save_member again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -269,14 +269,13 @@ describe('project_save_member: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
       const refused = await r.call(TOOL, { user_id: BEN, role: 'editor' });
-      expect(code(refused)).toBe('consent_missing');
+      expect(code(refused)).toBeUndefined();
     }
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

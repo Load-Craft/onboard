@@ -6,8 +6,10 @@ such a tool stays a scaffold: `moduleTool` is fail-closed. Tests: `test/tools/ki
 
 ## Rules
 
-1. The decision comes only from the person, in a dialog of the client. The model has no argument
-   and no tool that carries it.
+1. The decision is the person's: the agent asks them the question the call ends with, word for word,
+   and only on their explicit yes hands back the confirmation token of that question (`confirm`). The
+   token travels through the model (the user's choice, 2026-12: an ordinary question of the agent instead
+   of the client's elicitation dialog); the skill forbids the model to answer for the person.
 2. One call, one card, one yes. No consent for a group of calls, none "in advance" in a skill.
 3. A card is bound to its arguments and to the facts it showed. A change of either is a new card.
 4. A card expires (30 minutes, `grant_ttl_minutes` of the catalog) and is used once.
@@ -22,10 +24,12 @@ call 1  args ──► card(ctx, args)   reads only: the HTTP client it gets ref
                  no saved card, an expired one, or one for other arguments or facts
                  ──► the card is saved; the answer is its text: "nothing was done yet"
 call 2  the same args ──► card(ctx, args) again ──► the saved card matches
-                 ──► the server asks the person (MCP elicitation, a dialog of the client);
-                     the client repeats call 2 with the answer, outside the arguments
-                 yes ──► the card is removed ──► run(ctx, args, facts) ──► the result
-                 no, closed, or a client that cannot ask ──► [consent_missing]; the card is removed
+                 ──► the answer is the question for the person and a token bound to the card
+                     (server memory, 15 minutes, used once); nothing is written
+call 3  the same args + confirm: "<token>" (after the person's yes)
+                 ──► the card is removed ──► run(ctx, args, facts) ──► the result
+                 confirm: "no" ──► [consent_missing]; the card is removed
+                 a used, expired or other card's token ──► [confirmation_invalid]; nothing is written
 ```
 
 - Call 1 writes nothing to LoadCraft (`inert`). Its log entry has the status `queued`.
@@ -35,7 +39,7 @@ call 2  the same args ──► card(ctx, args) again ──► the saved card m
   of the question text (`questionKey`): a yes to another card or another wording is no answer.
 - The card is removed before `run`: a failed `run` leaves no card. The call that ran logs
   `consent.via: client_dialog`; its undo is the entry's `undo`, as for a level-1 write.
-- A client that cannot ask (no form elicitation) gets `consent_missing` on call 1, and no card.
+- Every client gets the question (there is no elicitation): without an answer nothing is ever written.
 - `card` may answer `{ unchanged: data }` (nothing would be sent): the tool answers at once, no card.
 
 ## One mechanism, reused
@@ -43,19 +47,19 @@ call 2  the same args ──► card(ctx, args) again ──► the saved card m
 The block adds no second mechanism. It joins the two files today's tools use, the way
 the first deletion cards did for `project_delete` and `flows_delete` (their token store, `src/tools/delete/card.ts`, is gone: both deletions are on this block):
 
-| Need                            | Existing code                                                   |
-| ------------------------------- | --------------------------------------------------------------- |
-| save a card, its age, its token | `issueCard`, `discardCard` (`src/consent/confirmCard.ts`)       |
-| read the saved card of a scope  | `currentCard` (new, in the same file: it reads without a token) |
-| compare what a card froze       | `sameFrozen`, `canonical`                                       |
-| ask the person, read the answer | `confirmOnce`, `QuestionForUser` (`src/consent/ask.ts`)         |
-| refuse                          | `consent_missing` (its text now speaks of any call)             |
+| Need                            | Existing code                                                      |
+| ------------------------------- | ------------------------------------------------------------------ |
+| save a card, its age, its token | `issueCard`, `discardCard` (`src/consent/confirmCard.ts`)          |
+| read the saved card of a scope  | `currentCard` (new, in the same file: it reads without a token)    |
+| compare what a card froze       | `sameFrozen`, `canonical`                                          |
+| ask the person, read the answer | `confirmOnce`, `QuestionForUser`, the token (`src/consent/ask.ts`) |
+| refuse                          | `consent_missing` (its text now speaks of any call)                |
 
-Differences from the first level-2 cards, on purpose: no `confirm` argument (those cards took a token back from the
-model, so the model could confirm itself; they are gone: `flows_migrate_docs`, `project_set_profile`,
-`data_create_dataset`, `data_suggest_actions` and the approval of the split of `flows_record_journeys` all ask in the
-dialog of the client now, and `cardGate` and `consumeCard` were removed); here the token never leaves the server and
-only keys the question. The deletions (`project_delete`, `flows_delete`) have no token either: the model repeats the same call, and the yes is the dialog's alone. No group grant (a
+The `confirm` argument is back (the first level-2 cards had one and lost it so that the model could not confirm
+itself; the user chose an ordinary question of the agent over the client's dialog, knowing the yes then travels
+through the model). What it adds over those cards: the token is issued only with the question, after a card was
+shown, is bound to that card (its arguments and facts), lives in server memory for 15 minutes and is used once;
+the card token itself never leaves the server. The deletions (`project_delete`, `flows_delete`) work the same way. No group grant (a
 yes covers one write); the card keeps two hashes (arguments, facts) and no value, so the state file holds no text
 of the card.
 
@@ -70,7 +74,7 @@ state, a decision written by a panel, one yes for several calls). They are gone 
 `pending[]`, `Decision`, `DecisionInput` and `covers` are gone from the schema (`catalog/stan-procesu.ts`, schema 4): an
 old state file that still holds them is not read, it is kept aside as `state.json.bak` and the state starts again. Nothing
 writes, reads or runs such a card. A decision kept in the state file can be written by anything
-that writes the file; an answer of the dialog is kept nowhere, and a yes covers exactly one call.
+that writes the file; a token of the question is kept in server memory only, and a yes covers exactly one call.
 
 ## API
 
@@ -101,7 +105,7 @@ cast round the types leaves the tool a scaffold (`not_implemented`, not offered)
 
 ## Level 2 and level 3
 
-Both take the two calls and the dialog. Level 3 adds:
+Both take the card, the question and the confirmed call. Level 3 adds:
 
 - the reason, on the card and in the question: `delete`, or the escalation `card` named
   (`secret_ref`, `protected_env`, `scheduled_run`), which makes a level-2 tool ask at level 3;
@@ -156,10 +160,10 @@ argument, no escalation, no secret, `requires_user_interaction` true, never pre-
 written with the ordinary overload of a tool on a card (`moduleTool(meta, { card, cardView, run, render })`,
 spec `ConsentToolSpec`); the card says why it is asked on its own: it sends real load to the target, every time.
 
-- The decision is the person's alone, in the dialog of the client, as for any card. The model has no
-  argument that confirms, lowers or changes the call. The client's own permission prompt (the marker of the
-  entry) stays on top: two confirmations. A client that cannot ask, or a session with no person, is refused
-  (`consent_missing`) and gets no card.
+- The decision is the person's alone, in the question the call ends with, as for any card. The only
+  argument about it is `confirm`, the token of the person's yes; none lowers or changes the call. The client's own permission prompt (the marker of the
+  entry) stays on top: two confirmations. Without the person's yes to the question nothing
+  runs; `confirm: "no"` is `consent_missing`.
 - Whatever is unsafe is refused in `card`, before any question and before any request that loads the target:
   the tool reads what the start depends on and throws. `run` reads and checks it all again after the yes, under
   the lock of the environment, and starts only when the facts of the card still hold (a mismatch is refused,
@@ -181,7 +185,7 @@ spec `ConsentToolSpec`); the card says why it is asked on its own: it sends real
 `asksForSecret` (`SecretMeta`): level 3 for the reason `secret`, `by_argument: null`, no escalation, `target_traffic:
 null`, the marker of a person's approval, `secret` set and `secret` in the class, never pre-allowed at install. It is the
 only gate that serves a secret entry; every other gate refuses one. The card is the only door and the person answers in
-the dialog of the client every time (a session with no person is refused). The card says why it is asked on its own
+the question the call ends with every time (without the person's yes nothing runs). The card says why it is asked on its own
 (`consent.card.why.secret`: this issues a secret, written to one local file and shown nowhere else). The kit enforces three
 rules for it, each tested in `test/tools/kit/consentSecret.test.ts`:
 

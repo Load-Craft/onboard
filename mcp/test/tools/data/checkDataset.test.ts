@@ -668,7 +668,7 @@ describe('data_check_dataset: the card, the decision and the answer', () => {
       expect(kept(r)).toEqual([]);
     }
     const mute = await rig({ who: null });
-    for (let n = 0; n < 2; n += 1) expect(code(await call(mute))).toBe('consent_missing');
+    for (let n = 0; n < 2; n += 1) expect(code(await call(mute))).toBeUndefined();
     expect(probes(mute)).toEqual([]);
   });
 

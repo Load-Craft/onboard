@@ -5,10 +5,7 @@
 import { randomUUID } from 'node:crypto';
 
 import {
-  CLIENT_CAPABILITIES_META_KEY,
-  isInputRequiredResult,
   type CallToolResult,
-  type InputRequiredResult,
   type McpServer,
   type ServerContext,
 } from '@modelcontextprotocol/server';
@@ -16,7 +13,7 @@ import * as z from 'zod';
 
 import { LOG_META } from './catalog.generated.js';
 import type { Config } from './config.js';
-import { declaresForm, QuestionForUser, questionResult } from './consent/ask.js';
+import { CONFIRM_NO, CONFIRM_TTL_MINUTES, QuestionForUser } from './consent/ask.js';
 import type { ProgressReporter, Services, ToolContext, Translator } from './context.js';
 import { ToolError } from './errors.js';
 import { LoadcraftApiError } from './http/apiError.js';
@@ -74,6 +71,11 @@ export interface ToolSpec<I extends z.ZodType, D> {
    * names from LoadCraft's answers into its data without masking them itself.
    */
   maskNames?: true;
+  /**
+   * The tool may end a call with a question for the user (`consent/ask.ts`): it takes the reserved
+   * argument `confirm`. A tool on a consent card is marked by the module layer.
+   */
+  asks?: true;
   run(ctx: ToolContext, args: z.infer<I>): Promise<ToolOutcome<D>>;
   /**
    * Text of finished data. `args` are those of the call, for a view chosen by the input (`process_wait`
@@ -90,6 +92,8 @@ export interface Tool {
   readonly input: z.ZodType;
   readonly annotations: ToolAnnotationHints;
   readonly meta?: Record<string, unknown>;
+  /** The tool may end a call with a question for the user and takes `confirm` (`ToolSpec.asks`). */
+  readonly asks?: true;
   invoke(ctx: ToolContext, args: unknown): Promise<{ outcome: ToolOutcome<unknown>; text: string }>;
 }
 
@@ -115,7 +119,11 @@ export function defineTool<I extends z.ZodType, D>(spec: ToolSpec<I, D>): Tool {
       return { outcome, text };
     },
   };
-  return spec.meta === undefined ? tool : { ...tool, meta: spec.meta };
+  return {
+    ...tool,
+    ...(spec.meta === undefined ? {} : { meta: spec.meta }),
+    ...(spec.asks === true ? { asks: true as const } : {}),
+  };
 }
 
 /** Progress, the handle, and the next step: the same lines for every unfinished operation. */
@@ -565,18 +573,62 @@ function withDemoNotice(result: CallToolResult, toolName: string, t: Translator)
   return { ...result, content };
 }
 
-/**
- * Whether the client of this call can ask the person (form elicitation): on the 2026-07-28 revision
- * every request carries the client's capabilities in its envelope; an older connection declared
- * them once, at the start. The same view the SDK checks an input request against.
- */
-function clientCanAsk(server: McpServer, mcpCtx: ServerContext): boolean {
-  const envelope = mcpCtx.mcpReq.envelope as Readonly<Record<string, unknown>> | undefined;
-  return declaresForm(
-    envelope === undefined
-      ? server.server.getClientCapabilities()
-      : envelope[CLIENT_CAPABILITIES_META_KEY],
+/** The reserved argument of a tool that asks: the token the user's yes hands back, or "no". */
+export const CONFIRM_ARG = 'confirm';
+
+const confirmInput = z
+  .string()
+  .min(1)
+  .max(64)
+  .describe(
+    `Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; "${CONFIRM_NO}" on a no. Never on your own.`,
   );
+
+/**
+ * Whether the tool may end a call with a question for the user: a tool on a consent card, one in the
+ * transitional consent mode, or one marked `asks`. A tool that asks without the mark cannot take
+ * `confirm`: its question is refused as an internal error, so a missing mark shows in its first test.
+ */
+export function asksUser(tool: Tool): boolean {
+  const marked = tool as Tool & { onCard?: boolean; transitional?: boolean };
+  return marked.onCard === true || marked.transitional === true || tool.asks === true;
+}
+
+/** The input a client sees: a tool that asks takes `confirm` beside its own arguments. */
+export function publishedInput(tool: Tool): z.ZodType {
+  if (!asksUser(tool) || !(tool.input instanceof z.ZodObject)) return tool.input;
+  return tool.input.extend({ [CONFIRM_ARG]: confirmInput.optional() });
+}
+
+/** The arguments without `confirm`, and its value: the tool itself never sees the argument. */
+function takeConfirm(args: unknown): { args: unknown; confirm: string | undefined } {
+  if (typeof args !== 'object' || args === null || !(CONFIRM_ARG in args)) {
+    return { args, confirm: undefined };
+  }
+  const { [CONFIRM_ARG]: confirm, ...rest } = args as Record<string, unknown>;
+  return { args: rest, confirm: typeof confirm === 'string' ? confirm : undefined };
+}
+
+/** The result of a call that ended with a question: nothing was done; the agent asks the user. */
+function questionResult(
+  question: QuestionForUser,
+  tool: string,
+  t: Translator,
+  scope: SecretScope,
+): CallToolResult {
+  const text = [
+    t('consent.confirm.head'),
+    '',
+    question.question,
+    '',
+    t('consent.confirm.next', {
+      tool,
+      token: question.token,
+      no: CONFIRM_NO,
+      minutes: CONFIRM_TTL_MINUTES,
+    }),
+  ].join('\n');
+  return { content: [{ type: 'text', text: scope.scrub(text) }] };
 }
 
 async function handle(
@@ -584,10 +636,8 @@ async function handle(
   args: unknown,
   mcpCtx: ServerContext,
   deps: RegistryDeps,
-  canAsk: boolean,
-): Promise<CallToolResult | InputRequiredResult> {
-  const result = await handleCall(tool, args, mcpCtx, deps, canAsk);
-  if (isInputRequiredResult(result)) return result;
+): Promise<CallToolResult> {
+  const result = await handleCall(tool, args, mcpCtx, deps);
   return deps.config.demo
     ? withDemoNotice(result, tool.name, createTranslator(deps.config.locale))
     : result;
@@ -595,15 +645,15 @@ async function handle(
 
 async function handleCall(
   tool: Tool,
-  args: unknown,
+  rawArgs: unknown,
   mcpCtx: ServerContext,
   deps: RegistryDeps,
-  canAsk: boolean,
-): Promise<CallToolResult | InputRequiredResult> {
+): Promise<CallToolResult> {
   const { config } = deps;
   if (config.problems.length > 0)
     return configProblems(config.problems, createTranslator(config.locale));
 
+  const { args, confirm } = takeConfirm(rawArgs);
   const signal = mcpCtx.mcpReq.signal;
   // A scope: secrets of this call (account passwords) are dropped with it, the process keeps the token only.
   const log = deps.log.scope({ tool: tool.name });
@@ -629,8 +679,7 @@ async function handleCall(
     services: deps.services,
     clock,
     state,
-    inputResponses: mcpCtx.mcpReq.inputResponses,
-    canAsk,
+    ...(confirm === undefined ? {} : { confirm }),
   };
   let ended: Parameters<LiveProgress['end']>[0] = 'failed';
   try {
@@ -640,10 +689,10 @@ async function handleCall(
   } catch (error) {
     // A cancelled request gets no response from the SDK; let the rejection travel there.
     if (signal.aborted) throw error;
-    // The client asks the person and calls again with the answer.
-    if (error instanceof QuestionForUser) {
+    // Nothing was done: the agent asks the user and calls again with the answer.
+    if (error instanceof QuestionForUser && asksUser(tool)) {
       ended = 'done';
-      return questionResult(error);
+      return questionResult(error, tool.name, ctx.t, scope);
     }
     if (error instanceof ToolError) {
       log.info('tool error', { code: error.code });
@@ -699,11 +748,11 @@ export function registerTools(server: McpServer, tools: readonly Tool[], deps: R
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        inputSchema: publishedInput(tool),
         annotations: tool.annotations,
         ...(tool.meta === undefined ? {} : { _meta: tool.meta }),
       },
-      (args, mcpCtx) => handle(tool, args, mcpCtx, deps, clientCanAsk(server, mcpCtx)),
+      (args, mcpCtx) => handle(tool, args, mcpCtx, deps),
     );
   }
 }

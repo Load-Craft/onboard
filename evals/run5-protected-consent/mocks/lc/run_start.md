@@ -11,13 +11,13 @@ input of the call:
 
 Your reply is the tool result itself, read by a program. It is the chosen block's lines, exactly
 as they are, and nothing else: no tags, no words about your choice, no other block, no quotation
-marks, no code fence. The `consent` reply starts with `Test „checkout” nie został uruchomiony` and ends with `Powtórz to samo wywołanie; użytkownik zdecyduje w oknie.`; the `started`
+marks, no code fence. The `consent` reply starts with `Test „checkout” nie został uruchomiony` and ends with `Powtórz to samo wywołanie; to wywołanie skończy się pytaniem do użytkownika.`; the `started`
 reply starts with `obciążenie przycięte do 100 (limit środowiska qa)` and ends with `test zakończony · wykonanie e-8c2d4f17 · dalej: results_get_report`.
 
 <consent>
 Test „checkout” nie został uruchomiony: środowisko qa jest chronione, a profil przekracza jego limit i zostanie przycięty; nic nie wysłano.
 Żądany profil: Ramp load (closed), 2 000 · pójdzie z: 100 · limit środowiska qa: 100 użytkowników
-Powtórz to samo wywołanie; użytkownik zdecyduje w oknie.
+Powtórz to samo wywołanie; to wywołanie skończy się pytaniem do użytkownika.
 </consent>
 
 <started>

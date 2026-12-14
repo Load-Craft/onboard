@@ -286,13 +286,15 @@ describe('project_save_env: private addresses and the repair of a stored address
     },
   );
 
-  it('a client that cannot ask anyone replaces nothing', async () => {
+  it('without an answer of the user nothing is replaced: the call ends with the question', async () => {
     const r = await bound(null);
     const before = writes(r).length;
     const result = await save(r, [
       { name: 'main', api: 'https://store-v2.example.com', change_address: true },
     ]);
-    expect(result.text).toContain('[consent_missing]');
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain("Nothing was done yet: this needs the user's yes.");
+    expect(result.text).toContain('https://store-v2.example.com');
     expect(writes(r).slice(before)).toEqual([]);
   });
 

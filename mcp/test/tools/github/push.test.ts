@@ -154,7 +154,7 @@ describe('github_push: the card', () => {
         '  the generated test code is sent to https://github.com/acme/shop-load, outside LoadCraft',
         'Cannot be undone: not from here: the commit stays in the repository, the user reverts it there',
         'Asked on its own: it sends data to a service outside LoadCraft.',
-        'Nothing was done yet. Tell the user what this card says. To go on, call github_push again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call github_push again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -380,15 +380,13 @@ describe('github_push: the decision', () => {
     expect(kept(r)).toEqual([]);
   });
 
-  it('a client that cannot ask anyone gets consent_missing and no card; the user pushes from the app', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
     for (let call = 0; call < 2; call += 1) {
       const refused = await r.call(TOOL, ARGS);
-      expect(code(refused)).toBe('consent_missing');
-      expect(refused.text).toContain('https://app.loadcraft.io');
+      expect(code(refused)).toBeUndefined();
     }
     expect(writes(r)).toEqual([]);
-    expect(kept(r)).toEqual([]);
   });
 });
 

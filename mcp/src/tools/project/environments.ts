@@ -143,7 +143,7 @@ export const environmentInput = strictFields(LIMIT_HINT, {
     .describe(
       'Repair only: the environment exists and its stored API or frontend address is wrong (a ' +
         'project created with an address LoadCraft cannot reach). Replaces the stored address ' +
-        'with the one given here, after the user says yes in the dialog of the client (old and ' +
+        'with the one given here, after the user says yes to the question the call ends with (old and ' +
         'new address shown). Without it a different address is only reported.',
     ),
 });

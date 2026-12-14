@@ -358,10 +358,17 @@ describe('project_connect_telemetry: the person says yes before the source is sa
     },
   );
 
-  it('a client that cannot ask saves nothing: consent_missing', async () => {
+  it('without an answer of the user nothing is saved: the call ends with the question', async () => {
     const r = await rig('en', null);
     const result = await r.call('project_connect_telemetry', { label: 'shop-logs', url: URL_OK });
-    expect(code(result.text)).toBe('consent_missing');
+    expect(result.text).toContain("Nothing was done yet: this needs the user's yes.");
+    expect(stored(r)).toBeUndefined();
+    const no = await r.call('project_connect_telemetry', {
+      label: 'shop-logs',
+      url: URL_OK,
+      confirm: 'no',
+    });
+    expect(code(no.text)).toBe('consent_missing');
     expect(stored(r)).toBeUndefined();
   });
 

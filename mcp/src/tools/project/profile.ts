@@ -1,6 +1,6 @@
 // The profile of a project as the model reads and corrects it: `project_get` shows it, and
-// `project_set_profile` changes chosen fields after the person agreed to a consent card in the dialog
-// of the client (`tools/kit/consent.ts`). A card shows every field with its current and its new value; its
+// `project_set_profile` changes chosen fields after the person agreed to a consent card and the question that
+// follows it (`tools/kit/consent.ts`). A card shows every field with its current and its new value; its
 // facts hold the fields, the values before and after and a digest of the stored profile, so a change of the
 // arguments or of the stored profile is a new card, and a yes covers one write. The write reads the whole profile, changes the fields and sends it back whole, because the backend replaces the stored
 // profile with the one it is sent. The warning `profile_fields_uncertain` (the analysis was unsure

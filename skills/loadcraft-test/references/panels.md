@@ -164,4 +164,13 @@ Every question with fixed options is defined here, once, by id. Other files refe
 - Options: Yes, run on `<environment>` — the capped load shape from `run_start` | No, I will pick another environment — the full load only where there is no cap
 - Recommended: none
 - Multi-select: no
-- After the answer: Yes: repeat the same `run_start` call (the window of the client asks the person) and later say the result does not describe the full load. No: return to `choose-environment`.
+- After the answer: Yes: repeat the same `run_start` call (it ends with the question of `confirm-call`) and later say the result does not describe the full load. No: return to `choose-environment`.
+
+## confirm-call
+- When: any call that ends with "Nothing was done yet: this needs the user's yes" and a `confirm` token: the repeat of a consent card, a fixed header or a changed address (`project_save_env`), accounts on a protected environment (`data_create_accounts`), a log server (`project_connect_telemetry`). Always ask; never answer it yourself, also not after an earlier yes.
+- Header: Confirm
+- Question: the question of the result, word for word (in the user's language when the result is in theirs)
+- Options: Yes — do exactly this | No — nothing is done
+- Recommended: none
+- Multi-select: no
+- After the answer: Yes: call the same tool again with the same arguments and `confirm` set to the token of the result. No: call it with `confirm: "no"` or not at all, and ask the user what to change. A custom answer is not a yes. A new question (other arguments, `[confirmation_invalid]`) is asked again.

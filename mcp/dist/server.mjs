@@ -41,9 +41,9 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
-// node_modules/ws/lib/constants.js
+// ../../../../mcp/node_modules/ws/lib/constants.js
 var require_constants = __commonJS({
-  "node_modules/ws/lib/constants.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/constants.js"(exports, module) {
     "use strict";
     var BINARY_TYPES = ["nodebuffer", "arraybuffer", "fragments"];
     var hasBlob = typeof Blob !== "undefined";
@@ -64,9 +64,9 @@ var require_constants = __commonJS({
   }
 });
 
-// node_modules/ws/lib/buffer-util.js
+// ../../../../mcp/node_modules/ws/lib/buffer-util.js
 var require_buffer_util = __commonJS({
-  "node_modules/ws/lib/buffer-util.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/buffer-util.js"(exports, module) {
     "use strict";
     var { websocketMask, websocketUnmask } = __require("http");
     var { EMPTY_BUFFER } = require_constants();
@@ -149,9 +149,9 @@ var require_buffer_util = __commonJS({
   }
 });
 
-// node_modules/ws/lib/limiter.js
+// ../../../../mcp/node_modules/ws/lib/limiter.js
 var require_limiter = __commonJS({
-  "node_modules/ws/lib/limiter.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/limiter.js"(exports, module) {
     "use strict";
     var kDone = /* @__PURE__ */ Symbol("kDone");
     var kRun = /* @__PURE__ */ Symbol("kRun");
@@ -199,9 +199,9 @@ var require_limiter = __commonJS({
   }
 });
 
-// node_modules/ws/lib/permessage-deflate.js
+// ../../../../mcp/node_modules/ws/lib/permessage-deflate.js
 var require_permessage_deflate = __commonJS({
-  "node_modules/ws/lib/permessage-deflate.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/permessage-deflate.js"(exports, module) {
     "use strict";
     var zlib = __require("zlib");
     var bufferUtil = require_buffer_util();
@@ -582,9 +582,9 @@ var require_permessage_deflate = __commonJS({
   }
 });
 
-// node_modules/ws/lib/validation.js
+// ../../../../mcp/node_modules/ws/lib/validation.js
 var require_validation2 = __commonJS({
-  "node_modules/ws/lib/validation.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/validation.js"(exports, module) {
     "use strict";
     var { isUtf8 } = __require("buffer");
     var { hasBlob } = require_constants();
@@ -783,9 +783,9 @@ var require_validation2 = __commonJS({
   }
 });
 
-// node_modules/ws/lib/receiver.js
+// ../../../../mcp/node_modules/ws/lib/receiver.js
 var require_receiver = __commonJS({
-  "node_modules/ws/lib/receiver.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/receiver.js"(exports, module) {
     "use strict";
     var { Writable } = __require("stream");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -1407,9 +1407,9 @@ var require_receiver = __commonJS({
   }
 });
 
-// node_modules/ws/lib/sender.js
+// ../../../../mcp/node_modules/ws/lib/sender.js
 var require_sender = __commonJS({
-  "node_modules/ws/lib/sender.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/sender.js"(exports, module) {
     "use strict";
     var { Duplex } = __require("stream");
     var { randomFillSync } = __require("crypto");
@@ -1903,9 +1903,9 @@ var require_sender = __commonJS({
   }
 });
 
-// node_modules/ws/lib/event-target.js
+// ../../../../mcp/node_modules/ws/lib/event-target.js
 var require_event_target = __commonJS({
-  "node_modules/ws/lib/event-target.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/event-target.js"(exports, module) {
     "use strict";
     var { kForOnEventAttribute, kListener } = require_constants();
     var kCode = /* @__PURE__ */ Symbol("kCode");
@@ -2132,9 +2132,9 @@ var require_event_target = __commonJS({
   }
 });
 
-// node_modules/ws/lib/extension.js
+// ../../../../mcp/node_modules/ws/lib/extension.js
 var require_extension = __commonJS({
-  "node_modules/ws/lib/extension.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/extension.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
     function push(dest, name2, elem) {
@@ -2285,9 +2285,9 @@ var require_extension = __commonJS({
   }
 });
 
-// node_modules/ws/lib/websocket.js
+// ../../../../mcp/node_modules/ws/lib/websocket.js
 var require_websocket = __commonJS({
-  "node_modules/ws/lib/websocket.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/websocket.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var https = __require("https");
@@ -2295,7 +2295,7 @@ var require_websocket = __commonJS({
     var net = __require("net");
     var querystring = __require("querystring");
     var tls = __require("tls");
-    var { randomBytes: randomBytes13, createHash: createHash21 } = __require("crypto");
+    var { randomBytes: randomBytes14, createHash: createHash21 } = __require("crypto");
     var { Duplex, Readable } = __require("stream");
     var { URL: URL2 } = __require("url");
     var PerMessageDeflate2 = require_permessage_deflate();
@@ -2849,7 +2849,7 @@ var require_websocket = __commonJS({
         }
       }
       const defaultPort = isSecure ? 443 : 80;
-      const key2 = randomBytes13(16).toString("base64");
+      const key2 = randomBytes14(16).toString("base64");
       const request = isSecure ? https.request : http.request;
       const protocolSet = /* @__PURE__ */ new Set();
       let perMessageDeflate;
@@ -3221,9 +3221,9 @@ var require_websocket = __commonJS({
   }
 });
 
-// node_modules/ws/lib/stream.js
+// ../../../../mcp/node_modules/ws/lib/stream.js
 var require_stream = __commonJS({
-  "node_modules/ws/lib/stream.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/stream.js"(exports, module) {
     "use strict";
     var WebSocket2 = require_websocket();
     var { Duplex } = __require("stream");
@@ -3319,9 +3319,9 @@ var require_stream = __commonJS({
   }
 });
 
-// node_modules/ws/lib/subprotocol.js
+// ../../../../mcp/node_modules/ws/lib/subprotocol.js
 var require_subprotocol = __commonJS({
-  "node_modules/ws/lib/subprotocol.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/subprotocol.js"(exports, module) {
     "use strict";
     var { tokenChars } = require_validation2();
     function parse2(header2) {
@@ -3364,9 +3364,9 @@ var require_subprotocol = __commonJS({
   }
 });
 
-// node_modules/ws/lib/websocket-server.js
+// ../../../../mcp/node_modules/ws/lib/websocket-server.js
 var require_websocket_server = __commonJS({
-  "node_modules/ws/lib/websocket-server.js"(exports, module) {
+  "../../../../mcp/node_modules/ws/lib/websocket-server.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events");
     var http = __require("http");
@@ -3772,7 +3772,7 @@ var require_websocket_server = __commonJS({
 import { realpathSync as realpathSync3 } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-// node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
 var __create2 = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc2 = Object.getOwnPropertyDescriptor;
@@ -3812,7 +3812,7 @@ var __toESM2 = (mod, isNodeMode, target) => (target = mod != null ? __create2(__
   enumerable: true
 }) : target, mod));
 
-// node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
 var DRAFT_2020_12_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2020-12/schema", "http://json-schema.org/draft/2020-12/schema"]);
 var DRAFT_2019_09_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2019-09/schema", "http://json-schema.org/draft/2019-09/schema"]);
 var DRAFT_07_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft-07/schema", "http://json-schema.org/draft-07/schema"]);
@@ -3829,7 +3829,7 @@ function declaredDialect(schema, remedy) {
   throw new Error(`JSON Schema declares an unsupported dialect ("$schema": "${schema.$schema.slice(0, 200)}"). The default validator supports JSON Schema 2020-12, 2019-09, draft-07, and draft-06; ${remedy}`);
 }
 
-// node_modules/zod/v4/core/util.js
+// ../../../../mcp/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -4685,7 +4685,7 @@ function constantCatch(value2) {
   return fn;
 }
 
-// node_modules/zod/v4/core/core.js
+// ../../../../mcp/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -4806,7 +4806,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/errors.js
+// ../../../../mcp/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -4921,7 +4921,7 @@ function formatError(error2, mapper = (issue2) => issue2.message) {
   return fieldErrors;
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../../../../mcp/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -5069,7 +5069,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value2, _ctx) => {
   return _safeParseAsync(_Err)(schema, value2, _ctx);
 };
 
-// node_modules/zod/v4/core/regexes.js
+// ../../../../mcp/node_modules/zod/v4/core/regexes.js
 var cuid = /^[cC][0-9a-z]{6,}$/;
 var cuid2 = /^[0-9a-z]+$/;
 var ulid = /^[0-7][0-9A-HJKMNP-TV-Za-hjkmnp-tv-z]{25}$/;
@@ -5129,7 +5129,7 @@ var _null = /^null$/i;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 
-// node_modules/zod/v4/core/checks.js
+// ../../../../mcp/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -5449,7 +5449,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../../../../mcp/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -5490,14 +5490,14 @@ ${content2.join("\n")}
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../../../../mcp/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../../../../mcp/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -7229,7 +7229,7 @@ function handleRefineResult(result, payload, input26, inst) {
   }
 }
 
-// node_modules/zod/v4/core/memoizer.js
+// ../../../../mcp/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -7503,7 +7503,7 @@ function isBackEdge(ctx, value2) {
   return backEdges !== void 0 && isRef(value2) && backEdges.has(value2);
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../../../../mcp/node_modules/zod/v4/locales/en.js
 var error = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -7628,7 +7628,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../../../../mcp/node_modules/zod/v4/core/registries.js
 var _a2;
 var $ZodRegistry = class {
   constructor() {
@@ -7676,7 +7676,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/api.js
+// ../../../../mcp/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -8241,7 +8241,7 @@ function _check(fn, params) {
   return ch;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../../../../mcp/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key2 of Reflect.ownKeys(source)) {
@@ -8771,7 +8771,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../../../../mcp/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key2, value2) => {
   if (agg[key2] === void 0 || value2 > agg[key2])
     agg[key2] = value2;
@@ -9323,13 +9323,13 @@ var recordProcessor = (schema, ctx, _json, params) => {
         ...params,
         path: [...params.path, "propertyNames"]
       });
-      let pending = pendingRecords.get(ctx);
-      if (!pending) {
-        pending = [];
-        pendingRecords.set(ctx, pending);
+      let pending2 = pendingRecords.get(ctx);
+      if (!pending2) {
+        pending2 = [];
+        pendingRecords.set(ctx, pending2);
         ctx.deferred.push(() => rewriteKeyNames(ctx));
       }
-      pending.push(schema);
+      pending2.push(schema);
     }
     json2.additionalProperties = processSchema(def.valueType, ctx, {
       ...params,
@@ -9519,7 +9519,7 @@ function toJSONSchema(input26, params) {
   return finalize(ctx, input26);
 }
 
-// node_modules/zod/v4/classic/errors.js
+// ../../../../mcp/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key2, make) {
   Object.defineProperty(proto, key2, {
@@ -9564,7 +9564,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../../../../mcp/node_modules/zod/v4/classic/parse.js
 var parse = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -9578,7 +9578,7 @@ var safeDecode = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../../../../mcp/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -10632,7 +10632,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/compat.js
+// ../../../../mcp/node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -10650,7 +10650,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// node_modules/zod/v4/classic/iso.js
+// ../../../../mcp/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -10675,7 +10675,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/coerce.js
+// ../../../../mcp/node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint2,
@@ -10700,7 +10700,7 @@ function date3(params) {
   return _coercedDate(ZodDate, params);
 }
 
-// node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var SUPPORTED_PROTOCOL_VERSIONS = [
   LATEST_PROTOCOL_VERSION,
@@ -11489,7 +11489,7 @@ var ServerResultSchema = union([
   SubscriptionsListenResultSchema
 ]);
 
-// node_modules/@modelcontextprotocol/core/dist/auth-UMQCo-ad.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/core/dist/auth-UMQCo-ad.mjs
 var SafeUrlSchema = url().superRefine((val, ctx) => {
   if (!URL.canParse(val)) {
     ctx.addIssue({
@@ -11643,7 +11643,7 @@ var OAuthTokenRevocationRequestSchema = object({
   token_type_hint: string2().optional()
 }).strip();
 
-// node_modules/@modelcontextprotocol/server/dist/src-DdvbAHrR.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/src-DdvbAHrR.mjs
 var BRANDS = /* @__PURE__ */ Symbol.for("mcp.sdk.errorBrands");
 function stampErrorBrands(instance, ctor) {
   const brands = /* @__PURE__ */ new Set();
@@ -15075,29 +15075,6 @@ var inputRequired = Object.assign(buildInputRequired, {
     return { method: "roots/list" };
   }
 });
-function inputResponse(responses, key2) {
-  if (responses === void 0 || typeof responses !== "object" || responses === null) return { kind: "missing" };
-  const entry = responses[key2];
-  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return { kind: "missing" };
-  const candidate = entry;
-  if (candidate["action"] === "accept" || candidate["action"] === "decline" || candidate["action"] === "cancel") {
-    const content2 = candidate["content"];
-    return {
-      kind: "elicit",
-      action: candidate["action"],
-      ...content2 !== null && typeof content2 === "object" && !Array.isArray(content2) && { content: content2 }
-    };
-  }
-  if (Array.isArray(candidate["roots"])) return {
-    kind: "roots",
-    roots: candidate["roots"]
-  };
-  if (typeof candidate["role"] === "string" && candidate["content"] !== void 0) return {
-    kind: "sampling",
-    result: candidate
-  };
-  return { kind: "missing" };
-}
 var REQUEST_STATE_ONLY_LEG_PACING_MS = 250;
 function inputRequiredRoundsExceededMessage(method, maxRounds) {
   return `Multi-round-trip request '${method}' still required input after ${maxRounds} rounds (inputRequired.maxRounds)`;
@@ -16337,7 +16314,7 @@ function normalizeRawShapeSchema(schema) {
   return schema;
 }
 
-// node_modules/@modelcontextprotocol/server/dist/ajvProvider-DyjnscPj.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/ajvProvider-DyjnscPj.mjs
 var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -23700,10 +23677,10 @@ var AjvJsonSchemaValidator = class {
 };
 var Ajv = import_ajv.Ajv;
 
-// node_modules/@modelcontextprotocol/server/dist/shimsNode.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/shimsNode.mjs
 import process2 from "node:process";
 
-// node_modules/@modelcontextprotocol/server/dist/mcp-oHn3ureC.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/mcp-oHn3ureC.mjs
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
@@ -25368,7 +25345,7 @@ function unwrapOptionalSchema(schema) {
   return schema.def?.innerType ?? schema;
 }
 
-// node_modules/@modelcontextprotocol/server/dist/listenRouter-Bartj63y.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/listenRouter-Bartj63y.mjs
 function listenFilterAccepts(filter, event) {
   switch (event.kind) {
     case "tools_list_changed":
@@ -25554,10 +25531,10 @@ function notificationToServerEvent(method, uri) {
   }
 }
 
-// node_modules/@modelcontextprotocol/server/dist/index.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/index.mjs
 var DEFAULT_MAX_REQUEST_BODY_SIZE = 4 * 1024 * 1024;
 
-// node_modules/@modelcontextprotocol/server/dist/stdio.mjs
+// ../../../../mcp/node_modules/@modelcontextprotocol/server/dist/stdio.mjs
 var swallowsErrorsAfterClose = /* @__PURE__ */ Symbol("swallowsErrorsAfterClose");
 var StdioServerTransport = class {
   _readBuffer;
@@ -25713,7 +25690,7 @@ var StdioConnectionChannel = class {
         resolve5(true);
       };
       const timer = setTimeout(() => {
-        this._drainWaiters = this._drainWaiters.filter((pending) => pending !== waiter);
+        this._drainWaiters = this._drainWaiters.filter((pending2) => pending2 !== waiter);
         resolve5(false);
       }, timeoutMs);
       this._drainWaiters.push(waiter);
@@ -26055,7 +26032,7 @@ function toError(value2) {
   return value2 instanceof Error ? value2 : new Error(String(value2));
 }
 
-// node_modules/ws/wrapper.mjs
+// ../../../../mcp/node_modules/ws/wrapper.mjs
 var import_stream = __toESM(require_stream(), 1);
 var import_extension = __toESM(require_extension(), 1);
 var import_permessage_deflate = __toESM(require_permessage_deflate(), 1);
@@ -28612,7 +28589,7 @@ async function startDemo(config2, env, options3 = {}) {
   };
 }
 
-// node_modules/openapi-fetch/dist/index.mjs
+// ../../../../mcp/node_modules/openapi-fetch/dist/index.mjs
 var PATH_PARAM_RE = /\{[^{}]+\}/g;
 var supportsRequestInitExt = () => {
   return typeof process === "object" && Number.parseInt(process?.versions?.node?.substring(0, 2)) >= 18 && process.versions.undici;
@@ -33445,51 +33422,68 @@ var CURRENT_KIND = {
 };
 
 // src/consent/ask.ts
-import { createHash } from "node:crypto";
-var confirmation = object({
-  confirm: boolean2().describe("Tick to confirm; leave it to refuse.")
-});
+import { createHash, createHmac, randomBytes } from "node:crypto";
+var CONFIRM_TTL_MINUTES = 15;
+var CONFIRM_NO = "no";
+var TOKENS_KEPT = 200;
+var SECRET = randomBytes(32);
+var pending = /* @__PURE__ */ new Map();
+function issueConfirmation(ctx, key2) {
+  const expiresAt = ctx.clock.now() + CONFIRM_TTL_MINUTES * 6e4;
+  const nonce = randomBytes(8).toString("hex");
+  const token = createHmac("sha256", SECRET).update(`${key2}\0${expiresAt}\0${nonce}`).digest("hex").slice(0, 24);
+  pending.set(token, { key: key2, expiresAt });
+  while (pending.size > TOKENS_KEPT) {
+    const oldest = pending.keys().next().value;
+    if (oldest === void 0) break;
+    pending.delete(oldest);
+  }
+  return token;
+}
 function answerOf(ctx, key2) {
-  const view = inputResponse(ctx.inputResponses, key2);
-  if (view.kind === "missing") return "unasked";
-  if (view.kind !== "elicit" || view.action !== "accept") return "no";
-  const content2 = confirmation.safeParse(view.content);
-  return content2.success && content2.data.confirm ? "yes" : "no";
+  const given = ctx.confirm;
+  if (given === void 0) return "unasked";
+  if (given.trim().toLowerCase() === CONFIRM_NO) return "no";
+  const found = pending.get(given);
+  if (found === void 0 || found.key !== key2) return "invalid";
+  if (ctx.clock.now() > found.expiresAt) {
+    pending.delete(given);
+    return "invalid";
+  }
+  return "yes";
+}
+function consume(token) {
+  pending.delete(token);
 }
 var QuestionForUser = class extends Error {
-  name = "QuestionForUser";
-  requests;
-  constructor(key2, message2) {
+  constructor(key2, question, token) {
     super(key2);
-    this.requests = {
-      [key2]: inputRequired.elicit({ message: message2, requestedSchema: confirmation })
-    };
+    this.key = key2;
+    this.question = question;
+    this.token = token;
   }
+  key;
+  question;
+  token;
+  name = "QuestionForUser";
 };
-function askUser(ctx, key2, message2, refusal2) {
-  if (ctx.canAsk !== true) throw refusal2;
-  throw new QuestionForUser(key2, message2);
+function askUser(ctx, key2, message2) {
+  throw new QuestionForUser(key2, message2, issueConfirmation(ctx, key2));
 }
-function declaresForm(capabilities) {
-  if (typeof capabilities !== "object" || capabilities === null) return false;
-  const elicitation = capabilities.elicitation;
-  if (typeof elicitation !== "object" || elicitation === null) return false;
-  const modes = Object.keys(elicitation);
-  return modes.length === 0 || modes.includes("form");
-}
-function questionResult(question) {
-  return inputRequired({ inputRequests: question.requests });
-}
-function questionKey(id, message2) {
-  const digest3 = createHash("sha256").update(message2).digest("hex").slice(0, 16);
+function questionKey(id, binding) {
+  const digest3 = createHash("sha256").update(binding).digest("hex").slice(0, 16);
   return `confirm:${createHash("sha256").update(id).digest("hex").slice(0, 16)}:${digest3}`;
 }
-function confirmOnce(ctx, id, message2, refusal2) {
-  const key2 = questionKey(id, message2);
+function confirmOnce(ctx, id, message2, refusal2, binding = message2) {
+  const key2 = questionKey(id, binding);
   const answer = answerOf(ctx, key2);
-  if (answer === "yes") return;
+  if (answer === "yes") {
+    consume(ctx.confirm ?? "");
+    return;
+  }
   if (answer === "no") throw refusal2;
-  askUser(ctx, key2, message2, refusal2);
+  if (answer === "invalid") throw new ToolError("confirmation_invalid");
+  askUser(ctx, key2, message2);
 }
 
 // src/workspace/processState.ts
@@ -34754,7 +34748,7 @@ function createProgress(req, clock2) {
   let lastProgress = 0;
   let lastSentAt;
   let last;
-  let pending;
+  let pending2;
   let flushScheduled = false;
   let epoch = 0;
   function wait2(ms2, then) {
@@ -34794,8 +34788,8 @@ function createProgress(req, clock2) {
   }
   function flush() {
     flushScheduled = false;
-    const item = pending;
-    pending = void 0;
+    const item = pending2;
+    pending2 = void 0;
     if (item !== void 0) send(item);
   }
   return {
@@ -34807,7 +34801,7 @@ function createProgress(req, clock2) {
         send(item);
         return;
       }
-      pending = item;
+      pending2 = item;
       if (!flushScheduled) {
         flushScheduled = true;
         wait2(due, flush);
@@ -34815,7 +34809,7 @@ function createProgress(req, clock2) {
     },
     stop() {
       stopped = true;
-      pending = void 0;
+      pending2 = void 0;
       waits.abort();
     }
   };
@@ -35748,8 +35742,8 @@ var deletionEn = {
   "delete.done.irreversible": "this cannot be undone",
   "error.delete_busy.message": "Nothing was deleted: {operation} is still running on {target}.",
   "error.delete_busy.hint": "Follow it with process_wait or stop it with process_cancel, then ask for the deletion again.",
-  "error.consent_missing.message": "Nothing was done: the user did not say yes in the dialog the client showed for this call (declined, closed, or no dialog could be shown).",
-  "error.consent_missing.hint": "Do not repeat the call on your own; ask the user what they want. Where no dialog can be shown (claude -p) the user does it in the LoadCraft app: {link}",
+  "error.consent_missing.message": "Nothing was done: the user did not say yes to the question for this call.",
+  "error.consent_missing.hint": "Do not repeat the call on your own; ask the user what they want. Without a user to ask (claude -p) the user does it in the LoadCraft app: {link}",
   "error.run_not_finished.message": "Nothing was deleted: a browser walk of this project is still working (walking, walking a path again, or closing its review).",
   "error.run_not_finished.hint": "Ask for the deletion again once that walk is done.",
   "delete.done.unbindFailed": "the deletion is done, but this repository could not be unbound: remove loadcraft/project.json by hand, or bind it to another project with project_create; do not repeat the deletion",
@@ -35800,8 +35794,8 @@ var deletionPl = {
   "delete.done.irreversible": "tego nie da si\u0119 cofn\u0105\u0107",
   "error.delete_busy.message": "Nic nie usuni\u0119to: na {target} trwa jeszcze {operation}.",
   "error.delete_busy.hint": "Poczekaj na koniec przez process_wait albo zatrzymaj przez process_cancel, potem popro\u015B o usuni\u0119cie jeszcze raz.",
-  "error.consent_missing.message": "Nic nie zrobiono: u\u017Cytkownik nie powiedzia\u0142 \u201Etak\u201D w oknie, kt\xF3re klient pokaza\u0142 dla tego wywo\u0142ania (odm\xF3wi\u0142, zamkn\u0105\u0142 je albo okna nie da\u0142o si\u0119 pokaza\u0107).",
-  "error.consent_missing.hint": "Nie powtarzaj wywo\u0142ania sam; zapytaj u\u017Cytkownika, czego chce. Gdzie okna nie da si\u0119 pokaza\u0107 (claude -p), u\u017Cytkownik robi to w aplikacji LoadCraft: {link}",
+  "error.consent_missing.message": "Nic nie zrobiono: u\u017Cytkownik nie powiedzia\u0142 \u201Etak\u201D na pytanie o to wywo\u0142anie.",
+  "error.consent_missing.hint": "Nie powtarzaj wywo\u0142ania sam; zapytaj u\u017Cytkownika, czego chce. Bez u\u017Cytkownika do zapytania (claude -p) robi to on sam w aplikacji LoadCraft: {link}",
   "error.run_not_finished.message": "Nic nie usuni\u0119to: przebieg w przegl\u0105darce w tym projekcie jeszcze pracuje (przechodzi \u015Bcie\u017Ck\u0119, przechodzi j\u0105 ponownie albo zamyka przegl\u0105d).",
   "error.run_not_finished.hint": "Popro\u015B o usuni\u0119cie jeszcze raz, gdy ten przebieg si\u0119 sko\u0144czy.",
   "delete.done.unbindFailed": "usuni\u0119cie si\u0119 uda\u0142o, ale nie uda\u0142o si\u0119 odpi\u0105\u0107 tego repozytorium: usu\u0144 loadcraft/project.json r\u0119cznie albo przypnij je do innego projektu przez project_create; nie powtarzaj usuni\u0119cia",
@@ -35826,8 +35820,12 @@ var consentEn = {
   "consent.card.why.scheduled_run": "Asked on its own: the saved run has a schedule, so its next start uses this change without another question.",
   "consent.card.renewed.expired": "The earlier card expired: this is a new one.",
   "consent.card.renewed.changed": "The arguments or the facts differ from the earlier card: this is a new one.",
-  "consent.card.next": "Nothing was done yet. Tell the user what this card says. To go on, call {tool} again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for {minutes} min.",
-  "consent.question.tick": "Tick the box to confirm. Anything else changes nothing."
+  "consent.card.next": "Nothing was done yet. Tell the user what this card says. To go on, call {tool} again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for {minutes} min.",
+  "consent.question.tick": "Answer yes to confirm. Anything else changes nothing.",
+  "consent.confirm.head": "Nothing was done yet: this needs the user's yes. Ask the user this question with your question tool (options yes / no), word for word:",
+  "consent.confirm.next": 'Only on an explicit yes from the user call {tool} again with the same arguments and confirm: "{token}". On a no call it with confirm: "{no}" or not at all. Never answer for the user. The token confirms only this exact call and is valid for {minutes} min.',
+  "error.confirmation_invalid.message": "Nothing was done: the confirmation does not confirm this call (it was used already, expired, or was given for other arguments).",
+  "error.confirmation_invalid.hint": "Call again without confirm to get the question for these arguments, and ask the user again; never reuse a token."
 };
 var consentPl = {
   "consent.card.header": "Potrzebna zgoda (poziom {level}) \xB7 {title}",
@@ -35845,8 +35843,12 @@ var consentPl = {
   "consent.card.why.scheduled_run": "Pytane osobno: zapisany przebieg ma harmonogram, wi\u0119c nast\u0119pny start u\u017Cyje tej zmiany bez kolejnego pytania.",
   "consent.card.renewed.expired": "Poprzednia karta wygas\u0142a: to jest nowa.",
   "consent.card.renewed.changed": "Argumenty albo fakty r\xF3\u017Cni\u0105 si\u0119 od poprzedniej karty: to jest nowa.",
-  "consent.card.next": "Nic jeszcze nie zrobiono. Powiedz u\u017Cytkownikowi, co jest na tej karcie. \u017Beby i\u015B\u0107 dalej, wywo\u0142aj {tool} jeszcze raz z tymi samymi argumentami: u\u017Cytkownik dostanie wtedy okno z pro\u015Bb\u0105 o potwierdzenie i dopiero jego \u201Etak\u201D w tym oknie uruchomi wywo\u0142anie. Karta jest wa\u017Cna {minutes} min.",
-  "consent.question.tick": "Zaznacz pole, \u017Ceby potwierdzi\u0107. Ka\u017Cda inna odpowied\u017A niczego nie zmienia."
+  "consent.card.next": "Nic jeszcze nie zrobiono. Powiedz u\u017Cytkownikowi, co jest na tej karcie. \u017Beby i\u015B\u0107 dalej, wywo\u0142aj {tool} jeszcze raz z tymi samymi argumentami: to wywo\u0142anie zwr\xF3ci pytanie do u\u017Cytkownika i dopiero jego \u201Etak\u201D je uruchomi. Karta jest wa\u017Cna {minutes} min.",
+  "consent.question.tick": "Odpowiedz \u201Etak\u201D, \u017Ceby potwierdzi\u0107. Ka\u017Cda inna odpowied\u017A niczego nie zmienia.",
+  "consent.confirm.head": "Nic jeszcze nie zrobiono: potrzebne jest \u201Etak\u201D u\u017Cytkownika. Zadaj mu to pytanie swoim narz\u0119dziem do pyta\u0144 (opcje tak / nie), dos\u0142ownie:",
+  "consent.confirm.next": 'Dopiero po wyra\u017Anym \u201Etak\u201D u\u017Cytkownika wywo\u0142aj {tool} jeszcze raz z tymi samymi argumentami i confirm: "{token}". Przy \u201Enie\u201D wywo\u0142aj z confirm: "{no}" albo wcale. Nigdy nie odpowiadaj za u\u017Cytkownika. Token potwierdza tylko to jedno wywo\u0142anie i jest wa\u017Cny {minutes} min.',
+  "error.confirmation_invalid.message": "Nic nie zrobiono: potwierdzenie nie dotyczy tego wywo\u0142ania (zosta\u0142o ju\u017C u\u017Cyte, wygas\u0142o albo by\u0142o dla innych argument\xF3w).",
+  "error.confirmation_invalid.hint": "Wywo\u0142aj jeszcze raz bez confirm, \u017Ceby dosta\u0107 pytanie dla tych argument\xF3w, i zapytaj u\u017Cytkownika ponownie; nigdy nie u\u017Cywaj tokenu drugi raz."
 };
 
 // src/render/i18n/failures.ts
@@ -36318,9 +36320,9 @@ var en = {
   "error.protected_environment_requires_confirmation.message": "The server asked for consent to create accounts on the protected environment {environment}, although the plugin sent it. This is unexpected; nothing was created.",
   "error.protected_environment_requires_confirmation.hint": "Do not retry. Tell the user what happened and check that the environment and the plugin version are the ones intended.",
   "error.provision_environment_changed.message": "The environment {environment} is protected now, but it was not when this call read it, so the user was not asked: LoadCraft refused the accounts and nothing more was sent.",
-  "error.provision_environment_changed.hint": "Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and asks the user in the dialog of the client.",
+  "error.provision_environment_changed.hint": "Do not repeat the call on your own. Tell the user the environment changed; a new call of data_create_accounts reads it again and ends with a question for the user.",
   "error.protected_environment_requires_acknowledgement.message": "This environment is protected: a run needs the explicit consent of the user.",
-  "error.protected_environment_requires_acknowledgement.hint": "Ask the user whether to run against this environment; repeat the same call and the user decides in the dialog.",
+  "error.protected_environment_requires_acknowledgement.hint": "Ask the user whether to run against this environment; repeat the same call and the user decides on the question it ends with.",
   "error.workload_exceeds_environment_caps.message": 'The environment limits do not allow this load. Backend said: "{detail}"',
   "error.workload_exceeds_environment_caps.hint": "The limits of the environment do not fit this profile or composition. Change the profile (run_plan) or the environment; do not repeat the same call.",
   "error.spike_exceeds_environment_caps.message": 'The environment limits do not allow a spike. Backend said: "{detail}"',
@@ -36834,7 +36836,7 @@ var en = {
   "initProject.connection.next": "\u2192 LoadCraft could not reach the address above: check it with the user and correct it (a blocked address is a private one, which LoadCraft cannot reach), then correct it in the environment settings in LoadCraft (project_save_env adds environments, it never changes the address of one) and call project_check_env again; run no test and create no accounts on that environment until it answers.",
   "initProject.status.other": "{status}",
   "initProject.env.addressChanged": "{name}: {field} changed to {address}",
-  "initProject.env.addressDiffers": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms in a dialog)",
+  "initProject.env.addressDiffers": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged; only if the stored one is wrong, repeat with change_address: true on it (the user confirms the question it ends with)",
   "initProject.env.differs": "warning: environment {name} has another {field} than requested: {current} (requested {requested}) \u2014 unchanged",
   "project_connect_telemetry.question": 'Connect a log server to the diagnosis of project "{project}"? LoadCraft will call it during the analysis of each test, and what it answers goes into the diagnosis.',
   "project_connect_telemetry.question.server": 'server: {origin} ("{label}")',
@@ -37814,9 +37816,9 @@ var pl = {
   "error.protected_environment_requires_confirmation.message": "Serwer za\u017C\u0105da\u0142 zgody na za\u0142o\u017Cenie kont na chronionym \u015Brodowisku {environment}, cho\u0107 wtyczka j\u0105 wys\u0142a\u0142a. To nieoczekiwane; nic nie zosta\u0142o za\u0142o\u017Cone.",
   "error.protected_environment_requires_confirmation.hint": "Nie ponawiaj wywo\u0142ania. Opisz u\u017Cytkownikowi, co si\u0119 sta\u0142o, i sprawd\u017A, czy \u015Brodowisko i wersja wtyczki s\u0105 w\u0142a\u015Bciwe.",
   "error.provision_environment_changed.message": "\u015Arodowisko {environment} jest teraz chronione, a nie by\u0142o, gdy to wywo\u0142anie je odczyta\u0142o, wi\u0119c u\u017Cytkownik nie zosta\u0142 zapytany: LoadCraft odm\xF3wi\u0142 za\u0142o\u017Cenia kont i nic wi\u0119cej nie wys\u0142ano.",
-  "error.provision_environment_changed.hint": "Nie powtarzaj wywo\u0142ania sam. Powiedz u\u017Cytkownikowi, \u017Ce \u015Brodowisko si\u0119 zmieni\u0142o; nowe wywo\u0142anie data_create_accounts odczyta je jeszcze raz i zapyta u\u017Cytkownika w oknie klienta.",
+  "error.provision_environment_changed.hint": "Nie powtarzaj wywo\u0142ania sam. Powiedz u\u017Cytkownikowi, \u017Ce \u015Brodowisko si\u0119 zmieni\u0142o; nowe wywo\u0142anie data_create_accounts odczyta je jeszcze raz i sko\u0144czy si\u0119 pytaniem do u\u017Cytkownika.",
   "error.protected_environment_requires_acknowledgement.message": "To \u015Brodowisko jest chronione: uruchomienie wymaga wyra\u017Anej zgody u\u017Cytkownika.",
-  "error.protected_environment_requires_acknowledgement.hint": "Zapytaj u\u017Cytkownika, czy uruchomi\u0107 test na tym \u015Brodowisku; powt\xF3rz to samo wywo\u0142anie, a u\u017Cytkownik zdecyduje w oknie.",
+  "error.protected_environment_requires_acknowledgement.hint": "Zapytaj u\u017Cytkownika, czy uruchomi\u0107 test na tym \u015Brodowisku; powt\xF3rz to samo wywo\u0142anie, a u\u017Cytkownik zdecyduje, odpowiadaj\u0105c na pytanie, kt\xF3rym si\u0119 sko\u0144czy.",
   "error.workload_exceeds_environment_caps.message": "Limity \u015Brodowiska nie pozwalaj\u0105 na to obci\u0105\u017Cenie. Backend napisa\u0142: \u201E{detail}\u201D",
   "error.workload_exceeds_environment_caps.hint": "Limity \u015Brodowiska nie pozwalaj\u0105 na ten profil ani t\u0119 kompozycj\u0119. Zmie\u0144 profil (run_plan) albo \u015Brodowisko; nie ponawiaj tego samego wywo\u0142ania.",
   "error.spike_exceeds_environment_caps.message": "Limity \u015Brodowiska nie pozwalaj\u0105 na spike. Backend napisa\u0142: \u201E{detail}\u201D",
@@ -38376,7 +38378,7 @@ var pl = {
   "initProject.connection.next": "\u2192 LoadCraft nie dosi\u0119gn\u0105\u0142 adresu powy\u017Cej: sprawd\u017A go z u\u017Cytkownikiem i popraw (adres zablokowany jest prywatny, wi\u0119c LoadCraft go nie dosi\u0119gnie), potem popraw go w ustawieniach \u015Brodowiska w LoadCraft (project_save_env dodaje \u015Brodowiska, nigdy nie zmienia adresu istniej\u0105cego) i wywo\u0142aj project_check_env jeszcze raz; do czasu odpowiedzi nie uruchamiaj na tym \u015Brodowisku testu ani nie zak\u0142adaj kont.",
   "initProject.status.other": "{status}",
   "initProject.env.addressChanged": "{name}: {field} zmieniony na {address}",
-  "initProject.env.addressDiffers": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian; tylko je\u015Bli zapisany jest b\u0142\u0119dny, powt\xF3rz z change_address: true przy nim (u\u017Cytkownik potwierdza w oknie dialogowym)",
+  "initProject.env.addressDiffers": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian; tylko je\u015Bli zapisany jest b\u0142\u0119dny, powt\xF3rz z change_address: true przy nim (u\u017Cytkownik potwierdza pytanie, kt\xF3rym si\u0119 sko\u0144czy)",
   "initProject.env.differs": "uwaga: \u015Brodowisko {name} ma inny {field} ni\u017C w \u017C\u0105daniu: {current} (\u017C\u0105dano {requested}) \u2014 bez zmian",
   "project_connect_telemetry.question": "Pod\u0142\u0105czy\u0107 serwer log\xF3w do diagnozy projektu \u201E{project}\u201D? LoadCraft b\u0119dzie go wywo\u0142ywa\u0107 przy analizie ka\u017Cdego testu, a jego odpowiedzi trafi\u0105 do diagnozy.",
   "project_connect_telemetry.question.server": "serwer: {origin} (\u201E{label}\u201D)",
@@ -44181,7 +44183,7 @@ import { existsSync as existsSync2, readFileSync, unlinkSync } from "node:fs";
 import { join as join3 } from "node:path";
 
 // src/workspace/stateFile.ts
-import { randomBytes } from "node:crypto";
+import { randomBytes as randomBytes2 } from "node:crypto";
 import {
   closeSync,
   existsSync,
@@ -44202,7 +44204,7 @@ function ensureStateDir(root, ...sub) {
   return dir;
 }
 function writeFileAtomic(path, content2) {
-  const temp = join2(dirname(path), `.${randomBytes(8).toString("hex")}.tmp`);
+  const temp = join2(dirname(path), `.${randomBytes2(8).toString("hex")}.tmp`);
   try {
     const fd = openSync(temp, "wx", 384);
     try {
@@ -44389,7 +44391,7 @@ async function adoptBinding(store, root, key2) {
 }
 
 // src/workspace/reducer.ts
-import { randomBytes as randomBytes3 } from "node:crypto";
+import { randomBytes as randomBytes4 } from "node:crypto";
 import { existsSync as existsSync4, readFileSync as readFileSync4, renameSync as renameSync2 } from "node:fs";
 import { join as join5 } from "node:path";
 
@@ -44462,7 +44464,7 @@ function invalidateChecks(steps, targets, now) {
 }
 
 // src/workspace/lock.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
+import { randomBytes as randomBytes3 } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import * as nodeFs from "node:fs";
 import { hostname } from "node:os";
@@ -44548,7 +44550,7 @@ function isDead(s, path, text13, staleMs) {
   return owner.host === hostname() && !pidAlive(owner.pid);
 }
 function ownerText(s) {
-  const token = randomBytes2(8).toString("hex");
+  const token = randomBytes3(8).toString("hex");
   return {
     token,
     // the build names the version that holds the lock, for whoever waits on it (DOKTOR-07)
@@ -44562,7 +44564,7 @@ function ownerText(s) {
   };
 }
 function removeIfUnchanged(fs, path, text13) {
-  const grave = `${path}.${randomBytes2(6).toString("hex")}.gone`;
+  const grave = `${path}.${randomBytes3(6).toString("hex")}.gone`;
   try {
     fs.renameSync(path, grave);
   } catch (error2) {
@@ -44710,7 +44712,7 @@ function settleProcess(p) {
 
 // src/workspace/reducer.ts
 var PROCESS_STATE_SCHEMA = 4;
-var newEpoch = () => randomBytes3(8).toString("hex");
+var newEpoch = () => randomBytes4(8).toString("hex");
 var STATE_FILE = join5("loadcraft", ".cache", "state.json");
 var STATE_FIELDS = [
   "ids",
@@ -44732,7 +44734,7 @@ function reduce(p, u, ctx) {
   );
   const invalidation = invalidatedBy(triggers);
   if (!STATE_FIELDS.some(changes2) && invalidation.length === 0) return p;
-  const newId = ctx.newId ?? (() => randomBytes3(4).toString("hex"));
+  const newId = ctx.newId ?? (() => randomBytes4(4).toString("hex"));
   const ids = { ...p.ids };
   for (const key2 of u.unset ?? []) {
     if (key2 === "flow_ids" || key2 === "dataset_ids") ids[key2] = [];
@@ -45479,7 +45481,7 @@ function createStateCache(root, options3) {
 }
 
 // src/workspace/logEntry.ts
-import { randomBytes as randomBytes4 } from "node:crypto";
+import { randomBytes as randomBytes5 } from "node:crypto";
 function isCurrentName(name2) {
   return Object.hasOwn(CURRENT_TO_TOOLS, name2);
 }
@@ -45661,7 +45663,7 @@ function buildLogEntry(call) {
   const link = end.kind === "done" || end.kind === "running" ? secrets.scrub(end.link ?? "") : "";
   const handle2 = end.kind === "done" || end.kind === "running" ? end.handle : void 0;
   const undo = status === "ok" && effect !== "read" ? undoOf(meta2, end, call.undoArgs) : void 0;
-  const newId = call.newId ?? (() => randomBytes4(4).toString("hex"));
+  const newId = call.newId ?? (() => randomBytes5(4).toString("hex"));
   return {
     id: `l-${newId()}`,
     at: new Date(call.startedAt).toISOString(),
@@ -45678,7 +45680,7 @@ function buildLogEntry(call) {
     result: masked2(result),
     status,
     ...end.kind === "error" ? { error_code: CODE_SHAPE.test(end.code) ? end.code : "unknown" } : {},
-    // the person said yes in the client's dialog; the question of the server leaves no card in the state
+    // the person said yes in the question the call ends with; the question of the server leaves no card in the state
     ...given ? { consent: { via: "client_dialog" } } : {},
     ...link !== "" && Url.safeParse(link).success ? { link } : {},
     ...handle2 === void 0 ? {} : { handle: cut(secrets.scrub(handle2), LIMIT.handle) },
@@ -46600,7 +46602,11 @@ function defineTool(spec) {
       return { outcome: outcome3, text: text13 };
     }
   };
-  return spec.meta === void 0 ? tool : { ...tool, meta: spec.meta };
+  return {
+    ...tool,
+    ...spec.meta === void 0 ? {} : { meta: spec.meta },
+    ...spec.asks === true ? { asks: true } : {}
+  };
 }
 function pendingView(outcome3, t) {
   const { status, operation, data } = outcome3;
@@ -46891,21 +46897,49 @@ ${notice}` : ""}` };
   });
   return { ...result, content: content2 };
 }
-function clientCanAsk(server, mcpCtx) {
-  const envelope = mcpCtx.mcpReq.envelope;
-  return declaresForm(
-    envelope === void 0 ? server.server.getClientCapabilities() : envelope[CLIENT_CAPABILITIES_META_KEY]
-  );
+var CONFIRM_ARG = "confirm";
+var confirmInput = string2().min(1).max(64).describe(
+  `Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; "${CONFIRM_NO}" on a no. Never on your own.`
+);
+function asksUser(tool) {
+  const marked = tool;
+  return marked.onCard === true || marked.transitional === true || tool.asks === true;
 }
-async function handle(tool, args, mcpCtx, deps, canAsk) {
-  const result = await handleCall(tool, args, mcpCtx, deps, canAsk);
-  if (isInputRequiredResult(result)) return result;
+function publishedInput(tool) {
+  if (!asksUser(tool) || !(tool.input instanceof ZodObject)) return tool.input;
+  return tool.input.extend({ [CONFIRM_ARG]: confirmInput.optional() });
+}
+function takeConfirm(args) {
+  if (typeof args !== "object" || args === null || !(CONFIRM_ARG in args)) {
+    return { args, confirm: void 0 };
+  }
+  const { [CONFIRM_ARG]: confirm, ...rest2 } = args;
+  return { args: rest2, confirm: typeof confirm === "string" ? confirm : void 0 };
+}
+function questionResult(question, tool, t, scope) {
+  const text13 = [
+    t("consent.confirm.head"),
+    "",
+    question.question,
+    "",
+    t("consent.confirm.next", {
+      tool,
+      token: question.token,
+      no: CONFIRM_NO,
+      minutes: CONFIRM_TTL_MINUTES
+    })
+  ].join("\n");
+  return { content: [{ type: "text", text: scope.scrub(text13) }] };
+}
+async function handle(tool, args, mcpCtx, deps) {
+  const result = await handleCall(tool, args, mcpCtx, deps);
   return deps.config.demo ? withDemoNotice(result, tool.name, createTranslator(deps.config.locale)) : result;
 }
-async function handleCall(tool, args, mcpCtx, deps, canAsk) {
+async function handleCall(tool, rawArgs, mcpCtx, deps) {
   const { config: config2 } = deps;
   if (config2.problems.length > 0)
     return configProblems(config2.problems, createTranslator(config2.locale));
+  const { args, confirm } = takeConfirm(rawArgs);
   const signal = mcpCtx.mcpReq.signal;
   const log = deps.log.scope({ tool: tool.name });
   const scope = new CallSecretScope(log);
@@ -46929,8 +46963,7 @@ async function handleCall(tool, args, mcpCtx, deps, canAsk) {
     services: deps.services,
     clock: clock2,
     state,
-    inputResponses: mcpCtx.mcpReq.inputResponses,
-    canAsk
+    ...confirm === void 0 ? {} : { confirm }
   };
   let ended2 = "failed";
   try {
@@ -46939,9 +46972,9 @@ async function handleCall(tool, args, mcpCtx, deps, canAsk) {
     return success(scope, outcome3, text13, ctx.t);
   } catch (error2) {
     if (signal.aborted) throw error2;
-    if (error2 instanceof QuestionForUser) {
+    if (error2 instanceof QuestionForUser && asksUser(tool)) {
       ended2 = "done";
-      return questionResult(error2);
+      return questionResult(error2, tool.name, ctx.t, scope);
     }
     if (error2 instanceof ToolError) {
       log.info("tool error", { code: error2.code });
@@ -46979,11 +47012,11 @@ function registerTools(server, tools11, deps) {
       {
         title: tool.title,
         description: tool.description,
-        inputSchema: tool.input,
+        inputSchema: publishedInput(tool),
         annotations: tool.annotations,
         ...tool.meta === void 0 ? {} : { _meta: tool.meta }
       },
-      (args, mcpCtx) => handle(tool, args, mcpCtx, deps, clientCanAsk(server, mcpCtx))
+      (args, mcpCtx) => handle(tool, args, mcpCtx, deps)
     );
   }
 }
@@ -49238,10 +49271,10 @@ function createResolver(ctx) {
   function once(key2, read3) {
     const known = remembered.get(key2);
     if (known !== void 0) return known;
-    const pending = read3();
-    remembered.set(key2, pending);
-    pending.catch(() => remembered.delete(key2));
-    return pending;
+    const pending2 = read3();
+    remembered.set(key2, pending2);
+    pending2.catch(() => remembered.delete(key2));
+    return pending2;
   }
   const shownName3 = (name2) => content(ctx, name2, NAME_LIMIT2);
   function listed2(names4, masked2 = false) {
@@ -49480,7 +49513,7 @@ function renderConsentQuestion(data, view, t) {
 import { createHash as createHash6 } from "node:crypto";
 
 // src/consent/confirmCard.ts
-import { createHash as createHash5, randomBytes as randomBytes5 } from "node:crypto";
+import { createHash as createHash5, randomBytes as randomBytes6 } from "node:crypto";
 var CARD_TTL_MINUTES = 30;
 var TOKEN_LENGTH = 16;
 var cardSchema = object({
@@ -49517,7 +49550,7 @@ function canonical(value2) {
 async function issueCard(ctx, scope, projectId, frozen) {
   const issuedAt = ctx.clock.now();
   const token = createHash5("sha256").update(
-    canonical({ scope, projectId, frozen, issuedAt, nonce: randomBytes5(8).toString("hex") })
+    canonical({ scope, projectId, frozen, issuedAt, nonce: randomBytes6(8).toString("hex") })
   ).digest("hex").slice(0, TOKEN_LENGTH);
   await changeCards(ctx, scope, projectId, (cards) => [
     ...cards.filter((card) => !sameFrozen(card.frozen, frozen)),
@@ -49672,8 +49705,9 @@ function logValues(facts) {
   }
   return values;
 }
+var CARD_BINDING = "card";
 function personSaysYes(ctx, token, question, refusal2) {
-  confirmOnce(ctx, token, question, refusal2);
+  confirmOnce(ctx, token, question, refusal2, CARD_BINDING);
 }
 async function runWithoutSecret(meta2, ctx, work) {
   let outcome3;
@@ -49759,7 +49793,6 @@ async function runOnACard(meta2, spec, ctx, args) {
     const outcome3 = secretGate ? await runWithoutSecret(meta2, ctx, () => spec.run(ctx, args, facts)) : await spec.run(ctx, args, facts);
     return outcome3.status === "done" ? { ...outcome3, consent: "given" } : outcome3;
   }
-  if (ctx.canAsk !== true) throw refusal2;
   const renewed = kept2.ok ? "changed" : kept2.reason === "expired" ? "expired" : void 0;
   await issueCard(ctx, scope, key2, frozen);
   const data = {
@@ -57669,7 +57702,7 @@ import { randomUUID as randomUUID3 } from "node:crypto";
 import { createHash as createHash10 } from "node:crypto";
 
 // src/http/upload.ts
-import { randomBytes as randomBytes6 } from "node:crypto";
+import { randomBytes as randomBytes7 } from "node:crypto";
 var DEFAULT_UPLOAD_TIMEOUT_MS = 3e5;
 var encoder2 = new TextEncoder();
 function quoted2(value2) {
@@ -57696,7 +57729,7 @@ async function uploadFile(http, request) {
       });
     }
     for (const more2 of request.moreFiles ?? []) await open3(more2.field, more2.file);
-    const boundary = `----loadcraft${randomBytes6(12).toString("hex")}`;
+    const boundary = `----loadcraft${randomBytes7(12).toString("hex")}`;
     const fieldsPart = encoder2.encode(
       Object.entries(request.fields ?? {}).map(
         ([name2, value2]) => `--${boundary}\r
@@ -59151,7 +59184,7 @@ async function buildFromEndpoints(ctx, args) {
 }
 
 // src/tools/scenario/generate.ts
-import { createHmac, randomBytes as randomBytes7 } from "node:crypto";
+import { createHmac as createHmac2, randomBytes as randomBytes8 } from "node:crypto";
 
 // src/api/compositions.ts
 var nullable5 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
@@ -63459,17 +63492,17 @@ var selfCheckOperation = defineOperationKind({
     const readRun2 = (executionId) => {
       const known = reads2.get(executionId);
       if (known !== void 0) return known;
-      const pending = readSelfCheckRequests(ctx, state.project.id, executionId);
-      reads2.set(executionId, pending);
-      return pending;
+      const pending2 = readSelfCheckRequests(ctx, state.project.id, executionId);
+      reads2.set(executionId, pending2);
+      return pending2;
     };
     const failedReads = /* @__PURE__ */ new Map();
     const readFailed = (executionId, named3) => {
       const known = failedReads.get(executionId);
       if (known !== void 0) return known;
-      const pending = readFailedRequest(ctx, state.project.id, executionId, named3);
-      failedReads.set(executionId, pending);
-      return pending;
+      const pending2 = readFailedRequest(ctx, state.project.id, executionId, named3);
+      failedReads.set(executionId, pending2);
+      return pending2;
     };
     const resolver = createResolver(ctx);
     const short = (id2) => resolver.shortExecution(id2);
@@ -63742,9 +63775,9 @@ function failureText2(text13, status) {
 function infrastructureReason(text13) {
   return INFRASTRUCTURE_PREFIX.test(text13) ? text13.trim().split("\n")[0] : void 0;
 }
-var CAUSE_KEY = randomBytes7(32);
+var CAUSE_KEY = randomBytes8(32);
 function causeOf2(text13) {
-  return createHmac("sha256", CAUSE_KEY).update(text13.trim()).digest("hex").slice(0, 32);
+  return createHmac2("sha256", CAUSE_KEY).update(text13.trim()).digest("hex").slice(0, 32);
 }
 function initialState(start) {
   return {
@@ -71830,7 +71863,7 @@ function single(projectId, detail2) {
 }
 
 // src/tools/functional/payloadFile.ts
-import { randomBytes as randomBytes8 } from "node:crypto";
+import { randomBytes as randomBytes9 } from "node:crypto";
 import { linkSync, lstatSync, mkdirSync as mkdirSync2, unlinkSync as unlinkSync2, writeFileSync } from "node:fs";
 import { dirname as dirname3, join as join7, posix } from "node:path";
 var PAYLOADS_DIR = "loadcraft/payloads";
@@ -71884,7 +71917,7 @@ function savePayloads(root, given, runId, bytes3) {
     const ignore = join7(dir, ".gitignore");
     if (entryAt(ignore) === null) writeFileSync(ignore, "*\n", { flag: "wx", mode: FILE_MODE });
   }
-  const temporary = join7(dir, `.${randomBytes8(4).toString("hex")}.tmp`);
+  const temporary = join7(dir, `.${randomBytes9(4).toString("hex")}.tmp`);
   writeFileSync(temporary, bytes3, { flag: "wx", mode: FILE_MODE });
   try {
     for (let n = 1; n <= MAX_NAMES; n += 1) {
@@ -84964,7 +84997,7 @@ var processWait = moduleTool(PROCESS_WAIT, {
 });
 
 // src/ops/watch.ts
-import { randomBytes as randomBytes9 } from "node:crypto";
+import { randomBytes as randomBytes10 } from "node:crypto";
 import { statSync } from "node:fs";
 var POLL_MS2 = 250;
 var JOIN_MS = 200;
@@ -85033,7 +85066,7 @@ function hubOf(connection) {
   let hub = hubs.get(connection);
   if (hub === void 0) {
     const made = {
-      start: randomBytes9(4).toString("hex"),
+      start: randomBytes10(4).toString("hex"),
       seq: 0,
       waiters: [],
       seen: /* @__PURE__ */ new Map(),
@@ -85485,7 +85518,7 @@ var environmentInput = strictFields(LIMIT_HINT, {
   ),
   private_address: privateAddressInput,
   change_address: literal(true).optional().describe(
-    "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes in the dialog of the client (old and new address shown). Without it a different address is only reported."
+    "Repair only: the environment exists and its stored API or frontend address is wrong (a project created with an address LoadCraft cannot reach). Replaces the stored address with the one given here, after the user says yes to the question the call ends with (old and new address shown). Without it a different address is only reported."
   )
 });
 var PROBES_AT_ONCE = 4;
@@ -86096,7 +86129,7 @@ function toolViews(ctx, offered, enabled) {
 }
 var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, {
   title: "Connect a log server",
-  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the server asks the user in the dialog of the client (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
+  description: "Connects the customer's log server (MCP over HTTP, reachable from the internet) as a source of evidence for the diagnosis, and checks the connection. The backend calls only the tools whose required inputs are start and end, for the whole test plus two minutes on each side. Replaces the source the project had. A local (stdio) server cannot be used. Before it is saved the call ends with a question for the user (the server address without its path, the label, the source it replaces, the tools); a no saves nothing (consent_missing): do not repeat the call on your own.",
   input: input11,
   annotations: { idempotentHint: true },
   async run(ctx, args) {
@@ -88599,7 +88632,7 @@ async function previewRun(ctx, args) {
 }
 var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
   title: "Move flows to the current docs version",
-  description: 'Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: "all"). The result names the version of each flow that undoes it.',
+  description: 'Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: that call ends with a question for the user, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: "all"). The result names the version of each flow that undoes it.',
   input: input13,
   annotations: {
     readOnlyHint: false,
@@ -89330,7 +89363,7 @@ function savedUpdate(ctx, states) {
 }
 var projectSaveEnv = transitionalModuleTool(PROJECT_SAVE_ENV, {
   title: "Save the environments of a LoadCraft project",
-  description: 'Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes in the dialog of the client. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the server asks the user in the dialog of the client (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.',
+  description: 'Save the environments of the bound project (address, limits, protection, fixed headers read from an env file) and make one the default: adds the missing environments (a limit makes an environment protected) and marks the default. Safe to repeat: nothing is created twice. It tightens the protection of an environment to the requested limit, but never loosens a protection and never deletes anything. A different address of an existing environment is only reported; change_address: true replaces it (repair only, for an address LoadCraft cannot reach), after the user says yes to the question the call ends with. A local or private address (localhost, 127.x, 10.x, 192.168.x, .local) is refused before anything is written unless the environment carries private_address: "instance_allows", set only after the user confirmed the instance runs with BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1. When the documentation requires a fixed header in every request (an API key) or the connection test answers 400 or 401 without one, an environment takes headers: [{ name, from_env }]: the name of the header and the name of the variable in the env file (env_file, default .env) that holds its value. Ask the user for the variable name, never a value: the value is read from the file, sent to LoadCraft and shown nowhere. Before such a header is saved the call ends with a question for the user (each environment, its API address, each header and its variable, never a value); a no saves nothing (consent_missing): do not repeat the call on your own. The headers of an environment are set to the ones listed (an environment without headers in the call keeps its own). Then test them with project_check_env.',
   input: input15,
   annotations: {
     readOnlyHint: false,
@@ -91281,7 +91314,7 @@ function renderWalkImage(data, t) {
 }
 
 // src/tools/flows/walkImageFiles.ts
-import { randomBytes as randomBytes10 } from "node:crypto";
+import { randomBytes as randomBytes11 } from "node:crypto";
 import {
   linkSync as linkSync2,
   lstatSync as lstatSync3,
@@ -91341,7 +91374,7 @@ function saveImage(root, handle2, name2, extension2, bytes3, overwrite) {
   ensureDir2(root, walkDirOf(handle2));
   const dir = resolveInside(root, walkDirOf(handle2));
   const file = `${name2}.${extension2}`;
-  const temporary = join9(dir, `.${randomBytes10(4).toString("hex")}.tmp`);
+  const temporary = join9(dir, `.${randomBytes11(4).toString("hex")}.tmp`);
   writeFileSync2(temporary, bytes3, { flag: "wx", mode: FILE_MODE2 });
   try {
     if (overwrite) {
@@ -94396,7 +94429,7 @@ function renderRecipeFile(data, t) {
 }
 
 // src/tools/scenario/exportFile.ts
-import { randomBytes as randomBytes11 } from "node:crypto";
+import { randomBytes as randomBytes12 } from "node:crypto";
 import { linkSync as linkSync3, lstatSync as lstatSync4, mkdirSync as mkdirSync4, unlinkSync as unlinkSync4, writeFileSync as writeFileSync3 } from "node:fs";
 import { join as join10 } from "node:path";
 var EXPORTS_DIR = "loadcraft/exports";
@@ -94430,7 +94463,7 @@ function saveExport(root, scenarioId, bytes3) {
   const ignore = join10(root, EXPORTS_DIR, ".gitignore");
   if (entryAt3(ignore) === null) writeFileSync3(ignore, "*\n", { flag: "wx", mode: FILE_MODE3 });
   const dir = resolveInside(root, EXPORTS_DIR);
-  const temporary = join10(dir, `.${randomBytes11(4).toString("hex")}.tmp`);
+  const temporary = join10(dir, `.${randomBytes12(4).toString("hex")}.tmp`);
   writeFileSync3(temporary, bytes3, { flag: "wx", mode: FILE_MODE3 });
   try {
     for (let n = 1; n <= MAX_NAMES2; n += 1) {
@@ -97702,7 +97735,7 @@ var META = {
 };
 var dataCreateDataset = transitionalModuleTool(DATA_CREATE_DATASET, {
   title: "Create a dataset",
-  description: "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
+  description: "Create a dataset from a local file, from column rules or from the columns of a slot. Sources: `file` with `scenario` and `slot` (a CSV of the project directory in the slot's columns, e.g. accounts the customer already has; the server reads it, passwords never pass through you; a dataset of the same name gets it as a new revision), `rules` (a handle data_suggest_actions printed) or `scenario` and `slot` alone (rows from the slot's columns; LoadCraft may use its model and the project's budget for datasets). Sends nothing to the target. The first call saves nothing and returns a consent card; call it again with the same arguments: that call ends with a question for the user, and only their yes saves the dataset; every call shows its own card. The result names the data_set_bindings call that pins the dataset.",
   input: input22,
   annotations: {
     readOnlyHint: false,
@@ -98791,7 +98824,7 @@ async function read2(ctx, args) {
 }
 var dataSuggestActions = transitionalModuleTool(DATA_SUGGEST_ACTIONS, {
   title: "Suggest the test data of a scenario",
-  description: "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes asks the hub.",
+  description: "Suggest the test data a scenario or composition needs (data hub LLM): proposed actions and the tool for each. Applies nothing. Answers with the data plan and the exact calls that apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are left to data_create_accounts or a file. When every slot is filled the hub is not asked. Otherwise the first call returns a consent card and asks nothing; call it again with the same arguments: that call ends with a question for the user, and only their yes asks the hub.",
   input: input23,
   annotations: {
     readOnlyHint: false,
@@ -101032,7 +101065,7 @@ function renderExportReport(data, t) {
 }
 
 // src/tools/results/reportFiles.ts
-import { randomBytes as randomBytes12 } from "node:crypto";
+import { randomBytes as randomBytes13 } from "node:crypto";
 import {
   lstatSync as lstatSync5,
   mkdirSync as mkdirSync5,
@@ -101106,7 +101139,7 @@ function stage(root, run) {
   ensureDir4(root, REPORTS_DIR);
   const ignore = join11(root, REPORTS_DIR, ".gitignore");
   if (entryAt4(ignore) === null) writeFileSync4(ignore, "*\n", { flag: "wx", mode: FILE_MODE4 });
-  const rel = `${REPORTS_DIR}/.${run}.${randomBytes12(4).toString("hex")}.tmp`;
+  const rel = `${REPORTS_DIR}/.${run}.${randomBytes13(4).toString("hex")}.tmp`;
   mkdirSync5(join11(root, rel), { mode: DIR_MODE4 });
   const dir = resolveInside(root, rel);
   return {
@@ -108394,8 +108427,10 @@ var input24 = strictObject({
 });
 var dataCreateAccounts = defineTool({
   name: "data_create_accounts",
+  // a protected environment needs the user's yes (`provision.ts`)
+  asks: true,
   title: "Create test accounts",
-  description: "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the server asks the user itself, in the dialog of the client, naming the environment, its address and the number of accounts, before anything is sent; no argument confirms it. A no, a closed dialog or a client that cannot ask ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
+  description: "Step 05: data_create_accounts CREATES accounts in the customer's system for a data slot of a scenario or composition, on the chosen environment, in batches of 50 through the register request; saves them in a dataset (passwords masked) and pins it to the slot. Call it only when the user asked for accounts; it needs the project consent to send requests to the target. On a protected environment the call ends with a question for the user naming the environment, its address and the number of accounts, before anything is sent: ask it, and only after the user's yes call again with its confirm token. confirm: \"no\" ends with consent_missing: nothing was sent, do not repeat the call on your own. When no flow holds a register request it answers with candidate operations: ask the user which one creates an account and repeat with `register_operation`. Many accounts take longer than one call (at most max_wait_s): the result then carries the account_provision handle; call process_wait with it, never this tool again. The same call with the same count adds only the accounts an interrupted provisioning is missing. It never reads the plan and never loads accounts from a file (data_check_readiness and data_create_dataset do). A slot of plain data is refused with `slot_not_accounts`; the refusal says how to fill it.",
   input: input24,
   annotations: {
     readOnlyHint: false,
@@ -108600,10 +108635,10 @@ var INSTRUCTIONS = [
   "(3) Before run_start, ask the user for the environment, the load profile and the thresholds;",
   "before data_create_accounts, for the environment and the number of accounts. Never choose them",
   "yourself.",
-  "(4) Consent to a call is the user's yes in the dialog the client shows for it (data_create_accounts",
-  "on a protected environment, run_start, a deletion); no argument carries it. A request written in",
-  "advance, even one conditional on that dialog, is not consent; if the user will not answer, stop and",
-  "say what waits for their consent.",
+  "(4) Consent to a call is the user's yes to the question the call ends with (data_create_accounts",
+  "on a protected environment, run_start, a deletion): ask it word for word, and only after an explicit",
+  "yes call again with its confirm token. A request written in advance, even one conditional on that",
+  "question, is not consent; if the user will not answer, stop and say what waits for their consent.",
   "(5) If run_start or data_create_accounts comes back saying it requires permission, nothing",
   "started: do not call it again and do not suggest an allow rule.",
   'Paths are relative to the project directory. Long operations return status "running" with a',

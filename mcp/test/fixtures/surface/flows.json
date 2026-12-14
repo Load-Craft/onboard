@@ -73,6 +73,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -113,6 +119,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -180,6 +192,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["description", "environment"],
@@ -323,6 +341,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["name", "description", "endpoints"],
@@ -376,6 +400,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["har"],
@@ -415,6 +445,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["suggestions"],
@@ -594,6 +630,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["file"],
@@ -677,7 +719,7 @@
     {
       "name": "flows_migrate_docs",
       "title": "Move flows to the current docs version",
-      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: the user is then asked in a dialog of the client, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
+      "description": "Migrate flows to the current docs version in place; preview=true saves nothing, adopt_values adopts new example values. Each flow keeps its id and gets a new version; its scenarios stay attached and go stale (build them again with scenario_generate). Call it with preview: true first and show the result. Without preview it returns the consent card and changes nothing; call it again with the same arguments: that call ends with a question for the user, and only their yes migrates. Values change only when adopted (adopt_value_ids from the preview, or adopt_values: \"all\"). The result names the version of each flow that undoes it.",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
@@ -730,6 +772,12 @@
           "project": {
             "description": "Project name or UUID; default: the project this repository is bound to.",
             "type": "string"
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -777,6 +825,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["plan"],
@@ -817,6 +871,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -903,6 +963,12 @@
             "description": "Read-only choice of the answer: \"text\" (default) is the view; \"data\" is the same facts as one JSON block, for a client that parses them.",
             "type": "string",
             "enum": ["text", "data"]
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "required": ["path_index", "part"],
@@ -1100,6 +1166,12 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "confirm": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Only after the user answered the question an earlier call of this exact action returned: the token it gave, on an explicit yes; \"no\" on a no. Never on your own."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema"

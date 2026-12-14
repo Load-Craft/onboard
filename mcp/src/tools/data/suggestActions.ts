@@ -1,8 +1,8 @@
 // `data_suggest_actions`: the data hub's suggestion for a scenario or composition, as the calls of the
 // data tools that apply it, in its order. The hub may call a model (up to 3 calls), so it is asked
-// only when a slot is missing, and only after the user's yes to a consent card in the dialog of the
-// client: the first call returns the card and the plan without the hub; the repeat opens the dialog and
-// only a yes there asks the hub (docs/consent-card.md; no token passes through the model).
+// only when a slot is missing, and only after the user's yes to a consent card: the first call returns
+// the card and the plan without the hub; the repeat ends with the question for the user, and only the
+// token of their yes asks the hub (docs/consent-card.md).
 // It applies nothing and never creates accounts (that is `data_create_accounts`).
 
 import * as z from 'zod/v4';
@@ -61,7 +61,7 @@ export const dataSuggestActions = transitionalModuleTool<typeof input, Data>(DAT
     'apply the suggestion, in their order (data_set_bindings, data_create_dataset); accounts are ' +
     'left to data_create_accounts or a file. When every slot is filled the hub is not asked. ' +
     'Otherwise the first call returns a consent card and asks nothing; call it again with the ' +
-    'same arguments: the user is then asked in a dialog of the client, and only their yes asks the hub.',
+    'same arguments: that call ends with a question for the user, and only their yes asks the hub.',
   input,
   annotations: {
     readOnlyHint: false,

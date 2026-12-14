@@ -16,6 +16,7 @@ import { ToolError } from '../../src/errors.js';
 import { createLogger } from '../../src/log.js';
 import { en } from '../../src/render/i18n/en.js';
 import { MODULE_DICTIONARIES } from '../../src/render/i18n/_generated/modules.js';
+import { asksUser } from '../../src/registry.js';
 import { createServer } from '../../src/server.js';
 import * as dataMeta from '../../src/tools/data/meta.generated.js';
 import * as flowsMeta from '../../src/tools/flows/meta.generated.js';
@@ -201,8 +202,13 @@ describe('module tools: registered, implemented or not', () => {
       expect(wire._meta?.['anthropic/requiresUserInteraction'] === true, tool.name).toBe(
         expectedUserInteraction(entry),
       );
+      // a tool that may end with a question for the user also takes its answer (`confirm`)
       expect(Object.keys(wire.inputSchema.properties ?? {}).sort(), tool.name).toEqual(
-        [...(entry.arguments ?? []).map((argument) => argument.name), 'format'].sort(),
+        [
+          ...(entry.arguments ?? []).map((argument) => argument.name),
+          'format',
+          ...(asksUser(tool) ? ['confirm'] : []),
+        ].sort(),
       );
     }
   });

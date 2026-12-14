@@ -237,9 +237,9 @@ function addressOf(ctx: ToolContext, baseUrl: string): string {
 
 /**
  * Creating accounts on a protected environment needs the person's yes, the same as a test run there: the
- * server asks in the dialog of the client (`confirmOnce`), naming the environment, its address and the
+ * server asks in the question the call ends with (`confirmOnce`), naming the environment, its address and the
  * number of accounts, and goes on only after a yes to exactly that question in this call. The model has
- * no argument that carries it. A no, a closed dialog or a client that cannot ask ends with
+ * no argument that carries it. A no ends with
  * `consent_missing`, before anything is written or sent.
  */
 function askThePerson(ctx: ToolContext, args: ProvisionArgs, aimed: EnvironmentRecord): void {

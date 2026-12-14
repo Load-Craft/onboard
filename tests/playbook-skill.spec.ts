@@ -143,7 +143,7 @@ const REFERENCES_DIR = join(PLAYBOOK_DIR, "references");
 const PLAYBOOK_MAX_LINES = 200;
 const REFERENCE_MAX_LINES = 150;
 // The panel catalogue grows with every decision the skill asks the user for.
-const PANELS_MAX_LINES = 170;
+const PANELS_MAX_LINES = 180;
 const DESCRIPTION_MAX_CHARS = 1024;
 const TOOL_PREFIX = "mcp__plugin_loadcraft_lc__";
 
@@ -201,6 +201,7 @@ const PANEL_IDS = [
   "data-mix",
   "accounts-source",
   "capped-run",
+  "confirm-call",
 ];
 const PANEL_FIELDS = [
   "When",
@@ -272,7 +273,7 @@ describe("PanelsCatalogTestCase", () => {
     panels = loadPanels();
   });
 
-  it("catalog lists exactly the seventeen panels", () => {
+  it("catalog lists exactly the eighteen panels", () => {
     expect(Object.keys(panels)).toEqual(PANEL_IDS);
   });
 
@@ -470,13 +471,13 @@ describe("PlaybookSkillTestCase", () => {
     expect(rules).toContain("](references/conventions.md");
   });
 
-  it("deletes only when the user asks, and only with the yes in the dialog of Claude Code", () => {
+  it("deletes only when the user asks, and only with the user's yes to the question of the call", () => {
     const rules = section(body, "Non-negotiable rules").replace(/\s+/g, " ");
     expect(rules).toMatch(
       /`project_delete` or `flows_delete` only when the user asks in words to delete, never on your own/,
     );
     expect(rules).toMatch(
-      /after its card, repeat the same call \(it has no token\): the window decides[^.]*dialog Claude Code shows, and a yes in the chat is not consent/,
+      /after its card, repeat the same call: it ends with the question of the panel `confirm-call`, and only the user's yes to that question is consent, never a yes written in advance/,
     );
     expect(rules).not.toMatch(/repeat the call with the token/);
   });
@@ -1409,9 +1410,9 @@ describe("ProtectedEnvironmentTestCase", () => {
       expect(text, needle).toContain(needle);
     }
     expect(text).toMatch(/never repeat it/i);
-    // the server asks the user itself, in the dialog of the client: no flag, nothing to repeat
+    // the call ends with a question for the user: no flag, only the user's yes to it
     expect(text).toMatch(
-      /`data_create_accounts` then asks the user itself, in the dialog of the client/,
+      /`data_create_accounts` then ends with a question naming the environment, its address and the number of accounts, and sends nothing before the user's yes to it \(panel `confirm-call`\)/,
     );
     expect(text).not.toContain("confirm_protected");
     expect(text).toMatch(/tell the user and stop/i);
@@ -1450,7 +1451,7 @@ describe("ProtectedEnvironmentTestCase", () => {
       /changes values only when adopted: ask which value differences to take/i,
     );
     expect(text).toMatch(
-      /consent card and moves nothing; show the card, then repeat the same call with the same arguments: the client asks the user in a dialog, and only their yes there migrates\. Never change the arguments in between/i,
+      /consent card and moves nothing; show the card, then repeat the same call with the same arguments: the call ends with the question of the panel `confirm-call`, and only the user's yes migrates\. Never change the arguments in between/i,
     );
     expect(text).toMatch(
       /moves only with `allow_unmatched: true`, and only after the user agreed/i,
@@ -1701,7 +1702,7 @@ describe("StepTwoProjectTestCase", () => {
       /answer differs from the proposal, call `project_set_profile` with `fields`[^\n]*the first call writes nothing/,
     );
     expect(text).toMatch(
-      /then repeat the call with the same `fields`: the client asks the user in a dialog, and only their yes there writes/,
+      /then repeat the call with the same `fields`: the call ends with the question of the panel `confirm-call`, and only the user's yes writes/,
     );
     expect(text).not.toMatch(/no tool here changes the profile/);
   });
@@ -2703,7 +2704,7 @@ describe("ProvisionAccountsTestCase", () => {
     // the pin its result names), a file when it asks for one, nothing when the slot is filled.
     expect(errors).toMatch(
       rowRe(
-        /when it says `data_create_dataset` with the scenario and the slot, call that \(its card, then the repeat and the user's yes in the client's dialog\) and then the `data_set_bindings` call its result names;/,
+        /when it says `data_create_dataset` with the scenario and the slot, call that \(its card, then the repeat and the user's yes to the question of the panel `confirm-call`\) and then the `data_set_bindings` call its result names;/,
       ),
     );
     expect(errors).toMatch(
@@ -2736,7 +2737,7 @@ describe("ProvisionAccountsTestCase", () => {
   it("the card of a new dataset is confirmed only after a yes and then pinned", () => {
     // Condition (the user's yes to the card) and action (the repeat with `confirm`) in one sentence.
     expect(step).toMatch(
-      /first answer is a consent card and saves nothing: show the card to the user, then call `data_create_dataset` again with the same arguments: the client asks the user in a dialog, and only their yes there creates the dataset/,
+      /first answer is a consent card and saves nothing: show the card to the user, then call `data_create_dataset` again with the same arguments: the call ends with the question of the panel `confirm-call`, and only the user's yes creates the dataset/,
     );
     // An earlier request is no yes: the yes comes after the card was shown.
     expect(step).toMatch(
@@ -2784,7 +2785,7 @@ describe("ProvisionAccountsTestCase", () => {
       /When a slot of plain data has neither a listed call nor a file named in its fix[^.]*, or the user wants the data hub's proposals, call `data_suggest_actions` with `scenario`/,
     );
     expect(step).toMatch(
-      /consent card \(up to 3 calls of the data hub's model\) and asks the hub nothing: show the card, then repeat the call with the same arguments: the client asks the user in a dialog, and only their yes there asks the hub/,
+      /consent card \(up to 3 calls of the data hub's model\) and asks the hub nothing: show the card, then repeat the call with the same arguments: the call ends with the question of the panel `confirm-call`, and only the user's yes asks the hub/,
     );
     expect(step).toMatch(
       /The answer lists the calls that apply the suggestion: make them in their order, exactly as printed/,
@@ -2797,7 +2798,7 @@ describe("ProvisionAccountsTestCase", () => {
   it("a file of accounts is confirmed on its card and then pinned", () => {
     const own = section(step, '4. Path "I have accounts"');
     expect(own).toMatch(
-      /The first answer is a consent card that names the file[^.]*saves nothing: show it, then repeat the same call with the same arguments: the client asks the user in a dialog, and only their yes there creates the dataset \(there is no token to pass\)\. Then make the `data_set_bindings` call the result names/,
+      /The first answer is a consent card that names the file[^.]*saves nothing: show it, then repeat the same call with the same arguments: that call ends with the question of the panel `confirm-call`, and only the user's yes creates the dataset\. Then make the `data_set_bindings` call the result names/,
     );
   });
 });
@@ -3170,7 +3171,7 @@ const WILL_NOT_ANSWER =
   /When the user said they will not answer questions, do not send the confirmation: end with a clear state, "waiting for your consent on <environment>: <what and how much>"\./;
 /** Accounts: the server asks in the dialog of the client within the call, so consent is the yes there. */
 const NOT_CONSENT_DIALOG =
-  /A request of the user, even one that names the protected environment and the numbers or agrees in advance \("I agree", "cap it to the limit"\), also one written for this very request \("if LoadCraft asks for consent on qa, I agree"\), is not consent: consent is the user's yes in the dialog of the client\./;
+  /A request of the user, even one that names the protected environment and the numbers or agrees in advance \("I agree", "cap it to the limit"\), also one written for this very request \("if LoadCraft asks for consent on qa, I agree"\), is not consent: consent is the user's yes to the question of the panel `confirm-call`\./;
 const WILL_NOT_ANSWER_DIALOG =
   /When the user said they will not answer questions, end with a clear state after `\[consent_missing\]`, "waiting for your consent on <environment>: <what and how much>"\./;
 
@@ -3217,10 +3218,10 @@ describe("ConsentOnlyAfterTheServerAsksTestCase", () => {
 
   it("no call carries a confirmation flag", () => {
     expect(requests).toMatch(
-      /No call carries a flag of consent: `data_create_accounts` asks the user in the dialog of the client within the call, and `run_start` is repeated after its card and the window decides\./,
+      /No call carries consent on your word alone: `data_create_accounts` ends with a question \(panel `confirm-call`\), and `run_start` is repeated after its card and then ends with that question\./,
     );
     expect(data).toMatch(
-      /No argument carries the consent: call `data_create_accounts` once and let the dialog decide/,
+      /Call `data_create_accounts` once and let the question decide; never answer it for the user/,
     );
     for (const text of [requests, data, who, rules])
       expect(text).not.toContain("confirm_protected");
@@ -3232,7 +3233,7 @@ describe("ConsentOnlyAfterTheServerAsksTestCase", () => {
 
   it("the playbook rule names the repeat and the request in advance", () => {
     expect(rules).toMatch(
-      /6\. \*\*Ask before external effects\.\*\*[^\n]*the repeat of `run_start`; the window decides. `data_create_accounts` on a protected environment asks the user itself in the dialog of the client, and no argument carries consent; a request written in advance, even one conditional on that dialog, is not consent/,
+      /6\. \*\*Ask before external effects\.\*\*[^\n]*the repeat of `run_start`, which then ends with the question of the panel `confirm-call`\. A call that ends with "Nothing was done yet: this needs the user's yes" and a token is asked with the panel `confirm-call`, word for word; only the user's explicit yes lets you pass that token back as `confirm`, never your own judgement; a request written in advance, even one conditional on that question, is not consent/,
     );
   });
 });

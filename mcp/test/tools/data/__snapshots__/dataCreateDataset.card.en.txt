@@ -5,4 +5,4 @@ Consent needed (level 3) · Create dataset konta
 Cost: uploads the file when the source is a file
 Can be undone: data_delete removes the new dataset
 Asked on its own: the call names a file that may hold secrets. LoadCraft reads it; its values are never shown.
-Nothing was done yet. Tell the user what this card says. To go on, call data_create_dataset again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.
+Nothing was done yet. Tell the user what this card says. To go on, call data_create_dataset again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.

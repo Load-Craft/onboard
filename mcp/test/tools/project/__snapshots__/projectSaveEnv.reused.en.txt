@@ -6,4 +6,4 @@ local   no limit
 warning: environment qa has another API address than requested:
   https://api.qa.example.com (requested https://api-v2.qa.example.com) —
   unchanged; only if the stored one is wrong, repeat with change_address:
-  true on it (the user confirms in a dialog)
+  true on it (the user confirms the question it ends with)

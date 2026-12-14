@@ -231,18 +231,19 @@ Claude Code i tak pyta o nie za każdym razem), `data_create_dataset` (może wys
 przechodzi przez Twoją aplikację i może się logować), `results_get_traces` (pokazuje żądania wysłane przez test i odpowiedzi Twojej aplikacji), `flows_import_har` i `flows_generate_from_har` (wysyłają nagranie, które zawiera
 prawdziwą sesję), `process_cancel` (zatrzymuje test) oraz `project_delete` i `flows_delete` (usuwają na stałe). Niezależnie od
 tej listy Claude Code pyta Cię przed każdym wywołaniem obu usunięć (także w trybie bypass i auto), a samo usunięcie
-pyta jeszcze raz w oknie Claude Code, gdzie usuwa tylko Twoje „tak”; gdzie nikt nie odpowie (`claude -p`), są
-odrzucane, a usuwasz w aplikacji.
+kończy się pytaniem, które zadaje Ci asystent, i usuwa tylko Twoje „tak”; gdzie nikt nie odpowie
+(`claude -p`), nic nie jest usuwane, a usuwasz w aplikacji.
 `project_check_env`, `project_apply_setup` i `project_import_docs` mogą wysłać kilka żądań kontrolnych na
 środowisko, które nie jest chronione; jeśli tego nie chcesz, pomiń je także. Dozwolone czy nie, `project_set_profile` i `flows_migrate_docs` najpierw pokazują zmianę
 i zapisują ją dopiero po Twoim „tak”.
 
-Usunięcie (`project_delete`, `flows_delete`) następuje dopiero po „tak” w oknie Claude Code: asystent nie
-może go dać za Ciebie. Claude Code pozwala jednak hookom odpowiadać na to okno: hook `Elicitation` albo
-`ElicitationResult`, Twój albo dodany przez inny plugin, może odpowiedzieć albo zmienić odpowiedź za Ciebie.
-Nie ustawiaj hooków, które same odpowiadają na pytania serwera LoadCraft. W trybie `bypassPermissions`
-asystent może też bez pytania zmieniać ustawienia i hooki, więc tam okno chroni wywołania narzędzi, a nie
-sesję bez ograniczeń; do usuwania używaj trybu, który pyta.
+Usunięcie (`project_delete`, `flows_delete`), jak każde inne wywołanie, które wymaga Twojej zgody, następuje
+dopiero po Twoim „tak” na pytanie, którym kończy się wywołanie: asystent zadaje je dosłownie i dopiero po Twoim
+wyraźnym „tak” wywołuje narzędzie jeszcze raz z jednorazowym tokenem, związanym dokładnie z tym wywołaniem
+(wygasa po 15 minutach, a zmieniony argument wymaga nowego pytania). To „tak” przechodzi przez asystenta: plugin
+nie odróżni Twojej odpowiedzi od zmyślonej przez asystenta, więc gwarancja opiera się na tym, że asystent trzyma
+się instrukcji. Odpowiadaj na te pytania sam, a w trybie `bypassPermissions`, w którym asystent zmienia też
+ustawienia bez pytania, do usuwania wybierz tryb, który pyta.
 
 ## Aktualizacja
 

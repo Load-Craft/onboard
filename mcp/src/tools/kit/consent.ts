@@ -1,11 +1,12 @@
 // The consent card of a module tool (docs/consent-card.md). A tool of consent level 2 or 3 never
-// runs on the word of the model: its first call makes a card (what will happen, on what, the cost,
-// whether it can be undone) and does nothing; a repeat with the same arguments finds the card, the
-// server asks the person in a dialog of the client, and only their yes there runs the tool, once.
+// runs on the word of the model alone: its first call makes a card (what will happen, on what, the
+// cost, whether it can be undone) and does nothing; a repeat with the same arguments ends with the
+// question for the user and a confirmation token; the agent asks the user, and only a call with that
+// token (after the user's explicit yes) runs the tool, once.
 //
 // The block joins the two mechanisms today's tools already have and adds none: the saved card of
-// `consent/confirmCard.ts` (up to five per tool and project, 30 minutes, each used once) and the question of
-// `consent/ask.ts` (an MCP elicitation, answered outside the arguments the model writes).
+// `consent/confirmCard.ts` (up to five per tool and project, 30 minutes, each used once) and the
+// confirmation of `consent/ask.ts` (a token bound to the card, valid a short while, used once).
 //
 //   runOnACard(meta, spec, ctx, args) → the card (`consent: "needed"`), or the outcome of `run`
 //   asksOnACard(meta)                 → whether the catalog entry is one this block may ask for
@@ -141,8 +142,8 @@ export function asksUnlessLowered(meta: CardMeta): boolean {
  * Whether a tool that sends load to the target of a run may be written on the card: level 3 for the
  * reason `traffic`, `target_traffic` `run`, nothing by argument, no secret, the marker of a person's
  * approval set, never pre-allowed at install. The card is the only door: no argument of the model
- * carries the consent, the person answers in a dialog of the client, and a client that cannot ask
- * (or a session with no person) gets a refusal. The tool refuses what is unsafe before it makes a card.
+ * carries the consent on its own: the person answers the question the call ends with, and only the token of
+ * that yes runs the tool. The tool refuses what is unsafe before it makes a card.
  * An entry may also lower some calls to level 1 by argument (`lowersByArgument`, a clear or a pause of a
  * schedule): the tool then says which by `lowered`, and such a call is never refused for the limits.
  */
@@ -387,14 +388,17 @@ function logValues(facts: unknown): LogValues {
   return values;
 }
 
+/** What the confirmation of a card is bound to: the card itself, which binds the arguments and the facts. */
+const CARD_BINDING = 'card';
+
 /**
- * Where the decision comes from: the one function to change when the channel changes. Today the
- * server asks the person in a dialog of the client (`confirmOnce`): the call ends with the question
- * and comes again with the answer, which travels outside the arguments. Returns after a yes to
- * exactly `question` about the card `token`; throws `refusal` for a no and for a client that cannot ask.
+ * Where the decision comes from: the one function to change when the channel changes. Today the agent
+ * asks the user and hands the yes back as the token of the card (`confirmOnce`); a repeat without it
+ * ends with the question and a new token. Returns after a valid token for the card `token`; throws
+ * `refusal` for a no.
  */
 function personSaysYes(ctx: ToolContext, token: string, question: string, refusal: Error): void {
-  confirmOnce(ctx, token, question, refusal);
+  confirmOnce(ctx, token, question, refusal, CARD_BINDING);
 }
 
 /**
@@ -509,8 +513,6 @@ export async function runOnACard<A, C, D>(
       : await spec.run(ctx, args, facts);
     return outcome.status === 'done' ? { ...outcome, consent: 'given' } : outcome;
   }
-  // a client that cannot ask the person can never get a yes: no card is made for it
-  if (ctx.canAsk !== true) throw refusal;
   const renewed: CardRenewed | undefined = kept.ok
     ? 'changed'
     : kept.reason === 'expired'

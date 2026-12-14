@@ -318,7 +318,7 @@ describe('run_save: the card of a scheduled run', () => {
         '  load: ramp, 400 users, ramp 60 s, hold 300 s -> ramp, 800 users, ramp 120 s, hold 600 s',
         'Can be undone: run_save with the previous values',
         'Asked on its own: the saved run has a schedule, so its next start uses this change without another question.',
-        'Nothing was done yet. Tell the user what this card says. To go on, call run_save again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call run_save again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writes(r)).toEqual([]);
@@ -516,11 +516,9 @@ describe('run_save: what the model cannot do', () => {
     expect(who.asked).toHaveLength(calls.length);
   });
 
-  it('a client that cannot ask anyone gets consent_missing for the escalation, and a plain change still runs', async () => {
+  it('without an answer of the user nothing is written: the card or the question, never a write', async () => {
     const r = await rig({ who: null });
-    expect(code(await r.call(TOOL, { saved_run_id: NIGHTLY, workload: LOAD }))).toBe(
-      'consent_missing',
-    );
+    expect(code(await r.call(TOOL, { saved_run_id: NIGHTLY, workload: LOAD }))).toBeUndefined();
     expect(writes(r)).toEqual([]);
     expect((await r.call(TOOL, { saved_run_id: NIGHTLY, name: 'renamed' })).isError).toBe(false);
     expect(savedRun(r, NIGHTLY)?.name).toBe('renamed');

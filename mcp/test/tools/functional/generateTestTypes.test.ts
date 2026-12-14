@@ -141,7 +141,7 @@ describe('functional_generate_test_types: the card', () => {
         '  3 base test types are missing from the project: negative_testing, edge_cases, rate_limits',
         'Cost: one LLM run that fills the expected outcome of each type',
         'Can be undone: functional_delete removes a test type it created, one at a time',
-        'Nothing was done yet. Tell the user what this card says. To go on, call functional_generate_test_types again with the same arguments: the user is then asked to confirm in a dialog, and only their yes there runs it. The card is valid for 30 min.',
+        'Nothing was done yet. Tell the user what this card says. To go on, call functional_generate_test_types again with the same arguments: that call returns the question to ask the user, and only their yes runs it. The card is valid for 30 min.',
       ].join('\n'),
     );
     expect(writesOf(r, PROJECT)).toEqual([]);

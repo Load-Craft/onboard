@@ -87,10 +87,9 @@ export interface ToolContext {
    */
   readonly state: StateCache;
   /**
-   * The answers the client collected from the person for the questions of an earlier round of this
-   * call (MCP `inputResponses`, outside the arguments the model writes); read with `consent/ask.ts`.
+   * The user's answer to the question an earlier call of the same action ended with: the confirmation
+   * token it carried, or "no" (the reserved argument `confirm`, taken off the arguments before the tool
+   * sees them); read with `consent/ask.ts`.
    */
-  readonly inputResponses?: Readonly<Record<string, unknown>> | undefined;
-  /** The client can ask the person a question (it declares form elicitation for this call). */
-  readonly canAsk?: boolean;
+  readonly confirm?: string | undefined;
 }
