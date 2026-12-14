@@ -22,3 +22,5 @@ dev/plugin/
 qa/reports/
 # Iteration reports of the QA coordinator (qa/README.md).
 qa/iterations/
+# Clones of the target repository and transcripts of QA rounds run in Docker (qa/docker/).
+qa/work/
