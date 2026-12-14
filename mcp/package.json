@@ -15,6 +15,7 @@
     "update:shared": "UPDATE_SHARED=1 vitest run test/sharedLists.test.ts",
     "test:related": "vitest related --run --passWithNoTests=false",
     "test:skills": "vitest run --config ../validators/vitest.config.mts",
+    "ci": "npm run lint && npm run typecheck && npm run check:dist && npm run check:mod && npm run check:api && npm run check:ws && npm test && npm run test:skills",
     "update:surface": "UPDATE_SURFACE=1 vitest run test/surface.baseline.test.ts && prettier --write test/fixtures/surface-baseline.json test/fixtures/surface",
     "format": "prettier --write .",
     "build": "node scripts/build.mjs",
