@@ -116,6 +116,12 @@ const EXCEPTIONS: readonly Exception[] = [
     why: 'the evaluation tests assert that these paths never reach an answer',
   },
   {
+    path: 'qa/docker/',
+    rules: ['local path'],
+    text: /^\/home\/node$/u,
+    why: 'the home folder of the `node` user of the official Node image the tester container runs as, not a path of any machine',
+  },
+  {
     path: 'mcp/test/architecture.publicRepo.test.ts',
     rules: ['backend file', 'frontend file', 'backend commit', 'private branch', 'local path'],
     why: 'this guard names what it looks for',
