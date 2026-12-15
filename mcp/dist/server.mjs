@@ -47724,13 +47724,16 @@ async function getCompositionMembers(api, projectId, compositionId) {
     bindings: composition2.slot_bindings
   };
 }
+function suppliedOf(columns2, slot) {
+  return (columns2?.[slot] ?? []).map((entry) => ({
+    column: entry.column,
+    header: entry.header,
+    environment: entry.environment_name
+  }));
+}
 function scenarioVerdicts(data) {
   return (data.verdicts ?? []).map((verdict) => {
-    const supplied = (data.environment_columns?.[verdict.slot] ?? []).map((entry) => ({
-      column: entry.column,
-      header: entry.header,
-      environment: entry.environment_name
-    }));
+    const supplied = suppliedOf(data.environment_columns, verdict.slot);
     const names4 = new Set(supplied.map((entry) => entry.column));
     return {
       slot: verdict.slot,
@@ -47780,13 +47783,13 @@ async function preflightScenario(api, projectId, scenarioId, environmentId) {
   );
   return scenarioVerdicts(data);
 }
-async function preflightComposition(api, projectId, compositionId) {
+async function preflightComposition(api, projectId, compositionId, environmentId) {
   const data = await must(
     api.services.http.POST(
       "/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/feeders/preflight",
       {
         params: { path: { project_id: projectId, composition_id: compositionId } },
-        body: {},
+        body: environmentId === void 0 ? {} : { environment_id: environmentId },
         signal: api.signal
       }
     )
@@ -47794,16 +47797,24 @@ async function preflightComposition(api, projectId, compositionId) {
   if (data.refused != null) {
     throw new ToolError("data_refused", { params: { reason: data.refused.message } });
   }
-  return (data.checks ?? []).map((check) => ({
-    slot: check.slot,
-    label: check.label ?? null,
-    status: check.status === "ok" ? "bound" : isSlotStatus(check.status) ? check.status : "missing",
-    datasetId: check.feeder_id ?? null,
-    datasetName: check.feeder_name ?? null,
-    rows: check.rows ?? null,
-    columns: check.required_columns ?? [],
-    need: check.recommended_row_count ?? null
-  }));
+  return compositionVerdicts(data);
+}
+function compositionVerdicts(data) {
+  return (data.checks ?? []).map((check) => {
+    const supplied = suppliedOf(data.environment_columns, check.slot);
+    const names4 = new Set(supplied.map((entry) => entry.column));
+    return {
+      slot: check.slot,
+      label: check.label ?? null,
+      status: check.status === "ok" ? "bound" : isSlotStatus(check.status) ? check.status : "missing",
+      datasetId: check.feeder_id ?? null,
+      datasetName: check.feeder_name ?? null,
+      rows: check.rows ?? null,
+      columns: (check.required_columns ?? []).filter((column) => !names4.has(column)),
+      need: check.recommended_row_count ?? null,
+      ...supplied.length === 0 ? {} : { supplied }
+    };
+  });
 }
 var DATASET_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u;
 var DATASET_NAME_LIMIT = 120;
@@ -49219,7 +49230,7 @@ async function readSlots(ctx, request) {
   const { members: members2, composition: composition2 } = await membersOf(ctx, projectId, target);
   const [declared, verdicts] = await settleAll([
     settleAll(members2.map((member) => getScenarioSlots(ctx, projectId, member.id))),
-    target.kind === "composition" ? preflightComposition(ctx, projectId, target.id) : preflightScenario(ctx, projectId, target.id, environment?.id)
+    target.kind === "composition" ? preflightComposition(ctx, projectId, target.id, environment?.id) : preflightScenario(ctx, projectId, target.id, environment?.id)
   ]);
   const scenarios = withSuppliedColumns(declared, verdicts);
   return { environmentName, datasets, scenarios, verdicts, composition: composition2 };

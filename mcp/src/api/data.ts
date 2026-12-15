@@ -353,17 +353,30 @@ type ScenarioPreflight = ResponseOf<
   'post'
 >;
 
+type CompositionPreflight = ResponseOf<
+  '/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/feeders/preflight',
+  'post'
+>;
+
+/** The columns of a slot the run's environment supplies, from a pre-flight's `environment_columns`. */
+function suppliedOf(
+  columns: ScenarioPreflight['environment_columns'] | CompositionPreflight['environment_columns'],
+  slot: string,
+): EnvironmentColumn[] {
+  return (columns?.[slot] ?? []).map((entry) => ({
+    column: entry.column,
+    header: entry.header,
+    environment: entry.environment_name,
+  }));
+}
+
 /**
  * The verdicts of a scenario's pre-flight. A column the environment supplies is not a data column:
  * it is taken out of the columns the slot requires, whether or not the backend still lists it there.
  */
 export function scenarioVerdicts(data: ScenarioPreflight): SlotVerdictState[] {
   return (data.verdicts ?? []).map((verdict) => {
-    const supplied = (data.environment_columns?.[verdict.slot] ?? []).map((entry) => ({
-      column: entry.column,
-      header: entry.header,
-      environment: entry.environment_name,
-    }));
+    const supplied = suppliedOf(data.environment_columns, verdict.slot);
     const names = new Set(supplied.map((entry) => entry.column));
     return {
       slot: verdict.slot,
@@ -438,13 +451,14 @@ export async function preflightComposition(
   api: ApiContext,
   projectId: string,
   compositionId: string,
+  environmentId?: string,
 ): Promise<SlotVerdictState[]> {
   const data = await must(
     api.services.http.POST(
       '/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/feeders/preflight',
       {
         params: { path: { project_id: projectId, composition_id: compositionId } },
-        body: {},
+        body: environmentId === undefined ? {} : { environment_id: environmentId },
         signal: api.signal,
       },
     ),
@@ -452,16 +466,31 @@ export async function preflightComposition(
   if (data.refused != null) {
     throw new ToolError('data_refused', { params: { reason: data.refused.message } });
   }
-  return (data.checks ?? []).map((check) => ({
-    slot: check.slot,
-    label: check.label ?? null,
-    status: check.status === 'ok' ? 'bound' : isSlotStatus(check.status) ? check.status : 'missing',
-    datasetId: check.feeder_id ?? null,
-    datasetName: check.feeder_name ?? null,
-    rows: check.rows ?? null,
-    columns: check.required_columns ?? [],
-    need: check.recommended_row_count ?? null,
-  }));
+  return compositionVerdicts(data);
+}
+
+/**
+ * The verdicts of a composition's pre-flight, one per check. A column the environment supplies (a
+ * column every member reading the slot sends only in the environment's header) is not a data
+ * column: it is taken out of the columns the slot requires, as for a scenario (`scenarioVerdicts`).
+ */
+export function compositionVerdicts(data: CompositionPreflight): SlotVerdictState[] {
+  return (data.checks ?? []).map((check) => {
+    const supplied = suppliedOf(data.environment_columns, check.slot);
+    const names = new Set(supplied.map((entry) => entry.column));
+    return {
+      slot: check.slot,
+      label: check.label ?? null,
+      status:
+        check.status === 'ok' ? 'bound' : isSlotStatus(check.status) ? check.status : 'missing',
+      datasetId: check.feeder_id ?? null,
+      datasetName: check.feeder_name ?? null,
+      rows: check.rows ?? null,
+      columns: (check.required_columns ?? []).filter((column) => !names.has(column)),
+      need: check.recommended_row_count ?? null,
+      ...(supplied.length === 0 ? {} : { supplied }),
+    };
+  });
 }
 
 /** One data slot of a composition judged against a load profile. */
