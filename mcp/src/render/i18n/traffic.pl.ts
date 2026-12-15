@@ -35,6 +35,7 @@ export const trafficPl: { readonly [K in keyof typeof trafficEn]: Entry } = {
   'traffic_list_snapshots.file': 'wgrana z pliku',
   'traffic_list_snapshots.pushed': 'wysłana',
   'traffic_list_snapshots.pushed_by': 'wysłana przez {label}',
+  'traffic_list_snapshots.pulled': 'pobrana przez połączenie z monitoringiem',
   'traffic_list_snapshots.counts':
     '{unit} co {bucket}, tras {routes}, wierszy {rows}, łącznie {total}',
   'traffic_list_snapshots.unit.requests': 'żądania',

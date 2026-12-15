@@ -9,7 +9,7 @@ import { minute, span } from './time.js';
 export interface SnapshotItem {
   readonly id: string;
   readonly created_at: string;
-  readonly channel: 'push' | 'file';
+  readonly channel: 'push' | 'file' | 'pull';
   /** The label of the push token that sent it; null for a file. */
   readonly token_label: string | null;
   readonly window_start: string;
@@ -58,6 +58,7 @@ export function bucketText(seconds: number): string {
 
 function arrival(item: SnapshotItem, t: Translator): string {
   if (item.channel === 'file') return t('traffic_list_snapshots.file');
+  if (item.channel === 'pull') return t('traffic_list_snapshots.pulled');
   return item.token_label === null
     ? t('traffic_list_snapshots.pushed')
     : t('traffic_list_snapshots.pushed_by', { label: item.token_label });

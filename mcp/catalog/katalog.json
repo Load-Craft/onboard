@@ -2,11 +2,11 @@
   "version": 4,
   "generated": "2026-12-02",
   "numbers": {
-    "operations_total": 400,
+    "operations_total": 407,
     "operations_in_tools": 326,
-    "operations_excluded": 74,
+    "operations_excluded": 81,
     "operations_undecided": 0,
-    "coverage_percent": 82,
+    "coverage_percent": 80,
     "channels_total": 17,
     "channels_in_tools": 15,
     "channels_excluded": 2,
@@ -22386,6 +22386,55 @@
         "path": "/api/v1/projects/{project_id}/github/connect/token",
         "tag": "GitHub Integration",
         "reason": "Tylko dla sesji przeglądarki: od 3ef608766 backend odmawia każdemu tokenowi API połączenia z GitHubem (403, integracjami zarządza osoba zalogowana w aplikacji). github_connect od razu odsyła do strony GitHub Sync projektu, bez karty, pliku i żądania."
+      },
+      {
+        "operationId": "connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/production-traffic/connections",
+        "tag": "Production Traffic",
+        "reason": "Połączenie z monitoringiem testera dla ruchu produkcyjnego (sekret, sonda źródła) zakłada aplikacja; żadne narzędzie pluginu jeszcze go nie używa."
+      },
+      {
+        "operationId": "list_monitoring_sources_api_v1_projects__project_id__production_traffic_sources_get",
+        "method": "GET",
+        "path": "/api/v1/projects/{project_id}/production-traffic/sources",
+        "tag": "Production Traffic",
+        "reason": "Pobieranie ruchu produkcyjnego przez połączenie z monitoringiem testera (kanał pull) obsługuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a ręczne wgranie migawki idzie przez traffic_import_snapshot."
+      },
+      {
+        "operationId": "propose_pull_series_api_v1_projects__project_id__production_traffic_snapshots_pull_series_get",
+        "method": "GET",
+        "path": "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/series",
+        "tag": "Production Traffic",
+        "reason": "Pobieranie ruchu produkcyjnego przez połączenie z monitoringiem testera (kanał pull) obsługuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a ręczne wgranie migawki idzie przez traffic_import_snapshot."
+      },
+      {
+        "operationId": "preview_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_preview_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/preview",
+        "tag": "Production Traffic",
+        "reason": "Pobieranie ruchu produkcyjnego przez połączenie z monitoringiem testera (kanał pull) obsługuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a ręczne wgranie migawki idzie przez traffic_import_snapshot."
+      },
+      {
+        "operationId": "save_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/production-traffic/snapshots/pull",
+        "tag": "Production Traffic",
+        "reason": "Pobieranie ruchu produkcyjnego przez połączenie z monitoringiem testera (kanał pull) obsługuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a ręczne wgranie migawki idzie przez traffic_import_snapshot."
+      },
+      {
+        "operationId": "find_busiest_day_api_v1_projects__project_id__production_traffic_snapshots_pull_busiest_day_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/busiest-day",
+        "tag": "Production Traffic",
+        "reason": "Pobieranie ruchu produkcyjnego przez połączenie z monitoringiem testera (kanał pull) obsługuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa, a ręczne wgranie migawki idzie przez traffic_import_snapshot."
+      },
+      {
+        "operationId": "check_source_agreement_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__agreement_post",
+        "method": "POST",
+        "path": "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}/agreement",
+        "tag": "Production Traffic",
+        "reason": "Porównanie migawki z innym źródłem tego samego okna (inna migawka albo pobranie przez połączenie z monitoringiem) pokazuje aplikacja; żadne narzędzie pluginu jeszcze go nie używa."
       }
     ],
     "channels": [

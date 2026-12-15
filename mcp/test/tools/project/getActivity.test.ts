@@ -181,6 +181,22 @@ describe('project_get_activity', () => {
     expect(data.items[0]).toMatchObject({ sla: 'not_judged' });
   });
 
+  it('a run that declared no threshold shows its SLA as not declared, not as missing', async () => {
+    const r = await rig({
+      events: [
+        {
+          ...EVENTS[0],
+          run_exit_code: 0,
+          sla_verdict: { status: 'not_declared', reason: null, assertions: [] },
+        },
+      ],
+      runs: [],
+    });
+    expect((await r.call(TOOL, {})).text).toContain('completed · SLA not declared');
+    const data = JSON.parse((await r.call(TOOL, { format: 'data' })).text) as ActivityData;
+    expect(data.items[0]).toMatchObject({ sla: 'not_declared' });
+  });
+
   it('says so when nothing is going on', async () => {
     const r = await rig({ events: [], runs: [] });
     expect((await r.call(TOOL, {})).text).toBe('No run in progress.\nNo recent activity.');

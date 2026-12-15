@@ -946,6 +946,205 @@
         "title": "AgentStepEvent",
         "type": "object"
       },
+      "AgreementDay": {
+        "description": "A day of the snapshot's zone with a compared hour: ``start`` the\nstart of its first hour of the grid, ``hours`` how many of its hours are\ncompared, both sides' totals over them, ``difference`` (other's minus\nthis one's), what it is ``allowed``, and each side's peak hour (its\nstart).",
+        "properties": {
+          "allowed": {
+            "default": 0,
+            "title": "Allowed",
+            "type": "integer"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "difference": {
+            "default": 0,
+            "title": "Difference",
+            "type": "integer"
+          },
+          "hours": {
+            "default": 0,
+            "title": "Hours",
+            "type": "integer"
+          },
+          "other_peak": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Peak"
+          },
+          "other_total": {
+            "default": 0,
+            "title": "Other Total",
+            "type": "integer"
+          },
+          "same_peak": {
+            "default": true,
+            "title": "Same Peak",
+            "type": "boolean"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "this_peak": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "This Peak"
+          },
+          "this_total": {
+            "default": 0,
+            "title": "This Total",
+            "type": "integer"
+          },
+          "total_within": {
+            "default": true,
+            "title": "Total Within",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "day",
+          "start"
+        ],
+        "title": "AgreementDay",
+        "type": "object"
+      },
+      "AgreementHour": {
+        "description": "An hour of the grid. Compared: both sides' counts, ``difference``\n(other's minus this one's), what it is ``allowed`` and whether it is\n``within``. Left out of both sides: why (``left_out``), and no\nnumbers.",
+        "properties": {
+          "allowed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Allowed"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Difference"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "left_out": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gap",
+                  "excluded"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left Out"
+          },
+          "other_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Count"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "this_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "This Count"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "AgreementHour",
+        "type": "object"
+      },
+      "AgreementRequest": {
+        "description": "What the snapshot is compared with.",
+        "properties": {
+          "other": {
+            "discriminator": {
+              "mapping": {
+                "connection": "#/components/schemas/OtherConnection",
+                "snapshot": "#/components/schemas/OtherSnapshot"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OtherConnection"
+              },
+              {
+                "$ref": "#/components/schemas/OtherSnapshot"
+              }
+            ],
+            "title": "Other"
+          }
+        },
+        "required": [
+          "other"
+        ],
+        "title": "AgreementRequest",
+        "type": "object"
+      },
       "AnalysisStatus": {
         "properties": {
           "completed_at": {
@@ -3409,6 +3608,18 @@
         "title": "AuthMethod",
         "type": "string"
       },
+      "AuthScheme": {
+        "description": "How a connection signs in to its source: with nothing, with its\nsecret as a bearer token, with a user and its secret as the password\n(Basic), with its secret as an Elasticsearch API key (``ApiKey`` and the\nkey's encoded value), or with an AWS access key signing each request\n(Signature Version 4).",
+        "enum": [
+          "none",
+          "bearer",
+          "basic",
+          "api_key",
+          "sigv4"
+        ],
+        "title": "AuthScheme",
+        "type": "string"
+      },
       "AuthSessionStatus": {
         "description": "Whether a session exists and who it belongs to.",
         "properties": {
@@ -3581,6 +3792,13 @@
             ],
             "title": "Dataset Name"
           },
+          "empty_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Columns",
+            "type": "array"
+          },
           "identity_kind": {
             "anyOf": [
               {
@@ -3606,6 +3824,20 @@
               }
             ],
             "title": "Label"
+          },
+          "missing_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Columns",
+            "type": "array"
+          },
+          "required_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Columns",
+            "type": "array"
           },
           "required_rows": {
             "anyOf": [
@@ -3682,6 +3914,70 @@
           "test_types_skipped"
         ],
         "title": "AutoProvisionResponse",
+        "type": "object"
+      },
+      "BackgroundTrafficGroup": {
+        "description": "Requests to the application's own origin that the noise filter\nexcluded and the recording repeats: one method and one path template,\nsent two or more times. Excluded from the script, but load on the server\nall the same.",
+        "properties": {
+          "count": {
+            "description": "How many times the recording sent it",
+            "title": "Count",
+            "type": "integer"
+          },
+          "example_reasons": {
+            "description": "The first member's noise reasons, at most three",
+            "items": {
+              "type": "string"
+            },
+            "title": "Example Reasons",
+            "type": "array"
+          },
+          "excluded_by": {
+            "description": "Every layer that excluded a member, sorted",
+            "items": {
+              "enum": [
+                "heuristic",
+                "llm_classifier",
+                "profile_override",
+                "refused_attempt"
+              ],
+              "type": "string"
+            },
+            "title": "Excluded By",
+            "type": "array"
+          },
+          "method": {
+            "description": "HTTP method of every member",
+            "title": "Method",
+            "type": "string"
+          },
+          "path_template": {
+            "description": "The parser's path template every member shares",
+            "title": "Path Template",
+            "type": "string"
+          },
+          "per_minute": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "count over the whole recording span (first to last entry start), per minute; None when that span is under one second",
+            "title": "Per Minute"
+          }
+        },
+        "required": [
+          "method",
+          "path_template",
+          "count",
+          "per_minute",
+          "excluded_by",
+          "example_reasons"
+        ],
+        "title": "BackgroundTrafficGroup",
         "type": "object"
       },
       "BaseTestTypeListResponse": {
@@ -5660,6 +5956,25 @@
         "title": "Body_upload_project_openapi_file_api_v1_projects__project_id__openapi_upload_post",
         "type": "object"
       },
+      "BucketKeptFor": {
+        "description": "How many days back a source keeps points of a bucket: a window\nstarting further back is read in a longer bucket.",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "bucket_seconds",
+          "days"
+        ],
+        "title": "BucketKeptFor",
+        "type": "object"
+      },
       "BulkAddResponse": {
         "description": "Response for bulk add operation.",
         "properties": {
@@ -5712,6 +6027,80 @@
           }
         },
         "title": "BulkDeleteExecutionsBody",
+        "type": "object"
+      },
+      "BusiestDayAnswer": {
+        "description": "The busiest of the last 7 days in the zone asked, once the project's\nruns are cut out (``None`` when none counted anything), and the days a\nrun loaded.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "days_with_runs": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Days With Runs",
+            "type": "array"
+          }
+        },
+        "title": "BusiestDayAnswer",
+        "type": "object"
+      },
+      "BusiestDaySpec": {
+        "description": "What the busiest day is counted with: the connection, the zone its\ndays are in, the bucket, the query and the entry route it counts.",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "connection_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route"
+          },
+          "query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "timezone",
+          "bucket_seconds",
+          "query"
+        ],
+        "title": "BusiestDaySpec",
         "type": "object"
       },
       "CancelExecutionRequest": {
@@ -6111,6 +6500,13 @@
       "CompositionFeederPreflightCheck": {
         "description": "Per-slot verdict inside :class:`CompositionFeederPreflightResponse`.",
         "properties": {
+          "empty_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Columns",
+            "type": "array"
+          },
           "feeder_id": {
             "anyOf": [
               {
@@ -6133,6 +6529,21 @@
             ],
             "title": "Feeder Name"
           },
+          "identity_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "existing",
+                  "fresh"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Identity Kind"
+          },
           "label": {
             "anyOf": [
               {
@@ -6154,6 +6565,13 @@
               }
             ],
             "title": "Message"
+          },
+          "missing_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Columns",
+            "type": "array"
           },
           "recommended_row_count": {
             "anyOf": [
@@ -6227,6 +6645,25 @@
             },
             "title": "Checks",
             "type": "array"
+          },
+          "environment_columns": {
+            "additionalProperties": {
+              "items": {
+                "$ref": "#/components/schemas/FeederPreflightEnvironmentColumn"
+              },
+              "type": "array"
+            },
+            "description": "slot -> the slot's columns the run's environment supplies instead of a dataset, each with the default header that carries it: a column every member reading the slot sends only in that header. A dataset bound to the slot need not hold them.",
+            "title": "Environment Columns",
+            "type": "object"
+          },
+          "member_users": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "scenario_id -> the users the run injects for that member under the body's workload and proportions: the run's own split of the users over the links (each weighted link gets at least one while there are enough), each link projected over the profile, summed over the scenario's links. 0 = the member gets no traffic at this load. Empty without a workload.",
+            "title": "Member Users",
+            "type": "object"
           },
           "ready": {
             "title": "Ready",
@@ -6968,8 +7405,29 @@
         "title": "ConnectTokenResponse",
         "type": "object"
       },
+      "ConnectedSource": {
+        "description": "A connection made for production traffic, tested, and the request\ncounters LoadCraft knows that its source holds (none for a source read\nby stream).",
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/ObservabilityConnectionView"
+          },
+          "counters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Counters",
+            "type": "array"
+          }
+        },
+        "required": [
+          "connection",
+          "counters"
+        ],
+        "title": "ConnectedSource",
+        "type": "object"
+      },
       "ConnectionCreate": {
-        "description": "A new connection and, when the source needs one, its secret.",
+        "description": "A new connection and, when the source needs one, its secret, or\nits secret's parts for a scheme that takes them.",
         "properties": {
           "allowed_purposes": {
             "items": {
@@ -7019,6 +7477,25 @@
             "format": "password",
             "title": "Secret",
             "writeOnly": true,
+            "x-secret": true
+          },
+          "secret_parts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "format": "password",
+                  "maxLength": 8192,
+                  "minLength": 1,
+                  "type": "string",
+                  "writeOnly": true
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Parts",
             "x-secret": true
           },
           "source_kind": {
@@ -7111,7 +7588,7 @@
         "type": "object"
       },
       "ConnectionPurpose": {
-        "description": "What a connection may be read for.",
+        "description": "What a connection may be read for, and what an adapter reads for.",
         "enum": [
           "TRAFFIC_MODELING",
           "RUN_DIAGNOSIS"
@@ -7121,21 +7598,46 @@
       },
       "ConnectionRotate": {
         "additionalProperties": false,
-        "description": "The secret that replaces the connection's current one.",
+        "description": "The secret, or the secret's parts, that replace the connection's\ncurrent one.",
         "properties": {
           "secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 8192,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
             "format": "password",
-            "maxLength": 8192,
-            "minLength": 1,
             "title": "Secret",
-            "type": "string",
             "writeOnly": true,
+            "x-secret": true
+          },
+          "secret_parts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "format": "password",
+                  "maxLength": 8192,
+                  "minLength": 1,
+                  "type": "string",
+                  "writeOnly": true
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Parts",
             "x-secret": true
           }
         },
-        "required": [
-          "secret"
-        ],
         "title": "ConnectionRotate",
         "type": "object"
       },
@@ -7199,7 +7701,7 @@
         "type": "object"
       },
       "ConnectorStatus": {
-        "description": "What one observability query came back with.\n\n``PARTIAL`` (a chunked pull of which some chunks failed) and\n``CANCELLED`` (a query stopped by its caller's deadline) are part of the\nvocabulary but have no producer yet: the chunked pull and the deadline\nare later cards. ``asyncio.CancelledError`` is never caught to make one.",
+        "description": "What one observability query came back with.\n\n``PARTIAL`` and ``CANCELLED`` (a query stopped by its caller's deadline)\nare part of the vocabulary but have no producer: a pull read in parts\nwhose part failed is that part's own status, never ``PARTIAL``, and\nkeeps nothing of the parts that answered; the deadline is a later card.\n``asyncio.CancelledError`` is never caught to make one.",
         "enum": [
           "SUCCEEDED",
           "NO_DATA",
@@ -10174,6 +10676,25 @@
           "has_request_body"
         ],
         "title": "EndpointSummary",
+        "type": "object"
+      },
+      "EntryRouteOption": {
+        "description": "An entry route a source names: ``\"METHOD route\"``, both label values\nas the source holds them, and whether it is the one recommended.",
+        "properties": {
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "route",
+          "recommended"
+        ],
+        "title": "EntryRouteOption",
         "type": "object"
       },
       "EnvironmentConformanceStatus": {
@@ -18052,6 +18573,13 @@
             "title": "Auth Flows",
             "type": "array"
           },
+          "background_traffic": {
+            "items": {
+              "$ref": "#/components/schemas/BackgroundTrafficGroup"
+            },
+            "title": "Background Traffic",
+            "type": "array"
+          },
           "capability_profile": {
             "additionalProperties": true,
             "title": "Capability Profile",
@@ -18082,6 +18610,14 @@
             },
             "title": "Excluded Entries",
             "type": "array"
+          },
+          "exclusion_summary": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Excluded entries counted per excluding layer, keyed by every value `excluded_by` takes (zero where a layer excluded none)",
+            "title": "Exclusion Summary",
+            "type": "object"
           },
           "graphql_operations": {
             "items": {
@@ -18249,6 +18785,23 @@
       },
       "HARGenerateResponse": {
         "properties": {
+          "attribution": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attribution"
+          },
           "block_count": {
             "title": "Block Count",
             "type": "integer"
@@ -18823,7 +19376,7 @@
         "type": "string"
       },
       "IngestRecipe": {
-        "description": "How a sender pushes packets: the command, the scripts, the address\nthey go to, and the windows the scripts that read logs cut out\n(``--exclude``).\n\n``warning`` says when that address is not configured: ``curl`` is then\nempty, loadcraft_session_profile.py and loadcraft_access_log.py have no\naddress (each writes its file with ``--out``), and only\nloadcraft_prometheus_shape.py carries a placeholder in its place.\n``excluded_windows`` are the measured\nload windows of the project's own runs, in the packet's own shape;\n``runs_without_window`` are runs that have none (``run_window_unknown``),\nnamed with their target and explained in ``runs_without_window_note``.\n``limits`` are the limits its packets are held to.",
+        "description": "How a sender pushes packets: the command, the scripts, the address\nthey go to, and the windows the scripts that read logs cut out\n(``--exclude``).\n\n``warning`` says when that address is not configured: ``curl`` is then\nempty, and loadcraft_session_profile.py and loadcraft_access_log.py\nhave no address (each writes its file with ``--out``).\n``excluded_windows`` are the measured load windows of the project's own\nruns in the period the recipe covers, clipped to it and merged, in the\npacket's own shape;\n``runs_without_window`` are runs that have none (``run_window_unknown``),\nnamed with their target and explained in ``runs_without_window_note``.\n``limits`` are the limits its packets are held to.",
         "properties": {
           "curl": {
             "default": "",
@@ -20021,6 +20574,128 @@
         "title": "ModelConfigurationErrorResponse",
         "type": "object"
       },
+      "MonitoringConnect": {
+        "additionalProperties": false,
+        "description": "A source to connect for production traffic: its kind, its address\n(none for a vendor kind, read at its region's host), its provider fields\n(``auth_scheme``, ``username`` for Basic, ``datasource_uid`` for\nGrafana, ``region`` and ``account_id`` for New Relic, ``region`` for a\nkind signing in with sigv4) and its secret, when it signs in with one,\nor its secret's parts, for a scheme that takes them.",
+        "properties": {
+          "base_url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Url"
+          },
+          "provider": {
+            "additionalProperties": true,
+            "title": "Provider",
+            "type": "object"
+          },
+          "secret": {
+            "anyOf": [
+              {
+                "format": "password",
+                "maxLength": 8192,
+                "minLength": 1,
+                "type": "string",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Secret",
+            "writeOnly": true,
+            "x-secret": true
+          },
+          "secret_parts": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "format": "password",
+                  "maxLength": 8192,
+                  "minLength": 1,
+                  "type": "string",
+                  "writeOnly": true
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secret Parts",
+            "x-secret": true
+          },
+          "source_kind": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_kind"
+        ],
+        "title": "MonitoringConnect",
+        "type": "object"
+      },
+      "MonitoringSource": {
+        "description": "A kind of source a connection for production traffic can be made\nwith: an adapter registered for ``TRAFFIC_MODELING``, the sign-in\nschemes it takes and, for a vendor kind read at its region's host (New\nRelic, CloudWatch), the regions its vendor serves, in the vendor's\norder; none for a kind read at its source's address. ``secret_parts``\nare the parts of the secret a kind signing in with sigv4 is given\n(``secret_parts`` of a connection), in the order to ask for them; none\nfor a kind whose secret is one text.",
+        "properties": {
+          "auth_schemes": {
+            "items": {
+              "$ref": "#/components/schemas/AuthScheme"
+            },
+            "title": "Auth Schemes",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "secret_parts": {
+            "items": {
+              "$ref": "#/components/schemas/SecretPart"
+            },
+            "title": "Secret Parts",
+            "type": "array"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_kind",
+          "auth_schemes"
+        ],
+        "title": "MonitoringSource",
+        "type": "object"
+      },
+      "MonitoringSources": {
+        "description": "The kinds, in the order their adapters registered.",
+        "properties": {
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/MonitoringSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "title": "MonitoringSources",
+        "type": "object"
+      },
       "NavigationSignal": {
         "description": "How the sender told a navigation apart: ``sec_fetch`` (the request's\nown ``Sec-Fetch-Mode: navigate``) or ``none`` (actions are cut by\n``collapse_ms`` alone, and the flow side segments the same way).",
         "enum": [
@@ -20073,7 +20748,7 @@
                 "type": "null"
               }
             ],
-            "description": "What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).",
+            "description": "What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: sign-in advice, a single-use sign-in value replayed as captured or a token grant sent to an external identity provider; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).",
             "title": "Kind"
           },
           "kind_raw": {
@@ -20846,6 +21521,62 @@
         "title": "OpenAPISpecSummary",
         "type": "object"
       },
+      "OtherConnection": {
+        "description": "The other side read through a connection: its query, in\n``bucket_seconds`` (a bucket its kind counts in), over the snapshot's\nwindow and zone.",
+        "properties": {
+          "bucket_seconds": {
+            "default": 60,
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "connection_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "connection",
+            "title": "Kind",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "connection_id",
+          "query"
+        ],
+        "title": "OtherConnection",
+        "type": "object"
+      },
+      "OtherSnapshot": {
+        "description": "The other side a stored snapshot of the same window.",
+        "properties": {
+          "kind": {
+            "const": "snapshot",
+            "title": "Kind",
+            "type": "string"
+          },
+          "snapshot_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Snapshot Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "snapshot_id"
+        ],
+        "title": "OtherSnapshot",
+        "type": "object"
+      },
       "OverlayVerdict": {
         "description": "Whether the run started the sessions its plan asked for, step by step\nand in total. ``total_passed`` is the total's own half: the final count\nwithin ``total_tolerance`` of ``total_planned``; ``passed`` holds every\nstep and the total. ``passed`` is ``None`` with ``reason`` naming why\nwhen no verdict can be given: then ``steps`` is empty and\n``total_actual`` and ``total_passed`` are ``None``.",
         "properties": {
@@ -21195,7 +21926,7 @@
       },
       "PacketSource": {
         "additionalProperties": false,
-        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``.",
+        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``. ``host`` is the host of the source a pull\nread: its name, never an address with a sign-in.\n\n``route_mix`` names the other source a pull's entry route rows were\nsplit by (``traffic_mix``); only the server writes it, so a packet sent\nwith one is refused ``source_route_mix_server_only``.",
         "properties": {
           "file": {
             "anyOf": [
@@ -21206,6 +21937,17 @@
                 "type": "null"
               }
             ]
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
           },
           "kind": {
             "title": "Kind",
@@ -21221,6 +21963,16 @@
               }
             ],
             "title": "Query"
+          },
+          "route_mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RouteMixSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -21231,7 +21983,7 @@
       },
       "PacketSource-Input": {
         "additionalProperties": false,
-        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``.",
+        "description": "Where the counts came from, shown and audited as text, never executed.\n\n``file`` is what LoadCraft read a traffic file with; only the server\nwrites it, so a packet sent with one is refused\n``source_file_server_only``. ``host`` is the host of the source a pull\nread: its name, never an address with a sign-in.\n\n``route_mix`` names the other source a pull's entry route rows were\nsplit by (``traffic_mix``); only the server writes it, so a packet sent\nwith one is refused ``source_route_mix_server_only``.",
         "properties": {
           "file": {
             "anyOf": [
@@ -21243,6 +21995,18 @@
               }
             ],
             "default": null
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Host"
           },
           "kind": {
             "title": "Kind",
@@ -21259,6 +22023,17 @@
             ],
             "default": null,
             "title": "Query"
+          },
+          "route_mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RouteMixSource-Input"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           }
         },
         "required": [
@@ -23781,6 +24556,57 @@
         "title": "ProposedChange",
         "type": "object"
       },
+      "ProposedSeries": {
+        "description": "A series a pull proposes for a counter the source holds: its name,\nwhether it is recommended, the entry route it counts (``None`` for every\nrequest) and its query, counted at the END of each bucket; of a stream,\nwhat the stream is (``note``: a data stream, an alias, an index or a run\nof daily indices; ``None``: its kind says nothing).",
+        "properties": {
+          "counter": {
+            "title": "Counter",
+            "type": "string"
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "recommended": {
+            "title": "Recommended",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "counter",
+          "name",
+          "recommended",
+          "query"
+        ],
+        "title": "ProposedSeries",
+        "type": "object"
+      },
       "ProtocolConfig": {
         "description": "Extended HTTP protocol configuration for Gatling simulations.\n\nAll fields have defaults that produce no behavioral change,\npreserving backward compatibility with existing compositions.",
         "properties": {
@@ -24066,6 +24892,282 @@
           }
         },
         "title": "PullBody",
+        "type": "object"
+      },
+      "PullMix": {
+        "description": "Where a pull of All requests takes its entry route's share of each\nhour from (a route mix): another connection, its All requests query, its\nquery of the entry route, that route, and the bucket both are read in\n(refused by ``PullSpec.checked`` unless its kind counts in it).",
+        "properties": {
+          "bucket_seconds": {
+            "default": 60,
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "connection_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "entry_query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Entry Query",
+            "type": "string"
+          },
+          "entry_route": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Entry Route",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "query",
+          "entry_query",
+          "entry_route"
+        ],
+        "title": "PullMix",
+        "type": "object"
+      },
+      "PullSave": {
+        "description": "A pull to save: the window, query and runs of its preview, and the\ndigest of the packet the preview showed.",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "connection_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "content_sha256": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route"
+          },
+          "kept_runs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Kept Runs",
+            "type": "array"
+          },
+          "mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PullMix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "start",
+          "end",
+          "timezone",
+          "bucket_seconds",
+          "query",
+          "content_sha256"
+        ],
+        "title": "PullSave",
+        "type": "object"
+      },
+      "PullSeriesProposal": {
+        "description": "What a pull may read from a connection: the request counters\nLoadCraft knows among the series the source holds, the series it\nproposes for them (the entry route's first and recommended), and the\nentry routes the first of those counters names in the source. A source\nread by stream (a Loki) is read from its streams instead:\n``counters`` are the log queries of the streams it lists, the first\n``STREAMS_PROPOSED`` of ``streams_found``, each proposed as All requests,\nand it names no route. ``buckets`` are the buckets its kind counts in;\nthe query sent is ``query_prefix``, a series' query (or the query as\nedited) and ``query_suffix``, or, for a kind that builds a request of\neach part around the query (Elasticsearch, OpenSearch),\n``query_frame``, that request with its places in ``<...>`` (``None``\nfor any other kind). ``settled_after_s`` is how long after a window\nends its source has all of it, and ``kept_for`` how long it keeps each\nbucket (none: what it keeps is not known to LoadCraft).",
+        "properties": {
+          "buckets": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Buckets",
+            "type": "array"
+          },
+          "counters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Counters",
+            "type": "array"
+          },
+          "kept_for": {
+            "items": {
+              "$ref": "#/components/schemas/BucketKeptFor"
+            },
+            "title": "Kept For",
+            "type": "array"
+          },
+          "query_frame": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query Frame"
+          },
+          "query_prefix": {
+            "default": "",
+            "title": "Query Prefix",
+            "type": "string"
+          },
+          "query_suffix": {
+            "default": "",
+            "title": "Query Suffix",
+            "type": "string"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/EntryRouteOption"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedSeries"
+            },
+            "title": "Series",
+            "type": "array"
+          },
+          "settled_after_s": {
+            "default": 0,
+            "title": "Settled After S",
+            "type": "integer"
+          },
+          "streams_found": {
+            "default": 0,
+            "title": "Streams Found",
+            "type": "integer"
+          }
+        },
+        "title": "PullSeriesProposal",
+        "type": "object"
+      },
+      "PullSpec": {
+        "description": "What to pull: the connection, the window in aware time and the zone\nit is shown in, the bucket, the query (one series over time, counted at\nthe end of each bucket), the entry route it counts (``None`` for every\nrequest), the runs the tester keeps in (by execution id), and the route\nmix splitting All requests by another source (``None``: none; read by\n``traffic_mix.pull_mixed`` only).",
+        "properties": {
+          "bucket_seconds": {
+            "title": "Bucket Seconds",
+            "type": "integer"
+          },
+          "connection_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Connection Id",
+            "type": "string"
+          },
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "entry_route": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route"
+          },
+          "kept_runs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 1000,
+            "title": "Kept Runs",
+            "type": "array"
+          },
+          "mix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PullMix"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "query": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          },
+          "timezone": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connection_id",
+          "start",
+          "end",
+          "timezone",
+          "bucket_seconds",
+          "query"
+        ],
+        "title": "PullSpec",
         "type": "object"
       },
       "PushBody": {
@@ -25897,6 +26999,125 @@
         "title": "RoleEnum",
         "type": "string"
       },
+      "RouteMixSource": {
+        "additionalProperties": false,
+        "description": "The source a pull of All requests took its entry route's share from\n(a route mix), written by the server only: its kind and host, the All\nrequests query and the entry route query it sent, and what each counted\nover the buckets the share is taken from (both series counted, outside\nthe cut-out runs).",
+        "properties": {
+          "entry_query": {
+            "title": "Entry Query",
+            "type": "string"
+          },
+          "entry_route_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Route Count"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "total_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Count"
+          }
+        },
+        "required": [
+          "kind",
+          "query",
+          "entry_query"
+        ],
+        "title": "RouteMixSource",
+        "type": "object"
+      },
+      "RouteMixSource-Input": {
+        "additionalProperties": false,
+        "description": "The source a pull of All requests took its entry route's share from\n(a route mix), written by the server only: its kind and host, the All\nrequests query and the entry route query it sent, and what each counted\nover the buckets the share is taken from (both series counted, outside\nthe cut-out runs).",
+        "properties": {
+          "entry_query": {
+            "title": "Entry Query",
+            "type": "string"
+          },
+          "entry_route_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Entry Route Count"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Host"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "total_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Total Count"
+          }
+        },
+        "required": [
+          "kind",
+          "query",
+          "entry_query"
+        ],
+        "title": "RouteMixSource",
+        "type": "object"
+      },
       "RowQuality": {
         "description": "How much a row's count can be trusted, as the sender measured it.",
         "enum": [
@@ -26202,6 +27423,7 @@
                       "environment_base_url_blank",
                       "protected_environment_requires_caps",
                       "base_url_prefix_doubles_request_paths",
+                      "frontend_role_without_frontend_url",
                       "spike_exceeds_environment_caps",
                       "workload_exceeds_environment_caps",
                       "workload_not_held_by_environment_caps",
@@ -27711,6 +28933,25 @@
         "title": "SearchResultItem",
         "type": "object"
       },
+      "SecretPart": {
+        "description": "One part of a secret a scheme takes in parts, by its name, and\nwhether a connection signing in with the scheme must give it.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "required"
+        ],
+        "title": "SecretPart",
+        "type": "object"
+      },
       "SeedResponse": {
         "description": "Response from seed operation.",
         "properties": {
@@ -29023,7 +30264,8 @@
               "passed",
               "failed",
               "refused",
-              "not_judged"
+              "not_judged",
+              "not_declared"
             ],
             "type": "string"
           }
@@ -29294,6 +30536,13 @@
             ],
             "title": "Dataset Name"
           },
+          "empty_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Columns",
+            "type": "array"
+          },
           "fixes": {
             "items": {
               "$ref": "#/components/schemas/FixAction"
@@ -29447,10 +30696,11 @@
         "type": "object"
       },
       "SnapshotChannel": {
-        "description": "How a packet reached LoadCraft.",
+        "description": "How a packet reached LoadCraft: a file uploaded, a packet pushed with\na token, or a window pulled through an observability connection.",
         "enum": [
           "file",
-          "push"
+          "push",
+          "pull"
         ],
         "title": "SnapshotChannel",
         "type": "string"
@@ -29480,7 +30730,7 @@
         "type": "object"
       },
       "SnapshotDetail": {
-        "description": "A stored snapshot with its whole quality report and what its packet\nfile holds: the excluded windows and the series.",
+        "description": "A stored snapshot with its whole quality report and what its packet\nfile holds: the excluded windows and the series. ``counts_route`` is the\nseries its total counts (``counted_route``): its entry route when it\nholds that route alone, ``None`` for All requests.",
         "properties": {
           "bucket_seconds": {
             "title": "Bucket Seconds",
@@ -29492,6 +30742,17 @@
           "content_sha256": {
             "title": "Content Sha256",
             "type": "string"
+          },
+          "counts_route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counts Route"
           },
           "created_at": {
             "format": "date-time",
@@ -29673,7 +30934,7 @@
         "type": "object"
       },
       "SnapshotPreview": {
-        "description": "What saving an upload would store, without storing anything.\n\n``content_sha256`` is the digest of the packet's canonical form, the one a\nsaved snapshot of it carries. ``series`` holds the recorded points per\nroute; a present bucket without a point for a route counted zero for it.\n``already_saved`` is the snapshot the file uploads already hold of this\npacket, the one a save would answer (200) instead of storing another\n(``held_snapshot``, walkthrough PR-FU P5); ``None`` when a save would\nstore it.",
+        "description": "What saving an upload would store, without storing anything.\n\n``content_sha256`` is the digest of the packet's canonical form, the one a\nsaved snapshot of it carries. ``series`` holds the recorded points per\nroute; a present bucket without a point for a route counted zero for it.\n``already_saved`` is the snapshot the file uploads already hold of this\npacket, the one a save would answer (200) instead of storing another\n(``held_snapshot``, walkthrough PR-FU P5); ``None`` when a save would\nstore it. ``loadcraft_runs`` are the project's runs with a measured\nload window in the window of a packet LoadCraft read itself (a traffic\nfile, a pull), each cut out unless the pull keeps it, and\n``runs_without_window`` those without one, which nothing cuts out.\n``retention`` is what a pull says of the gaps its window starts with,\nwhere its source's retention may end (a Loki) or its account may hold\nno data yet (a New Relic); ``None`` when it says nothing.",
         "properties": {
           "already_saved": {
             "anyOf": [
@@ -29711,6 +30972,13 @@
             "title": "Excluded Windows",
             "type": "array"
           },
+          "loadcraft_runs": {
+            "items": {
+              "$ref": "#/components/schemas/LoadCraftRun"
+            },
+            "title": "Loadcraft Runs",
+            "type": "array"
+          },
           "packet_id": {
             "anyOf": [
               {
@@ -29724,6 +30992,24 @@
           },
           "report": {
             "$ref": "#/components/schemas/PacketQualityReport"
+          },
+          "retention": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retention"
+          },
+          "runs_without_window": {
+            "items": {
+              "$ref": "#/components/schemas/LoadCraftRun"
+            },
+            "title": "Runs Without Window",
+            "type": "array"
           },
           "series": {
             "items": {
@@ -30063,6 +31349,93 @@
           }
         },
         "title": "SnippetPreviewBody",
+        "type": "object"
+      },
+      "SourceAgreement": {
+        "description": "The comparison, the other side's source (and its snapshot, ``None``\nfor a pull), and the project's runs in the window: those with a\nmeasured window, left out, and those without one, which nothing leaves\nout.",
+        "properties": {
+          "compared_hours": {
+            "default": 0,
+            "title": "Compared Hours",
+            "type": "integer"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementDay"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "hours": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementHour"
+            },
+            "title": "Hours",
+            "type": "array"
+          },
+          "left_out_hours": {
+            "default": 0,
+            "title": "Left Out Hours",
+            "type": "integer"
+          },
+          "loadcraft_runs": {
+            "items": {
+              "$ref": "#/components/schemas/LoadCraftRun"
+            },
+            "title": "Loadcraft Runs",
+            "type": "array"
+          },
+          "other_snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Snapshot Id"
+          },
+          "other_source": {
+            "$ref": "#/components/schemas/PacketSource"
+          },
+          "runs_without_window": {
+            "items": {
+              "$ref": "#/components/schemas/LoadCraftRun"
+            },
+            "title": "Runs Without Window",
+            "type": "array"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "agree",
+              "disagree"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "timezone",
+          "other_source"
+        ],
+        "title": "SourceAgreement",
         "type": "object"
       },
       "SpecMigrationReportResponse": {
@@ -57175,7 +58548,7 @@
                 }
               }
             },
-            "description": "Selection no run can feed → refused set, checks empty, ready false. Check status: ok; missing (no dataset / bound one gone); column_mismatch (missing or empty column, reused accounts on a register slot); short_rows (no rows, or too few for workload/strategy/uniqueness, or empty slice); auto: never emitted. Register (self-generating) slot: feeder_id/feeder_name null, rows = generated pool size. verdicts only with workload and an exclusive dataset."
+            "description": "Selection no run can feed → refused set, checks empty, ready false. Check status: ok; missing (no dataset / bound one gone); column_mismatch (missing columns named in missing_columns, a column empty on every row named in empty_columns, or neither: reused accounts on a register slot); short_rows (no rows, or too few for workload/strategy/uniqueness, or empty slice); auto: never emitted. Register (self-generating) slot: feeder_id/feeder_name null, rows = generated pool size. verdicts only with workload and an exclusive dataset. member_users: users the run injects per scenario, only with workload."
           },
           "401": {
             "content": {
@@ -57694,7 +59067,7 @@
     },
     "/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/slot-bindings": {
       "put": {
-        "description": "Full replacement; {} clears. Shared by all users. Stored with dataset name and columns so a renamed or regenerated dataset re-binds later.",
+        "description": "Full replacement; {} clears. Shared by all users. Stored with dataset name and columns so a renamed or regenerated dataset re-binds later. A slot bound here replaces each member's own binding of that slot to another dataset.",
         "operationId": "update_composition_slot_bindings_api_v1_projects__project_id__gatling_compositions__composition_id__slot_bindings_put",
         "parameters": [
           {
@@ -59933,7 +61306,7 @@
                 }
               }
             },
-            "description": "detail string \"full_rebuild_required: …\" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, spike_exceeds_environment_caps, workload_exceeds_environment_caps, workload_not_held_by_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle."
+            "description": "detail string \"full_rebuild_required: …\" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, frontend_role_without_frontend_url, spike_exceeds_environment_caps, workload_exceeds_environment_caps, workload_not_held_by_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle."
           },
           "422": {
             "content": {
@@ -68851,7 +70224,7 @@
                 }
               }
             },
-            "description": "Also when the run would be refused: admission.admitted=false with the run start's code and message. Codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank, protected_environment_requires_caps, base_url_prefix_doubles_request_paths (scenario only), production_with_throttle (composition's throttle, or project's for a scenario), session_unbounded, production_shape_exceeds_environment_caps (exceeded_caps set), production_concurrency_unknown; think_time_* or production_tail_unknown when think-time sites cannot be bound (think_time null). admission.environment_id null when no environment resolved. warnings starts with session_profile_absent when think_time.outcome says so."
+            "description": "Also when the run would be refused: admission.admitted=false with the run start's code and message. Codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank, protected_environment_requires_caps, base_url_prefix_doubles_request_paths (scenario only), frontend_role_without_frontend_url, production_with_throttle (composition's throttle, or project's for a scenario), session_unbounded, production_shape_exceeds_environment_caps (exceeded_caps set), production_concurrency_unknown; think_time_* or production_tail_unknown when think-time sites cannot be bound (think_time null). admission.environment_id null when no environment resolved. warnings starts with session_profile_absent when think_time.outcome says so."
           },
           "400": {
             "content": {
@@ -76974,7 +78347,7 @@
                 }
               }
             },
-            "description": "flows is always null on this route. kept_account: the 1-row project dataset the sign-in was kept as (keep_account_as_dataset), else null."
+            "description": "flows is always null on this route. kept_account: the 1-row project dataset the sign-in was kept as (keep_account_as_dataset), else null. attribution: {kind: {source: count}}, where the correlations, slots and dropped requests of the flow came from (parser, llm, floor, repair); null when the build named none."
           },
           "401": {
             "content": {
@@ -77041,7 +78414,7 @@
                 }
               }
             },
-            "description": "No flow produced ('Flow generation failed: …') or save failed ('Failed to save generated flow: …', all rolled back). detail: string."
+            "description": "No flow produced ('Flow generation failed: …') or save failed ('The generated flow could not be saved, so none of it was kept. …', all rolled back). detail: string."
           },
           "502": {
             "description": "LLM provider failure (global handler, main.py:1197-1220): {error: 'llm_provider_failed', failure, message, detail, retryable}."
@@ -77393,7 +78766,7 @@
         ]
       },
       "post": {
-        "description": "Links the project to an observability source of the tester's own. secret (optional) is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.",
+        "description": "Links the project to an observability source of the tester's own. secret, or secret_parts for a scheme that takes them (optional), is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.",
         "operationId": "create_connection_api_v1_projects__project_id__observability_connections_post",
         "parameters": [
           {
@@ -77481,7 +78854,7 @@
                 }
               }
             },
-            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: form only (http/https, a plain ASCII host name or IP literal, not a cloud metadata host name, no backslash, no credential in it); its address is judged only when a test connects. source_kind: lowercase name; allowed_purposes: at least one."
+            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: form only (http/https, a plain ASCII host name or IP literal, not a cloud metadata host name, no backslash, no credential in it); its address is judged only when a test connects. source_kind: lowercase name; allowed_purposes: at least one. Or sign_in_refused (detail: {error, message}): provider.auth_scheme (api_key, basic, bearer, none, sigv4; bearer when left out with a secret, none without) is one the adapter does not take, basic without provider.username or a secret, a secret with none, bearer without one, an api_key secret with a colon (its id:key, not the encoded key), both secret and secret_parts, secret_parts for a scheme that takes none, or for sigv4 a secret instead of secret_parts, a part missing or not its own, or a temporary key (ASIA) without session_token; nothing stored."
           }
         },
         "security": [
@@ -77758,7 +79131,7 @@
     },
     "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate": {
       "post": {
-        "description": "New secret stored under a new reference; the old reference is revoked once the connection is written onto the new one. Owner role.",
+        "description": "The new secret (or secret_parts) is tested first with the source adapter's probe; only when it reads data is it stored under a new reference, the connection written onto it with that test (ACTIVE, last_test), and the old reference revoked. Owner role.",
         "operationId": "rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post",
         "parameters": [
           {
@@ -77883,7 +79256,7 @@
                 }
               }
             },
-            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value."
+            "description": "Body validation: detail is a list of {type, loc, msg}, never the submitted value. Or, nothing stored (detail: {error, message}): sign_in_refused, the new secret or secret_parts is one the adapter does not take (a connection signing in with none takes none); secret_not_replaced, the source did not read data with it (message: what the test found and what to do); source_kind_not_testable, no adapter reads the kind."
           }
         },
         "security": [
@@ -78644,9 +80017,116 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/production-traffic/connections": {
+      "post": {
+        "description": "Probes the source first and stores nothing unless it answers, holds a request counter LoadCraft knows (a Loki: any stream over the last 30 days; a New Relic account: a metric LoadCraft proposes, in Metric over the last 30 days; a CloudWatch region: an answer to the first page of its load balancers' RequestCount metrics (ListMetrics), even one listing none) and is not LoadCraft's own monitoring (the address of PROMETHEUS_URL or LOKI_URL, the series of LoadCraft's injector, a stream labelled loadcraft_execution_id); then creates the connection (purpose TRAFFIC_MODELING, secret by reference, never returned) and records its test. A kind with regions (GET /sources: New Relic, CloudWatch) names no base_url but provider.region. New Relic also names provider.account_id and signs in with a User key (NRAK-); any other key is sign_in_refused with nothing sent. CloudWatch names no secret but secret_parts (GET /sources: access_key_id, secret_access_key, session_token for temporary credentials), each request signed with SigV4. Owner role.",
+        "operationId": "connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitoringConnect"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedSource"
+                }
+              }
+            },
+            "description": "Connected and tested; counters: the known request counters the source holds."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No such project. detail: string."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Nothing stored. detail {error, message}: source_test_failed (the probe got no answer: its status, class and what to do in message), source_is_loadcraft_monitoring, source_has_no_request_counter, sign_in_refused, source_kind_not_testable; or body validation (detail: list of {type, loc, msg}, never the submitted value)."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Connect a monitoring source for production traffic",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/production-traffic/recipe": {
       "get": {
-        "description": "A curl command and three scripts: loadcraft_prometheus_shape.py (one Prometheus series, daily), loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.",
+        "description": "A curl command and two scripts: loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days, clipped to that period and merged where they overlap; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.",
         "operationId": "get_ingest_recipe_api_v1_projects__project_id__production_traffic_recipe_get",
         "parameters": [
           {
@@ -78684,7 +80164,7 @@
                 }
               }
             },
-            "description": "Always three scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, the session log and access log scripts carry no address (each writes its file with --out), only the Prometheus shape script uses https://YOUR-LOADCRAFT-ADDRESS, warning set."
+            "description": "Always two scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, both scripts carry no address (each writes its file with --out), warning set."
           },
           "401": {
             "content": {
@@ -79251,6 +80731,534 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull": {
+      "post": {
+        "description": "Pulls the window again; a packet whose digest differs from content_sha256 of the preview is refused pull_changed_since_preview. Pull channel: the same packet_id and content answer the stored snapshot (200), different content packet_id_conflict. Retention as the file channel: 14 shape snapshots, those runs use spared.",
+        "operationId": "save_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullSave"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The pulled snapshot already held; nothing stored."
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotSummary"
+                }
+              }
+            },
+            "description": "Stored."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "TrafficPacketRefused as the preview, and pull_changed_since_preview; or purpose_not_allowed (detail {error, message})."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "A run or saved run records an unreadable workload; nothing stored."
+          },
+          "502": {
+            "description": "A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Pull a window of traffic and store it as a snapshot",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/busiest-day": {
+      "post": {
+        "description": "Pulls the last 7 whole days in timezone (nothing stored), sums each day's counts without the buckets the project's runs are cut out of, and names the busiest day and the days a run loaded. Refusals and failures as the pull preview.",
+        "operationId": "find_busiest_day_api_v1_projects__project_id__production_traffic_snapshots_pull_busiest_day_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusiestDaySpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusiestDayAnswer"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "TrafficPacketRefused as the pull preview, or purpose_not_allowed (detail {error, message})."
+          },
+          "502": {
+            "description": "A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Find the busiest of the last 7 days of a source",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/preview": {
+      "post": {
+        "description": "Reads the window through the connection (parts of at most the adapter chunk, joined), cuts out the project runs not in kept_runs and answers what saving would store. For Loki, query is a log query (a stream selector and line filters): LoadCraft sends sum(count_over_time(query [1m])) at 60 s, an hour a part, with the stream selector alone as its witness (a minute without a point is 0 where the witness has lines, a gap where it has none). For New Relic, query is NRQL of one counting function with FROM and WHERE: LoadCraft sends it with TIMESERIES 1 minute and the SINCE and UNTIL of each part of 6 h, through NerdGraph at the host of its region, each row from its beginTimeSeconds, with SELECT latest(timestamp) FROM Metric as its witness (a minute without a point or counted 0, as New Relic counts a minute holding no data point, is 0 where the account holds any metric data point in it, a gap where it holds none). For CloudWatch, query is JSON of one metric ({\"dimensions\":{\"Name\":\"Value\"},\"metric\":\"...\",\"namespace\":\"...\",\"stat\":\"Sum\"}, stat Sum or SampleCount): LoadCraft sends one GetMetricData MetricStat a part of a day, its Period the bucket, at the host of its region, each point at the start of its bucket; a load balancer's metric (AWS/ApplicationELB with LoadBalancer, or LoadBalancer and TargetGroup) has its load balancer's ConsumedLCUs as its witness (a minute without a point is 0 where the witness has one, a gap where it has none), any other metric none (a gap). A window CloudWatch does not answer as asked is refused with nothing sent: a bucket finer than it keeps for the start (60 s for 15 days, 300 s for 63, 3600 s for 455, an hour to spare), a start off the UTC minute, 5 minutes or hour it rounds a start of that age to, an end less than 35 minutes ago. For Elasticsearch and OpenSearch, query is JSON of {\"index\",\"time_field\",\"stream\",\"query\"} (index a name or pattern of indices; stream and query in Query DSL, each optional): LoadCraft sends one _search a part of 6 h at the address of the connection, with allow_partial_search_results=false, the stream, the query and the range of the part on time_field as filters and a date_histogram of 1m from the start of the part (min_doc_count 1), each bucket at its start, the same search with match_all in place of the query as its witness (a minute without a bucket is 0 where the witness has one, a gap where it has none; a query without query is its own witness); a pattern matching no index the connection may read is source_returned_no_series. Refusals as TrafficPacketRefused (422): pull_window_invalid, log_query_has_own_aggregation, log_query_has_own_range, log_query_has_no_selector, nrql_query_selects_every_attribute, nrql_query_has_facet, nrql_query_has_limit, nrql_query_has_own_window, nrql_query_has_more_than_one_function, query_not_a_metric_object, query_key_not_accepted, metric_name_invalid, too_many_dimensions, statistic_not_a_count, search_query_not_json, search_query_frame_is_loadcraft, search_index_invalid, search_query_names_time_field, search_query_has_script, window_beyond_source_retention, window_start_off_source_grid, window_not_settled_at_source (nothing sent), source_is_loadcraft_monitoring, source_returned_no_series, query_must_return_one_series, source_not_a_prometheus_series, source_answer_malformed, no_usable_counts, packet_id_conflict. already_saved: the pulled snapshot a save would answer. retention: the sentence on the gaps the window starts with (Loki, New Relic, Elasticsearch, OpenSearch), else null. With mix (All requests only), LoadCraft also pulls mix.query and mix.entry_query from mix.connection_id over the same window in mix.bucket_seconds (60 unless given; a bucket its kind counts in) and stores the first source's rows as they are, plus rows of mix.entry_route: each bucket's count times the entry route's share of its hour in the mix source (over the buckets both mix series count, outside the cut-out runs), rounded so that each hour adds up to its share, half to even. An hour the mix source counted nothing in, while the first source counted requests, becomes an excluded window. source.route_mix names the mix source, its two queries and what they counted there. mix.entry_query equal to mix.query is refused (422). packet_id then digests the mix too; a refusal of the mix source names it in detail; mix_route_exceeds_total, mix_source_counted_nothing.",
+        "operationId": "preview_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PullSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnapshotPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "TrafficPacketRefused (see description), or purpose_not_allowed (detail {error, message})."
+          },
+          "502": {
+            "description": "A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Pull a window of traffic without storing it",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/series": {
+      "get": {
+        "description": "Reads the names of the series the connection holds (the adapter probe, last 31 days) and proposes, for each request counter LoadCraft knows among them, Logins / first page per visit (the entry route, when given) and All requests, counted per bucket. routes: the METHOD route values of the first such counter's method and route labels in the source (last 31 days), as the source holds them, deduped and sorted; at most one recommended, the first POST route whose route holds login, sign_in, signin, session, auth or token (an earlier word first). A Loki connection is read by stream: the label sets of the streams it held over the last 30 days, each one stream's labels as the source holds them, as a log query; counters holds the first 100 of streams_found, sorted, each proposed as All requests; no routes. A New Relic connection is read the same way: the metrics LoadCraft proposes that the account held in Metric over the last 30 days (the request counters it knows that New Relic keeps as a count, summed; never an APM metric, which New Relic reads only for a named application), each as NRQL (SELECT sum(metric) FROM Metric), never Transaction. A CloudWatch connection is read the same way: the RequestCount metrics of the load balancers of its region (AWS/ApplicationELB, ListMetrics, at most 10 pages), one of each load balancer and one of each of its target groups, never of a zone, each as JSON of its metric summed ({\"dimensions\":{\"LoadBalancer\":\"...\"},\"metric\":\"RequestCount\",\"namespace\":\"AWS/ApplicationELB\",\"stat\":\"Sum\"}, keys sorted, no space); a listing longer than 10 pages proposes none (502 pull_failed, saying to write the query). An Elasticsearch or OpenSearch connection is read the same way: the open indices, aliases and data streams of the cluster (GET /_resolve/index/*?expand_wildcards=open), one of each, the daily indices of a prefix (prefix-YYYY.MM.DD) as one pattern (prefix-*), never one of OpenSearch's own indices (a dot first, top_queries-), each as JSON of {\"index\":\"...\",\"time_field\":\"@timestamp\"} (keys sorted, no space), its note saying what it is (data stream, alias, index, N daily indices); note is null for any other kind. buckets: the buckets the source counts in; query_prefix and query_suffix: what LoadCraft sends around a series' query (Loki: sum(count_over_time( and  [1m])); New Relic: nothing and  TIMESERIES 1 minute, with the SINCE and UNTIL of each part added; CloudWatch, Elasticsearch, OpenSearch: nothing). query_frame: the request LoadCraft builds of each part around the query, its places in <...> (Elasticsearch, OpenSearch: POST /<index>/_search with a date_histogram of 1m), null for any other kind. settled_after_s: how long after a window ends its source holds all of it (CloudWatch: 2100); kept_for: for each bucket, how many days back its source keeps it (CloudWatch: 60 s for 15, 300 s for 63, 3600 s for 455); 0 and [] for a source LoadCraft knows neither of. Without connection_id (a source not connected, whose query an ops team runs): every counter LoadCraft knows, no routes, nothing read.",
+        "operationId": "propose_pull_series_api_v1_projects__project_id__production_traffic_snapshots_pull_series_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "connection_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Connection Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bucket_seconds",
+            "required": false,
+            "schema": {
+              "default": 60,
+              "title": "Bucket Seconds",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "entry_route",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entry Route"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PullSeriesProposal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "description": "A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Propose the series a pull reads",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}": {
       "delete": {
         "description": "Deletes packet file, then row. Does not check whether runs or saved runs use the snapshot.",
@@ -79466,6 +81474,242 @@
           }
         ],
         "summary": "Get a traffic snapshot",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}/agreement": {
+      "post": {
+        "description": "Compares the snapshot with another source over its window, nothing stored: another snapshot of the same window, or a pull of the same window and zone from a connection in other.bucket_seconds (60 unless given; a bucket its kind counts in) with every LoadCraft run cut out. Each side counts its total (in_total); an hour of the grid from window start that a gap, an excluded window or a run touches on either side is left out of both. agree when every day (in the snapshot zone) is within 2%, every hour within 5% or 20 requests, whichever is larger, and each day has the same peak hour. Refusals as TrafficPacketRefused (422): agreement_needs_requests and agreement_bucket_not_in_hours (nothing read), agreement_windows_differ, agreement_same_source (the same snapshot, or the same kind and host), agreement_series_differ, agreement_no_common_hours, and those of the pull preview.",
+        "operationId": "check_source_agreement_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__agreement_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "snapshot_id",
+            "required": true,
+            "schema": {
+              "title": "Snapshot Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgreementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceAgreement"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No such snapshot, of either side (detail: string), or connection_not_found (detail {error, message}); nothing read."
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "TrafficPacketRefused (see description), or purpose_not_allowed (detail {error, message})."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorMessageHttpError"
+                }
+              }
+            },
+            "description": "Row exists, packet file missing, of either side."
+          },
+          "502": {
+            "description": "A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept."
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "Compare a snapshot with another source of its window",
+        "tags": [
+          "Production Traffic"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/production-traffic/sources": {
+      "get": {
+        "description": "The observability adapters registered for TRAFFIC_MODELING, each with the sign-in schemes it takes (api_key, basic, bearer, none, sigv4), regions: the regions a vendor kind is read in (New Relic: US, EU), connected by its region with no address; empty for a kind read at the address a connection names; and secret_parts: the parts ({name, required}) a connection gives as secret_parts instead of one secret (sigv4: access_key_id, secret_access_key, session_token for temporary credentials); empty for one secret. The same for every project.",
+        "operationId": "list_monitoring_sources_api_v1_projects__project_id__production_traffic_sources_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MonitoringSources"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Missing or invalid credentials."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Not a member of the project, token pinned to another project or without the scope the request needs, or role too low."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No such project. detail: string."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ApiToken": []
+          },
+          {
+            "SessionCookie": []
+          }
+        ],
+        "summary": "List the kinds of monitoring a project reads traffic from",
         "tags": [
           "Production Traffic"
         ]

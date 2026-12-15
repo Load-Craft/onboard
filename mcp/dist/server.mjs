@@ -39305,6 +39305,7 @@ var projectEn = {
   "project_get_activity.sla.failed": "NOT met",
   "project_get_activity.sla.refused": "not judged",
   "project_get_activity.sla.not_judged": "not judged (target unreachable)",
+  "project_get_activity.sla.not_declared": "not declared",
   // project_list
   "project_list.header": { one: "{count} project:", other: "{count} projects:" },
   "project_list.none": "No project matches.",
@@ -39605,6 +39606,7 @@ var projectPl = {
   "project_get_activity.sla.failed": "NIE dotrzymane",
   "project_get_activity.sla.refused": "nie oceniono",
   "project_get_activity.sla.not_judged": "nie oceniono (cel nieosi\u0105galny)",
+  "project_get_activity.sla.not_declared": "nie zadeklarowane",
   // project_list
   "project_list.header": {
     one: "{count} projekt:",
@@ -41771,6 +41773,7 @@ var runEn = {
   "run_get.sla.failed": "NOT met: {failed} of {total} assertions failed",
   "run_get.sla.refused": "not judged",
   "run_get.sla.not_judged": "not judged, the run measured nothing",
+  "run_get.sla.not_declared": "not declared, the run had no assertion",
   "run_get.sla.disagrees": "; the load generator judged differently",
   "run_get.invariants": "{passed} passed, {failed} failed, {noData} without data",
   "run_get.invariants.evaluating": "still being evaluated",
@@ -41806,6 +41809,7 @@ var runEn = {
   "run_list.sla.failed": "NOT met",
   "run_list.sla.refused": "not judged",
   "run_list.sla.not_judged": "not judged (target unreachable)",
+  "run_list.sla.not_declared": "not declared",
   "run_list.error": "  {run} failed: {error}",
   "run_list.more": "  \u2026 {rest} more \u2014 say what to look for",
   "run_list.limit": "  the limit of {limit} runs was reached: raise limit to see older ones",
@@ -42065,6 +42069,7 @@ var runPl = {
   "run_get.sla.failed": "NIE dotrzymane: {failed} z {total} asercji nie przesz\u0142o",
   "run_get.sla.refused": "nie oceniono",
   "run_get.sla.not_judged": "nie oceniono, run niczego nie zmierzy\u0142",
+  "run_get.sla.not_declared": "nie zadeklarowane, run nie mia\u0142 \u017Cadnej asercji",
   "run_get.sla.disagrees": "; generator obci\u0105\u017Cenia oceni\u0142 inaczej",
   "run_get.invariants": "{passed} przesz\u0142o, {failed} nie przesz\u0142o, {noData} bez danych",
   "run_get.invariants.evaluating": "wci\u0105\u017C oceniane",
@@ -42112,6 +42117,7 @@ var runPl = {
   "run_list.sla.failed": "NIE dotrzymane",
   "run_list.sla.refused": "nie oceniono",
   "run_list.sla.not_judged": "nie oceniono (cel nieosi\u0105galny)",
+  "run_list.sla.not_declared": "nie zadeklarowane",
   "run_list.error": "  {run} nieudany: {error}",
   "run_list.more": "  \u2026 jeszcze {rest} \u2014 powiedz, czego szuka\u0107",
   "run_list.limit": "  osi\u0105gni\u0119to limit {limit} przebieg\xF3w: zwi\u0119ksz limit, by zobaczy\u0107 starsze",
@@ -42558,6 +42564,7 @@ var trafficEn = {
   "traffic_list_snapshots.file": "uploaded as a file",
   "traffic_list_snapshots.pushed": "pushed",
   "traffic_list_snapshots.pushed_by": "pushed by {label}",
+  "traffic_list_snapshots.pulled": "pulled through a monitoring connection",
   "traffic_list_snapshots.counts": "{unit} per {bucket}, {routes} routes, {rows} rows, {total} in total",
   "traffic_list_snapshots.unit.requests": "requests",
   "traffic_list_snapshots.unit.sessions": "sessions",
@@ -42689,6 +42696,7 @@ var trafficPl = {
   "traffic_list_snapshots.file": "wgrana z pliku",
   "traffic_list_snapshots.pushed": "wys\u0142ana",
   "traffic_list_snapshots.pushed_by": "wys\u0142ana przez {label}",
+  "traffic_list_snapshots.pulled": "pobrana przez po\u0142\u0105czenie z monitoringiem",
   "traffic_list_snapshots.counts": "{unit} co {bucket}, tras {routes}, wierszy {rows}, \u0142\u0105cznie {total}",
   "traffic_list_snapshots.unit.requests": "\u017C\u0105dania",
   "traffic_list_snapshots.unit.sessions": "sesje",
@@ -46057,12 +46065,14 @@ var OPERATIONS = {
   cancel_scenario_generation_api_v1_projects__project_id__gatling_scenarios_generate_async__run_id__cancel_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/scenarios/generate-async/{run_id}/cancel", response: "json" },
   cancel_scenario_regenerate_api_v1_projects__project_id__gatling_scenarios__scenario_id__regenerate_async__run_id__cancel_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/regenerate-async/{run_id}/cancel", response: "json" },
   change_member_role_api_v1_projects__project_id__team__user_id__put: { method: "PUT", path: "/api/v1/projects/{project_id}/team/{user_id}", response: "json" },
+  check_source_agreement_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__agreement_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}/agreement", response: "json" },
   claim_next_job_api_v1_injector_agents_jobs_next_get: { method: "GET", path: "/api/v1/injector-agents/jobs/next", response: "json" },
   clear_saved_run_schedule_api_v1_projects__project_id__gatling_saved_runs__saved_run_id__schedule_delete: { method: "DELETE", path: "/api/v1/projects/{project_id}/gatling/saved-runs/{saved_run_id}/schedule", response: "json" },
   compare_functional_executions_api_v1_projects__project_id__executions_compare_get: { method: "GET", path: "/api/v1/projects/{project_id}/executions/compare", response: "json" },
   compare_gatling_executions_api_v1_projects__project_id__gatling_executions_compare_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/executions/compare", response: "json" },
   conformance_api_v1_projects__project_id__environments__environment_id__conformance_post: { method: "POST", path: "/api/v1/projects/{project_id}/environments/{environment_id}/conformance", response: "json" },
   connect_github_api_v1_projects__project_id__github_connect_post: { method: "POST", path: "/api/v1/projects/{project_id}/github/connect", response: "json" },
+  connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/connections", response: "json" },
   connect_with_token_api_v1_projects__project_id__github_connect_token_post: { method: "POST", path: "/api/v1/projects/{project_id}/github/connect/token", response: "json" },
   create_action_api_v1_projects__project_id__actions_post: { method: "POST", path: "/api/v1/projects/{project_id}/actions", response: "json" },
   create_api_token_api_v1_auth_api_tokens_post: { method: "POST", path: "/api/v1/auth/api-tokens", response: "json" },
@@ -46131,6 +46141,7 @@ var OPERATIONS = {
   export_scenario_project_api_v1_projects__project_id__gatling_scenarios__scenario_id__export_get: { method: "GET", path: "/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/export", response: "blob" },
   feeder_preflight_api_v1_projects__project_id__gatling_executions_preflight_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/executions/preflight", response: "json" },
   fetch_job_bundle_api_v1_injector_agents_jobs__job_id__bundle_get: { method: "GET", path: "/api/v1/injector-agents/jobs/{job_id}/bundle", response: "blob" },
+  find_busiest_day_api_v1_projects__project_id__production_traffic_snapshots_pull_busiest_day_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/busiest-day", response: "json" },
   finish_review_api_v1_projects__project_id__scenario_from_description_runs__run_id__finish_review_post: { method: "POST", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/finish-review", response: "json" },
   gatling_feeder_jdbc_preview_api_v1_projects__project_id__gatling_feeders__feeder_id__jdbc_preview_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/jdbc/preview", response: "json" },
   gatling_feeder_jdbc_test_connection_api_v1_projects__project_id__gatling_feeders_jdbc_test_connection_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/feeders/jdbc/test-connection", response: "json" },
@@ -46290,6 +46301,7 @@ var OPERATIONS = {
   list_flow_versions_api_v1_projects__project_id__flows__flow_id__versions_get: { method: "GET", path: "/api/v1/projects/{project_id}/flows/{flow_id}/versions", response: "json" },
   list_flows_api_v1_projects__project_id__flows_get: { method: "GET", path: "/api/v1/projects/{project_id}/flows", response: "json" },
   list_ingest_tokens_api_v1_projects__project_id__production_traffic_tokens_get: { method: "GET", path: "/api/v1/projects/{project_id}/production-traffic/tokens", response: "json" },
+  list_monitoring_sources_api_v1_projects__project_id__production_traffic_sources_get: { method: "GET", path: "/api/v1/projects/{project_id}/production-traffic/sources", response: "json" },
   list_openapi_specs_api_v1_openapi_specs_get: { method: "GET", path: "/api/v1/openapi-specs", response: "json" },
   list_project_asyncapi_specs_api_v1_projects__project_id__asyncapi_specs_get: { method: "GET", path: "/api/v1/projects/{project_id}/asyncapi-specs", response: "json" },
   list_project_environments_api_v1_projects__project_id__environments_get: { method: "GET", path: "/api/v1/projects/{project_id}/environments", response: "json" },
@@ -46323,10 +46335,12 @@ var OPERATIONS = {
   preview_feeder_snippet_api_v1_projects__project_id__gatling_feeders_preview_snippet_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/feeders/preview-snippet", response: "json" },
   preview_flows_spec_migration_api_v1_projects__project_id__flows_spec_migration_preview_post: { method: "POST", path: "/api/v1/projects/{project_id}/flows/spec-migration/preview", response: "json" },
   preview_production_plan_api_v1_projects__project_id__gatling_production_plan_preview_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/production-plan/preview", response: "json" },
+  preview_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_preview_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/preview", response: "json" },
   preview_redrive_api_v1_projects__project_id__scenario_from_description_runs__run_id__paths__path_index__redrive_preview_get: { method: "GET", path: "/api/v1/projects/{project_id}/scenario-from-description/runs/{run_id}/paths/{path_index}/redrive-preview", response: "json" },
   preview_snapshot_api_v1_projects__project_id__production_traffic_snapshots_preview_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/preview", response: "json" },
   probe_feeder_against_target_api_v1_projects__project_id__gatling_feeders__feeder_id__probe_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/probe", response: "json" },
   probe_telemetry_source_api_v1_projects__project_id__telemetry_source_test_post: { method: "POST", path: "/api/v1/projects/{project_id}/telemetry-source/test", response: "json" },
+  propose_pull_series_api_v1_projects__project_id__production_traffic_snapshots_pull_series_get: { method: "GET", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/series", response: "json" },
   provision_feeder_accounts_api_v1_projects__project_id__gatling_feeders__feeder_id__provision_post: { method: "POST", path: "/api/v1/projects/{project_id}/gatling/feeders/{feeder_id}/provision", response: "json" },
   pull_from_github_api_v1_projects__project_id__github_pull_post: { method: "POST", path: "/api/v1/projects/{project_id}/github/pull", response: "json" },
   push_to_github_api_v1_projects__project_id__github_push_post: { method: "POST", path: "/api/v1/projects/{project_id}/github/push", response: "json" },
@@ -46361,6 +46375,7 @@ var OPERATIONS = {
   revoke_ingest_token_api_v1_projects__project_id__production_traffic_tokens__token_id__delete: { method: "DELETE", path: "/api/v1/projects/{project_id}/production-traffic/tokens/{token_id}", response: "empty" },
   revoke_own_api_token_api_v1_auth_api_tokens_self_delete: { method: "DELETE", path: "/api/v1/auth/api-tokens/self", response: "empty" },
   rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { method: "POST", path: "/api/v1/projects/{project_id}/observability-connections/{connection_id}/rotate", response: "json" },
+  save_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots/pull", response: "json" },
   save_snapshot_api_v1_projects__project_id__production_traffic_snapshots_post: { method: "POST", path: "/api/v1/projects/{project_id}/production-traffic/snapshots", response: "json" },
   search_dashboard_api_v1_search_get: { method: "GET", path: "/api/v1/search", response: "json" },
   seed_builtin_types_api_v1_assertion_types_seed_post: { method: "POST", path: "/api/v1/assertion-types/seed", response: "json" },
@@ -46432,11 +46447,12 @@ var SECRET_PATHS = {
   activate_openapi_spec_api_v1_projects__project_id__openapi_specs__spec_id__activate_put: { request: [], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
   apply_copilot_proposal_api_v1_projects__project_id__flows__flow_id__copilot_apply_post: { request: [], response: ["flow.variables.*secret"] },
   apply_setup_api_v1_projects__project_id__setup_apply_post: { request: ["body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
+  connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post: { request: ["body.secret", "body.secret_parts"], response: [] },
   connect_with_token_api_v1_projects__project_id__github_connect_token_post: { request: ["body.token"], response: [] },
   create_api_token_api_v1_auth_api_tokens_post: { request: [], response: ["token"] },
   create_batch_run_api_v1_test_templates_batch_runs_post: { request: ["body.runtime_params.*.*secret"], response: ["runtime_params.*.*secret"] },
   create_composition_api_v1_projects__project_id__gatling_compositions_post: { request: ["body.global_headers.*secret", "body.protocol_config.proxy_password"], response: ["global_headers.*secret", "protocol_config.proxy_password"] },
-  create_connection_api_v1_projects__project_id__observability_connections_post: { request: ["body.secret"], response: [] },
+  create_connection_api_v1_projects__project_id__observability_connections_post: { request: ["body.secret", "body.secret_parts"], response: [] },
   create_environment_api_v1_environments_post: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
   create_environment_api_v1_projects__project_id__environments_post: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
   create_feeder_api_v1_projects__project_id__gatling_feeders_post: { request: ["body.jdbc_config.password", "body.redis_config.password"], response: ["content", "jdbc_config.password", "redis_config.password"] },
@@ -46488,7 +46504,7 @@ var SECRET_PATHS = {
   restore_previous_feeder_content_api_v1_projects__project_id__gatling_feeders__feeder_id__restore_previous_post: { request: [], response: ["content", "jdbc_config.password", "redis_config.password"] },
   restore_version_api_v1_test_flows__flow_id__versions__version__restore_post: { request: [], response: ["variables.*secret"] },
   retry_execution_api_v1_projects__project_id__executions__execution_id__retry_post: { request: ["body.runtime_params.*secret"], response: [] },
-  rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { request: ["body.secret"], response: [] },
+  rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post: { request: ["body.secret", "body.secret_parts"], response: [] },
   setup_gatling_project_api_v1_projects__project_id__gatling_setup_post: { request: ["body.default_headers.*secret", "body.protocol_config.proxy_password"], response: [] },
   update_composition_api_v1_projects__project_id__gatling_compositions__composition_id__put: { request: ["body.global_headers.*secret", "body.protocol_config.proxy_password"], response: ["global_headers.*secret", "protocol_config.proxy_password"] },
   update_environment_api_v1_environments__env_id__put: { request: ["body.auth_config.*secret", "body.default_headers.*secret", "body.variables.*secret"], response: ["auth_config.*secret", "default_headers.*secret", "variables.*secret"] },
@@ -48766,7 +48782,7 @@ var EXECUTION_STATUSES = [
 ];
 var isExecutionStatus = (value2) => EXECUTION_STATUSES.includes(value2);
 var slaVerdictSchema = object({
-  status: _enum(["passed", "failed", "refused", "not_judged"]),
+  status: _enum(["passed", "failed", "refused", "not_judged", "not_declared"]),
   reason: nullable4(string2())
 }).nullish().catch(null).transform((verdict) => verdict ?? null);
 var executionList2 = reads()(
@@ -83024,7 +83040,7 @@ var RESULT_PATH = `${EXECUTION_PATH}/result`;
 var ENDPOINTS_PATH = `${EXECUTION_PATH}/endpoints`;
 var STATUSES = ["pending", "building", "running", "completed", "failed", "cancelled"];
 var slaVerdictSchema2 = object({
-  status: _enum(["passed", "failed", "refused", "not_judged"]),
+  status: _enum(["passed", "failed", "refused", "not_judged", "not_declared"]),
   reason: nullable9(string2()),
   assertions: array(
     object({
@@ -87024,7 +87040,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
 var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
 function slaOf(verdict) {
   const status = verdict?.["status"];
-  return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" ? status : null;
+  return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" || status === "not_declared" ? status : null;
 }
 function eventOf(ctx, event) {
   const status = event.metadata?.["status"];
@@ -99020,7 +99036,7 @@ function renderGet(data, t) {
     const disagrees = data.sla.gatlingDisagrees ? t("run_get.sla.disagrees") : "";
     rows.push([
       t("run_get.label.sla"),
-      data.sla.status === "refused" || data.sla.status === "not_judged" ? `${t(`run_get.sla.${data.sla.status}`)}${reason}` : t(`run_get.sla.${data.sla.status}`, {
+      data.sla.status === "refused" || data.sla.status === "not_judged" || data.sla.status === "not_declared" ? `${t(`run_get.sla.${data.sla.status}`)}${reason}` : t(`run_get.sla.${data.sla.status}`, {
         failed: num(data.sla.failed, t.locale),
         total: num(data.sla.assertions, t.locale)
       }) + disagrees
@@ -99660,8 +99676,8 @@ async function seriesOf2(ctx, projectId, executions, results, target) {
       // the stored result's counts are the run's final ones; the run's own are the fallback
       ko: result?.ko_count ?? execution.ko_count,
       requests: result?.total_requests ?? execution.total_requests,
-      // a run that was not judged has no pass/fail verdict to plot
-      verdict: execution.sla_verdict?.status === "not_judged" ? null : execution.sla_verdict?.status ?? null
+      // a run that was not judged, or declared no assertion, has no pass/fail verdict to plot
+      verdict: execution.sla_verdict?.status === "not_judged" || execution.sla_verdict?.status === "not_declared" ? null : execution.sla_verdict?.status ?? null
     };
   });
   let baselineId = null;
@@ -102875,6 +102891,7 @@ function bucketText(seconds2) {
 }
 function arrival(item, t) {
   if (item.channel === "file") return t("traffic_list_snapshots.file");
+  if (item.channel === "pull") return t("traffic_list_snapshots.pulled");
   return item.token_label === null ? t("traffic_list_snapshots.pushed") : t("traffic_list_snapshots.pushed_by", { label: item.token_label });
 }
 function qualityText(item, t) {
@@ -102977,7 +102994,7 @@ function routeLine(item, t) {
   return `  ${name2} \u2014 ${stats}${shown5}`;
 }
 function renderGetSnapshot(data, t) {
-  const arrival2 = data.channel === "file" ? t("traffic_list_snapshots.file") : data.token_label === null ? t("traffic_list_snapshots.pushed") : t("traffic_list_snapshots.pushed_by", { label: data.token_label });
+  const arrival2 = data.channel === "file" ? t("traffic_list_snapshots.file") : data.channel === "pull" ? t("traffic_list_snapshots.pulled") : data.token_label === null ? t("traffic_list_snapshots.pushed") : t("traffic_list_snapshots.pushed_by", { label: data.token_label });
   const { counts } = data;
   const lines2 = [
     t("traffic_get_snapshot.header", { window: data.name, arrival: arrival2 }),

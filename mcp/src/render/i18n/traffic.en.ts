@@ -34,6 +34,7 @@ export const trafficEn = {
   'traffic_list_snapshots.file': 'uploaded as a file',
   'traffic_list_snapshots.pushed': 'pushed',
   'traffic_list_snapshots.pushed_by': 'pushed by {label}',
+  'traffic_list_snapshots.pulled': 'pulled through a monitoring connection',
   'traffic_list_snapshots.counts':
     '{unit} per {bucket}, {routes} routes, {rows} rows, {total} in total',
   'traffic_list_snapshots.unit.requests': 'requests',

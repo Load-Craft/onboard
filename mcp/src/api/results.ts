@@ -67,7 +67,7 @@ const STATUSES = ['pending', 'building', 'running', 'completed', 'failed', 'canc
 
 const slaVerdictSchema = z
   .object({
-    status: z.enum(['passed', 'failed', 'refused', 'not_judged']),
+    status: z.enum(['passed', 'failed', 'refused', 'not_judged', 'not_declared']),
     reason: nullable(z.string()),
     assertions: z
       .array(

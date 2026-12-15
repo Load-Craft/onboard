@@ -36,7 +36,7 @@ export type ExecutionStatus =
 
 /** The exact SLA verdict, cut to what the rule reads (frontend `SlaVerdict`). */
 export interface SlaVerdictFact {
-  status: 'passed' | 'failed' | 'refused' | 'not_judged';
+  status: 'passed' | 'failed' | 'refused' | 'not_judged' | 'not_declared';
   reason?: string | null;
 }
 

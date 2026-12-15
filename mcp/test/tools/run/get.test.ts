@@ -198,6 +198,30 @@ describe('run_get', () => {
     );
   });
 
+  it('a run that declared no threshold: its SLA reads not declared, never met', async () => {
+    const r = await rig();
+    r.fake.faults.next('GET', EXECUTION, {
+      status: 200,
+      body: {
+        ...failedRun(''),
+        status: 'completed',
+        error_message: null,
+        run_exit_code: 0,
+        sla_verdict: {
+          status: 'not_declared',
+          reason: null,
+          gatling_exit_code: 0,
+          gatling_disagrees: false,
+          assertions: [],
+        },
+      },
+    });
+    const result = await r.call(TOOL, { run_id: RUN_HANDLE });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain('thresholds   not declared, the run had no assertion');
+    expect(result.text).not.toContain('thresholds   met');
+  });
+
   it('keeps the tail of the build output to 40 lines, each masked and on one line', async () => {
     const lines = Array.from({ length: 60 }, (_, index) => `[info] step ${String(index)}`);
     lines.push(`Authorization: Bearer ${HEADER_CANARY}`, `\u001b[31mpassword=${BACKEND_CANARY}`);
