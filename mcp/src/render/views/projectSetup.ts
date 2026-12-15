@@ -55,6 +55,23 @@ export type EnvironmentConformance =
   | { readonly state: 'skipped' }
   | { readonly state: 'failed' };
 
+/** Whether the target accepts the fixed headers; header names only, never a value. */
+export type HeaderVerdict =
+  | {
+      readonly state: 'accepted' | 'rejected';
+      readonly headers: readonly string[];
+      readonly operation: string;
+      readonly status: number;
+    }
+  | {
+      readonly state: 'unknown';
+      readonly headers: readonly string[];
+      /** `status`: the operation got a status that names no cause; `no_operation`: none answered. */
+      readonly reason: 'status' | 'no_operation';
+      readonly operation?: string;
+      readonly status?: number;
+    };
+
 /** The role and limits of an environment as LoadCraft stores it. */
 interface EnvironmentRole {
   readonly name: string;
@@ -86,6 +103,8 @@ export interface CheckedEnvironment extends EnvironmentRole {
   readonly frontend?: ProbeResult;
   /** Only on the default environment, and only when the project has documentation. */
   readonly conformance?: EnvironmentConformance;
+  /** Whether the target accepts its fixed headers; only where the conformance probe sent some. */
+  readonly headerCheck?: HeaderVerdict;
 }
 
 /** An environment line of a view: the role, and what the tool that draws it knows besides. */
@@ -600,9 +619,46 @@ export function renderSaveEnv(data: SaveEnvData, t: Translator): string {
   ].join('\n');
 }
 
+/** The code of the warning of a rejected fixed header. */
+export const HEADER_REJECTED = 'env_header_rejected';
+
+/** Longest operation a line of the header check quotes. */
+const OPERATION_LIMIT = 160;
+
+/** The verdict on the fixed headers of each environment that has one: names and statuses, never values. */
+function headerCheckLines(environments: readonly CheckedEnvironment[], t: Translator): string[] {
+  return environments.flatMap((item) => {
+    const verdict = item.headerCheck;
+    if (verdict === undefined) return [];
+    const headers = headerNames(verdict.headers, t);
+    const operation =
+      verdict.operation === undefined ? '' : inline(verdict.operation, OPERATION_LIMIT);
+    const status = String(verdict.status ?? '');
+    const text =
+      verdict.state === 'unknown'
+        ? verdict.reason === 'status'
+          ? t('checkEnv.headers.unknownStatus', { headers, operation, status })
+          : t('checkEnv.headers.unknownNone', { headers })
+        : verdict.state === 'accepted'
+          ? t('checkEnv.headers.accepted', { headers, operation, status })
+          : t('checkEnv.headers.rejected', {
+              code: HEADER_REJECTED,
+              headers,
+              environment: inline(item.name),
+              operation,
+              status,
+            });
+    return wrap(text, VIEW_WIDTH, 2);
+  });
+}
+
 export function renderCheckEnv(data: CheckEnvData, t: Translator): string {
   const checked = data.environments.filter((item) => item.conformance !== undefined);
-  return [...connectionLines(data.environments, t), ...environmentLines(checked, t)].join('\n');
+  return [
+    ...connectionLines(data.environments, t),
+    ...environmentLines(checked, t),
+    ...headerCheckLines(data.environments, t),
+  ].join('\n');
 }
 
 /** The analysis and its proposals; the next step names the handle `project_apply_setup` takes. */

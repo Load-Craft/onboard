@@ -4675,7 +4675,7 @@
     {
       "name": "project_check_env",
       "title": "Test the connection of LoadCraft environments",
-      "description": "Check an environment: probe its address; conformance with the docs only once they exist. Sends requests to the target. LoadCraft probes the API address and the frontend address of every environment of the bound project (or of the one named) from its servers and reports whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS error or too many redirects: the address does not answer properly). When the project has documentation, the default environment is also checked for the documented GET operations (skipped when it is protected). No test can run on an environment that does not answer.",
+      "description": "Check an environment: probe its address; conformance with the docs only once they exist. Sends requests to the target. LoadCraft probes the API address and the frontend address of every environment of the bound project (or of the one named) from its servers and reports whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS error or too many redirects: the address does not answer properly). When the project has documentation, the default environment is also checked for the documented GET operations (skipped when it is protected), and whether the target accepts its fixed headers (env_header_rejected names the header and the status, never a value). No test can run on an environment that does not answer.",
       "inputSchema": {
         "type": "object",
         "properties": {

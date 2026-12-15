@@ -32,6 +32,7 @@ One tester session runs them in this order. `all` means this order. Each scenari
 | 7 | `har-import` | happy-path | the project; a HAR file from the coordinator |
 | 8 | `docs-drift-status` | regression | the project with active docs sent from `loadcraft/openapi.json` |
 | 9 | `env-supplied-key-column` | regression | a scenario whose key column comes from the environment's fixed header |
+| 10 | `env-header-rejected` | regression | the project with its local environment, its fixed key header and active docs |
 
 Kinds:
 - `regression` checks a bug fixed earlier;

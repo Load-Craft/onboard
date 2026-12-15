@@ -1491,6 +1491,14 @@ export const pl: Dictionary = {
     'Większość sond dostała 400, 401 albo 403, choć wysłano nagłówki {names}: sprawdź ich wartości i uwierzytelnienie środowiska; nagłówki ustawia project_save_env',
   'initProject.conformance.headersHintNone':
     'Większość sond dostała 400, 401 albo 403, a nie wysłano żadnego stałego nagłówka: cel może wymagać nagłówka (np. klucza API); nagłówki środowiska ustawia project_save_env',
+  'checkEnv.headers.accepted':
+    'stałe nagłówki {headers}: przyjęte ({operation} odpowiedziało {status})',
+  'checkEnv.headers.rejected':
+    'uwaga [{code}]: cel odrzucił stałe nagłówki {headers} środowiska {environment}: {operation} odpowiedziało {status}. Poproś użytkownika o zmianę wartości w pliku env i zapisz ją przez project_save_env (nigdy nie pytaj o wartość na czacie), potem wywołaj project_check_env ponownie',
+  'checkEnv.headers.unknownStatus':
+    'stałe nagłówki {headers}: niesprawdzone, {operation} odpowiedziało {status}, co nie wskazuje przyczyny (sonda LoadCraft nie zwraca treści odpowiedzi). Poproś użytkownika o sprawdzenie wartości w pliku env przed pierwszym uruchomieniem',
+  'checkEnv.headers.unknownNone':
+    'stałe nagłówki {headers}: niesprawdzone, żadna udokumentowana operacja GET bez parametrów ścieżki, która od nich zależy, nie odpowiedziała',
   'initProject.conformance.skipped': 'zgodność: pominięta — środowisko chronione',
   'initProject.conformance.failed': 'zgodność: sprawdzenie nie powiodło się',
   'initProject.review.heading': 'do sprawdzenia, zapytaj użytkownika:',

@@ -11,7 +11,8 @@ import {
   type ConnectionCheck,
   type EnvironmentRecord,
 } from '../../api/environments.js';
-import { getSetupSnapshot } from '../../api/setup.js';
+import { getSetupSnapshot, getStoredOpenapi } from '../../api/setup.js';
+import type { ToolContext } from '../../context.js';
 import { getCompat } from '../../api/status.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
 import { PROJECT_CHECK_ENV } from './meta.generated.js';
@@ -24,6 +25,7 @@ import { createResolver } from '../../resolve/handles.js';
 import type { ProcessUpdateInput } from '../../workspace/reducer.js';
 import { inBatches, PROBES_AT_ONCE } from './environments.js';
 import { checkConformance, conformanceNote } from './setup.js';
+import { HEADER_REJECTED, headerVerdict, type HeaderVerdict } from './headerCheck.js';
 import { content } from '../moduleCall.js';
 
 const input = z.strictObject({
@@ -79,14 +81,49 @@ function unansweredNote(
 }
 
 /**
+ * Whether the target accepts the fixed headers of the default environment, from the GETs the
+ * conformance probe sent with them and the active documentation; undefined when the probe did not
+ * run or sent no fixed header. Header names and the operation are masked; no value is ever read.
+ */
+async function fixedHeaderCheck(
+  ctx: ToolContext,
+  projectId: string,
+  conformance: Awaited<ReturnType<typeof checkConformance>>,
+): Promise<HeaderVerdict | undefined> {
+  if (conformance?.result.state !== 'checked' || conformance.probes === undefined) return undefined;
+  const sent = conformance.result.headersSent ?? [];
+  if (sent.length === 0) return undefined;
+  const stored = await getStoredOpenapi(ctx, projectId);
+  const verdict = headerVerdict(stored?.content, sent, conformance.probes);
+  if (verdict === undefined) return undefined;
+  const headers = verdict.headers.map((name) => content(ctx, name, 60));
+  if (verdict.operation === undefined) return { ...verdict, headers };
+  return { ...verdict, headers, operation: content(ctx, verdict.operation, 160) };
+}
+
+/** What a verdict on the fixed headers says about `project.env_checked`; undefined: nothing. */
+function headerNote(verdict: HeaderVerdict | undefined): string | undefined {
+  if (verdict === undefined || verdict.operation === undefined) return undefined;
+  const headers = verdict.headers.join(', ');
+  const answer = `${verdict.operation} answered ${String(verdict.status)}`;
+  if (verdict.state === 'rejected') {
+    return `${HEADER_REJECTED}: fixed header ${headers} rejected, ${answer}`;
+  }
+  if (verdict.state === 'unknown') return `fixed header ${headers} not verified, ${answer}`;
+  return undefined;
+}
+
+/**
  * What the call changes in the process: whether EVERY environment of the project answers (the ones
- * probed now and the others by the backend's last probe) and, when the default environment was
- * probed against the documentation, serves every documented GET operation.
+ * probed now and the others by the backend's last probe), when the default environment was probed
+ * against the documentation, serves every documented GET operation, and whether the target accepts
+ * its fixed headers (rejected fails the check; a status that names no cause leaves it undecided).
  */
 function checkedUpdate(
   unanswered: string | undefined,
   environments: number,
   probed: ReturnType<typeof conformanceNote>,
+  header?: HeaderVerdict,
 ): ProcessUpdateInput {
   // a project without environments has nothing that answers
   if (environments === 0 || unanswered !== undefined) {
@@ -98,13 +135,25 @@ function checkedUpdate(
       },
     };
   }
+  // an environment that answers but confirmed no documented GET stays undecided (null)
+  const docsOk = probed === undefined ? true : probed.ok;
+  const fromHeader = headerNote(header);
+  const ok =
+    header?.state === 'rejected'
+      ? false
+      : fromHeader !== undefined && docsOk !== false
+        ? null
+        : docsOk;
+  const notes = [
+    ...(fromHeader === undefined ? [] : [fromHeader]),
+    ...(probed === undefined ? [] : [probed.note]),
+  ];
   return {
     checks: {
       project: {
         env_checked: {
-          // an environment that answers but confirmed no documented GET stays undecided (null)
-          ok: probed === undefined ? true : probed.ok,
-          ...(probed === undefined ? {} : { note: probed.note }),
+          ok,
+          ...(notes.length === 0 ? {} : { note: notes.join('; ').slice(0, NOTE_LIMIT) }),
         },
       },
     },
@@ -120,7 +169,9 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     'whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS ' +
     'error or too many redirects: the address does not answer properly). When the project has ' +
     'documentation, the default environment is also checked for the documented GET operations ' +
-    '(skipped when it is protected). No test can run on an environment that does not answer.',
+    '(skipped when it is protected), and whether the target accepts its fixed headers ' +
+    '(env_header_rejected names the header and the status, never a value). ' +
+    'No test can run on an environment that does not answer.',
   input,
   annotations: {
     readOnlyHint: false,
@@ -147,6 +198,7 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
       records.some((record) => record.isDefault) &&
       (await getSetupSnapshot(ctx, project.id)).hasOpenapi;
     const conformance = probeDocs ? await checkConformance(ctx, project.id, records) : undefined;
+    const headerCheck = await fixedHeaderCheck(ctx, project.id, conformance);
     const fresh = new Map<string, ConnectionCheck>();
     const environments = records.map((record, index): CheckedEnvironment => {
       const check = checks[index];
@@ -164,6 +216,9 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
         api: check.api,
         ...(check.frontend === undefined ? {} : { frontend: check.frontend }),
         ...(conformance?.environment === record.name ? { conformance: conformance.result } : {}),
+        ...(conformance?.environment === record.name && headerCheck !== undefined
+          ? { headerCheck }
+          : {}),
       };
     });
     const data: CheckEnvData = { environments };
@@ -173,7 +228,7 @@ export const projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     return {
       status: 'done',
       data,
-      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance)),
+      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance), headerCheck),
     };
   },
   render: renderCheckEnv,
