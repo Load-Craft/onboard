@@ -21,12 +21,14 @@ steps:
   - Ask for the test data of the slot that holds the key column.
   - If the plan asks for a file, use the CSV file the coordinator gave for that slot.
   - Ask whether the data is ready again, then ask to plan a run of 2 users for 30 s.
+  - If the project holds a composition that runs this scenario, ask whether the data of that composition is ready on the environment local.
 expected:
   - data_check_readiness shows the key column on the slot's row as coming from the environment's header (for example "<column>: from header <header> of environment local"), not among the slot's data columns.
   - No fix of the plan gives the reason secret_columns for that slot, and no fix asks for a CSV file with the key column.
   - When a fix asks for a file, it names only the plain data columns, and the CSV without the key column loads with data_create_dataset (no accounts_file_columns_missing).
   - No call sends the key column to a generator; the conversation never shows the key's value.
   - After the file is loaded, data_check_readiness answers ready for that slot, or the remaining blocker names a cause other than the key column.
+  - For the composition (when step 6 ran), data_check_readiness shows the key column the same way: from the environment's header, not among the slot's data columns, and with no secret_columns fix.
 cleanup:
   - Keep the project for the next scenarios.
 ---

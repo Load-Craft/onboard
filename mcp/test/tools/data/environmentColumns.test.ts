@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  compositionVerdicts,
   scenarioVerdicts,
   withSuppliedColumns,
   type PlanAction,
@@ -144,6 +145,65 @@ describe('columns the environment supplies', () => {
     const en = renderDataPlan(view, createTranslator('en')).replace(/\s+/gu, ' ');
     expect(en).toContain('api_token: from header x-api-key of environment local');
     expect(en).toContain('give a CSV file with the columns locale, quantity');
+  });
+
+  describe('of a composition', () => {
+    /** The composition pre-flight's answer: a check per slot, and the environment's columns. */
+    function compositionPreflight(required: readonly string[], supplied: readonly (typeof KEY)[]) {
+      return {
+        ready: false,
+        checks: [
+          {
+            slot: SLOT,
+            status: 'missing' as const,
+            required_columns: [...required],
+            feeder_id: null,
+          },
+        ],
+        ...(supplied.length === 0 ? {} : { environment_columns: { [SLOT]: [...supplied] } }),
+      };
+    }
+
+    const member = (id: string): ScenarioSlots => ({
+      ...scenario(['api_token', 'locale', 'quantity']),
+      id,
+    });
+
+    it('are taken out of the columns of the check and named as supplied', () => {
+      const [verdict] = compositionVerdicts(
+        compositionPreflight(['api_token', 'locale', 'quantity'], [KEY]),
+      );
+      expect(verdict).toMatchObject({ slot: SLOT, status: 'missing' });
+      expect(verdict?.columns).toEqual(['locale', 'quantity']);
+      expect(verdict?.supplied).toEqual([
+        { column: 'api_token', header: 'x-api-key', environment: 'local' },
+      ]);
+    });
+
+    it('are taken out of the slot of every member that declares it, and ask for a file without them', () => {
+      const verdicts = compositionVerdicts(
+        compositionPreflight(['api_token', 'locale', 'quantity'], [KEY]),
+      );
+      const members = withSuppliedColumns([member('scenario-a'), member('scenario-b')], verdicts);
+      for (const each of members) {
+        expect(each.slots[0]?.columns).toEqual(['locale', 'quantity']);
+        expect(each.slots[0]?.supplied).toEqual(['api_token']);
+      }
+      expect(remedyOf({ verdicts, members })).toEqual({
+        kind: 'file_only',
+        reason: 'environment_columns',
+        columns: ['locale', 'quantity'],
+        supplied: ['api_token'],
+      });
+    });
+
+    it('leave a check whose environment supplies nothing as it was', () => {
+      const [verdict] = compositionVerdicts(
+        compositionPreflight(['api_token', 'locale', 'quantity'], []),
+      );
+      expect(verdict?.columns).toEqual(['api_token', 'locale', 'quantity']);
+      expect(verdict).not.toHaveProperty('supplied');
+    });
   });
 
   it("are taken out of the data hub's rule set, which then is no secret one", () => {

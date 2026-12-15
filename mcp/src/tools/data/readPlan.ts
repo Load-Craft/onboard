@@ -141,7 +141,7 @@ export async function readSlots(
   const [declared, verdicts] = await settleAll([
     settleAll(members.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === 'composition'
-      ? preflightComposition(ctx, projectId, target.id)
+      ? preflightComposition(ctx, projectId, target.id, environment?.id)
       : preflightScenario(ctx, projectId, target.id, environment?.id),
   ]);
   // A column the run's environment supplies is not a data column: no file, rule set or check of
