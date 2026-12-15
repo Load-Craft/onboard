@@ -298,6 +298,7 @@ export const pl: Dictionary = {
     ' · slot rejestracji czyta tylko wiersze zrobione przez LoadCraft, nigdy plik: jeśli „{dataset}” to podany plik, nie jest czytany (data_check_readiness podaje dalszą drogę)',
   'data.identity.fresh': 'nowe tożsamości do rejestracji (każda użyta raz)',
   'data.exclusive': 'wyłączne',
+  'data.supplied': '{column}: z nagłówka {header} środowiska {environment}',
   'data.state.bound': 'przypięty',
   'data.state.auto': 'auto',
   'data.state.missing': 'brak',
@@ -322,6 +323,8 @@ export const pl: Dictionary = {
   'data.fix.data_from_file.secret_columns':
     'ma kolumnę z sekretem, a LoadCraft sekretów nie wymyśla',
   'data.fix.data_from_file.refused': 'LoadCraft odmówił: {detail}',
+  'data.fix.data_from_file.environment_columns':
+    'LoadCraft robi wiersze slotu ze wszystkimi kolumnami ze scenariusza, także z {supplied}, które daje środowisko, a sekretów nie wymyśla; plik potrzebuje tylko kolumn danych',
   'data.fresh.way.key':
     'kolumna {keys} niesie klucz schematu zabezpieczeń z dokumentacji API, a bieg czyta go najpierw ze stałego nagłówka środowiska dla tego schematu: dodaj środowisku ten nagłówek przez project_save_env (headers), nie wiąż ze slotem żadnego zbioru i wywołaj data_check_readiness dla tego środowiska (scenario_regenerate zostawia tę kolumnę); jeśli slot dalej blokuje, LoadCraft nie umie go dziś wypełnić i potrzebna jest zmiana w LoadCraft',
   'data.fresh.way.columns':

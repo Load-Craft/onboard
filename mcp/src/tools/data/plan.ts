@@ -5,6 +5,7 @@ import {
   identityOf,
   isFreshIdentitySlot,
   isPlainDataSlot,
+  isSecretColumn,
   SECRET_NAME,
   type ColumnSpec,
   type Dataset,
@@ -79,8 +80,12 @@ export interface PlanFacts {
   readonly refused?: ReadonlyMap<string, string>;
 }
 
-/** Why `data_create_dataset` cannot make the rows of a slot of plain data from its columns. */
-export type NoGeneration = 'no_source' | 'secret_columns';
+/**
+ * Why `data_create_dataset` cannot make the rows of a slot of plain data from its columns.
+ * `environment_columns`: the slot's generation makes every column the scenario declares, also a
+ * secret one the run's environment supplies, and the backend never invents a secret.
+ */
+export type NoGeneration = 'no_source' | 'secret_columns' | 'environment_columns';
 
 /** What fills a missing slot of plain data. */
 export type DataSlotRemedy =
@@ -93,6 +98,8 @@ export type DataSlotRemedy =
       readonly kind: 'file_only';
       readonly reason: NoGeneration | 'refused';
       readonly columns: string[];
+      /** For `environment_columns`: the secret columns the environment supplies. */
+      readonly supplied?: string[];
       /** What the backend said when it refused to generate the rows. */
       readonly detail?: string;
       /** The data hub's own reason, when it was asked and said one. */
@@ -128,7 +135,8 @@ const APPLIED_KINDS: ReadonlySet<string> = new Set(['create_dataset', 'bind']);
  * `data_create_accounts`): the generation from the slot's columns is named only when it can work.
  */
 export function dataSlotRemedy(slot: string, facts: RemedyFacts): DataSlotRemedy {
-  const required = facts.verdicts.find((item) => item.slot === slot)?.columns ?? [];
+  const verdict = facts.verdicts.find((item) => item.slot === slot);
+  const required = verdict?.columns ?? [];
   const declared = [
     ...new Set(
       facts.members.flatMap((member) =>
@@ -140,6 +148,9 @@ export function dataSlotRemedy(slot: string, facts: RemedyFacts): DataSlotRemedy
     kind: 'file_only',
     reason,
     columns: required.length > 0 ? [...required] : declared,
+    ...(reason === 'environment_columns'
+      ? { supplied: suppliedSecrets(verdict?.supplied?.map((entry) => entry.column) ?? []) }
+      : {}),
     ...(detail === undefined ? {} : { detail }),
     ...(facts.hubReply === null ? {} : { hub: facts.hubReply }),
   });
@@ -165,13 +176,20 @@ export function dataSlotRemedy(slot: string, facts: RemedyFacts): DataSlotRemedy
   return fileOnly(source.none);
 }
 
+/** The columns of a list that hold secret material, by name. */
+const suppliedSecrets = (columns: readonly string[]): string[] =>
+  columns.filter((column) => isSecretColumn(column));
+
 /**
  * The scenario whose slot the rows of a slot of plain data or of new identities are made from, or
  * why there is none. The backend generates from one scenario's slot, with that slot's columns: the
  * first member, in the order the target runs them, that declares the slot as such and has every
  * column the target requires (for a composition, the columns of all its members), so the dataset
  * passes the run's column check. A slot of plain data with a secret column is left to a file: the
- * backend never invents one. A slot of new identities invents the e-mail and the password of the
+ * backend never invents one. The columns the run's environment supplies are not data columns
+ * (`withSuppliedColumns` left them out), but the backend's generation of the slot still makes them:
+ * one that is secret leaves a slot of plain data to a file (or a rule set) without it. A slot of new
+ * identities invents the e-mail and the password of the
  * account its flow creates; what it may not invent (a token, a key) the backend refuses itself,
  * and that refusal is kept like any other.
  */
@@ -183,7 +201,12 @@ export function generationSourceOf(
   const declared = members.flatMap((member) =>
     member.slots
       .filter((spec) => spec.slot === slot && (isPlainDataSlot(spec) || isFreshIdentitySlot(spec)))
-      .map((spec) => ({ id: member.id, columns: spec.columns, fresh: isFreshIdentitySlot(spec) })),
+      .map((spec) => ({
+        id: member.id,
+        columns: spec.columns,
+        supplied: spec.supplied ?? [],
+        fresh: isFreshIdentitySlot(spec),
+      })),
   );
   const covering = declared.find((candidate) =>
     required.every((column) => candidate.columns.includes(column)),
@@ -191,6 +214,9 @@ export function generationSourceOf(
   if (covering === undefined) return { none: 'no_source' };
   if (!covering.fresh && covering.columns.some((column) => SECRET_NAME.test(column))) {
     return { none: 'secret_columns' };
+  }
+  if (!covering.fresh && suppliedSecrets(covering.supplied).length > 0) {
+    return { none: 'environment_columns' };
   }
   return { scenarioId: covering.id };
 }
@@ -212,7 +238,8 @@ function datasetOf(
     (dataset) =>
       dataset.autoLinkedScenarioId !== null &&
       facts.scenarioIds.includes(dataset.autoLinkedScenarioId) &&
-      sameColumns(dataset.columns, spec.columns),
+      (sameColumns(dataset.columns, spec.columns) ||
+        sameColumns(dataset.columns, [...spec.columns, ...(spec.supplied ?? [])])),
   );
 }
 
@@ -239,6 +266,7 @@ function planSlot(verdict: SlotVerdictState, facts: PlanFacts): PlanSlot {
     sources: [...new Set(sources)],
     exclusive: spec?.strategy === 'queue' || dataset?.exclusive === true,
     usedBy: [...(spec?.usedBy ?? [])],
+    ...(verdict.supplied === undefined ? {} : { supplied: [...verdict.supplied] }),
     ...(slotIdentity(verdict.slot, facts) === 'fresh' ? { fresh: true as const } : {}),
   };
 }
@@ -333,6 +361,7 @@ function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
     ...base,
     reason: remedy.reason,
     columns: remedy.columns,
+    ...(remedy.supplied === undefined ? {} : { supplied: remedy.supplied }),
     ...(remedy.detail === undefined ? {} : { detail: remedy.detail }),
     ...(remedy.hub === undefined ? {} : { hub: remedy.hub }),
   };
