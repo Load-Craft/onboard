@@ -30,6 +30,8 @@ One tester session runs them in this order. `all` means this order. Each scenari
 | 5 | `resume-interrupted` | happy-path | saved flows and a finished run |
 | 6 | `fresh-slot-key-column` | regression | the project and its local environment |
 | 7 | `har-import` | happy-path | the project; a HAR file from the coordinator |
+| 8 | `docs-drift-status` | regression | the project with active docs sent from `loadcraft/openapi.json` |
+| 9 | `env-supplied-key-column` | regression | a scenario whose key column comes from the environment's fixed header |
 
 Kinds:
 - `regression` checks a bug fixed earlier;
@@ -47,6 +49,16 @@ claude --plugin-dir <onboard repo> --plugin-dir <onboard repo>/qa
 The LoadCraft plugin there points at the local instance (`loadcraft_url`, `api_url`, a token with Read, Run and Write). The user settles `BROWSER_AGENT_ALLOW_PRIVATE_TARGETS=1` on the LoadCraft backend before the session. The tester never changes it.
 
 **Consent.** The tester answers consent questions asked with `AskUserQuestion`, including those with a confirmation token, from the scenario's `consent-*` answers. An MCP dialog the agent cannot answer makes that step blocked. The tester describes the dialog and goes on.
+
+## Before every round (coordinator)
+
+A round tests only what the tester's session really runs. Before sending it:
+
+1. **Plugin.** After a plugin change on `main`, the user types `/reload-plugins` in the tester session (skills, mod, hooks) **and** reconnects the LoadCraft MCP server with `/mcp`. `/reload-plugins` alone keeps the old server process running. If in doubt, restart the session.
+2. **Check the server version.** Ask the tester for a marker that only the new code shows, for example a field or a sentence the change added. Never assume that a reload worked.
+3. **Backend.** Ask the backend agent which branch and commit serve the API the plugin calls. Its auto-reload may not see changes, so after a backend change the backend is restarted by hand, with the user's agreement, before the round.
+4. **Environment values.** A failure on a key or a token is checked against the target first. The value stored in the project's environment can be stale; only the user changes it.
+5. **Docker.** Do not start a round while the container runtime is being restarted. LoadCraft runs its load generator in containers.
 
 ## Sending the session (coordinator)
 
