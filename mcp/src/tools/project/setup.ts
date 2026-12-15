@@ -17,6 +17,7 @@ import {
   runConformance,
   type Conformance,
   type EnvironmentRecord,
+  type ProbedOperation,
 } from '../../api/environments.js';
 import { ToolError } from '../../errors.js';
 import { withheldJobText } from '../../http/errors.js';
@@ -590,18 +591,26 @@ export async function checkConformance(
   projectId: string,
   /** The environments of the project, when the caller has just read them. */
   known?: readonly EnvironmentRecord[],
-): Promise<{ environment: string; result: EnvironmentConformance } | undefined> {
+): Promise<
+  | {
+      environment: string;
+      result: EnvironmentConformance;
+      /** The GETs the probe answered; only for a probe that ran. */
+      probes?: readonly ProbedOperation[];
+    }
+  | undefined
+> {
   const records = known ?? (await listEnvironmentRecords(ctx, projectId));
   const target = records.find((item) => item.isDefault);
   if (target === undefined) return undefined;
   if (target.effectiveProtected !== false)
     return { environment: target.name, result: { state: 'skipped' } };
   try {
-    const result = conformanceResult(
-      await runConformance(ctx, projectId, target.id),
-      fixedHeaderNames(records),
-    );
-    return result === undefined ? undefined : { environment: target.name, result };
+    const report = await runConformance(ctx, projectId, target.id);
+    const result = conformanceResult(report, fixedHeaderNames(records));
+    return result === undefined
+      ? undefined
+      : { environment: target.name, result, probes: report.probes };
   } catch (error) {
     if (ctx.signal.aborted) throw error;
     const refused = error instanceof LoadcraftApiError && REFUSED.has(error.status);

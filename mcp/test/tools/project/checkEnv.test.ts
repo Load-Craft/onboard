@@ -17,7 +17,7 @@ import {
 import { registerLookupRoutes } from '../../fake-backend/routes/lookup.js';
 import { seedEnvironment } from '../../fake-backend/routes/project.js';
 import { registerProjectRoutes } from '../../fake-backend/routes/projects.js';
-import { registerSetupRoutes } from '../../fake-backend/routes/setup.js';
+import { registerSetupRoutes, saveSpecification } from '../../fake-backend/routes/setup.js';
 import { registerOpenapiReadRoute } from '../../fake-backend/routes/suggestions.js';
 import type { Fake, FakeCall } from '../../fake-backend/server.js';
 import { SHOP_COLLECTIONS, seedShop } from '../../fake-backend/worlds/shop.js';
@@ -440,6 +440,110 @@ describe('project_check_env', () => {
       const { text } = await check(r);
       await expect(text).toMatchFileSnapshot(`__snapshots__/projectCheckEnv.blocked.${locale}.txt`);
     });
+  });
+});
+
+describe('project_check_env: the fixed headers of the default environment', () => {
+  // a header value the plugin never shows: the backend reports names, the view prints names only
+  const STALE = 'k-stale-7d21';
+  const DOCUMENT = {
+    openapi: '3.0.3',
+    info: { title: 'Shop', version: '1' },
+    paths: {
+      '/api/status': { get: { security: [], responses: { '200': { description: 'ok' } } } },
+      '/api/orders': {
+        get: { security: [{ apiKey: [] }], responses: { '200': { description: 'ok' } } },
+      },
+      '/api/orders/{id}': {
+        get: { security: [{ apiKey: [] }], responses: { '200': { description: 'ok' } } },
+      },
+    },
+    components: {
+      securitySchemes: { apiKey: { type: 'apiKey', in: 'header', name: 'x-api-key' } },
+    },
+  };
+
+  /** The default environment carries `x-api-key`; the probe answers the documented GETs so. */
+  async function probed(orders: number): Promise<{ r: ToolRig; project: string; text: string }> {
+    const r = await toolRig({
+      tools: [projectCreate, projectSaveEnv, projectCheckEnv],
+      world: worldAt('project'),
+      env: { LOADCRAFT_LOCALE: 'en' },
+    });
+    const project = await withEnvironments(r, SHOP_ENVIRONMENTS);
+    saveSpecification(r.fake.store, project, DOCUMENT);
+    const environments = r.fake.store.collection<{
+      id: string;
+      name: string;
+      default_headers?: Record<string, unknown>;
+    }>('environments');
+    const perf = environments.list().find((item) => item.name === 'perf');
+    if (perf === undefined) throw new Error('no environment perf');
+    environments.update(perf.id, { default_headers: { 'x-api-key': '«masked»' } });
+    const item = (path: string, status: number) => ({
+      classification: status === 400 ? 'inconclusive' : 'exists',
+      method: 'GET',
+      path,
+      http_status: status,
+      ...(status === 400 ? { reason: 'status_400' } : {}),
+    });
+    const answers = [item('/api/status', 200), item('/api/orders', orders)];
+    r.fake.faults.next(
+      'POST',
+      '/api/v1/projects/{project_id}/environments/{environment_id}/conformance',
+      {
+        status: 200,
+        body: {
+          base_url: 'https://api.perf.example.com',
+          checked_at: '2026-11-22T10:00:00Z',
+          exists: answers.filter((answer) => answer.classification === 'exists'),
+          inconclusive: answers.filter((answer) => answer.classification === 'inconclusive'),
+          sampled: { probed: 2, not_probed_methods: 0, skipped_param_paths: 1 },
+          headers_sent: ['x-api-key', STALE],
+          status: 'complete',
+          totals: {
+            exists: answers.filter((answer) => answer.classification === 'exists').length,
+            inconclusive: answers.filter((answer) => answer.classification === 'inconclusive')
+              .length,
+            missing: 0,
+          },
+        },
+      },
+    );
+    const { text } = await check(r);
+    return { r, project, text: text.replace(/\s+/gu, ' ') };
+  }
+
+  it('a documented GET that declares the header answered 401: env_header_rejected names the header and the status, never a value', async () => {
+    const { r, project, text } = await probed(401);
+    expect(text).toContain('env_header_rejected');
+    expect(text).toContain('x-api-key');
+    expect(text).toContain('GET /api/orders answered 401');
+    expect(text).toContain('project_save_env');
+    expect(text).not.toContain(STALE);
+    expect(text).not.toContain('«masked»');
+    const gate = envChecked(r, project) as { ok: boolean; note?: string };
+    expect(gate.ok).toBe(false);
+    expect(gate.note).toContain('env_header_rejected');
+    expect(gate.note).toContain('x-api-key');
+    expect(gate.note).toContain('401');
+  });
+
+  it('the same GET answered 2xx: the header is accepted and the gate stays green', async () => {
+    const { r, project, text } = await probed(200);
+    expect(text).toContain('fixed headers x-api-key: accepted (GET /api/orders answered 200)');
+    expect(text).not.toContain('env_header_rejected');
+    expect(envChecked(r, project)).toMatchObject({ ok: true });
+  });
+
+  it('a 400 names no cause (the probe returns no body): unverified, and the gate is undecided', async () => {
+    const { r, project, text } = await probed(400);
+    expect(text).toContain('fixed headers x-api-key: not verified');
+    expect(text).toContain('GET /api/orders answered 400');
+    expect(text).not.toContain('env_header_rejected');
+    const gate = envChecked(r, project) as { ok: boolean | null; note?: string };
+    expect(gate.ok).toBeNull();
+    expect(gate.note).toContain('x-api-key');
   });
 });
 

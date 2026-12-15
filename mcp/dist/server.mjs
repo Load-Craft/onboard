@@ -6317,7 +6317,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject7 = isObject;
+  const isObject8 = isObject;
   const catchall = def.catchall;
   let value2;
   const memo3 = globalConfig.memoizer;
@@ -6325,7 +6325,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject7(input26)) {
+    if (!isObject8(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -6461,7 +6461,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject7 = isObject;
+  const isObject8 = isObject;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -6470,7 +6470,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject7(input26)) {
+    if (!isObject8(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -19613,15 +19613,15 @@ var require_fast_uri = /* @__PURE__ */ __commonJSMin(((exports, module) => {
     const { parsed: baseParsed, malformedAuthorityOrPort: baseMalformed, malformedPercentEncoding: baseMalformedPercentEncoding, malformedSchemeSpecific: baseMalformedSchemeSpecific, malformedHost: baseMalformedHost, malformedScheme: baseMalformedScheme } = parseWithStatus(baseURI, schemelessOptions);
     const { parsed: relativeParsed, malformedAuthorityOrPort: relativeMalformed, malformedPercentEncoding: relativeMalformedPercentEncoding, malformedSchemeSpecific: relativeMalformedSchemeSpecific, malformedHost: relativeMalformedHost, malformedScheme: relativeMalformedScheme } = parseWithStatus(relativeURI, schemelessOptions);
     if (baseMalformed || relativeMalformed || baseMalformedPercentEncoding || relativeMalformedPercentEncoding || baseMalformedSchemeSpecific || relativeMalformedSchemeSpecific || baseMalformedHost || relativeMalformedHost || baseMalformedScheme || relativeMalformedScheme) throw new Error(baseParsed.error || relativeParsed.error || "URI is malformed.");
-    const resolved = resolveComponent(baseParsed, relativeParsed, schemelessOptions, true);
-    const resolvedSchemeHandler = getSchemeHandler(options3 && options3.scheme || resolved.scheme);
-    const resolvedHost = resolved.host;
+    const resolved2 = resolveComponent(baseParsed, relativeParsed, schemelessOptions, true);
+    const resolvedSchemeHandler = getSchemeHandler(options3 && options3.scheme || resolved2.scheme);
+    const resolvedHost = resolved2.host;
     const resolvedHostIsIP = resolvedHost !== void 0 && resolvedHost !== "" && (isIPv4(resolvedHost) || normalizeIPv6(resolvedHost).isIPV6);
-    canonicalizeHost(resolved, options3 || {}, resolvedSchemeHandler, resolvedHostIsIP);
+    canonicalizeHost(resolved2, options3 || {}, resolvedSchemeHandler, resolvedHostIsIP);
     const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !new RegExp("\\P{ASCII}", "u").test(resolvedHost);
-    if (resolved.error && !encodedASCIIHost) throw new Error(resolved.error);
+    if (resolved2.error && !encodedASCIIHost) throw new Error(resolved2.error);
     schemelessOptions.skipEscape = true;
-    return serialize(resolved, schemelessOptions);
+    return serialize(resolved2, schemelessOptions);
   }
   function resolveComponent(base3, relative3, options3, skipNormalization) {
     const target = {};
@@ -36954,6 +36954,10 @@ var en = {
   "initProject.conformance.headersSent": "headers sent: {names}",
   "initProject.conformance.headersHintSent": "Most probes got 400, 401 or 403 although headers {names} were sent: check their values and the authentication of the environment; project_save_env sets the headers",
   "initProject.conformance.headersHintNone": "Most probes got 400, 401 or 403 and no fixed header was sent: the target may need a header (such as an API key); project_save_env sets the headers of the environment",
+  "checkEnv.headers.accepted": "fixed headers {headers}: accepted ({operation} answered {status})",
+  "checkEnv.headers.rejected": "warning [{code}]: the target rejected fixed headers {headers} of environment {environment}: {operation} answered {status}. Ask the user to update the value in the env file and save it with project_save_env (never ask for the value in the chat), then call project_check_env again",
+  "checkEnv.headers.unknownStatus": "fixed headers {headers}: not verified, {operation} answered {status}, which names no cause (LoadCraft's probe does not return the body). Ask the user to check the value in the env file before the first run",
+  "checkEnv.headers.unknownNone": "fixed headers {headers}: not verified, no documented GET without path parameters that depends on them was answered",
   "initProject.conformance.skipped": "conformance: skipped \u2014 environment is protected",
   "initProject.conformance.failed": "conformance: check failed",
   "initProject.review.heading": "to check, ask the user:",
@@ -38532,6 +38536,10 @@ var pl = {
   "initProject.conformance.headersSent": "wys\u0142ane nag\u0142\xF3wki: {names}",
   "initProject.conformance.headersHintSent": "Wi\u0119kszo\u015B\u0107 sond dosta\u0142a 400, 401 albo 403, cho\u0107 wys\u0142ano nag\u0142\xF3wki {names}: sprawd\u017A ich warto\u015Bci i uwierzytelnienie \u015Brodowiska; nag\u0142\xF3wki ustawia project_save_env",
   "initProject.conformance.headersHintNone": "Wi\u0119kszo\u015B\u0107 sond dosta\u0142a 400, 401 albo 403, a nie wys\u0142ano \u017Cadnego sta\u0142ego nag\u0142\xF3wka: cel mo\u017Ce wymaga\u0107 nag\u0142\xF3wka (np. klucza API); nag\u0142\xF3wki \u015Brodowiska ustawia project_save_env",
+  "checkEnv.headers.accepted": "sta\u0142e nag\u0142\xF3wki {headers}: przyj\u0119te ({operation} odpowiedzia\u0142o {status})",
+  "checkEnv.headers.rejected": "uwaga [{code}]: cel odrzuci\u0142 sta\u0142e nag\u0142\xF3wki {headers} \u015Brodowiska {environment}: {operation} odpowiedzia\u0142o {status}. Popro\u015B u\u017Cytkownika o zmian\u0119 warto\u015Bci w pliku env i zapisz j\u0105 przez project_save_env (nigdy nie pytaj o warto\u015B\u0107 na czacie), potem wywo\u0142aj project_check_env ponownie",
+  "checkEnv.headers.unknownStatus": "sta\u0142e nag\u0142\xF3wki {headers}: niesprawdzone, {operation} odpowiedzia\u0142o {status}, co nie wskazuje przyczyny (sonda LoadCraft nie zwraca tre\u015Bci odpowiedzi). Popro\u015B u\u017Cytkownika o sprawdzenie warto\u015Bci w pliku env przed pierwszym uruchomieniem",
+  "checkEnv.headers.unknownNone": "sta\u0142e nag\u0142\xF3wki {headers}: niesprawdzone, \u017Cadna udokumentowana operacja GET bez parametr\xF3w \u015Bcie\u017Cki, kt\xF3ra od nich zale\u017Cy, nie odpowiedzia\u0142a",
   "initProject.conformance.skipped": "zgodno\u015B\u0107: pomini\u0119ta \u2014 \u015Brodowisko chronione",
   "initProject.conformance.failed": "zgodno\u015B\u0107: sprawdzenie nie powiod\u0142o si\u0119",
   "initProject.review.heading": "do sprawdzenia, zapytaj u\u017Cytkownika:",
@@ -51047,9 +51055,9 @@ async function waitForOperation(ctx, kind2, id, opts2) {
 async function followOperation(ctx, kind2, id, opts2, writes) {
   const { spec } = kind2;
   const handle2 = encodeHandle(spec.kind, id);
-  const resolved = resolveSaved(ctx, spec.saved, handle2, opts2.saved);
-  const { startedAt } = resolved;
-  let saved8 = resolved.saved;
+  const resolved2 = resolveSaved(ctx, spec.saved, handle2, opts2.saved);
+  const { startedAt } = resolved2;
+  let saved8 = resolved2.saved;
   ctx.progress.attach?.(handle2);
   await spec.secrets?.(ctx, saved8);
   const observe2 = (state2) => {
@@ -56045,7 +56053,7 @@ function executionEdges(edges, bridged, byId) {
   const result = [];
   for (const [source, target] of pairs2) {
     if (bridged.has(source) || !byId.has(source)) continue;
-    for (const resolved of resolve5(target, /* @__PURE__ */ new Set())) result.push([source, resolved]);
+    for (const resolved2 of resolve5(target, /* @__PURE__ */ new Set())) result.push([source, resolved2]);
   }
   return result;
 }
@@ -64259,12 +64267,12 @@ async function flowsOfCall(ctx, resolver, projectId, args) {
   const draft = draftSchema.safeParse(ctx.state.get("drafts", args.name)?.value);
   const names4 = args.flows !== void 0 && args.flows.length > 0 ? args.flows : draft.success && draft.data.projectId === projectId ? null : Object.keys(args.proportions);
   if (names4 === null && draft.success) return draft.data.flows;
-  const resolved = [];
+  const resolved2 = [];
   for (const name2 of names4 ?? []) {
     const flow = await resolver.flow(projectId, name2);
-    if (!resolved.some((other) => other.id === flow.id)) resolved.push(flow);
+    if (!resolved2.some((other) => other.id === flow.id)) resolved2.push(flow);
   }
-  return resolved;
+  return resolved2;
 }
 var draftSchema = object({
   projectId: string2(),
@@ -65949,6 +65957,13 @@ async function testConnection(api, projectId, environmentId) {
     ...frontendProbe2 === void 0 ? {} : { frontend: probeResult(frontendProbe2) }
   };
 }
+function probedOperations(lists2) {
+  return lists2.flatMap(
+    (items) => (items ?? []).flatMap(
+      (item) => item.method.toUpperCase() === "GET" && typeof item.http_status === "number" ? [{ path: item.path, classification: item.classification, status: item.http_status }] : []
+    )
+  );
+}
 var NOT_SENT = /* @__PURE__ */ new Set(["method_not_probed", "off_host"]);
 function statusCounts(items) {
   const counts = /* @__PURE__ */ new Map();
@@ -65988,7 +66003,8 @@ async function runConformance(api, projectId, environmentId) {
     offHost: data.sampled.not_probed_off_host ?? 0,
     headersSent: data.headers_sent,
     statuses: statusCounts(data.inconclusive ?? []),
-    reportStatus: data.status
+    reportStatus: data.status,
+    probes: probedOperations([data.exists, data.missing, data.inconclusive])
   };
 }
 
@@ -66720,9 +66736,32 @@ function renderSaveEnv(data, t) {
     ...differenceLines(data.environments, t)
   ].join("\n");
 }
+var HEADER_REJECTED = "env_header_rejected";
+var OPERATION_LIMIT = 160;
+function headerCheckLines(environments, t) {
+  return environments.flatMap((item) => {
+    const verdict = item.headerCheck;
+    if (verdict === void 0) return [];
+    const headers = headerNames2(verdict.headers, t);
+    const operation = verdict.operation === void 0 ? "" : inline(verdict.operation, OPERATION_LIMIT);
+    const status = String(verdict.status ?? "");
+    const text13 = verdict.state === "unknown" ? verdict.reason === "status" ? t("checkEnv.headers.unknownStatus", { headers, operation, status }) : t("checkEnv.headers.unknownNone", { headers }) : verdict.state === "accepted" ? t("checkEnv.headers.accepted", { headers, operation, status }) : t("checkEnv.headers.rejected", {
+      code: HEADER_REJECTED,
+      headers,
+      environment: inline(item.name),
+      operation,
+      status
+    });
+    return wrap(text13, VIEW_WIDTH, 2);
+  });
+}
 function renderCheckEnv(data, t) {
   const checked2 = data.environments.filter((item) => item.conformance !== void 0);
-  return [...connectionLines(data.environments, t), ...environmentLines(checked2, t)].join("\n");
+  return [
+    ...connectionLines(data.environments, t),
+    ...environmentLines(checked2, t),
+    ...headerCheckLines(data.environments, t)
+  ].join("\n");
 }
 function renderAnalyzeSetup(data, t) {
   if (data.analysis === "none") {
@@ -67300,11 +67339,9 @@ async function checkConformance(ctx, projectId, known) {
   if (target.effectiveProtected !== false)
     return { environment: target.name, result: { state: "skipped" } };
   try {
-    const result = conformanceResult(
-      await runConformance(ctx, projectId, target.id),
-      fixedHeaderNames(records)
-    );
-    return result === void 0 ? void 0 : { environment: target.name, result };
+    const report = await runConformance(ctx, projectId, target.id);
+    const result = conformanceResult(report, fixedHeaderNames(records));
+    return result === void 0 ? void 0 : { environment: target.name, result, probes: report.probes };
   } catch (error2) {
     if (ctx.signal.aborted) throw error2;
     const refused2 = error2 instanceof LoadcraftApiError && REFUSED.has(error2.status);
@@ -86669,6 +86706,120 @@ var projectApplySetup = transitionalModuleTool(PROJECT_APPLY_SETUP, {
   render: renderApplySetup
 });
 
+// src/tools/project/headerCheck.ts
+var isObject6 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+function resolved(document, value2, depth = 0) {
+  if (!isObject6(value2) || typeof value2["$ref"] !== "string" || depth > 8) return value2;
+  const ref = value2["$ref"];
+  if (!ref.startsWith("#/")) return void 0;
+  let node2 = document;
+  for (const part of ref.slice(2).split("/")) {
+    const key2 = part.replace(/~1/gu, "/").replace(/~0/gu, "~");
+    node2 = isObject6(node2) ? node2[key2] : void 0;
+  }
+  return resolved(document, node2, depth + 1);
+}
+function schemeHeader(scheme) {
+  if (!isObject6(scheme)) return void 0;
+  if (scheme["type"] === "apiKey" && scheme["in"] === "header" && typeof scheme["name"] === "string") {
+    return scheme["name"].toLowerCase();
+  }
+  if (scheme["type"] === "http") return "authorization";
+  return void 0;
+}
+function parametersOf(document, list8) {
+  if (!Array.isArray(list8)) return [];
+  return list8.flatMap((item) => {
+    const parameter = resolved(document, item);
+    if (!isObject6(parameter)) return [];
+    const { name: name2, in: where } = parameter;
+    if (typeof name2 !== "string" || typeof where !== "string") return [];
+    return [{ name: name2.toLowerCase(), in: where, required: parameter["required"] === true }];
+  });
+}
+function headerOperations(document, fixed) {
+  if (!isObject6(document) || !isObject6(document["paths"])) return [];
+  const byLower = new Map(fixed.map((name2) => [name2.toLowerCase(), name2]));
+  const components = isObject6(document["components"]) ? document["components"] : {};
+  const schemes = isObject6(components["securitySchemes"]) ? components["securitySchemes"] : {};
+  const found = [];
+  for (const [path, rawItem] of Object.entries(document["paths"])) {
+    const item = resolved(document, rawItem);
+    if (!isObject6(item) || path.includes("{")) continue;
+    const operation = item["get"];
+    if (!isObject6(operation) || operation["requestBody"] !== void 0) continue;
+    const parameters = [
+      ...parametersOf(document, item["parameters"]),
+      ...parametersOf(document, operation["parameters"])
+    ];
+    const unmet = parameters.some(
+      (parameter) => parameter.required && !(parameter.in === "header" && byLower.has(parameter.name))
+    );
+    if (unmet) continue;
+    const security = operation["security"] ?? document["security"];
+    const bound = new Set(
+      parameters.filter((parameter) => parameter.in === "header" && parameter.required).map((parameter) => parameter.name).filter((name2) => byLower.has(name2))
+    );
+    if (security === void 0) {
+      found.push(
+        bound.size === 0 ? { path, tier: "undeclared", headers: [...fixed] } : {
+          path,
+          tier: "declared",
+          headers: [...bound].map((name2) => byLower.get(name2) ?? name2)
+        }
+      );
+      continue;
+    }
+    if (!Array.isArray(security)) continue;
+    const alternatives = security.filter(isObject6);
+    if (alternatives.length === 0 || alternatives.some((item2) => Object.keys(item2).length === 0)) {
+      continue;
+    }
+    const satisfied = alternatives.map((alternative) => Object.keys(alternative).map((name2) => schemeHeader(schemes[name2]))).find((headers) => headers.every((name2) => name2 !== void 0 && byLower.has(name2)));
+    if (satisfied === void 0) continue;
+    for (const name2 of satisfied) if (name2 !== void 0) bound.add(name2);
+    found.push({
+      path,
+      tier: "declared",
+      headers: [...bound].map((name2) => byLower.get(name2) ?? name2)
+    });
+  }
+  const rank = (item) => item.tier === "declared" ? 0 : 1;
+  return found.sort(
+    (a, b) => rank(a) - rank(b) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)
+  );
+}
+var REJECTED = /* @__PURE__ */ new Set([401, 403]);
+function headerVerdict(document, fixed, probes) {
+  if (fixed.length === 0) return void 0;
+  const answered = /* @__PURE__ */ new Map();
+  for (const probe of probes) {
+    if (probe.classification === "missing") continue;
+    if (!answered.has(probe.path)) answered.set(probe.path, probe);
+  }
+  const operations = headerOperations(document, fixed);
+  for (const operation of operations) {
+    const probe = answered.get(operation.path);
+    if (probe === void 0) continue;
+    const shown5 = `GET ${operation.path}`;
+    const { status } = probe;
+    if (status >= 200 && status < 300) {
+      return { state: "accepted", headers: operation.headers, operation: shown5, status };
+    }
+    if (REJECTED.has(status)) {
+      return { state: "rejected", headers: operation.headers, operation: shown5, status };
+    }
+    return {
+      state: "unknown",
+      headers: operation.headers,
+      reason: "status",
+      operation: shown5,
+      status
+    };
+  }
+  return { state: "unknown", headers: [...fixed], reason: "no_operation" };
+}
+
 // src/tools/project/checkEnv.ts
 var input10 = strictObject({
   environment: string2().trim().min(1).optional().describe("Environment to test; default: every environment of the project.")
@@ -86700,7 +86851,28 @@ function unansweredNote(all, probed, shown5) {
     NOTE_LIMIT3
   );
 }
-function checkedUpdate(unanswered, environments, probed) {
+async function fixedHeaderCheck(ctx, projectId, conformance) {
+  if (conformance?.result.state !== "checked" || conformance.probes === void 0) return void 0;
+  const sent = conformance.result.headersSent ?? [];
+  if (sent.length === 0) return void 0;
+  const stored = await getStoredOpenapi(ctx, projectId);
+  const verdict = headerVerdict(stored?.content, sent, conformance.probes);
+  if (verdict === void 0) return void 0;
+  const headers = verdict.headers.map((name2) => content(ctx, name2, 60));
+  if (verdict.operation === void 0) return { ...verdict, headers };
+  return { ...verdict, headers, operation: content(ctx, verdict.operation, 160) };
+}
+function headerNote(verdict) {
+  if (verdict === void 0 || verdict.operation === void 0) return void 0;
+  const headers = verdict.headers.join(", ");
+  const answer = `${verdict.operation} answered ${String(verdict.status)}`;
+  if (verdict.state === "rejected") {
+    return `${HEADER_REJECTED}: fixed header ${headers} rejected, ${answer}`;
+  }
+  if (verdict.state === "unknown") return `fixed header ${headers} not verified, ${answer}`;
+  return void 0;
+}
+function checkedUpdate(unanswered, environments, probed, header2) {
   if (environments === 0 || unanswered !== void 0) {
     return {
       checks: {
@@ -86710,13 +86882,19 @@ function checkedUpdate(unanswered, environments, probed) {
       }
     };
   }
+  const docsOk = probed === void 0 ? true : probed.ok;
+  const fromHeader = headerNote(header2);
+  const ok = header2?.state === "rejected" ? false : fromHeader !== void 0 && docsOk !== false ? null : docsOk;
+  const notes = [
+    ...fromHeader === void 0 ? [] : [fromHeader],
+    ...probed === void 0 ? [] : [probed.note]
+  ];
   return {
     checks: {
       project: {
         env_checked: {
-          // an environment that answers but confirmed no documented GET stays undecided (null)
-          ok: probed === void 0 ? true : probed.ok,
-          ...probed === void 0 ? {} : { note: probed.note }
+          ok,
+          ...notes.length === 0 ? {} : { note: notes.join("; ").slice(0, NOTE_LIMIT3) }
         }
       }
     }
@@ -86724,7 +86902,7 @@ function checkedUpdate(unanswered, environments, probed) {
 }
 var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
   title: "Test the connection of LoadCraft environments",
-  description: "Check an environment: probe its address; conformance with the docs only once they exist. Sends requests to the target. LoadCraft probes the API address and the frontend address of every environment of the bound project (or of the one named) from its servers and reports whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS error or too many redirects: the address does not answer properly). When the project has documentation, the default environment is also checked for the documented GET operations (skipped when it is protected). No test can run on an environment that does not answer.",
+  description: "Check an environment: probe its address; conformance with the docs only once they exist. Sends requests to the target. LoadCraft probes the API address and the frontend address of every environment of the bound project (or of the one named) from its servers and reports whether each answers (blocked: a private address LoadCraft cannot reach; unreachable, a TLS error or too many redirects: the address does not answer properly). When the project has documentation, the default environment is also checked for the documented GET operations (skipped when it is protected), and whether the target accepts its fixed headers (env_header_rejected names the header and the status, never a value). No test can run on an environment that does not answer.",
   input: input10,
   annotations: {
     readOnlyHint: false,
@@ -86746,6 +86924,7 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     );
     const probeDocs = records.some((record5) => record5.isDefault) && (await getSetupSnapshot(ctx, project.id)).hasOpenapi;
     const conformance = probeDocs ? await checkConformance(ctx, project.id, records) : void 0;
+    const headerCheck = await fixedHeaderCheck(ctx, project.id, conformance);
     const fresh = /* @__PURE__ */ new Map();
     const environments = records.map((record5, index) => {
       const check = checks[index];
@@ -86761,7 +86940,8 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
         ...hasCaps3 ? { caps } : {},
         api: check.api,
         ...check.frontend === void 0 ? {} : { frontend: check.frontend },
-        ...conformance?.environment === record5.name ? { conformance: conformance.result } : {}
+        ...conformance?.environment === record5.name ? { conformance: conformance.result } : {},
+        ...conformance?.environment === record5.name && headerCheck !== void 0 ? { headerCheck } : {}
       };
     });
     const data = { environments };
@@ -86769,7 +86949,7 @@ var projectCheckEnv = transitionalModuleTool(PROJECT_CHECK_ENV, {
     return {
       status: "done",
       data,
-      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance))
+      update: checkedUpdate(unanswered, all.length, conformanceNote(conformance), headerCheck)
     };
   },
   render: renderCheckEnv
@@ -91505,9 +91685,9 @@ async function refuseBusy2(ctx, project, dependents, strict) {
   return !runs.known;
 }
 async function plan2(ctx, project, call) {
-  const resolved = await resolveFlows(ctx, project, call);
-  if (resolved.kind === "choice") return resolved;
-  const { items } = resolved;
+  const resolved2 = await resolveFlows(ctx, project, call);
+  if (resolved2.kind === "choice") return resolved2;
+  const { items } = resolved2;
   if (items.length > MAX_FLOWS2) throw tooMany(MAX_FLOWS2, "flows");
   const dependents = await dependentsOf(ctx, project.id, new Set(items.map((item) => item.id)));
   return { kind: "card", items, dependents };
@@ -93158,7 +93338,7 @@ function dropSteps(flow, nums) {
 var REFERENCE = /(?:#\{|\{\{)[A-Za-z_][A-Za-z0-9_]*\}?\}/gu;
 var SCHEME2 = /^(?:bearer|basic|token|digest|apikey)\s*/iu;
 var literalOf = (value2) => value2.replace(REFERENCE, "").trim().replace(SCHEME2, "");
-var isObject6 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isObject7 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function secretInGraph(value2, path = "") {
   if (typeof value2 === "string") {
     const literal2 = literalOf(value2);
@@ -93172,7 +93352,7 @@ function secretInGraph(value2, path = "") {
     }
     return void 0;
   }
-  if (!isObject6(value2)) return void 0;
+  if (!isObject7(value2)) return void 0;
   for (const [key2, item] of Object.entries(value2)) {
     const here2 = path === "" ? key2 : `${path}.${key2}`;
     if (typeof item === "string" && isSecretField(key2) && literalOf(item) !== "") return here2;
@@ -97133,9 +97313,9 @@ var scenarioSuggestSplit = transitionalModuleTool(SCENARIO_SUGGEST_SPLIT, {
     await getCompat(ctx);
     const resolver = createResolver(ctx);
     const project = await resolver.project(args.project ?? "");
-    const resolved = await settleAll(args.flows.map((name2) => resolver.flow(project.id, name2)));
-    const flows = resolved.filter(
-      (flow, index) => resolved.findIndex((other) => other.id === flow.id) === index
+    const resolved2 = await settleAll(args.flows.map((name2) => resolver.flow(project.id, name2)));
+    const flows = resolved2.filter(
+      (flow, index) => resolved2.findIndex((other) => other.id === flow.id) === index
     );
     const draftId = randomUUID5();
     let shares;
@@ -101629,9 +101809,9 @@ function linkValue(raw) {
 }
 function reportPathOf(from, value2) {
   if (/[:\\%]/u.test(value2) || value2.startsWith("/")) return null;
-  const resolved = posix2.normalize(posix2.join(posix2.dirname(from), value2));
-  if (!REPORT_PATH.test(resolved)) return null;
-  return resolved.split("/").some((segment) => segment === "." || segment === "..") ? null : resolved;
+  const resolved2 = posix2.normalize(posix2.join(posix2.dirname(from), value2));
+  if (!REPORT_PATH.test(resolved2)) return null;
+  return resolved2.split("/").some((segment) => segment === "." || segment === "..") ? null : resolved2;
 }
 function matches(pattern, text13) {
   return [...text13.matchAll(pattern)].flatMap((match) => match[1] === void 0 ? [] : [match[1]]);

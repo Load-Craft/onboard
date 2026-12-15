@@ -282,6 +282,14 @@ export async function testConnection(
   };
 }
 
+/** One GET the conformance probe sent and got an HTTP status for. */
+export interface ProbedOperation {
+  readonly path: string;
+  /** `exists`, `missing` or `inconclusive`, as the backend classified it. */
+  readonly classification: string;
+  readonly status: number;
+}
+
 /** What the conformance probe of one environment found; counts are of the project's operations. */
 export interface Conformance {
   /** GET operations the target answers. */
@@ -310,12 +318,36 @@ export interface Conformance {
   readonly statuses: readonly StatusCount[];
   /** How the report ended (`complete`, or a canary or an abort); as the backend names it. */
   readonly reportStatus: string;
+  /** The GETs that went on the wire and got an HTTP status, with the backend's class of each. */
+  readonly probes: readonly ProbedOperation[];
 }
 
 /** `count` probes were answered with HTTP `status`. */
 export interface StatusCount {
   readonly status: number;
   readonly count: number;
+}
+
+/** The GETs of a report that got an HTTP status, as the backend classified them. */
+function probedOperations(
+  lists: readonly (
+    | readonly {
+        method: string;
+        path: string;
+        classification: string;
+        http_status?: number | null;
+      }[]
+    | null
+    | undefined
+  )[],
+): ProbedOperation[] {
+  return lists.flatMap((items) =>
+    (items ?? []).flatMap((item): ProbedOperation[] =>
+      item.method.toUpperCase() === 'GET' && typeof item.http_status === 'number'
+        ? [{ path: item.path, classification: item.classification, status: item.http_status }]
+        : [],
+    ),
+  );
 }
 
 /** The backend's reasons for an operation it did not send: a method that changes data, a path on another host. */
@@ -386,5 +418,6 @@ export async function runConformance(
     headersSent: data.headers_sent,
     statuses: statusCounts(data.inconclusive ?? []),
     reportStatus: data.status,
+    probes: probedOperations([data.exists, data.missing, data.inconclusive]),
   };
 }

@@ -1371,6 +1371,13 @@ export const en = {
     'Most probes got 400, 401 or 403 although headers {names} were sent: check their values and the authentication of the environment; project_save_env sets the headers',
   'initProject.conformance.headersHintNone':
     'Most probes got 400, 401 or 403 and no fixed header was sent: the target may need a header (such as an API key); project_save_env sets the headers of the environment',
+  'checkEnv.headers.accepted': 'fixed headers {headers}: accepted ({operation} answered {status})',
+  'checkEnv.headers.rejected':
+    'warning [{code}]: the target rejected fixed headers {headers} of environment {environment}: {operation} answered {status}. Ask the user to update the value in the env file and save it with project_save_env (never ask for the value in the chat), then call project_check_env again',
+  'checkEnv.headers.unknownStatus':
+    "fixed headers {headers}: not verified, {operation} answered {status}, which names no cause (LoadCraft's probe does not return the body). Ask the user to check the value in the env file before the first run",
+  'checkEnv.headers.unknownNone':
+    'fixed headers {headers}: not verified, no documented GET without path parameters that depends on them was answered',
   'initProject.conformance.skipped': 'conformance: skipped — environment is protected',
   'initProject.conformance.failed': 'conformance: check failed',
   'initProject.review.heading': 'to check, ask the user:',
