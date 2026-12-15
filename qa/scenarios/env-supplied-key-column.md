@@ -1,7 +1,7 @@
 ---
 id: env-supplied-key-column
 title: The environment supplies the key column of a data slot, so the slot is not a secret one
-order: 8
+order: 9
 kind: regression
 target: <filled by the coordinator>
 needs:
