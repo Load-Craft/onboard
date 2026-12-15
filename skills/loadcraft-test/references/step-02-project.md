@@ -6,6 +6,8 @@ LoadCraft does not know where the application runs or which code runs there. You
 
 If the status from the start of the session shows a bound project, the project exists: never call `project_create` again to "check" it, and do not repeat the setup (`project_save_env`, `project_analyze_setup`, `project_apply_setup`) unless the user asks to add or change an environment or the status says the setup is incomplete. Establish the versions (section 2), then choose the environment (section 8). The status shows the setup, not the log source. A bound project keeps the log source connected when it was set up, and `project_connect_telemetry` replaces it: on a bound project never call it again unless the user asks to connect or change the log server.
 
+The status compares `loadcraft/openapi.json` with the project's active documentation itself; relay its verdict, never diff the files or count operations yourself. When it says the file differs (warning `docs_differ`), tell the user in plain words, with the operation counts and commits exactly as the status gives them, that LoadCraft holds other documentation than the repository, and offer `project_import_docs` with that file before any flow is built. Skip the offer only when the active version deliberately documents another commit ([protected-env.md](protected-env.md)). When it says the comparison is unknown, pass on the reason it names.
+
 ## 1. Find the environments and their addresses
 
 Search the repository for the API address and the frontend address of each environment. Good sources, in this order: deployment configuration (per-environment values files, manifests, a versions or environments file), CI and CD pipelines, committed examples such as `.env.example`, then `.env.*` files.

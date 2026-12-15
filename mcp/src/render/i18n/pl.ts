@@ -252,6 +252,28 @@ export const pl: Dictionary = {
   'status.selfCheck.none': 'bez self-checku',
   'status.data.none': 'żaden scenariusz nie potrzebuje danych testowych',
   'status.data.legend': '✓ zbiór przypięty · ✕ brak, self-check na niego czeka',
+  'status.docs.same':
+    'dokumentacja: {file} to aktywna dokumentacja projektu ✓ ({repo}, commit {repoCommit})',
+  'status.docs.differs':
+    '{file} różni się od aktywnej dokumentacji projektu: repozytorium ma {repo} (commit {repoCommit}), LoadCraft ma {project} (wersja {version}, commit {projectCommit})',
+  'status.docs.onlyInRepo': {
+    one: 'tylko w repozytorium: {count} operacja: {examples}{more}',
+    few: 'tylko w repozytorium: {count} operacje: {examples}{more}',
+    many: 'tylko w repozytorium: {count} operacji: {examples}{more}',
+    other: 'tylko w repozytorium: {count} operacji: {examples}{more}',
+  },
+  'status.docs.onlyInProject': {
+    one: 'tylko w LoadCraft: {count} operacja: {examples}{more}',
+    few: 'tylko w LoadCraft: {count} operacje: {examples}{more}',
+    many: 'tylko w LoadCraft: {count} operacji: {examples}{more}',
+    other: 'tylko w LoadCraft: {count} operacji: {examples}{more}',
+  },
+  'status.docs.more': ' i {count} więcej',
+  'status.docs.sameOperations': 'te same operacje; różnią się schematy, opisy albo przykłady',
+  'status.docs.next':
+    '→ project_import_docs z openapi "{file}" ustawi plik z repozytorium jako aktywną wersję; do tego czasu flowy są proponowane i budowane ze starszej. Zostaw aktywną wersję tylko wtedy, gdy celowo opisuje inny kod (inny commit)',
+  'status.docs.unknown':
+    'Nie udało się porównać {file} z aktywną dokumentacją projektu ({reason}): nie wiadomo, czy LoadCraft ma aktualną dokumentację',
   'status.next.unbound': 'Repozytorium nie jest związane z projektem — zacznij od project_create.',
   'status.next.setup_incomplete':
     'dalej: project_analyze_setup, potem project_apply_setup — dokończą konfigurację',

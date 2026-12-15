@@ -26,6 +26,7 @@ import {
   type UpdateOpenapiNote,
 } from '../../render/views/updateOpenapi.js';
 import { createResolver } from '../../resolve/handles.js';
+import { sameJson } from '../../status/docsSync.js';
 import {
   openAllowed,
   parseDocument,
@@ -74,27 +75,6 @@ async function openDocument(ctx: ToolContext, path: string): Promise<AllowedFile
     if (!(error instanceof ToolError) || error.code !== 'path_outside_workspace') throw error;
   }
   return openInOtherWorktree(root, path, 'openapi', ctx.signal);
-}
-
-/** Deep equality of parsed JSON, whatever the order of the keys. */
-function sameJson(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((item, index) => sameJson(item, b[index]))
-    );
-  }
-  const left = a as Record<string, unknown>;
-  const right = b as Record<string, unknown>;
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
-  );
 }
 
 interface Target {
