@@ -131,6 +131,28 @@ export function suggestedRules(
   };
 }
 
+/**
+ * The hub's rule set without the columns the run's environment supplies for its slot: they are not
+ * data columns, so the dataset made from the rules does not hold them and no generator is asked
+ * for them (a secret among them is never sent to be invented).
+ */
+export function withoutSupplied(
+  action: PlanAction,
+  slots: Pick<SlotsRead, 'verdicts'>,
+): PlanAction {
+  if (!isRulesAction(action) || action.slot === null) return action;
+  const supplied = new Set(
+    (slots.verdicts.find((verdict) => verdict.slot === action.slot)?.supplied ?? []).map(
+      (entry) => entry.column,
+    ),
+  );
+  if (!action.columns.some((column) => supplied.has(column.column_name))) return action;
+  return {
+    ...action,
+    columns: action.columns.filter((column) => !supplied.has(column.column_name)),
+  };
+}
+
 /** Why a rule set of the hub cannot be made into a dataset; undefined when it can. */
 export function rulesProblem(
   rules: { readonly slot: string | null; readonly columns: readonly RecipeColumn[] },
@@ -193,7 +215,9 @@ export async function suggestionCalls(
   actions: readonly PlanAction[],
 ): Promise<{ steps: PlanStep[]; skipped: SkippedAction[] }> {
   const cut = actions.length - SUGGESTED_ACTIONS_MAX;
-  const taken = cut > 0 ? actions.slice(0, SUGGESTED_ACTIONS_MAX) : actions;
+  const taken = (cut > 0 ? actions.slice(0, SUGGESTED_ACTIONS_MAX) : actions).map((action) =>
+    withoutSupplied(action, slots),
+  );
   const id = await keepSuggestion(ctx, request.projectId, request.target, taken);
   const picks = namedPicks(slots);
   const names = new Set(slots.datasets.map((dataset) => dataset.name));

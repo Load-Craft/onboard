@@ -18,6 +18,7 @@ import {
   type ScenarioSlots,
   type SlotSpec,
   type SlotVerdictState,
+  withSuppliedColumns,
 } from '../../api/data.js';
 import { listEnvironmentStates } from '../../api/status.js';
 import type { ToolContext } from '../../context.js';
@@ -52,6 +53,8 @@ export function mergeSlots(scenarios: readonly ScenarioSlots[], shown: boolean) 
       for (const spec of slot.specs) {
         if (!known.specs.some((one) => one.name === spec.name)) known.specs.push(spec);
       }
+      const supplied = [...new Set([...(known.supplied ?? []), ...(slot.supplied ?? [])])];
+      if (supplied.length > 0) merged.set(slot.slot, { ...known, supplied });
       if (shown) known.usedBy.push(scenario.name);
     }
   }
@@ -135,12 +138,15 @@ export async function readSlots(
   const environmentName =
     environment?.name ?? environments.find((item) => item.isDefault)?.name ?? null;
   const { members, composition } = await membersOf(ctx, projectId, target);
-  const [scenarios, verdicts] = await settleAll([
+  const [declared, verdicts] = await settleAll([
     settleAll(members.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === 'composition'
       ? preflightComposition(ctx, projectId, target.id)
       : preflightScenario(ctx, projectId, target.id, environment?.id),
   ]);
+  // A column the run's environment supplies is not a data column: no file, rule set or check of
+  // the plan asks for it (`withSuppliedColumns`).
+  const scenarios = withSuppliedColumns(declared, verdicts);
   return { environmentName, datasets, scenarios, verdicts, composition };
 }
 

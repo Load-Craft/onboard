@@ -45,7 +45,7 @@ Creating accounts writes to the user's system, so say in advance what happens: L
 
 ## 4. Path "I have accounts"
 
-Ask for the **path** of the CSV file, relative to the project directory: path, not the content. The file needs the columns the slot reads (the plan names them) in its header.
+Ask for the **path** of the CSV file, relative to the project directory: path, not the content. The file needs the columns the slot reads (the plan names them) in its header. A column the plan shows as coming from a header of the environment (`api_token: from header … of environment …`) is supplied by that environment, not a data column: the file does not hold it, and the columns a fix names already leave it out.
 
 - Never read, open or print the file yourself, and do not search it for values; the server reads it, so the passwords never pass through you. If the user pastes accounts into the chat, follow the secrets rules in conventions.
 - Call `data_create_dataset` with `file`, `scenario` and `slot`: the `slot` key shown in the plan and the path in `file`. Repeating the call with the name of an existing dataset adds a new revision of it.

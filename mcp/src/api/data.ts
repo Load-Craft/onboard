@@ -146,6 +146,13 @@ export interface SlotSpec {
   /** The role the artifact stamped on the slot: `auth` (accounts), `data` (plain data), null on a legacy artifact. */
   readonly role: 'auth' | 'data' | null;
   readonly specs: ColumnSpec[];
+  /**
+   * Columns the scenario declares for the slot that the run's environment supplies in a fixed
+   * header (`withSuppliedColumns`): they are not data columns and are left out of `columns` and
+   * `specs`. The backend's generation of the slot's rows (`generateSlotData`) still makes every
+   * declared column, these too. Absent when the environment supplies none.
+   */
+  readonly supplied?: readonly string[];
 }
 
 /**
@@ -315,6 +322,14 @@ export async function getCompositionMembers(
 
 // ---- pre-flights ----------------------------------------------------------------------------
 
+/** A column of a slot the run's environment supplies in its fixed header, not a dataset. */
+export interface EnvironmentColumn {
+  readonly column: string;
+  /** The environment's default header that carries the column. */
+  readonly header: string;
+  readonly environment: string;
+}
+
 export interface SlotVerdictState {
   readonly slot: string;
   readonly label: string | null;
@@ -326,6 +341,73 @@ export interface SlotVerdictState {
   readonly columns: string[];
   /** Rows the pre-flight says the slot needs; null when it names none (no load was sent). */
   readonly need: number | null;
+  /**
+   * The slot's columns the run's environment supplies (`environment_columns` of the pre-flight),
+   * never part of `columns`; absent when it supplies none.
+   */
+  readonly supplied?: readonly EnvironmentColumn[];
+}
+
+type ScenarioPreflight = ResponseOf<
+  '/api/v1/projects/{project_id}/gatling/executions/preflight',
+  'post'
+>;
+
+/**
+ * The verdicts of a scenario's pre-flight. A column the environment supplies is not a data column:
+ * it is taken out of the columns the slot requires, whether or not the backend still lists it there.
+ */
+export function scenarioVerdicts(data: ScenarioPreflight): SlotVerdictState[] {
+  return (data.verdicts ?? []).map((verdict) => {
+    const supplied = (data.environment_columns?.[verdict.slot] ?? []).map((entry) => ({
+      column: entry.column,
+      header: entry.header,
+      environment: entry.environment_name,
+    }));
+    const names = new Set(supplied.map((entry) => entry.column));
+    return {
+      slot: verdict.slot,
+      label: verdict.label ?? null,
+      status: verdict.status,
+      datasetId: verdict.dataset_id ?? null,
+      datasetName: verdict.dataset_name ?? null,
+      rows: verdict.have_rows ?? null,
+      columns: (verdict.required_columns ?? []).filter((column) => !names.has(column)),
+      need: verdict.required_rows ?? null,
+      ...(supplied.length === 0 ? {} : { supplied }),
+    };
+  });
+}
+
+/**
+ * The scenarios with the columns the environment supplies (the verdicts' `supplied`) taken out of
+ * each slot's columns and specs, and named in its `supplied`: a file or a rule set for the slot
+ * holds only its data columns.
+ */
+export function withSuppliedColumns(
+  scenarios: readonly ScenarioSlots[],
+  verdicts: readonly SlotVerdictState[],
+): ScenarioSlots[] {
+  const bySlot = new Map(
+    verdicts.map((verdict) => [
+      verdict.slot,
+      new Set((verdict.supplied ?? []).map((entry) => entry.column)),
+    ]),
+  );
+  return scenarios.map((scenario) => ({
+    ...scenario,
+    slots: scenario.slots.map((spec) => {
+      const names = bySlot.get(spec.slot);
+      const supplied = spec.columns.filter((column) => names?.has(column) === true);
+      if (supplied.length === 0) return spec;
+      return {
+        ...spec,
+        columns: spec.columns.filter((column) => !supplied.includes(column)),
+        specs: spec.specs.filter((item) => !supplied.includes(item.name)),
+        supplied,
+      };
+    }),
+  }));
 }
 
 /** Verdict per slot of one scenario; nothing is saved and nothing is built. */
@@ -345,16 +427,7 @@ export async function preflightScenario(
       signal: api.signal,
     }),
   );
-  return (data.verdicts ?? []).map((verdict) => ({
-    slot: verdict.slot,
-    label: verdict.label ?? null,
-    status: verdict.status,
-    datasetId: verdict.dataset_id ?? null,
-    datasetName: verdict.dataset_name ?? null,
-    rows: verdict.have_rows ?? null,
-    columns: verdict.required_columns ?? [],
-    need: verdict.required_rows ?? null,
-  }));
+  return scenarioVerdicts(data);
 }
 
 /**

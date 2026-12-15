@@ -36200,6 +36200,7 @@ var en = {
   "data.cause.freshFile": ' \xB7 a registration slot reads only rows LoadCraft made, never a file: if "{dataset}" is a file you gave, it is not read (data_check_readiness names the way on)',
   "data.identity.fresh": "new identities for sign-up, each used once",
   "data.exclusive": "exclusive",
+  "data.supplied": "{column}: from header {header} of environment {environment}",
   "data.state.bound": "pinned",
   "data.state.auto": "auto",
   "data.state.missing": "missing",
@@ -36219,6 +36220,7 @@ var en = {
   "data.fix.data_from_file.no_source": "no scenario of the target declares all its columns",
   "data.fix.data_from_file.secret_columns": "it has a secret column, which LoadCraft never invents",
   "data.fix.data_from_file.refused": "LoadCraft refused: {detail}",
+  "data.fix.data_from_file.environment_columns": "LoadCraft makes the slot's rows with every column the scenario declares, also {supplied} that the environment supplies, and it never invents a secret; the file needs only the data columns",
   "data.fresh.way.key": "the column {keys} carries the key of a security scheme of the API documentation, and the run reads it from the environment's fixed header of that scheme first: give the environment that header with project_save_env (headers), keep no dataset bound to the slot, then call data_check_readiness on that environment (scenario_regenerate keeps the column); if the slot still blocks, LoadCraft cannot fill it today and it needs a change in LoadCraft",
   "data.fresh.way.columns": "LoadCraft does not make {columns} for it: if the sign-up needs no such value, scenario_regenerate with a change_reason that leaves {columns} out of the slot may change that (LoadCraft decides); otherwise filling the slot needs a change in LoadCraft",
   "data.fresh.way.none": "data_get_slots shows its columns; filling the slot may need a change in LoadCraft",
@@ -37704,6 +37706,7 @@ var pl = {
   "data.cause.freshFile": " \xB7 slot rejestracji czyta tylko wiersze zrobione przez LoadCraft, nigdy plik: je\u015Bli \u201E{dataset}\u201D to podany plik, nie jest czytany (data_check_readiness podaje dalsz\u0105 drog\u0119)",
   "data.identity.fresh": "nowe to\u017Csamo\u015Bci do rejestracji (ka\u017Cda u\u017Cyta raz)",
   "data.exclusive": "wy\u0142\u0105czne",
+  "data.supplied": "{column}: z nag\u0142\xF3wka {header} \u015Brodowiska {environment}",
   "data.state.bound": "przypi\u0119ty",
   "data.state.auto": "auto",
   "data.state.missing": "brak",
@@ -37723,6 +37726,7 @@ var pl = {
   "data.fix.data_from_file.no_source": "\u017Caden scenariusz celu nie deklaruje wszystkich jego kolumn",
   "data.fix.data_from_file.secret_columns": "ma kolumn\u0119 z sekretem, a LoadCraft sekret\xF3w nie wymy\u015Bla",
   "data.fix.data_from_file.refused": "LoadCraft odm\xF3wi\u0142: {detail}",
+  "data.fix.data_from_file.environment_columns": "LoadCraft robi wiersze slotu ze wszystkimi kolumnami ze scenariusza, tak\u017Ce z {supplied}, kt\xF3re daje \u015Brodowisko, a sekret\xF3w nie wymy\u015Bla; plik potrzebuje tylko kolumn danych",
   "data.fresh.way.key": "kolumna {keys} niesie klucz schematu zabezpiecze\u0144 z dokumentacji API, a bieg czyta go najpierw ze sta\u0142ego nag\u0142\xF3wka \u015Brodowiska dla tego schematu: dodaj \u015Brodowisku ten nag\u0142\xF3wek przez project_save_env (headers), nie wi\u0105\u017C ze slotem \u017Cadnego zbioru i wywo\u0142aj data_check_readiness dla tego \u015Brodowiska (scenario_regenerate zostawia t\u0119 kolumn\u0119); je\u015Bli slot dalej blokuje, LoadCraft nie umie go dzi\u015B wype\u0142ni\u0107 i potrzebna jest zmiana w LoadCraft",
   "data.fresh.way.columns": "LoadCraft nie robi dla niego {columns}: je\u015Bli rejestracja nie potrzebuje takiej warto\u015Bci, scenario_regenerate z change_reason, kt\xF3ry usuwa {columns} ze slotu, mo\u017Ce to zmieni\u0107 (decyduje LoadCraft); w przeciwnym razie wype\u0142nienie slotu wymaga zmiany w LoadCraft",
   "data.fresh.way.none": "data_get_slots poka\u017Ce jego kolumny; wype\u0142nienie slotu mo\u017Ce wymaga\u0107 zmiany w LoadCraft",
@@ -47144,6 +47148,13 @@ function columnsText(columns2) {
 function detailParts(slot, t) {
   return [
     ...slot.columns.length === 0 ? [] : [columnsText(slot.columns)],
+    ...(slot.supplied ?? []).map(
+      (entry) => t("data.supplied", {
+        column: inline(entry.column),
+        header: inline(entry.header),
+        environment: inline(entry.environment)
+      })
+    ),
     ...slot.sources.map((source) => inline(source)),
     ...slot.fresh === true ? [t("data.identity.fresh")] : [],
     ...slot.exclusive ? [t("data.exclusive")] : []
@@ -47182,7 +47193,8 @@ function fixText(fix, t) {
     return t("data.fix.data_from_file", {
       label: slotName(fix, t),
       reason: t(`data.fix.data_from_file.${fix.reason}`, {
-        detail: inline(fix.detail ?? "", DETAIL_LIMIT)
+        detail: inline(fix.detail ?? "", DETAIL_LIMIT),
+        supplied: (fix.supplied ?? []).map((column) => inline(column)).join(", ")
       }),
       columns: fix.columns.map((column) => inline(column)).join(", "),
       hub: fix.hub === void 0 ? "" : t("data.fix.data_from_file.hub", { reply: inline(fix.hub, DETAIL_LIMIT) })
@@ -47696,6 +47708,49 @@ async function getCompositionMembers(api, projectId, compositionId) {
     bindings: composition2.slot_bindings
   };
 }
+function scenarioVerdicts(data) {
+  return (data.verdicts ?? []).map((verdict) => {
+    const supplied = (data.environment_columns?.[verdict.slot] ?? []).map((entry) => ({
+      column: entry.column,
+      header: entry.header,
+      environment: entry.environment_name
+    }));
+    const names4 = new Set(supplied.map((entry) => entry.column));
+    return {
+      slot: verdict.slot,
+      label: verdict.label ?? null,
+      status: verdict.status,
+      datasetId: verdict.dataset_id ?? null,
+      datasetName: verdict.dataset_name ?? null,
+      rows: verdict.have_rows ?? null,
+      columns: (verdict.required_columns ?? []).filter((column) => !names4.has(column)),
+      need: verdict.required_rows ?? null,
+      ...supplied.length === 0 ? {} : { supplied }
+    };
+  });
+}
+function withSuppliedColumns(scenarios, verdicts) {
+  const bySlot = new Map(
+    verdicts.map((verdict) => [
+      verdict.slot,
+      new Set((verdict.supplied ?? []).map((entry) => entry.column))
+    ])
+  );
+  return scenarios.map((scenario) => ({
+    ...scenario,
+    slots: scenario.slots.map((spec) => {
+      const names4 = bySlot.get(spec.slot);
+      const supplied = spec.columns.filter((column) => names4?.has(column) === true);
+      if (supplied.length === 0) return spec;
+      return {
+        ...spec,
+        columns: spec.columns.filter((column) => !supplied.includes(column)),
+        specs: spec.specs.filter((item) => !supplied.includes(item.name)),
+        supplied
+      };
+    })
+  }));
+}
 async function preflightScenario(api, projectId, scenarioId, environmentId) {
   const data = await must(
     api.services.http.POST("/api/v1/projects/{project_id}/gatling/executions/preflight", {
@@ -47707,16 +47762,7 @@ async function preflightScenario(api, projectId, scenarioId, environmentId) {
       signal: api.signal
     })
   );
-  return (data.verdicts ?? []).map((verdict) => ({
-    slot: verdict.slot,
-    label: verdict.label ?? null,
-    status: verdict.status,
-    datasetId: verdict.dataset_id ?? null,
-    datasetName: verdict.dataset_name ?? null,
-    rows: verdict.have_rows ?? null,
-    columns: verdict.required_columns ?? [],
-    need: verdict.required_rows ?? null
-  }));
+  return scenarioVerdicts(data);
 }
 async function preflightComposition(api, projectId, compositionId) {
   const data = await must(
@@ -48921,7 +48967,8 @@ function qualifierOf(spec) {
 }
 var APPLIED_KINDS = /* @__PURE__ */ new Set(["create_dataset", "bind"]);
 function dataSlotRemedy(slot, facts) {
-  const required2 = facts.verdicts.find((item) => item.slot === slot)?.columns ?? [];
+  const verdict = facts.verdicts.find((item) => item.slot === slot);
+  const required2 = verdict?.columns ?? [];
   const declared = [
     ...new Set(
       facts.members.flatMap(
@@ -48933,6 +48980,7 @@ function dataSlotRemedy(slot, facts) {
     kind: "file_only",
     reason,
     columns: required2.length > 0 ? [...required2] : declared,
+    ...reason === "environment_columns" ? { supplied: suppliedSecrets(verdict?.supplied?.map((entry) => entry.column) ?? []) } : {},
     ...detail2 === void 0 ? {} : { detail: detail2 },
     ...facts.hubReply === null ? {} : { hub: facts.hubReply }
   });
@@ -48956,9 +49004,15 @@ function dataSlotRemedy(slot, facts) {
   }
   return fileOnly(source.none);
 }
+var suppliedSecrets = (columns2) => columns2.filter((column) => isSecretColumn(column));
 function generationSourceOf(slot, required2, members2) {
   const declared = members2.flatMap(
-    (member) => member.slots.filter((spec) => spec.slot === slot && (isPlainDataSlot(spec) || isFreshIdentitySlot(spec))).map((spec) => ({ id: member.id, columns: spec.columns, fresh: isFreshIdentitySlot(spec) }))
+    (member) => member.slots.filter((spec) => spec.slot === slot && (isPlainDataSlot(spec) || isFreshIdentitySlot(spec))).map((spec) => ({
+      id: member.id,
+      columns: spec.columns,
+      supplied: spec.supplied ?? [],
+      fresh: isFreshIdentitySlot(spec)
+    }))
   );
   const covering = declared.find(
     (candidate) => required2.every((column) => candidate.columns.includes(column))
@@ -48966,6 +49020,9 @@ function generationSourceOf(slot, required2, members2) {
   if (covering === void 0) return { none: "no_source" };
   if (!covering.fresh && covering.columns.some((column) => SECRET_NAME.test(column))) {
     return { none: "secret_columns" };
+  }
+  if (!covering.fresh && suppliedSecrets(covering.supplied).length > 0) {
+    return { none: "environment_columns" };
   }
   return { scenarioId: covering.id };
 }
@@ -48976,7 +49033,7 @@ function datasetOf(verdict, spec, facts) {
   }
   if (verdict.status !== "auto" || spec === void 0) return void 0;
   return facts.datasets.find(
-    (dataset) => dataset.autoLinkedScenarioId !== null && facts.scenarioIds.includes(dataset.autoLinkedScenarioId) && sameColumns(dataset.columns, spec.columns)
+    (dataset) => dataset.autoLinkedScenarioId !== null && facts.scenarioIds.includes(dataset.autoLinkedScenarioId) && (sameColumns(dataset.columns, spec.columns) || sameColumns(dataset.columns, [...spec.columns, ...spec.supplied ?? []]))
   );
 }
 var slotIdentity = (slot, facts) => identityOf(facts.members.flatMap((member) => member.slots.filter((spec) => spec.slot === slot)));
@@ -48997,6 +49054,7 @@ function planSlot(verdict, facts) {
     sources: [...new Set(sources)],
     exclusive: spec?.strategy === "queue" || dataset?.exclusive === true,
     usedBy: [...spec?.usedBy ?? []],
+    ...verdict.supplied === void 0 ? {} : { supplied: [...verdict.supplied] },
     ...slotIdentity(verdict.slot, facts) === "fresh" ? { fresh: true } : {}
   };
 }
@@ -49073,6 +49131,7 @@ function dataFix(slot, facts) {
     ...base3,
     reason: remedy.reason,
     columns: remedy.columns,
+    ...remedy.supplied === void 0 ? {} : { supplied: remedy.supplied },
     ...remedy.detail === void 0 ? {} : { detail: remedy.detail },
     ...remedy.hub === void 0 ? {} : { hub: remedy.hub }
   };
@@ -49112,6 +49171,8 @@ function mergeSlots(scenarios, shown5) {
       for (const spec of slot.specs) {
         if (!known.specs.some((one) => one.name === spec.name)) known.specs.push(spec);
       }
+      const supplied = [.../* @__PURE__ */ new Set([...known.supplied ?? [], ...slot.supplied ?? []])];
+      if (supplied.length > 0) merged.set(slot.slot, { ...known, supplied });
       if (shown5) known.usedBy.push(scenario.name);
     }
   }
@@ -49140,10 +49201,11 @@ async function readSlots(ctx, request) {
   ]);
   const environmentName = environment?.name ?? environments.find((item) => item.isDefault)?.name ?? null;
   const { members: members2, composition: composition2 } = await membersOf(ctx, projectId, target);
-  const [scenarios, verdicts] = await settleAll([
+  const [declared, verdicts] = await settleAll([
     settleAll(members2.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === "composition" ? preflightComposition(ctx, projectId, target.id) : preflightScenario(ctx, projectId, target.id, environment?.id)
   ]);
+  const scenarios = withSuppliedColumns(declared, verdicts);
   return { environmentName, datasets, scenarios, verdicts, composition: composition2 };
 }
 async function askHub(ctx, request, slots2) {
@@ -49281,6 +49343,19 @@ function suggestedRules(ctx, projectId, handle2) {
     columns: rules.columns
   };
 }
+function withoutSupplied(action, slots2) {
+  if (!isRulesAction(action) || action.slot === null) return action;
+  const supplied = new Set(
+    (slots2.verdicts.find((verdict) => verdict.slot === action.slot)?.supplied ?? []).map(
+      (entry) => entry.column
+    )
+  );
+  if (!action.columns.some((column) => supplied.has(column.column_name))) return action;
+  return {
+    ...action,
+    columns: action.columns.filter((column) => !supplied.has(column.column_name))
+  };
+}
 function rulesProblem(rules, slots2) {
   if (rules.columns.length === 0) return "no_rules";
   const slotKinds = new Map(
@@ -49303,7 +49378,9 @@ function generationSteps(base3, plan3, filled = /* @__PURE__ */ new Set()) {
 }
 async function suggestionCalls(ctx, request, slots2, plan3, actions) {
   const cut3 = actions.length - SUGGESTED_ACTIONS_MAX;
-  const taken = cut3 > 0 ? actions.slice(0, SUGGESTED_ACTIONS_MAX) : actions;
+  const taken = (cut3 > 0 ? actions.slice(0, SUGGESTED_ACTIONS_MAX) : actions).map(
+    (action) => withoutSupplied(action, slots2)
+  );
   const id = await keepSuggestion(ctx, request.projectId, request.target, taken);
   const picks = namedPicks(slots2);
   const names4 = new Set(slots2.datasets.map((dataset) => dataset.name));
@@ -97438,7 +97515,8 @@ async function planSlotData(ctx, args) {
     const reason = !plain4 ? ctx.t("error.slot_data_unavailable.reason.accounts") : ctx.t(
       `data.fix.data_from_file.${remedy.kind === "file_only" ? remedy.reason : "no_source"}`,
       {
-        detail: detail2
+        detail: detail2,
+        supplied: (remedy.kind === "file_only" ? remedy.supplied ?? [] : []).map((column) => inline(column)).join(", ")
       }
     );
     const columns2 = remedy.kind === "file_only" ? remedy.columns : verdict.columns;

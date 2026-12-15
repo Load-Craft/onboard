@@ -271,6 +271,7 @@ export const en = {
     ' · a registration slot reads only rows LoadCraft made, never a file: if "{dataset}" is a file you gave, it is not read (data_check_readiness names the way on)',
   'data.identity.fresh': 'new identities for sign-up, each used once',
   'data.exclusive': 'exclusive',
+  'data.supplied': '{column}: from header {header} of environment {environment}',
   'data.state.bound': 'pinned',
   'data.state.auto': 'auto',
   'data.state.missing': 'missing',
@@ -294,6 +295,8 @@ export const en = {
   'data.fix.data_from_file.no_source': 'no scenario of the target declares all its columns',
   'data.fix.data_from_file.secret_columns': 'it has a secret column, which LoadCraft never invents',
   'data.fix.data_from_file.refused': 'LoadCraft refused: {detail}',
+  'data.fix.data_from_file.environment_columns':
+    "LoadCraft makes the slot's rows with every column the scenario declares, also {supplied} that the environment supplies, and it never invents a secret; the file needs only the data columns",
   'data.fresh.way.key':
     "the column {keys} carries the key of a security scheme of the API documentation, and the run reads it from the environment's fixed header of that scheme first: give the environment that header with project_save_env (headers), keep no dataset bound to the slot, then call data_check_readiness on that environment (scenario_regenerate keeps the column); if the slot still blocks, LoadCraft cannot fill it today and it needs a change in LoadCraft",
   'data.fresh.way.columns':

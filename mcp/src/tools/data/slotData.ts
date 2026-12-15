@@ -108,6 +108,9 @@ export async function planSlotData(
           `data.fix.data_from_file.${remedy.kind === 'file_only' ? remedy.reason : 'no_source'}`,
           {
             detail,
+            supplied: (remedy.kind === 'file_only' ? (remedy.supplied ?? []) : [])
+              .map((column) => inline(column))
+              .join(', '),
           },
         );
     const columns = remedy.kind === 'file_only' ? remedy.columns : verdict.columns;

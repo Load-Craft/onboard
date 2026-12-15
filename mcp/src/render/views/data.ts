@@ -4,7 +4,7 @@
 import type { Translator } from '../../context.js';
 import { slotRef } from '../slotRef.js';
 import type { CardView } from '../consentCard.js';
-import type { ProposedAction, SlotStatus } from '../../api/data.js';
+import type { EnvironmentColumn, ProposedAction, SlotStatus } from '../../api/data.js';
 import { hangingRows, inline, VIEW_WIDTH, num, visibleWidth, wrap } from '../primitives.js';
 import { freshWayOn } from '../freshWayOn.js';
 
@@ -25,6 +25,8 @@ export interface PlanSlot {
   readonly exclusive: boolean;
   /** Scenarios of the target that read the slot; empty for a single scenario. */
   readonly usedBy: string[];
+  /** Columns the run's environment supplies in a fixed header: not data columns, not in `columns`. */
+  readonly supplied?: EnvironmentColumn[];
   /** The backend judged the slot to hold new identities: a sign-up creates them, each is used once. */
   readonly fresh?: true;
 }
@@ -51,8 +53,10 @@ export type PlanFix =
       readonly kind: 'data_from_file';
       readonly slot: string;
       readonly label: string;
-      readonly reason: 'no_source' | 'secret_columns' | 'refused';
+      readonly reason: 'no_source' | 'secret_columns' | 'environment_columns' | 'refused';
       readonly columns: string[];
+      /** For `environment_columns`: the secret columns the environment supplies. */
+      readonly supplied?: string[];
       /** What the backend said when it refused to generate the rows. */
       readonly detail?: string;
       /** The data hub's reason (a model's words), when it said one. */
@@ -125,6 +129,13 @@ function columnsText(columns: readonly PlanColumn[]): string {
 function detailParts(slot: PlanSlot, t: Translator): string[] {
   return [
     ...(slot.columns.length === 0 ? [] : [columnsText(slot.columns)]),
+    ...(slot.supplied ?? []).map((entry) =>
+      t('data.supplied', {
+        column: inline(entry.column),
+        header: inline(entry.header),
+        environment: inline(entry.environment),
+      }),
+    ),
     ...slot.sources.map((source) => inline(source)),
     ...(slot.fresh === true ? [t('data.identity.fresh')] : []),
     ...(slot.exclusive ? [t('data.exclusive')] : []),
@@ -180,6 +191,7 @@ function fixText(fix: PlanFix, t: Translator): string {
       label: slotName(fix, t),
       reason: t(`data.fix.data_from_file.${fix.reason}`, {
         detail: inline(fix.detail ?? '', DETAIL_LIMIT),
+        supplied: (fix.supplied ?? []).map((column) => inline(column)).join(', '),
       }),
       columns: fix.columns.map((column) => inline(column)).join(', '),
       hub:
