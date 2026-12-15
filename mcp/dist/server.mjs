@@ -6317,7 +6317,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject5 = isObject;
+  const isObject6 = isObject;
   const catchall = def.catchall;
   let value2;
   const memo3 = globalConfig.memoizer;
@@ -6325,7 +6325,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject5(input26)) {
+    if (!isObject6(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -6461,7 +6461,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject5 = isObject;
+  const isObject6 = isObject;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -6470,7 +6470,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject5(input26)) {
+    if (!isObject6(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -36157,6 +36157,20 @@ var en = {
   "status.selfCheck.none": "no self-check yet",
   "status.data.none": "no scenario needs test data",
   "status.data.legend": "\u2713 dataset pinned \xB7 \u2715 missing, the self-check waits for it",
+  "status.docs.same": "docs: {file} is the active documentation of the project \u2713 ({repo}, commit {repoCommit})",
+  "status.docs.differs": "{file} differs from the active documentation of the project: the repository has {repo} (commit {repoCommit}), LoadCraft has {project} (version {version}, commit {projectCommit})",
+  "status.docs.onlyInRepo": {
+    one: "only in the repository: {count} operation: {examples}{more}",
+    other: "only in the repository: {count} operations: {examples}{more}"
+  },
+  "status.docs.onlyInProject": {
+    one: "only in LoadCraft: {count} operation: {examples}{more}",
+    other: "only in LoadCraft: {count} operations: {examples}{more}"
+  },
+  "status.docs.more": " and {count} more",
+  "status.docs.sameOperations": "the same operations; schemas, descriptions or examples differ",
+  "status.docs.next": '\u2192 project_import_docs with openapi "{file}" makes the repository file the active version; until then flows are suggested and built from the older one. Keep the active version only when it deliberately documents other code (another commit)',
+  "status.docs.unknown": "{file} could not be compared with the active documentation of the project ({reason}): whether LoadCraft has the current documentation is unknown",
   "status.next.unbound": "This repository is not bound to a project \u2014 start with project_create.",
   "status.next.setup_incomplete": "next: project_analyze_setup, then project_apply_setup \u2014 they complete the setup",
   "status.next.analysis_done": 'next: project_apply_setup with analysis "{subject}" \u2014 the analysis is done, its proposals wait to be applied; do not analyse again',
@@ -37638,6 +37652,24 @@ var pl = {
   "status.selfCheck.none": "bez self-checku",
   "status.data.none": "\u017Caden scenariusz nie potrzebuje danych testowych",
   "status.data.legend": "\u2713 zbi\xF3r przypi\u0119ty \xB7 \u2715 brak, self-check na niego czeka",
+  "status.docs.same": "dokumentacja: {file} to aktywna dokumentacja projektu \u2713 ({repo}, commit {repoCommit})",
+  "status.docs.differs": "{file} r\xF3\u017Cni si\u0119 od aktywnej dokumentacji projektu: repozytorium ma {repo} (commit {repoCommit}), LoadCraft ma {project} (wersja {version}, commit {projectCommit})",
+  "status.docs.onlyInRepo": {
+    one: "tylko w repozytorium: {count} operacja: {examples}{more}",
+    few: "tylko w repozytorium: {count} operacje: {examples}{more}",
+    many: "tylko w repozytorium: {count} operacji: {examples}{more}",
+    other: "tylko w repozytorium: {count} operacji: {examples}{more}"
+  },
+  "status.docs.onlyInProject": {
+    one: "tylko w LoadCraft: {count} operacja: {examples}{more}",
+    few: "tylko w LoadCraft: {count} operacje: {examples}{more}",
+    many: "tylko w LoadCraft: {count} operacji: {examples}{more}",
+    other: "tylko w LoadCraft: {count} operacji: {examples}{more}"
+  },
+  "status.docs.more": " i {count} wi\u0119cej",
+  "status.docs.sameOperations": "te same operacje; r\xF3\u017Cni\u0105 si\u0119 schematy, opisy albo przyk\u0142ady",
+  "status.docs.next": '\u2192 project_import_docs z openapi "{file}" ustawi plik z repozytorium jako aktywn\u0105 wersj\u0119; do tego czasu flowy s\u0105 proponowane i budowane ze starszej. Zostaw aktywn\u0105 wersj\u0119 tylko wtedy, gdy celowo opisuje inny kod (inny commit)',
+  "status.docs.unknown": "Nie uda\u0142o si\u0119 por\xF3wna\u0107 {file} z aktywn\u0105 dokumentacj\u0105 projektu ({reason}): nie wiadomo, czy LoadCraft ma aktualn\u0105 dokumentacj\u0119",
   "status.next.unbound": "Repozytorium nie jest zwi\u0105zane z projektem \u2014 zacznij od project_create.",
   "status.next.setup_incomplete": "dalej: project_analyze_setup, potem project_apply_setup \u2014 doko\u0144cz\u0105 konfiguracj\u0119",
   "status.next.analysis_done": 'dalej: project_apply_setup z analysis "{subject}" \u2014 analiza jest sko\u0144czona, jej propozycje czekaj\u0105 na zastosowanie; nie analizuj ponownie',
@@ -66487,13 +66519,13 @@ function reviewLines(setup, t) {
   ];
 }
 var limitText = (caps, t) => capsParts(caps ?? void 0, t) ?? t("status.env.noCaps");
-function diffValues(diff, t) {
-  if (diff.field === "limit") {
-    return { current: limitText(diff.current, t), requested: limitText(diff.requested, t) };
+function diffValues(diff2, t) {
+  if (diff2.field === "limit") {
+    return { current: limitText(diff2.current, t), requested: limitText(diff2.requested, t) };
   }
   return {
-    current: diff.current === null ? t("initProject.env.none") : inline(diff.current, ENDPOINT_LIMIT),
-    requested: inline(diff.requested, ENDPOINT_LIMIT)
+    current: diff2.current === null ? t("initProject.env.none") : inline(diff2.current, ENDPOINT_LIMIT),
+    requested: inline(diff2.requested, ENDPOINT_LIMIT)
   };
 }
 function looserParts(current, requested) {
@@ -66527,22 +66559,22 @@ function addressLines(environments, t) {
 }
 function differenceLines(environments, t) {
   return environments.flatMap(
-    (item) => (item.differs ?? []).flatMap((diff) => {
-      const { current, requested } = diffValues(diff, t);
-      if (diff.field === "limit" && diff.current !== null) {
+    (item) => (item.differs ?? []).flatMap((diff2) => {
+      const { current, requested } = diffValues(diff2, t);
+      if (diff2.field === "limit" && diff2.current !== null) {
         return wrap(
           t(
-            diff.requested === null ? "initProject.env.protectionKeptNoLimit" : "initProject.env.protectionKept",
-            { name: inline(item.name), current, parts: looserParts(diff.current, diff.requested) }
+            diff2.requested === null ? "initProject.env.protectionKeptNoLimit" : "initProject.env.protectionKept",
+            { name: inline(item.name), current, parts: looserParts(diff2.current, diff2.requested) }
           ),
           VIEW_WIDTH,
           2
         );
       }
       return wrap(
-        t(diff.field === "limit" ? "initProject.env.differs" : "initProject.env.addressDiffers", {
+        t(diff2.field === "limit" ? "initProject.env.differs" : "initProject.env.addressDiffers", {
           name: inline(item.name),
-          field: t(`initProject.field.${diff.field}`),
+          field: t(`initProject.field.${diff2.field}`),
           current,
           requested
         }),
@@ -82540,6 +82572,7 @@ function statusWarnings(facts) {
     ...about("env_unchecked", "environments", facts.envNever, "environment")
   ];
   return [
+    ...warn("docs_differ", "project", facts.docsDiffer ? 1 : 0),
     ...about("old_docs", "flows", facts.oldDocs, "flow"),
     ...about("needs_input", "flows", facts.needsInput, "flow"),
     ...warn("uncertain_fields", "project", facts.uncertainFields, work ? "blocker" : "warning"),
@@ -82602,6 +82635,37 @@ function environmentLines2(environments, t) {
     environmentNotes2(environment, t)
   ]);
   return [...columns(rows), ...more(environments.length - shown5.length, t)];
+}
+function docsLines(docs, t) {
+  if (docs === void 0) return [];
+  const lines2 = (text13) => wrap(text13, VIEW_WIDTH, INDENT11.length);
+  if (docs.state === "unknown") {
+    return lines2(t("status.docs.unknown", { file: docs.file, reason: docs.reason }));
+  }
+  const commit2 = (value2) => value2 === null ? "\u2014" : value2.slice(0, 12);
+  const params = {
+    file: docs.file,
+    repo: t.plural("updateOpenapi.operations", docs.repo.operations),
+    repoCommit: commit2(docs.repo.commit),
+    project: t.plural("updateOpenapi.operations", docs.project.operations),
+    projectCommit: commit2(docs.project.commit),
+    version: inline(docs.project.version)
+  };
+  if (docs.state === "same") return lines2(t("status.docs.same", params));
+  const side = (key2, diff2) => diff2.count === 0 ? [] : lines2(
+    t.plural(key2, diff2.count, {
+      examples: diff2.examples.map((example) => inline(example)).join(", "),
+      more: diff2.count > diff2.examples.length ? t("status.docs.more", { count: diff2.count - diff2.examples.length }) : ""
+    })
+  );
+  return [
+    ...lines2(t("status.docs.differs", params)),
+    ...docs.onlyInRepo.count === 0 && docs.onlyInProject.count === 0 ? lines2(t("status.docs.sameOperations")) : [
+      ...side("status.docs.onlyInRepo", docs.onlyInRepo),
+      ...side("status.docs.onlyInProject", docs.onlyInProject)
+    ],
+    ...lines2(t("status.docs.next", { file: docs.file }))
+  ];
 }
 function countsLine(counts, t) {
   return [
@@ -82738,6 +82802,7 @@ function renderGetStatus(data, t) {
     ...wrap(setupLine(data.project.name, data.setup, t), VIEW_WIDTH, INDENT11.length),
     ...environmentLines2(data.environments, t),
     countsLine(data.counts, t),
+    ...docsLines(data.docs, t),
     ...data.oldDocs === void 0 ? [] : oldDocsLines(data.oldDocs.flows, data.oldDocs.more, "list", t),
     ...needsInputLines(data.needsInput, t),
     ...runLines2(data, t),
@@ -82783,6 +82848,79 @@ function renderOperationSnapshot(data, t) {
     ...numbers,
     ...data.needs_user === void 0 ? [] : [t("status.operation.needsUser", { what: inline(data.needs_user, 160) })]
   ].join(" \xB7 ");
+}
+
+// src/status/docsSync.ts
+var REPO_DOCS = "loadcraft/openapi.json";
+var EXAMPLES = 5;
+var METHODS2 = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+function sameJson(a, b) {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => sameJson(item, b[index]));
+  }
+  const left = a;
+  const right = b;
+  const keys = Object.keys(left);
+  return keys.length === Object.keys(right).length && keys.every((key2) => Object.hasOwn(right, key2) && sameJson(left[key2], right[key2]));
+}
+var isObject4 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+function operationKeys(document) {
+  const paths = isObject4(document) && isObject4(document["paths"]) ? document["paths"] : {};
+  const keys = [];
+  for (const [path, item] of Object.entries(paths)) {
+    if (!isObject4(item)) continue;
+    for (const method of METHODS2) {
+      if (isObject4(item[method])) keys.push(`${method.toUpperCase()} ${path}`);
+    }
+  }
+  return new Set(keys.sort());
+}
+function diff(from, other) {
+  const only = [...from].filter((key2) => !other.has(key2));
+  return { count: only.length, examples: only.slice(0, EXAMPLES) };
+}
+function compareDocs(repo, project) {
+  const repoOps = operationKeys(repo);
+  const projectOps = operationKeys(project);
+  const sides = {
+    repo: { operations: repoOps.size, commit: documentCommit(repo) },
+    project: { operations: projectOps.size, commit: documentCommit(project) }
+  };
+  if (sameJson(repo, project)) return { state: "same", ...sides };
+  return {
+    state: "differs",
+    ...sides,
+    onlyInRepo: diff(repoOps, projectOps),
+    onlyInProject: diff(projectOps, repoOps)
+  };
+}
+async function readDocsSync(ctx, projectId) {
+  let local;
+  try {
+    local = await readDocumentAllowed(
+      await openAllowed(ctx.config.workspaceRoot, REPO_DOCS, "openapi")
+    );
+  } catch (error2) {
+    if (!(error2 instanceof ToolError)) throw error2;
+    if (error2.code === "file_not_found") return void 0;
+    return { state: "unknown", file: REPO_DOCS, reason: error2.code };
+  }
+  let stored;
+  try {
+    stored = await getStoredOpenapi(ctx, projectId);
+  } catch (error2) {
+    if (!(error2 instanceof LoadcraftApiError)) throw error2;
+    return { state: "unknown", file: REPO_DOCS, reason: "project_docs_unreadable" };
+  }
+  if (stored === null) return void 0;
+  const verdict = compareDocs(local, stored.content);
+  return {
+    ...verdict,
+    file: REPO_DOCS,
+    project: { ...verdict.project, version: stored.version }
+  };
 }
 
 // src/tools/flowsGet.ts
@@ -83228,10 +83366,10 @@ function changeOf(was, is) {
   return Math.round((is - was) / was * 1e3) / 10;
 }
 function moved(metric, was, is) {
-  const diff = Math.abs(is - was);
-  if (diff === 0) return false;
-  if (metric === "errors" && diff < NOISE_ERROR_POINTS) return false;
-  return was === 0 || Math.round(diff / was * 1e6) / 1e6 >= NOISE_RELATIVE;
+  const diff2 = Math.abs(is - was);
+  if (diff2 === 0) return false;
+  if (metric === "errors" && diff2 < NOISE_ERROR_POINTS) return false;
+  return was === 0 || Math.round(diff2 / was * 1e6) / 1e6 >= NOISE_RELATIVE;
 }
 function verdictOf2(metric, was, is, assess8) {
   if (was === null || is === null) return "unknown";
@@ -84612,6 +84750,21 @@ function subjectOf(things, shown5) {
     ...things.length === 1 && only !== void 0 ? { only: { id: only.id, name: shown5(only.name) } } : {}
   };
 }
+function docsView(docs, shown5) {
+  if (docs.state === "unknown") return docs;
+  const project = { ...docs.project, version: shown5(docs.project.version) };
+  if (docs.state === "same") return { ...docs, project };
+  const masked2 = (diff2) => ({
+    count: diff2.count,
+    examples: diff2.examples.map(shown5)
+  });
+  return {
+    ...docs,
+    project,
+    onlyInRepo: masked2(docs.onlyInRepo),
+    onlyInProject: masked2(docs.onlyInProject)
+  };
+}
 async function nextStep(ctx, projectId, facts, resolver) {
   if (!facts.setup.complete) {
     const analysed = finishedAnalysis(ctx, facts.setup.missing);
@@ -84799,14 +84952,16 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     }
     const resolver = createResolver(ctx);
     const { id } = await resolver.project(void 0);
-    const [project, setupFacts, environmentFacts, listed2, scenarios, compositions, runs] = await settleAll([
+    const [project, setupFacts, environmentFacts, listed2, scenarios, compositions, runs, docsSync] = await settleAll([
       getProject(ctx, id),
       getSetupFacts(ctx, id),
       listEnvironmentFacts(ctx, id),
       listFlowsWithTotal(ctx, id),
       listScenarioStates(ctx, id),
       listCompositions(ctx, id),
-      listRecentRuns(ctx, id)
+      listRecentRuns(ctx, id),
+      // the panel polls the status: the repository docs are compared for the model's reads only
+      args.from_panel ? void 0 : readDocsSync(ctx, id)
     ]);
     const { setup } = setupFacts;
     const shown5 = (name2) => content(ctx, name2, STATUS_NAME_LIMIT);
@@ -84862,6 +85017,7 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     const warnings = statusWarnings({
       phase,
       environments: environments.length,
+      docsDiffer: docsSync?.state === "differs",
       envFailed: subjectOf(
         environments.filter((state) => state.probe.state === "failed"),
         shown5
@@ -84946,6 +85102,7 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       moreRuns: Math.max(0, keptRuns2.length - shownRuns),
       ...runsQuery === void 0 ? {} : { runsFiltered: true },
       ...detailSection === void 0 ? {} : { section: detailSection },
+      ...docsSync === void 0 ? {} : { docs: docsView(docsSync, shown5) },
       ...old.flows.length === 0 ? {} : {
         oldDocs: {
           flows: old.flows.slice(0, OLD_DOCS_NAMES).map((flow) => shown5(flow.name)),
@@ -88603,17 +88760,6 @@ async function openDocument(ctx, path) {
     if (!(error2 instanceof ToolError) || error2.code !== "path_outside_workspace") throw error2;
   }
   return openInOtherWorktree(root, path, "openapi", ctx.signal);
-}
-function sameJson(a, b) {
-  if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  if (Array.isArray(a) || Array.isArray(b)) {
-    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => sameJson(item, b[index]));
-  }
-  const left = a;
-  const right = b;
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key2) => Object.hasOwn(right, key2) && sameJson(left[key2], right[key2]));
 }
 async function findTarget(ctx, projectId, name2) {
   if (name2 === void 0) return void 0;
@@ -92454,7 +92600,7 @@ function dropSteps(flow, nums) {
 var REFERENCE = /(?:#\{|\{\{)[A-Za-z_][A-Za-z0-9_]*\}?\}/gu;
 var SCHEME2 = /^(?:bearer|basic|token|digest|apikey)\s*/iu;
 var literalOf = (value2) => value2.replace(REFERENCE, "").trim().replace(SCHEME2, "");
-var isObject4 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isObject5 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function secretInGraph(value2, path = "") {
   if (typeof value2 === "string") {
     const literal2 = literalOf(value2);
@@ -92468,7 +92614,7 @@ function secretInGraph(value2, path = "") {
     }
     return void 0;
   }
-  if (!isObject4(value2)) return void 0;
+  if (!isObject5(value2)) return void 0;
   for (const [key2, item] of Object.entries(value2)) {
     const here2 = path === "" ? key2 : `${path}.${key2}`;
     if (typeof item === "string" && isSecretField(key2) && literalOf(item) !== "") return here2;
@@ -107973,11 +108119,11 @@ function renderPlanPush(data, t) {
     })
   ];
   for (const file of data.file_list) {
-    const diff = file.diff ?? [];
+    const diff2 = file.diff ?? [];
     lines2.push(
-      `  ${t(`github_plan_push.status.${file.status}`)} ${file.path} ${changes(file.additions, file.deletions, t)}${diff.length > 0 ? ":" : ""}`
+      `  ${t(`github_plan_push.status.${file.status}`)} ${file.path} ${changes(file.additions, file.deletions, t)}${diff2.length > 0 ? ":" : ""}`
     );
-    for (const line2 of diff) lines2.push(`    ${line2}`);
+    for (const line2 of diff2) lines2.push(`    ${line2}`);
   }
   if (data.shown < data.files) {
     lines2.push(t("github_plan_push.more", { shown: data.shown, total: data.files }));

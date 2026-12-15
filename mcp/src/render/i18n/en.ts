@@ -212,6 +212,24 @@ export const en = {
   'status.selfCheck.none': 'no self-check yet',
   'status.data.none': 'no scenario needs test data',
   'status.data.legend': '✓ dataset pinned · ✕ missing, the self-check waits for it',
+  'status.docs.same':
+    'docs: {file} is the active documentation of the project ✓ ({repo}, commit {repoCommit})',
+  'status.docs.differs':
+    '{file} differs from the active documentation of the project: the repository has {repo} (commit {repoCommit}), LoadCraft has {project} (version {version}, commit {projectCommit})',
+  'status.docs.onlyInRepo': {
+    one: 'only in the repository: {count} operation: {examples}{more}',
+    other: 'only in the repository: {count} operations: {examples}{more}',
+  },
+  'status.docs.onlyInProject': {
+    one: 'only in LoadCraft: {count} operation: {examples}{more}',
+    other: 'only in LoadCraft: {count} operations: {examples}{more}',
+  },
+  'status.docs.more': ' and {count} more',
+  'status.docs.sameOperations': 'the same operations; schemas, descriptions or examples differ',
+  'status.docs.next':
+    '→ project_import_docs with openapi "{file}" makes the repository file the active version; until then flows are suggested and built from the older one. Keep the active version only when it deliberately documents other code (another commit)',
+  'status.docs.unknown':
+    '{file} could not be compared with the active documentation of the project ({reason}): whether LoadCraft has the current documentation is unknown',
   'status.next.unbound': 'This repository is not bound to a project — start with project_create.',
   'status.next.setup_incomplete':
     'next: project_analyze_setup, then project_apply_setup — they complete the setup',

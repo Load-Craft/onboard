@@ -89,7 +89,7 @@ When an environment runs other code than the working tree (found in step 2, pane
 
 When a call of this step fails or comes back partial, do not stop at the error: follow the loop of [troubleshooting.md](troubleshooting.md) (read the cause, repair it, repeat once, otherwise report).
 
-To see what LoadCraft holds before documenting again, `project_get_docs` shows the active documentation (`kind`: `openapi` or `asyncapi`), `versions: true` lists the stored versions, and `docs_id` reads one of them. It returns the title, version, counts and source, never the document: use it to compare the stored version with the working tree, and ask the user before replacing a version that differs.
+To see what LoadCraft holds before documenting again, `project_get_docs` shows the active documentation (`kind`: `openapi` or `asyncapi`), `versions: true` lists the stored versions, and `docs_id` reads one of them. It returns the title, version, counts and source, never the document. Whether `loadcraft/openapi.json` is the project's active version is not yours to work out: `process_get_status` compares the two and reports the verdict (`docs`, warning `docs_differ`); step 2 says what to do with it. Ask the user before replacing a version that differs.
 
 To go back to an older stored version, or to make another one the active one, `project_set_active_docs` takes `docs_id` (and `kind`) and switches the project to it; the checks that depend on the documentation are reset, so run them again. Do it only when the user asks for that version. To take it back, call it again with the version that was active before (the data of the result holds its id).
 

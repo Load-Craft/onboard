@@ -65,6 +65,7 @@ import {
   statusWarnings,
   type PhaseFacts,
 } from '../../render/views/getStatus.js';
+import { readDocsSync, type DocsSync } from '../../status/docsSync.js';
 import { workSummary } from '../../status/workSummary.js';
 import { DRIFT_PROBLEM } from '../scenario/checkDrift.js';
 import { createResolver, type Resolver } from '../../resolve/handles.js';
@@ -368,6 +369,23 @@ function subjectOf(
   };
 }
 
+/** The verdict on the repository docs as the status shows it: operation paths and the version masked. */
+function docsView(docs: DocsSync, shown: (text: string) => string): DocsSync {
+  if (docs.state === 'unknown') return docs;
+  const project = { ...docs.project, version: shown(docs.project.version) };
+  if (docs.state === 'same') return { ...docs, project };
+  const masked = (diff: typeof docs.onlyInRepo) => ({
+    count: diff.count,
+    examples: diff.examples.map(shown),
+  });
+  return {
+    ...docs,
+    project,
+    onlyInRepo: masked(docs.onlyInRepo),
+    onlyInProject: masked(docs.onlyInProject),
+  };
+}
+
 /** The first unmet step of the session, in the order the steps are taken. */
 async function nextStep(
   ctx: ToolContext,
@@ -638,7 +656,7 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
 
     const resolver = createResolver(ctx);
     const { id } = await resolver.project(undefined);
-    const [project, setupFacts, environmentFacts, listed, scenarios, compositions, runs] =
+    const [project, setupFacts, environmentFacts, listed, scenarios, compositions, runs, docsSync] =
       await settleAll([
         getProject(ctx, id),
         getSetupFacts(ctx, id),
@@ -647,6 +665,8 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
         listScenarioStates(ctx, id),
         listCompositions(ctx, id),
         listRecentRuns(ctx, id),
+        // the panel polls the status: the repository docs are compared for the model's reads only
+        args.from_panel ? undefined : readDocsSync(ctx, id),
       ]);
     const { setup } = setupFacts;
     // names from the backend are shown masked, their secrets registered (FIX-76); the facts keep
@@ -712,6 +732,7 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
     const warnings = statusWarnings({
       phase,
       environments: environments.length,
+      docsDiffer: docsSync?.state === 'differs',
       envFailed: subjectOf(
         environments.filter((state) => state.probe.state === 'failed'),
         shown,
@@ -805,6 +826,7 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       moreRuns: Math.max(0, keptRuns.length - shownRuns),
       ...(runsQuery === undefined ? {} : { runsFiltered: true as const }),
       ...(detailSection === undefined ? {} : { section: detailSection }),
+      ...(docsSync === undefined ? {} : { docs: docsView(docsSync, shown) }),
       ...(old.flows.length === 0
         ? {}
         : {
