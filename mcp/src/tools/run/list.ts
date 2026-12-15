@@ -172,9 +172,10 @@ async function seriesOf(
       // the stored result's counts are the run's final ones; the run's own are the fallback
       ko: result?.ko_count ?? execution.ko_count,
       requests: result?.total_requests ?? execution.total_requests,
-      // a run that was not judged has no pass/fail verdict to plot
+      // a run that was not judged, or declared no assertion, has no pass/fail verdict to plot
       verdict:
-        execution.sla_verdict?.status === 'not_judged'
+        execution.sla_verdict?.status === 'not_judged' ||
+        execution.sla_verdict?.status === 'not_declared'
           ? null
           : (execution.sla_verdict?.status ?? null),
     };

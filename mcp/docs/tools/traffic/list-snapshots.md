@@ -23,7 +23,7 @@ Both at once. The sample is auxiliary: an API error there leaves the list and ma
 ## format=data
 
 `project_id`, `count` (every snapshot the project holds; the log slot `{count}`), `shown`, `snapshots[]`: `id`, `created_at`,
-`channel` (`push` | `file`), `token_label` (null for a file), `window_start`, `window_end`, `bucket_seconds`, `unit`
+`channel` (`push` | `file` | `pull`; a pulled snapshot reads "pulled through a monitoring connection"), `token_label` (null for a file or a pull), `window_start`, `window_end`, `bucket_seconds`, `unit`
 (`requests` | `sessions`), `timezone`, `routes`, `rows`, `total_count`, `source_kind`, `quality` (`buckets`, `gaps`,
 `partials`, `resets`, `unusable`, `session_profile` — whether the packet held one). `limits`
 (`snapshots_kept_per_sender`, `max_window_days`). `format_state` (`none` | `read` | `unavailable`), `format_sample` (null, or
@@ -59,7 +59,7 @@ Text only: a short list a person reads to pick a snapshot for `traffic_get_snaps
 
 ## Test cases
 
-- Ordinary: two snapshots (push and file), `format: "data"`, the Polish view, the log entry, one request.
+- Ordinary: two snapshots (push and file), a pulled snapshot named as pulled, `format: "data"`, the Polish view, the log entry, one request.
 - Edge: no snapshot, `limit` 1 of 3, a session profile, `include: ["format_sample"]` (two requests, fields and CSV columns),
   the sample failing with 500 (list still shown), 404 of the project.
 - Adversary: sentinel in a token label, the source's query and a field name of the sample; a value of the sample never shown;

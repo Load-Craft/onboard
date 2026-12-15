@@ -74,7 +74,8 @@ function slaOf(verdict: Event['sla_verdict']): ActivityEvent['sla'] {
   return status === 'passed' ||
     status === 'failed' ||
     status === 'refused' ||
-    status === 'not_judged'
+    status === 'not_judged' ||
+    status === 'not_declared'
     ? status
     : null;
 }

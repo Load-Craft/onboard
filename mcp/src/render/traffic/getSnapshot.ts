@@ -38,7 +38,7 @@ export interface SnapshotData {
   /** The log slot `{quality}`. */
   readonly quality: 'complete' | 'gaps' | 'unusable';
   readonly created_at: string;
-  readonly channel: 'push' | 'file';
+  readonly channel: 'push' | 'file' | 'pull';
   readonly token_label: string | null;
   readonly window_start: string;
   readonly window_end: string;
@@ -132,9 +132,11 @@ export function renderGetSnapshot(data: SnapshotData, t: Translator): string {
   const arrival =
     data.channel === 'file'
       ? t('traffic_list_snapshots.file')
-      : data.token_label === null
-        ? t('traffic_list_snapshots.pushed')
-        : t('traffic_list_snapshots.pushed_by', { label: data.token_label });
+      : data.channel === 'pull'
+        ? t('traffic_list_snapshots.pulled')
+        : data.token_label === null
+          ? t('traffic_list_snapshots.pushed')
+          : t('traffic_list_snapshots.pushed_by', { label: data.token_label });
   const { counts } = data;
   const lines = [
     t('traffic_get_snapshot.header', { window: data.name, arrival }),

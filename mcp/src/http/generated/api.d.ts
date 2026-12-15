@@ -2784,7 +2784,7 @@ export interface paths {
         get?: never;
         /**
          * Replace a composition's slot bindings
-         * @description Full replacement; {} clears. Shared by all users. Stored with dataset name and columns so a renamed or regenerated dataset re-binds later.
+         * @description Full replacement; {} clears. Shared by all users. Stored with dataset name and columns so a renamed or regenerated dataset re-binds later. A slot bound here replaces each member's own binding of that slot to another dataset.
          */
         put: operations["update_composition_slot_bindings_api_v1_projects__project_id__gatling_compositions__composition_id__slot_bindings_put"];
         post?: never;
@@ -5145,7 +5145,7 @@ export interface paths {
         put?: never;
         /**
          * Create an observability connection
-         * @description Links the project to an observability source of the tester's own. secret (optional) is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.
+         * @description Links the project to an observability source of the tester's own. secret, or secret_parts for a scheme that takes them (optional), is stored by reference and never returned. The caller owns the connection; it starts ACTIVE, untested (last_test null). Owner role.
          */
         post: operations["create_connection_api_v1_projects__project_id__observability_connections_post"];
         delete?: never;
@@ -5205,7 +5205,7 @@ export interface paths {
         put?: never;
         /**
          * Rotate an observability connection's secret
-         * @description New secret stored under a new reference; the old reference is revoked once the connection is written onto the new one. Owner role.
+         * @description The new secret (or secret_parts) is tested first with the source adapter's probe; only when it reads data is it stored under a new reference, the connection written onto it with that test (ACTIVE, last_test), and the old reference revoked. Owner role.
          */
         post: operations["rotate_connection_secret_api_v1_projects__project_id__observability_connections__connection_id__rotate_post"];
         delete?: never;
@@ -5318,6 +5318,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/production-traffic/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a monitoring source for production traffic
+         * @description Probes the source first and stores nothing unless it answers, holds a request counter LoadCraft knows (a Loki: any stream over the last 30 days; a New Relic account: a metric LoadCraft proposes, in Metric over the last 30 days; a CloudWatch region: an answer to the first page of its load balancers' RequestCount metrics (ListMetrics), even one listing none) and is not LoadCraft's own monitoring (the address of PROMETHEUS_URL or LOKI_URL, the series of LoadCraft's injector, a stream labelled loadcraft_execution_id); then creates the connection (purpose TRAFFIC_MODELING, secret by reference, never returned) and records its test. A kind with regions (GET /sources: New Relic, CloudWatch) names no base_url but provider.region. New Relic also names provider.account_id and signs in with a User key (NRAK-); any other key is sign_in_refused with nothing sent. CloudWatch names no secret but secret_parts (GET /sources: access_key_id, secret_access_key, session_token for temporary credentials), each request signed with SigV4. Owner role.
+         */
+        post: operations["connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/production-traffic/recipe": {
         parameters: {
             query?: never;
@@ -5327,7 +5347,7 @@ export interface paths {
         };
         /**
          * Get the push recipe for senders
-         * @description A curl command and three scripts: loadcraft_prometheus_shape.py (one Prometheus series, daily), loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.
+         * @description A curl command and two scripts: loadcraft_session_profile.py (sessions from request logs), loadcraft_access_log.py (requests from a web server access log). Sender address only from LOADCRAFT_PUBLIC_BASE_URL. excluded_windows: the project's runs with a measured load window in the last 28 days, clipped to that period and merged where they overlap; runs_without_window: runs in that period without one. Both empty when the project has no Gatling project.
          */
         get: operations["get_ingest_recipe_api_v1_projects__project_id__production_traffic_recipe_get"];
         put?: never;
@@ -5402,6 +5422,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pull a window of traffic and store it as a snapshot
+         * @description Pulls the window again; a packet whose digest differs from content_sha256 of the preview is refused pull_changed_since_preview. Pull channel: the same packet_id and content answer the stored snapshot (200), different content packet_id_conflict. Retention as the file channel: 14 shape snapshots, those runs use spared.
+         */
+        post: operations["save_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/busiest-day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find the busiest of the last 7 days of a source
+         * @description Pulls the last 7 whole days in timezone (nothing stored), sums each day's counts without the buckets the project's runs are cut out of, and names the busiest day and the days a run loaded. Refusals and failures as the pull preview.
+         */
+        post: operations["find_busiest_day_api_v1_projects__project_id__production_traffic_snapshots_pull_busiest_day_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pull a window of traffic without storing it
+         * @description Reads the window through the connection (parts of at most the adapter chunk, joined), cuts out the project runs not in kept_runs and answers what saving would store. For Loki, query is a log query (a stream selector and line filters): LoadCraft sends sum(count_over_time(query [1m])) at 60 s, an hour a part, with the stream selector alone as its witness (a minute without a point is 0 where the witness has lines, a gap where it has none). For New Relic, query is NRQL of one counting function with FROM and WHERE: LoadCraft sends it with TIMESERIES 1 minute and the SINCE and UNTIL of each part of 6 h, through NerdGraph at the host of its region, each row from its beginTimeSeconds, with SELECT latest(timestamp) FROM Metric as its witness (a minute without a point or counted 0, as New Relic counts a minute holding no data point, is 0 where the account holds any metric data point in it, a gap where it holds none). For CloudWatch, query is JSON of one metric ({"dimensions":{"Name":"Value"},"metric":"...","namespace":"...","stat":"Sum"}, stat Sum or SampleCount): LoadCraft sends one GetMetricData MetricStat a part of a day, its Period the bucket, at the host of its region, each point at the start of its bucket; a load balancer's metric (AWS/ApplicationELB with LoadBalancer, or LoadBalancer and TargetGroup) has its load balancer's ConsumedLCUs as its witness (a minute without a point is 0 where the witness has one, a gap where it has none), any other metric none (a gap). A window CloudWatch does not answer as asked is refused with nothing sent: a bucket finer than it keeps for the start (60 s for 15 days, 300 s for 63, 3600 s for 455, an hour to spare), a start off the UTC minute, 5 minutes or hour it rounds a start of that age to, an end less than 35 minutes ago. For Elasticsearch and OpenSearch, query is JSON of {"index","time_field","stream","query"} (index a name or pattern of indices; stream and query in Query DSL, each optional): LoadCraft sends one _search a part of 6 h at the address of the connection, with allow_partial_search_results=false, the stream, the query and the range of the part on time_field as filters and a date_histogram of 1m from the start of the part (min_doc_count 1), each bucket at its start, the same search with match_all in place of the query as its witness (a minute without a bucket is 0 where the witness has one, a gap where it has none; a query without query is its own witness); a pattern matching no index the connection may read is source_returned_no_series. Refusals as TrafficPacketRefused (422): pull_window_invalid, log_query_has_own_aggregation, log_query_has_own_range, log_query_has_no_selector, nrql_query_selects_every_attribute, nrql_query_has_facet, nrql_query_has_limit, nrql_query_has_own_window, nrql_query_has_more_than_one_function, query_not_a_metric_object, query_key_not_accepted, metric_name_invalid, too_many_dimensions, statistic_not_a_count, search_query_not_json, search_query_frame_is_loadcraft, search_index_invalid, search_query_names_time_field, search_query_has_script, window_beyond_source_retention, window_start_off_source_grid, window_not_settled_at_source (nothing sent), source_is_loadcraft_monitoring, source_returned_no_series, query_must_return_one_series, source_not_a_prometheus_series, source_answer_malformed, no_usable_counts, packet_id_conflict. already_saved: the pulled snapshot a save would answer. retention: the sentence on the gaps the window starts with (Loki, New Relic, Elasticsearch, OpenSearch), else null. With mix (All requests only), LoadCraft also pulls mix.query and mix.entry_query from mix.connection_id over the same window in mix.bucket_seconds (60 unless given; a bucket its kind counts in) and stores the first source's rows as they are, plus rows of mix.entry_route: each bucket's count times the entry route's share of its hour in the mix source (over the buckets both mix series count, outside the cut-out runs), rounded so that each hour adds up to its share, half to even. An hour the mix source counted nothing in, while the first source counted requests, becomes an excluded window. source.route_mix names the mix source, its two queries and what they counted there. mix.entry_query equal to mix.query is refused (422). packet_id then digests the mix too; a refusal of the mix source names it in detail; mix_route_exceeds_total, mix_source_counted_nothing.
+         */
+        post: operations["preview_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/pull/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Propose the series a pull reads
+         * @description Reads the names of the series the connection holds (the adapter probe, last 31 days) and proposes, for each request counter LoadCraft knows among them, Logins / first page per visit (the entry route, when given) and All requests, counted per bucket. routes: the METHOD route values of the first such counter's method and route labels in the source (last 31 days), as the source holds them, deduped and sorted; at most one recommended, the first POST route whose route holds login, sign_in, signin, session, auth or token (an earlier word first). A Loki connection is read by stream: the label sets of the streams it held over the last 30 days, each one stream's labels as the source holds them, as a log query; counters holds the first 100 of streams_found, sorted, each proposed as All requests; no routes. A New Relic connection is read the same way: the metrics LoadCraft proposes that the account held in Metric over the last 30 days (the request counters it knows that New Relic keeps as a count, summed; never an APM metric, which New Relic reads only for a named application), each as NRQL (SELECT sum(metric) FROM Metric), never Transaction. A CloudWatch connection is read the same way: the RequestCount metrics of the load balancers of its region (AWS/ApplicationELB, ListMetrics, at most 10 pages), one of each load balancer and one of each of its target groups, never of a zone, each as JSON of its metric summed ({"dimensions":{"LoadBalancer":"..."},"metric":"RequestCount","namespace":"AWS/ApplicationELB","stat":"Sum"}, keys sorted, no space); a listing longer than 10 pages proposes none (502 pull_failed, saying to write the query). An Elasticsearch or OpenSearch connection is read the same way: the open indices, aliases and data streams of the cluster (GET /_resolve/index/*?expand_wildcards=open), one of each, the daily indices of a prefix (prefix-YYYY.MM.DD) as one pattern (prefix-*), never one of OpenSearch's own indices (a dot first, top_queries-), each as JSON of {"index":"...","time_field":"@timestamp"} (keys sorted, no space), its note saying what it is (data stream, alias, index, N daily indices); note is null for any other kind. buckets: the buckets the source counts in; query_prefix and query_suffix: what LoadCraft sends around a series' query (Loki: sum(count_over_time( and  [1m])); New Relic: nothing and  TIMESERIES 1 minute, with the SINCE and UNTIL of each part added; CloudWatch, Elasticsearch, OpenSearch: nothing). query_frame: the request LoadCraft builds of each part around the query, its places in <...> (Elasticsearch, OpenSearch: POST /<index>/_search with a date_histogram of 1m), null for any other kind. settled_after_s: how long after a window ends its source holds all of it (CloudWatch: 2100); kept_for: for each bucket, how many days back its source keeps it (CloudWatch: 60 s for 15, 300 s for 63, 3600 s for 455); 0 and [] for a source LoadCraft knows neither of. Without connection_id (a source not connected, whose query an ops team runs): every counter LoadCraft knows, no routes, nothing read.
+         */
+        get: operations["propose_pull_series_api_v1_projects__project_id__production_traffic_snapshots_pull_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}": {
         parameters: {
             query?: never;
@@ -5421,6 +5521,46 @@ export interface paths {
          * @description Deletes packet file, then row. Does not check whether runs or saved runs use the snapshot.
          */
         delete: operations["delete_snapshot_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/production-traffic/snapshots/{snapshot_id}/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Compare a snapshot with another source of its window
+         * @description Compares the snapshot with another source over its window, nothing stored: another snapshot of the same window, or a pull of the same window and zone from a connection in other.bucket_seconds (60 unless given; a bucket its kind counts in) with every LoadCraft run cut out. Each side counts its total (in_total); an hour of the grid from window start that a gap, an excluded window or a run touches on either side is left out of both. agree when every day (in the snapshot zone) is within 2%, every hour within 5% or 20 requests, whichever is larger, and each day has the same peak hour. Refusals as TrafficPacketRefused (422): agreement_needs_requests and agreement_bucket_not_in_hours (nothing read), agreement_windows_differ, agreement_same_source (the same snapshot, or the same kind and host), agreement_series_differ, agreement_no_common_hours, and those of the pull preview.
+         */
+        post: operations["check_source_agreement_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__agreement_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_id}/production-traffic/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the kinds of monitoring a project reads traffic from
+         * @description The observability adapters registered for TRAFFIC_MODELING, each with the sign-in schemes it takes (api_key, basic, bearer, none, sigv4), regions: the regions a vendor kind is read in (New Relic: US, EU), connected by its region with no address; empty for a kind read at the address a connection names; and secret_parts: the parts ({name, required}) a connection gives as secret_parts instead of one secret (sigv4: access_key_id, secret_access_key, session_token for temporary credentials); empty for one secret. The same for every project.
+         */
+        get: operations["list_monitoring_sources_api_v1_projects__project_id__production_traffic_sources_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7115,6 +7255,104 @@ export interface components {
              */
             type: "agent_step";
         };
+        /**
+         * AgreementDay
+         * @description A day of the snapshot's zone with a compared hour: ``start`` the
+         *     start of its first hour of the grid, ``hours`` how many of its hours are
+         *     compared, both sides' totals over them, ``difference`` (other's minus
+         *     this one's), what it is ``allowed``, and each side's peak hour (its
+         *     start).
+         */
+        AgreementDay: {
+            /**
+             * Allowed
+             * @default 0
+             */
+            allowed: number;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Difference
+             * @default 0
+             */
+            difference: number;
+            /**
+             * Hours
+             * @default 0
+             */
+            hours: number;
+            /** Other Peak */
+            other_peak?: string | null;
+            /**
+             * Other Total
+             * @default 0
+             */
+            other_total: number;
+            /**
+             * Same Peak
+             * @default true
+             */
+            same_peak: boolean;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** This Peak */
+            this_peak?: string | null;
+            /**
+             * This Total
+             * @default 0
+             */
+            this_total: number;
+            /**
+             * Total Within
+             * @default true
+             */
+            total_within: boolean;
+        };
+        /**
+         * AgreementHour
+         * @description An hour of the grid. Compared: both sides' counts, ``difference``
+         *     (other's minus this one's), what it is ``allowed`` and whether it is
+         *     ``within``. Left out of both sides: why (``left_out``), and no
+         *     numbers.
+         */
+        AgreementHour: {
+            /** Allowed */
+            allowed?: number | null;
+            /** Difference */
+            difference?: number | null;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Left Out */
+            left_out?: ("gap" | "excluded") | null;
+            /** Other Count */
+            other_count?: number | null;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** This Count */
+            this_count?: number | null;
+            /** Within */
+            within?: boolean | null;
+        };
+        /**
+         * AgreementRequest
+         * @description What the snapshot is compared with.
+         */
+        AgreementRequest: {
+            /** Other */
+            other: components["schemas"]["OtherConnection"] | components["schemas"]["OtherSnapshot"];
+        };
         /** AnalysisStatus */
         AnalysisStatus: {
             /** Completed At */
@@ -8259,6 +8497,16 @@ export interface components {
          */
         AuthMethod: "bearer_jwt" | "session_cookie" | "oauth2_code" | "oauth2_pkce" | "api_key" | "basic" | "saml" | "none";
         /**
+         * AuthScheme
+         * @description How a connection signs in to its source: with nothing, with its
+         *     secret as a bearer token, with a user and its secret as the password
+         *     (Basic), with its secret as an Elasticsearch API key (``ApiKey`` and the
+         *     key's encoded value), or with an AWS access key signing each request
+         *     (Signature Version 4).
+         * @enum {string}
+         */
+        AuthScheme: "none" | "bearer" | "basic" | "api_key" | "sigv4";
+        /**
          * AuthSessionStatus
          * @description Whether a session exists and who it belongs to.
          */
@@ -8319,10 +8567,16 @@ export interface components {
             bundle_evidenced?: boolean | null;
             /** Dataset Name */
             dataset_name?: string | null;
+            /** Empty Columns */
+            empty_columns?: string[];
             /** Identity Kind */
             identity_kind?: ("existing" | "fresh") | null;
             /** Label */
             label?: string | null;
+            /** Missing Columns */
+            missing_columns?: string[];
+            /** Required Columns */
+            required_columns?: string[];
             /** Required Rows */
             required_rows?: number | null;
             /** Rows */
@@ -8350,6 +8604,45 @@ export interface components {
             validators_created: number;
             /** Validators Skipped */
             validators_skipped: boolean;
+        };
+        /**
+         * BackgroundTrafficGroup
+         * @description Requests to the application's own origin that the noise filter
+         *     excluded and the recording repeats: one method and one path template,
+         *     sent two or more times. Excluded from the script, but load on the server
+         *     all the same.
+         */
+        BackgroundTrafficGroup: {
+            /**
+             * Count
+             * @description How many times the recording sent it
+             */
+            count: number;
+            /**
+             * Example Reasons
+             * @description The first member's noise reasons, at most three
+             */
+            example_reasons: string[];
+            /**
+             * Excluded By
+             * @description Every layer that excluded a member, sorted
+             */
+            excluded_by: ("heuristic" | "llm_classifier" | "profile_override" | "refused_attempt")[];
+            /**
+             * Method
+             * @description HTTP method of every member
+             */
+            method: string;
+            /**
+             * Path Template
+             * @description The parser's path template every member shares
+             */
+            path_template: string;
+            /**
+             * Per Minute
+             * @description count over the whole recording span (first to last entry start), per minute; None when that span is under one second
+             */
+            per_minute: number | null;
         };
         /**
          * BaseTestTypeListResponse
@@ -9360,6 +9653,17 @@ export interface components {
             file: string;
         };
         /**
+         * BucketKeptFor
+         * @description How many days back a source keeps points of a bucket: a window
+         *     starting further back is read in a longer bucket.
+         */
+        BucketKeptFor: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /** Days */
+            days: number;
+        };
+        /**
          * BulkAddResponse
          * @description Response for bulk add operation.
          */
@@ -9389,6 +9693,35 @@ export interface components {
             all: boolean;
             /** Ids */
             ids?: string[] | null;
+        };
+        /**
+         * BusiestDayAnswer
+         * @description The busiest of the last 7 days in the zone asked, once the project's
+         *     runs are cut out (``None`` when none counted anything), and the days a
+         *     run loaded.
+         */
+        BusiestDayAnswer: {
+            /** Day */
+            day?: string | null;
+            /** Days With Runs */
+            days_with_runs?: string[];
+        };
+        /**
+         * BusiestDaySpec
+         * @description What the busiest day is counted with: the connection, the zone its
+         *     days are in, the bucket, the query and the entry route it counts.
+         */
+        BusiestDaySpec: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /** Connection Id */
+            connection_id: string;
+            /** Entry Route */
+            entry_route?: string | null;
+            /** Query */
+            query: string;
+            /** Timezone */
+            timezone: string;
         };
         /**
          * CancelExecutionRequest
@@ -9520,14 +9853,20 @@ export interface components {
          * @description Per-slot verdict inside :class:`CompositionFeederPreflightResponse`.
          */
         CompositionFeederPreflightCheck: {
+            /** Empty Columns */
+            empty_columns?: string[];
             /** Feeder Id */
             feeder_id?: string | null;
             /** Feeder Name */
             feeder_name?: string | null;
+            /** Identity Kind */
+            identity_kind?: ("existing" | "fresh") | null;
             /** Label */
             label?: string | null;
             /** Message */
             message?: string | null;
+            /** Missing Columns */
+            missing_columns?: string[];
             /** Recommended Row Count */
             recommended_row_count?: number | null;
             /** Recommended Row Count Refusal */
@@ -9551,6 +9890,20 @@ export interface components {
         CompositionFeederPreflightResponse: {
             /** Checks */
             checks?: components["schemas"]["CompositionFeederPreflightCheck"][];
+            /**
+             * Environment Columns
+             * @description slot -> the slot's columns the run's environment supplies instead of a dataset, each with the default header that carries it: a column every member reading the slot sends only in that header. A dataset bound to the slot need not hold them.
+             */
+            environment_columns?: {
+                [key: string]: components["schemas"]["FeederPreflightEnvironmentColumn"][];
+            };
+            /**
+             * Member Users
+             * @description scenario_id -> the users the run injects for that member under the body's workload and proportions: the run's own split of the users over the links (each weighted link gets at least one while there are enough), each link projected over the profile, summed over the scenario's links. 0 = the member gets no traffic at this load. Empty without a workload.
+             */
+            member_users?: {
+                [key: string]: number;
+            };
             /** Ready */
             ready: boolean;
             refused?: components["schemas"]["CompositionFeederRefusal"] | null;
@@ -9849,8 +10202,20 @@ export interface components {
             status: string;
         };
         /**
+         * ConnectedSource
+         * @description A connection made for production traffic, tested, and the request
+         *     counters LoadCraft knows that its source holds (none for a source read
+         *     by stream).
+         */
+        ConnectedSource: {
+            connection: components["schemas"]["ObservabilityConnectionView"];
+            /** Counters */
+            counters: string[];
+        };
+        /**
          * ConnectionCreate
-         * @description A new connection and, when the source needs one, its secret.
+         * @description A new connection and, when the source needs one, its secret, or
+         *     its secret's parts for a scheme that takes them.
          */
         ConnectionCreate: {
             /** Allowed Purposes */
@@ -9868,6 +10233,10 @@ export interface components {
              * Format: password
              */
             secret?: string | null;
+            /** Secret Parts */
+            secret_parts?: {
+                [key: string]: string;
+            } | null;
             /** Source Kind */
             source_kind: string;
         };
@@ -9908,20 +10277,25 @@ export interface components {
         };
         /**
          * ConnectionPurpose
-         * @description What a connection may be read for.
+         * @description What a connection may be read for, and what an adapter reads for.
          * @enum {string}
          */
         ConnectionPurpose: "TRAFFIC_MODELING" | "RUN_DIAGNOSIS";
         /**
          * ConnectionRotate
-         * @description The secret that replaces the connection's current one.
+         * @description The secret, or the secret's parts, that replace the connection's
+         *     current one.
          */
         ConnectionRotate: {
             /**
              * Secret
              * Format: password
              */
-            secret: string;
+            secret?: string | null;
+            /** Secret Parts */
+            secret_parts?: {
+                [key: string]: string;
+            } | null;
         };
         /**
          * ConnectionStatus
@@ -9957,10 +10331,11 @@ export interface components {
          * ConnectorStatus
          * @description What one observability query came back with.
          *
-         *     ``PARTIAL`` (a chunked pull of which some chunks failed) and
-         *     ``CANCELLED`` (a query stopped by its caller's deadline) are part of the
-         *     vocabulary but have no producer yet: the chunked pull and the deadline
-         *     are later cards. ``asyncio.CancelledError`` is never caught to make one.
+         *     ``PARTIAL`` and ``CANCELLED`` (a query stopped by its caller's deadline)
+         *     are part of the vocabulary but have no producer: a pull read in parts
+         *     whose part failed is that part's own status, never ``PARTIAL``, and
+         *     keeps nothing of the parts that answered; the deadline is a later card.
+         *     ``asyncio.CancelledError`` is never caught to make one.
          * @enum {string}
          */
         ConnectorStatus: "SUCCEEDED" | "NO_DATA" | "PARTIAL" | "UNAUTHORIZED" | "FORBIDDEN" | "RATE_LIMITED" | "QUERY_INVALID" | "UNAVAILABLE" | "CANCELLED";
@@ -11392,6 +11767,17 @@ export interface components {
             summary: string | null;
             /** Tags */
             tags: string[];
+        };
+        /**
+         * EntryRouteOption
+         * @description An entry route a source names: ``"METHOD route"``, both label values
+         *     as the source holds them, and whether it is the one recommended.
+         */
+        EntryRouteOption: {
+            /** Recommended */
+            recommended: boolean;
+            /** Route */
+            route: string;
         };
         /**
          * EnvironmentConformanceStatus
@@ -14908,6 +15294,8 @@ export interface components {
             auth_flows?: {
                 [key: string]: unknown;
             }[];
+            /** Background Traffic */
+            background_traffic?: components["schemas"]["BackgroundTrafficGroup"][];
             /** Capability Profile */
             capability_profile?: {
                 [key: string]: unknown;
@@ -14929,6 +15317,13 @@ export interface components {
             excluded_entries?: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Exclusion Summary
+             * @description Excluded entries counted per excluding layer, keyed by every value `excluded_by` takes (zero where a layer excluded none)
+             */
+            exclusion_summary?: {
+                [key: string]: number;
+            };
             /** Graphql Operations */
             graphql_operations?: {
                 [key: string]: unknown;
@@ -14997,6 +15392,12 @@ export interface components {
         };
         /** HARGenerateResponse */
         HARGenerateResponse: {
+            /** Attribution */
+            attribution?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            } | null;
             /** Block Count */
             block_count: number;
             /** Edge Count */
@@ -15234,11 +15635,11 @@ export interface components {
          *     (``--exclude``).
          *
          *     ``warning`` says when that address is not configured: ``curl`` is then
-         *     empty, loadcraft_session_profile.py and loadcraft_access_log.py have no
-         *     address (each writes its file with ``--out``), and only
-         *     loadcraft_prometheus_shape.py carries a placeholder in its place.
-         *     ``excluded_windows`` are the measured
-         *     load windows of the project's own runs, in the packet's own shape;
+         *     empty, and loadcraft_session_profile.py and loadcraft_access_log.py
+         *     have no address (each writes its file with ``--out``).
+         *     ``excluded_windows`` are the measured load windows of the project's own
+         *     runs in the period the recipe covers, clipped to it and merged, in the
+         *     packet's own shape;
          *     ``runs_without_window`` are runs that have none (``run_window_unknown``),
          *     named with their target and explained in ``runs_without_window_note``.
          *     ``limits`` are the limits its packets are held to.
@@ -15826,6 +16227,63 @@ export interface components {
             retryable: boolean;
         };
         /**
+         * MonitoringConnect
+         * @description A source to connect for production traffic: its kind, its address
+         *     (none for a vendor kind, read at its region's host), its provider fields
+         *     (``auth_scheme``, ``username`` for Basic, ``datasource_uid`` for
+         *     Grafana, ``region`` and ``account_id`` for New Relic, ``region`` for a
+         *     kind signing in with sigv4) and its secret, when it signs in with one,
+         *     or its secret's parts, for a scheme that takes them.
+         */
+        MonitoringConnect: {
+            /** Base Url */
+            base_url?: string | null;
+            /** Provider */
+            provider?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Secret
+             * Format: password
+             */
+            secret?: string | null;
+            /** Secret Parts */
+            secret_parts?: {
+                [key: string]: string;
+            } | null;
+            /** Source Kind */
+            source_kind: string;
+        };
+        /**
+         * MonitoringSource
+         * @description A kind of source a connection for production traffic can be made
+         *     with: an adapter registered for ``TRAFFIC_MODELING``, the sign-in
+         *     schemes it takes and, for a vendor kind read at its region's host (New
+         *     Relic, CloudWatch), the regions its vendor serves, in the vendor's
+         *     order; none for a kind read at its source's address. ``secret_parts``
+         *     are the parts of the secret a kind signing in with sigv4 is given
+         *     (``secret_parts`` of a connection), in the order to ask for them; none
+         *     for a kind whose secret is one text.
+         */
+        MonitoringSource: {
+            /** Auth Schemes */
+            auth_schemes: components["schemas"]["AuthScheme"][];
+            /** Regions */
+            regions?: string[];
+            /** Secret Parts */
+            secret_parts?: components["schemas"]["SecretPart"][];
+            /** Source Kind */
+            source_kind: string;
+        };
+        /**
+         * MonitoringSources
+         * @description The kinds, in the order their adapters registered.
+         */
+        MonitoringSources: {
+            /** Sources */
+            sources?: components["schemas"]["MonitoringSource"][];
+        };
+        /**
          * NavigationSignal
          * @description How the sender told a navigation apart: ``sec_fetch`` (the request's
          *     own ``Sec-Fetch-Mode: navigate``) or ``none`` (actions are cut by
@@ -15860,7 +16318,7 @@ export interface components {
             field: string;
             /**
              * Kind
-             * @description What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: single-use sign-in value replayed as captured; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).
+             * @description What the item is. poll_status: statuses of a poll loop; websocket_frames: messages of a socket never captured; auth: sign-in advice, a single-use sign-in value replayed as captured or a token grant sent to an external identity provider; step_outside_approved_endpoints: step cut for calling an unapproved endpoint; asyncapi_channel_parameter: channel parameter with no value; obstacle: part the customer marked as an obstacle, cut; credential_scheme: step whose token may not fit its security scheme; static_credential: static key nothing supplies. null: kind this version does not know (see kind_raw).
              */
             kind?: ("poll_status" | "websocket_frames" | "auth" | "step_outside_approved_endpoints" | "asyncapi_channel_parameter" | "obstacle" | "credential_scheme" | "static_credential") | null;
             /**
@@ -16222,6 +16680,41 @@ export interface components {
             version: string;
         };
         /**
+         * OtherConnection
+         * @description The other side read through a connection: its query, in
+         *     ``bucket_seconds`` (a bucket its kind counts in), over the snapshot's
+         *     window and zone.
+         */
+        OtherConnection: {
+            /**
+             * Bucket Seconds
+             * @default 60
+             */
+            bucket_seconds: number;
+            /** Connection Id */
+            connection_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "connection";
+            /** Query */
+            query: string;
+        };
+        /**
+         * OtherSnapshot
+         * @description The other side a stored snapshot of the same window.
+         */
+        OtherSnapshot: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "snapshot";
+            /** Snapshot Id */
+            snapshot_id: string;
+        };
+        /**
          * OverlayVerdict
          * @description Whether the run started the sessions its plan asked for, step by step
          *     and in total. ``total_passed`` is the total's own half: the final count
@@ -16413,14 +16906,22 @@ export interface components {
          *
          *     ``file`` is what LoadCraft read a traffic file with; only the server
          *     writes it, so a packet sent with one is refused
-         *     ``source_file_server_only``.
+         *     ``source_file_server_only``. ``host`` is the host of the source a pull
+         *     read: its name, never an address with a sign-in.
+         *
+         *     ``route_mix`` names the other source a pull's entry route rows were
+         *     split by (``traffic_mix``); only the server writes it, so a packet sent
+         *     with one is refused ``source_route_mix_server_only``.
          */
         PacketSource: {
             file?: components["schemas"]["FileSource"] | null;
+            /** Host */
+            host?: string | null;
             /** Kind */
             kind: string;
             /** Query */
             query?: string | null;
+            route_mix?: components["schemas"]["RouteMixSource"] | null;
         };
         /**
          * PacketSource
@@ -16428,11 +16929,21 @@ export interface components {
          *
          *     ``file`` is what LoadCraft read a traffic file with; only the server
          *     writes it, so a packet sent with one is refused
-         *     ``source_file_server_only``.
+         *     ``source_file_server_only``. ``host`` is the host of the source a pull
+         *     read: its name, never an address with a sign-in.
+         *
+         *     ``route_mix`` names the other source a pull's entry route rows were
+         *     split by (``traffic_mix``); only the server writes it, so a packet sent
+         *     with one is refused ``source_route_mix_server_only``.
          */
         "PacketSource-Input": {
             /** @default null */
             file: components["schemas"]["FileSource-Input"] | null;
+            /**
+             * Host
+             * @default null
+             */
+            host: string | null;
             /** Kind */
             kind: string;
             /**
@@ -16440,6 +16951,8 @@ export interface components {
              * @default null
              */
             query: string | null;
+            /** @default null */
+            route_mix: components["schemas"]["RouteMixSource-Input"] | null;
         };
         /**
          * PacketUnit
@@ -17688,6 +18201,28 @@ export interface components {
             warnings?: string[];
         };
         /**
+         * ProposedSeries
+         * @description A series a pull proposes for a counter the source holds: its name,
+         *     whether it is recommended, the entry route it counts (``None`` for every
+         *     request) and its query, counted at the END of each bucket; of a stream,
+         *     what the stream is (``note``: a data stream, an alias, an index or a run
+         *     of daily indices; ``None``: its kind says nothing).
+         */
+        ProposedSeries: {
+            /** Counter */
+            counter: string;
+            /** Entry Route */
+            entry_route?: string | null;
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Query */
+            query: string;
+            /** Recommended */
+            recommended: boolean;
+        };
+        /**
          * ProtocolConfig
          * @description Extended HTTP protocol configuration for Gatling simulations.
          *
@@ -17834,6 +18369,146 @@ export interface components {
              * @default false
              */
             force: boolean;
+        };
+        /**
+         * PullMix
+         * @description Where a pull of All requests takes its entry route's share of each
+         *     hour from (a route mix): another connection, its All requests query, its
+         *     query of the entry route, that route, and the bucket both are read in
+         *     (refused by ``PullSpec.checked`` unless its kind counts in it).
+         */
+        PullMix: {
+            /**
+             * Bucket Seconds
+             * @default 60
+             */
+            bucket_seconds: number;
+            /** Connection Id */
+            connection_id: string;
+            /** Entry Query */
+            entry_query: string;
+            /** Entry Route */
+            entry_route: string;
+            /** Query */
+            query: string;
+        };
+        /**
+         * PullSave
+         * @description A pull to save: the window, query and runs of its preview, and the
+         *     digest of the packet the preview showed.
+         */
+        PullSave: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /** Connection Id */
+            connection_id: string;
+            /** Content Sha256 */
+            content_sha256: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Entry Route */
+            entry_route?: string | null;
+            /** Kept Runs */
+            kept_runs?: string[];
+            mix?: components["schemas"]["PullMix"] | null;
+            /** Query */
+            query: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * PullSeriesProposal
+         * @description What a pull may read from a connection: the request counters
+         *     LoadCraft knows among the series the source holds, the series it
+         *     proposes for them (the entry route's first and recommended), and the
+         *     entry routes the first of those counters names in the source. A source
+         *     read by stream (a Loki) is read from its streams instead:
+         *     ``counters`` are the log queries of the streams it lists, the first
+         *     ``STREAMS_PROPOSED`` of ``streams_found``, each proposed as All requests,
+         *     and it names no route. ``buckets`` are the buckets its kind counts in;
+         *     the query sent is ``query_prefix``, a series' query (or the query as
+         *     edited) and ``query_suffix``, or, for a kind that builds a request of
+         *     each part around the query (Elasticsearch, OpenSearch),
+         *     ``query_frame``, that request with its places in ``<...>`` (``None``
+         *     for any other kind). ``settled_after_s`` is how long after a window
+         *     ends its source has all of it, and ``kept_for`` how long it keeps each
+         *     bucket (none: what it keeps is not known to LoadCraft).
+         */
+        PullSeriesProposal: {
+            /** Buckets */
+            buckets?: number[];
+            /** Counters */
+            counters?: string[];
+            /** Kept For */
+            kept_for?: components["schemas"]["BucketKeptFor"][];
+            /** Query Frame */
+            query_frame?: string | null;
+            /**
+             * Query Prefix
+             * @default
+             */
+            query_prefix: string;
+            /**
+             * Query Suffix
+             * @default
+             */
+            query_suffix: string;
+            /** Routes */
+            routes?: components["schemas"]["EntryRouteOption"][];
+            /** Series */
+            series?: components["schemas"]["ProposedSeries"][];
+            /**
+             * Settled After S
+             * @default 0
+             */
+            settled_after_s: number;
+            /**
+             * Streams Found
+             * @default 0
+             */
+            streams_found: number;
+        };
+        /**
+         * PullSpec
+         * @description What to pull: the connection, the window in aware time and the zone
+         *     it is shown in, the bucket, the query (one series over time, counted at
+         *     the end of each bucket), the entry route it counts (``None`` for every
+         *     request), the runs the tester keeps in (by execution id), and the route
+         *     mix splitting All requests by another source (``None``: none; read by
+         *     ``traffic_mix.pull_mixed`` only).
+         */
+        PullSpec: {
+            /** Bucket Seconds */
+            bucket_seconds: number;
+            /** Connection Id */
+            connection_id: string;
+            /**
+             * End
+             * Format: date-time
+             */
+            end: string;
+            /** Entry Route */
+            entry_route?: string | null;
+            /** Kept Runs */
+            kept_runs?: string[];
+            mix?: components["schemas"]["PullMix"] | null;
+            /** Query */
+            query: string;
+            /**
+             * Start
+             * Format: date-time
+             */
+            start: string;
+            /** Timezone */
+            timezone: string;
         };
         /** PushBody */
         PushBody: {
@@ -18844,6 +19519,59 @@ export interface components {
          */
         RoleEnum: "owner" | "editor" | "viewer";
         /**
+         * RouteMixSource
+         * @description The source a pull of All requests took its entry route's share from
+         *     (a route mix), written by the server only: its kind and host, the All
+         *     requests query and the entry route query it sent, and what each counted
+         *     over the buckets the share is taken from (both series counted, outside
+         *     the cut-out runs).
+         */
+        RouteMixSource: {
+            /** Entry Query */
+            entry_query: string;
+            /** Entry Route Count */
+            entry_route_count?: number | null;
+            /** Host */
+            host?: string | null;
+            /** Kind */
+            kind: string;
+            /** Query */
+            query: string;
+            /** Total Count */
+            total_count?: number | null;
+        };
+        /**
+         * RouteMixSource
+         * @description The source a pull of All requests took its entry route's share from
+         *     (a route mix), written by the server only: its kind and host, the All
+         *     requests query and the entry route query it sent, and what each counted
+         *     over the buckets the share is taken from (both series counted, outside
+         *     the cut-out runs).
+         */
+        "RouteMixSource-Input": {
+            /** Entry Query */
+            entry_query: string;
+            /**
+             * Entry Route Count
+             * @default null
+             */
+            entry_route_count: number | null;
+            /**
+             * Host
+             * @default null
+             */
+            host: string | null;
+            /** Kind */
+            kind: string;
+            /** Query */
+            query: string;
+            /**
+             * Total Count
+             * @default null
+             */
+            total_count: number | null;
+        };
+        /**
          * RowQuality
          * @description How much a row's count can be trusted, as the sender measured it.
          * @enum {string}
@@ -18938,7 +19666,7 @@ export interface components {
         RunRefusal: {
             detail: string | {
                 /** @enum {string} */
-                code: "environment_not_found" | "environment_foreign_to_project" | "no_default_environment" | "multiple_default_environments" | "environment_base_url_blank" | "protected_environment_requires_caps" | "base_url_prefix_doubles_request_paths" | "spike_exceeds_environment_caps" | "workload_exceeds_environment_caps" | "workload_not_held_by_environment_caps" | "session_unbounded" | "production_concurrency_unknown" | "production_shape_exceeds_environment_caps" | "production_with_throttle";
+                code: "environment_not_found" | "environment_foreign_to_project" | "no_default_environment" | "multiple_default_environments" | "environment_base_url_blank" | "protected_environment_requires_caps" | "base_url_prefix_doubles_request_paths" | "frontend_role_without_frontend_url" | "spike_exceeds_environment_caps" | "workload_exceeds_environment_caps" | "workload_not_held_by_environment_caps" | "session_unbounded" | "production_concurrency_unknown" | "production_shape_exceeds_environment_caps" | "production_with_throttle";
                 message: string;
                 project_id: string;
             };
@@ -19441,6 +20169,17 @@ export interface components {
             title: string;
             /** Type */
             type: string;
+        };
+        /**
+         * SecretPart
+         * @description One part of a secret a scheme takes in parts, by its name, and
+         *     whether a connection signing in with the scheme must give it.
+         */
+        SecretPart: {
+            /** Name */
+            name: string;
+            /** Required */
+            required: boolean;
         };
         /**
          * SeedResponse
@@ -20119,7 +20858,7 @@ export interface components {
             /** @description Refusal reason; for not_judged, why nothing was judged (target_unreachable). */
             reason: string | null;
             /** @enum {string} */
-            status: "passed" | "failed" | "refused" | "not_judged";
+            status: "passed" | "failed" | "refused" | "not_judged" | "not_declared";
         } | null;
         /**
          * SlotBindingState
@@ -20221,6 +20960,8 @@ export interface components {
             dataset_id?: string | null;
             /** Dataset Name */
             dataset_name?: string | null;
+            /** Empty Columns */
+            empty_columns?: string[];
             /** Fixes */
             fixes?: components["schemas"]["FixAction"][];
             /** Have Rows */
@@ -20256,10 +20997,11 @@ export interface components {
         };
         /**
          * SnapshotChannel
-         * @description How a packet reached LoadCraft.
+         * @description How a packet reached LoadCraft: a file uploaded, a packet pushed with
+         *     a token, or a window pulled through an observability connection.
          * @enum {string}
          */
-        SnapshotChannel: "file" | "push";
+        SnapshotChannel: "file" | "push" | "pull";
         /**
          * SnapshotDeleted
          * @description A deleted snapshot. ``reopened_window`` is the window of the session
@@ -20274,7 +21016,9 @@ export interface components {
         /**
          * SnapshotDetail
          * @description A stored snapshot with its whole quality report and what its packet
-         *     file holds: the excluded windows and the series.
+         *     file holds: the excluded windows and the series. ``counts_route`` is the
+         *     series its total counts (``counted_route``): its entry route when it
+         *     holds that route alone, ``None`` for All requests.
          */
         SnapshotDetail: {
             /** Bucket Seconds */
@@ -20282,6 +21026,8 @@ export interface components {
             channel: components["schemas"]["SnapshotChannel"];
             /** Content Sha256 */
             content_sha256: string;
+            /** Counts Route */
+            counts_route?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -20373,7 +21119,13 @@ export interface components {
          *     ``already_saved`` is the snapshot the file uploads already hold of this
          *     packet, the one a save would answer (200) instead of storing another
          *     (``held_snapshot``, walkthrough PR-FU P5); ``None`` when a save would
-         *     store it.
+         *     store it. ``loadcraft_runs`` are the project's runs with a measured
+         *     load window in the window of a packet LoadCraft read itself (a traffic
+         *     file, a pull), each cut out unless the pull keeps it, and
+         *     ``runs_without_window`` those without one, which nothing cuts out.
+         *     ``retention`` is what a pull says of the gaps its window starts with,
+         *     where its source's retention may end (a Loki) or its account may hold
+         *     no data yet (a New Relic); ``None`` when it says nothing.
          */
         SnapshotPreview: {
             already_saved?: components["schemas"]["SnapshotSummary"] | null;
@@ -20385,9 +21137,15 @@ export interface components {
             entry_route?: string | null;
             /** Excluded Windows */
             excluded_windows?: components["schemas"]["ExcludedWindow"][];
+            /** Loadcraft Runs */
+            loadcraft_runs?: components["schemas"]["LoadCraftRun"][];
             /** Packet Id */
             packet_id?: string | null;
             report: components["schemas"]["PacketQualityReport"];
+            /** Retention */
+            retention?: string | null;
+            /** Runs Without Window */
+            runs_without_window?: components["schemas"]["LoadCraftRun"][];
             /** Series */
             series?: components["schemas"]["PacketSeries"][];
             source: components["schemas"]["PacketSource"];
@@ -20556,6 +21314,45 @@ export interface components {
              * @enum {string}
              */
             strategy: "queue" | "random" | "shuffle" | "circular";
+        };
+        /**
+         * SourceAgreement
+         * @description The comparison, the other side's source (and its snapshot, ``None``
+         *     for a pull), and the project's runs in the window: those with a
+         *     measured window, left out, and those without one, which nothing leaves
+         *     out.
+         */
+        SourceAgreement: {
+            /**
+             * Compared Hours
+             * @default 0
+             */
+            compared_hours: number;
+            /** Days */
+            days?: components["schemas"]["AgreementDay"][];
+            /** Hours */
+            hours?: components["schemas"]["AgreementHour"][];
+            /**
+             * Left Out Hours
+             * @default 0
+             */
+            left_out_hours: number;
+            /** Loadcraft Runs */
+            loadcraft_runs?: components["schemas"]["LoadCraftRun"][];
+            /** Other Snapshot Id */
+            other_snapshot_id?: string | null;
+            other_source: components["schemas"]["PacketSource"];
+            /** Runs Without Window */
+            runs_without_window?: components["schemas"]["LoadCraftRun"][];
+            /** Series */
+            series?: string | null;
+            /** Timezone */
+            timezone: string;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "agree" | "disagree";
         };
         /**
          * SpecMigrationReportResponse
@@ -35035,7 +35832,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Selection no run can feed → refused set, checks empty, ready false. Check status: ok; missing (no dataset / bound one gone); column_mismatch (missing or empty column, reused accounts on a register slot); short_rows (no rows, or too few for workload/strategy/uniqueness, or empty slice); auto: never emitted. Register (self-generating) slot: feeder_id/feeder_name null, rows = generated pool size. verdicts only with workload and an exclusive dataset. */
+            /** @description Selection no run can feed → refused set, checks empty, ready false. Check status: ok; missing (no dataset / bound one gone); column_mismatch (missing columns named in missing_columns, a column empty on every row named in empty_columns, or neither: reused accounts on a register slot); short_rows (no rows, or too few for workload/strategy/uniqueness, or empty slice); auto: never emitted. Register (self-generating) slot: feeder_id/feeder_name null, rows = generated pool size. verdicts only with workload and an exclusive dataset. member_users: users the run injects per scenario, only with workload. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36360,7 +37157,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description detail string "full_rebuild_required: …" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, spike_exceeds_environment_caps, workload_exceeds_environment_caps, workload_not_held_by_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle. */
+            /** @description detail string "full_rebuild_required: …" when scenario has no modular bundle; else detail {code, message, project_id}. Target codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank. Admission codes: protected_environment_requires_caps, base_url_prefix_doubles_request_paths, frontend_role_without_frontend_url, spike_exceeds_environment_caps, workload_exceeds_environment_caps, workload_not_held_by_environment_caps, session_unbounded, production_concurrency_unknown, production_shape_exceeds_environment_caps, production_with_throttle. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -40516,7 +41313,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Also when the run would be refused: admission.admitted=false with the run start's code and message. Codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank, protected_environment_requires_caps, base_url_prefix_doubles_request_paths (scenario only), production_with_throttle (composition's throttle, or project's for a scenario), session_unbounded, production_shape_exceeds_environment_caps (exceeded_caps set), production_concurrency_unknown; think_time_* or production_tail_unknown when think-time sites cannot be bound (think_time null). admission.environment_id null when no environment resolved. warnings starts with session_profile_absent when think_time.outcome says so. */
+            /** @description Also when the run would be refused: admission.admitted=false with the run start's code and message. Codes: environment_not_found, environment_foreign_to_project, no_default_environment, multiple_default_environments, environment_base_url_blank, protected_environment_requires_caps, base_url_prefix_doubles_request_paths (scenario only), frontend_role_without_frontend_url, production_with_throttle (composition's throttle, or project's for a scenario), session_unbounded, production_shape_exceeds_environment_caps (exceeded_caps set), production_concurrency_unknown; think_time_* or production_tail_unknown when think-time sites cannot be bound (think_time null). admission.environment_id null when no environment resolved. warnings starts with session_profile_absent when think_time.outcome says so. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -44875,7 +45672,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description flows is always null on this route. kept_account: the 1-row project dataset the sign-in was kept as (keep_account_as_dataset), else null. */
+            /** @description flows is always null on this route. kept_account: the 1-row project dataset the sign-in was kept as (keep_account_as_dataset), else null. attribution: {kind: {source: count}}, where the correlations, slots and dropped requests of the flow came from (parser, llm, floor, repair); null when the build named none. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -44929,7 +45726,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"] | components["schemas"]["HttpError"];
                 };
             };
-            /** @description No flow produced ('Flow generation failed: …') or save failed ('Failed to save generated flow: …', all rolled back). detail: string. */
+            /** @description No flow produced ('Flow generation failed: …') or save failed ('The generated flow could not be saved, so none of it was kept. …', all rolled back). detail: string. */
             500: {
                 headers: {
                     [name: string]: unknown;
@@ -45190,7 +45987,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: form only (http/https, a plain ASCII host name or IP literal, not a cloud metadata host name, no backslash, no credential in it); its address is judged only when a test connects. source_kind: lowercase name; allowed_purposes: at least one. */
+            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. base_url: form only (http/https, a plain ASCII host name or IP literal, not a cloud metadata host name, no backslash, no credential in it); its address is judged only when a test connects. source_kind: lowercase name; allowed_purposes: at least one. Or sign_in_refused (detail: {error, message}): provider.auth_scheme (api_key, basic, bearer, none, sigv4; bearer when left out with a secret, none without) is one the adapter does not take, basic without provider.username or a secret, a secret with none, bearer without one, an api_key secret with a colon (its id:key, not the encoded key), both secret and secret_parts, secret_parts for a scheme that takes none, or for sigv4 a secret instead of secret_parts, a part missing or not its own, or a temporary key (ASIA) without session_token; nothing stored. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -45395,7 +46192,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorMessageHttpError"];
                 };
             };
-            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. */
+            /** @description Body validation: detail is a list of {type, loc, msg}, never the submitted value. Or, nothing stored (detail: {error, message}): sign_in_refused, the new secret or secret_parts is one the adapter does not take (a connection signing in with none takes none); secret_not_replaced, the source did not read data with it (message: what the test found and what to do); source_kind_not_testable, no adapter reads the kind. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -45842,6 +46639,70 @@ export interface operations {
             };
         };
     };
+    connect_monitoring_source_api_v1_projects__project_id__production_traffic_connections_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonitoringConnect"];
+            };
+        };
+        responses: {
+            /** @description Connected and tested; counters: the known request counters the source holds. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectedSource"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project. detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Nothing stored. detail {error, message}: source_test_failed (the probe got no answer: its status, class and what to do in message), source_is_loadcraft_monitoring, source_has_no_request_counter, sign_in_refused, source_kind_not_testable; or body validation (detail: list of {type, loc, msg}, never the submitted value). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_ingest_recipe_api_v1_projects__project_id__production_traffic_recipe_get: {
         parameters: {
             query?: never;
@@ -45855,7 +46716,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Always three scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, the session log and access log scripts carry no address (each writes its file with --out), only the Prometheus shape script uses https://YOUR-LOADCRAFT-ADDRESS, warning set. */
+            /** @description Always two scripts. LOADCRAFT_PUBLIC_BASE_URL unset: public_base_url null, curl empty, both scripts carry no address (each writes its file with --out), warning set. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -46197,6 +47058,342 @@ export interface operations {
             };
         };
     };
+    save_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PullSave"];
+            };
+        };
+        responses: {
+            /** @description The pulled snapshot already held; nothing stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stored. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotSummary"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description TrafficPacketRefused as the preview, and pull_changed_since_preview; or purpose_not_allowed (detail {error, message}). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A run or saved run records an unreadable workload; nothing stored. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    find_busiest_day_api_v1_projects__project_id__production_traffic_snapshots_pull_busiest_day_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusiestDaySpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BusiestDayAnswer"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description TrafficPacketRefused as the pull preview, or purpose_not_allowed (detail {error, message}). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    preview_pull_api_v1_projects__project_id__production_traffic_snapshots_pull_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PullSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotPreview"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description TrafficPacketRefused (see description), or purpose_not_allowed (detail {error, message}). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    propose_pull_series_api_v1_projects__project_id__production_traffic_snapshots_pull_series_get: {
+        parameters: {
+            query?: {
+                connection_id?: string | null;
+                bucket_seconds?: number;
+                entry_route?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PullSeriesProposal"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_snapshot_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__get: {
         parameters: {
             query?: never;
@@ -46309,6 +47506,156 @@ export interface operations {
                 };
             };
             /** @description No such project, or no such snapshot in it. detail: string. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_source_agreement_api_v1_projects__project_id__production_traffic_snapshots__snapshot_id__agreement_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceAgreement"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such snapshot, of either side (detail: string), or connection_not_found (detail {error, message}); nothing read. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description connection_not_found (404), connection_revoked (409): detail {error, message}; nothing read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description TrafficPacketRefused (see description), or purpose_not_allowed (detail {error, message}). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Row exists, packet file missing, of either side. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorMessageHttpError"];
+                };
+            };
+            /** @description A read of the source got no answer (its status: UNAUTHORIZED, FORBIDDEN, RATE_LIMITED, QUERY_INVALID, UNAVAILABLE): detail {error: pull_failed, status, reason, retryable, message}; nothing kept. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_monitoring_sources_api_v1_projects__project_id__production_traffic_sources_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonitoringSources"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description Not a member of the project, token pinned to another project or without the scope the request needs, or role too low. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HttpError"];
+                };
+            };
+            /** @description No such project. detail: string. */
             404: {
                 headers: {
                     [name: string]: unknown;

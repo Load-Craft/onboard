@@ -123,6 +123,20 @@ describe('traffic_list_snapshots', () => {
     });
   });
 
+  it('names a snapshot pulled through a monitoring connection as pulled, never as pushed', async () => {
+    const pulled = (fake: Fake): void =>
+      seedTrafficSnapshots(fake.store, PROJECT, [
+        sampleSnapshot({ channel: 'pull', token_id: null, token_label: null }),
+      ]);
+    const en = await (await rig({ seed: pulled })).call('traffic_list_snapshots', {});
+    expect(en.isError, en.text).toBe(false);
+    expect(en.text.split('\n')[1]).toBe(
+      '1. 2026-11-26 00:00 – 2026-11-27 00:00 UTC, pulled through a monitoring connection: requests per 1 h, 2 routes, 48 rows, 12,400 in total',
+    );
+    const pl = await (await rig({ seed: pulled, locale: 'pl' })).call('traffic_list_snapshots', {});
+    expect(pl.text).toContain('pobrana przez połączenie z monitoringiem');
+  });
+
   it('gives the data, without the source query, the entry route and the checksum', async () => {
     const r = await rig();
     const result = await r.call('traffic_list_snapshots', { format: 'data' });
