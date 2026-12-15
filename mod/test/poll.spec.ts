@@ -196,7 +196,7 @@ describe('createPoller', () => {
     const gone = poller.tick(undefined, false);
     expect(gone.notice).toEqual({
       kind: 'done',
-      text: 'Operacja zakończona: generowanie scenariuszy',
+      text: 'Operacja zakończona: budowanie scenariusza',
     });
     expect(poller.tick(undefined, false)).toEqual({});
   });

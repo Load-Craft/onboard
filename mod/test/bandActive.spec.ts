@@ -297,7 +297,7 @@ describe('what gives way as the room narrows', () => {
 describe('operation', () => {
   it('draws the kind, the bar, the counter, the stage and the time', () => {
     const text = line(draw({ mode: operation(), rows: [row()], snapshot: undefined }));
-    expect(text).toMatch(/◐ .*generowanie scenariuszy/iu);
+    expect(text).toMatch(/◐ .*budowanie scenariusza/iu);
     expect(text).toContain('2/3');
     expect(text).toContain('generating the steps');
     expect(text).toContain('1:42');
@@ -443,7 +443,7 @@ describe('flash', () => {
         snapshot: undefined,
       }),
     );
-    expect(done).toMatch(/✓ .*generowanie scenariuszy.* zakończone/iu);
+    expect(done).toMatch(/✓ .*budowanie scenariusza.* zakończone/iu);
     const failed = line(
       draw({
         mode: flash({ test: false, end: 'failed', kind: 'scenario_generation' }),
