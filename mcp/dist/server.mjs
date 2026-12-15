@@ -36361,6 +36361,10 @@ var en = {
   "error.fresh_slot_file.hint": "Nothing was read or sent. Make its rows with data_create_dataset with scenario and slot alone; when LoadCraft cannot, data_check_readiness names the way on.",
   "error.slot_data_refused.message": "LoadCraft refused to make the rows of slot {slot}: {detail}",
   "error.slot_data_refused.hint": "Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.",
+  "error.slot_data_environment_unavailable.message": "LoadCraft cannot make the rows of slot {slot} for environment {environment}, whose header supplies some of its columns: {detail}",
+  "error.slot_data_environment_unavailable.hint": "Nothing was saved. Fix the environment (project_check_env, project_save_env), then call data_check_readiness and repeat this call; the slot itself was not refused.",
+  "error.slot_data_environment_supplies_all.message": "Every column of slot {slot} comes from a header of environment {environment}: LoadCraft has no rows to make for it.",
+  "error.slot_data_environment_supplies_all.hint": "Nothing was saved. Do not generate this slot again and do not ask for a file of it; data_check_readiness on that environment says whether the slot still needs anything.",
   "error.dataset_unknown.message": 'The project has no dataset "{dataset}". Datasets: {available}.',
   "error.dataset_unknown.hint": "Name a dataset by its name or id as a data result shows it. Nothing was sent.",
   "error.dataset_ambiguous.message": 'More than one dataset of the project is called "{dataset}".',
@@ -37884,6 +37888,10 @@ var pl = {
   "error.fresh_slot_file.hint": "Nic nie zosta\u0142o przeczytane ani wys\u0142ane. Zr\xF3b jego wiersze przez data_create_dataset z samym scenario i slot; gdy LoadCraft nie umie, data_check_readiness poda dalsz\u0105 drog\u0119.",
   "error.slot_data_refused.message": "LoadCraft odm\xF3wi\u0142 zrobienia wierszy slotu {slot}: {detail}",
   "error.slot_data_refused.hint": "Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narz\u0119dzia danych nie zaproponuj\u0105 ju\u017C generowania dla tego slotu.",
+  "error.slot_data_environment_unavailable.message": "LoadCraft nie mo\u017Ce zrobi\u0107 wierszy slotu {slot} dla \u015Brodowiska {environment}, kt\xF3rego nag\u0142\xF3wek daje cz\u0119\u015B\u0107 jego kolumn: {detail}",
+  "error.slot_data_environment_unavailable.hint": "Nic nie zosta\u0142o zapisane. Popraw \u015Brodowisko (project_check_env, project_save_env), potem wywo\u0142aj data_check_readiness i powt\xF3rz to wywo\u0142anie; sam slot nie zosta\u0142 odrzucony.",
+  "error.slot_data_environment_supplies_all.message": "Wszystkie kolumny slotu {slot} pochodz\u0105 z nag\u0142\xF3wka \u015Brodowiska {environment}: LoadCraft nie ma dla niego wierszy do zrobienia.",
+  "error.slot_data_environment_supplies_all.hint": "Nic nie zosta\u0142o zapisane. Nie generuj ju\u017C tego slotu i nie pro\u015B o plik dla niego; data_check_readiness na tym \u015Brodowisku powie, czy slot jeszcze czego\u015B potrzebuje.",
   "error.dataset_unknown.message": "Projekt nie ma zbioru \u201E{dataset}\u201D. Zbiory: {available}.",
   "error.dataset_unknown.hint": "Nazwij zbi\xF3r jego nazw\u0105 albo id, tak jak pokazuje go wynik narz\u0119dzia danych. Nic nie zosta\u0142o wys\u0142ane.",
   "error.dataset_ambiguous.message": "Wi\u0119cej ni\u017C jeden zbi\xF3r projektu nazywa si\u0119 \u201E{dataset}\u201D.",
@@ -48235,13 +48243,17 @@ async function suggestActions(api, projectId, target) {
 var RULE_ROWS_DEFAULT = 100;
 var RULE_ROWS_MAX = 2e4;
 var ruleRows = (rows) => Math.min(RULE_ROWS_MAX, Math.max(1, Math.round(rows ?? RULE_ROWS_DEFAULT)));
-async function generateSlotData(api, projectId, scenarioId, slot, rows) {
+async function generateSlotData(api, projectId, scenarioId, slot, rows, environmentId) {
   const data = await callOperation(
     api.services.http,
     "generate_slot_feeder_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots__slot__generate_feeder_post",
     {
       path: { project_id: projectId, scenario_id: scenarioId, slot },
-      body: { row_count: ruleRows(rows), enrich_with_llm: false }
+      body: {
+        row_count: ruleRows(rows),
+        enrich_with_llm: false,
+        ...environmentId === void 0 ? {} : { environment_id: environmentId }
+      }
     },
     { signal: api.signal, secrets: api.secrets }
   );
@@ -49023,8 +49035,8 @@ function dataSlotRemedy(slot, facts) {
     };
   }
   if (refused2 !== void 0) return fileOnly("refused", refused2);
-  const source = generationSourceOf(slot, required2, facts.members);
-  if ("scenarioId" in source) return { kind: "slot_generates", scenarioId: source.scenarioId };
+  const source = generationSourceOf(slot, required2, facts.members, facts.environmentId ?? null);
+  if ("scenarioId" in source) return { kind: "slot_generates", ...source };
   if (fresh) return { kind: "generated_only", columns: [] };
   if (facts.proposed.some((action) => action.slot === slot && APPLIED_KINDS.has(action.kind))) {
     return { kind: "suggested" };
@@ -49032,7 +49044,7 @@ function dataSlotRemedy(slot, facts) {
   return fileOnly(source.none);
 }
 var suppliedSecrets = (columns2) => columns2.filter((column) => isSecretColumn(column));
-function generationSourceOf(slot, required2, members2) {
+function generationSourceOf(slot, required2, members2, environmentId = null) {
   const declared = members2.flatMap(
     (member) => member.slots.filter((spec) => spec.slot === slot && (isPlainDataSlot(spec) || isFreshIdentitySlot(spec))).map((spec) => ({
       id: member.id,
@@ -49047,6 +49059,9 @@ function generationSourceOf(slot, required2, members2) {
   if (covering === void 0) return { none: "no_source" };
   if (!covering.fresh && covering.columns.some((column) => SECRET_NAME.test(column))) {
     return { none: "secret_columns" };
+  }
+  if (covering.supplied.length > 0 && environmentId !== null) {
+    return { scenarioId: covering.id, environmentId };
   }
   if (!covering.fresh && suppliedSecrets(covering.supplied).length > 0) {
     return { none: "environment_columns" };
@@ -49226,14 +49241,16 @@ async function readSlots(ctx, request) {
     listEnvironmentStates(ctx, projectId),
     listDatasets(ctx, projectId)
   ]);
-  const environmentName = environment?.name ?? environments.find((item) => item.isDefault)?.name ?? null;
+  const fallback = environments.find((item) => item.isDefault);
+  const environmentName = environment?.name ?? fallback?.name ?? null;
+  const environmentId = environment?.id ?? fallback?.id ?? null;
   const { members: members2, composition: composition2 } = await membersOf(ctx, projectId, target);
   const [declared, verdicts] = await settleAll([
     settleAll(members2.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === "composition" ? preflightComposition(ctx, projectId, target.id, environment?.id) : preflightScenario(ctx, projectId, target.id, environment?.id)
   ]);
   const scenarios = withSuppliedColumns(declared, verdicts);
-  return { environmentName, datasets, scenarios, verdicts, composition: composition2 };
+  return { environmentName, environmentId, datasets, scenarios, verdicts, composition: composition2 };
 }
 async function askHub(ctx, request, slots2) {
   return slots2.verdicts.some((verdict) => verdict.status === "missing") ? proposeActions(ctx, request.projectId, request.target) : { actions: [], reply: null };
@@ -49250,6 +49267,7 @@ function planOf(request, slots2, hub) {
     datasets: slots2.datasets,
     proposed: [...hub.actions],
     hubReply: hub.reply,
+    environmentId: slots2.environmentId,
     ...request.refused === void 0 || request.refused.size === 0 ? {} : { refused: request.refused }
   });
   return { ...slots2, view };
@@ -68273,7 +68291,8 @@ function notAccounts(ctx, slot, slots2) {
     verdicts: slots2.verdicts,
     members: slots2.scenarios,
     proposed: [],
-    hubReply: null
+    hubReply: null,
+    environmentId: slots2.environmentId
   }) : void 0;
   const blocking = verdict !== void 0 && BLOCKING.has(verdict.status);
   const columns2 = remedy?.kind === "file_only" ? remedy.columns : (verdict?.columns ?? []).length > 0 ? verdict?.columns ?? [] : [
@@ -97495,6 +97514,13 @@ var dataCheckDataset = moduleTool(DATA_CHECK_DATASET, {
 // src/tools/data/slotData.ts
 var REFUSALS2 = /* @__PURE__ */ new Set([400, 404, 409, 422]);
 var NEVER_FABRICATED = "never_fabricated_columns";
+var RUN_TARGET_UNAVAILABLE = /* @__PURE__ */ new Set([
+  "environment_not_found",
+  "environment_foreign_to_project",
+  "no_default_environment",
+  "multiple_default_environments",
+  "environment_base_url_blank"
+]);
 var COLUMNS_SHOWN5 = 20;
 var DETAIL_LIMIT4 = 300;
 var COLUMN_LIMIT2 = 80;
@@ -97532,7 +97558,8 @@ async function planSlotData(ctx, args) {
     members: slots2.scenarios,
     proposed: [],
     hubReply: null,
-    refused: refusalsOf(ctx, args.projectId, args.target.id)
+    refused: refusalsOf(ctx, args.projectId, args.target.id),
+    environmentId: slots2.environmentId
   });
   if (remedy.kind === "generated_only") {
     throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
@@ -97555,13 +97582,25 @@ async function planSlotData(ctx, args) {
       }
     });
   }
-  return {
+  const environment = remedy.environmentId === void 0 ? void 0 : { id: remedy.environmentId, name: slots2.environmentName ?? remedy.environmentId };
+  const plan3 = {
     slots: slots2,
     scenarioId: remedy.scenarioId,
     rows: args.rows ?? verdict.need,
     name: `${args.slot} data`,
-    fresh
+    fresh,
+    ...environment === void 0 ? {} : { environment }
   };
+  const source = slots2.scenarios.find((scenario) => scenario.id === remedy.scenarioId)?.slots.find((spec) => spec.slot === args.slot);
+  if (environment !== void 0 && source !== void 0 && source.columns.length === 0) {
+    throw suppliesAll(ctx, args.slot, environment.name);
+  }
+  return plan3;
+}
+function suppliesAll(ctx, slot, environment) {
+  return new ToolError("slot_data_environment_supplies_all", {
+    params: { slot, environment: content(ctx, environment, COLUMN_LIMIT2) }
+  });
 }
 function freshRefusal(ctx, slot, columns2, detail2) {
   return new ToolError("fresh_slot_refused", {
@@ -97579,12 +97618,26 @@ async function makeSlotData(ctx, args, plan3) {
       args.projectId,
       plan3.scenarioId,
       args.slot,
-      plan3.rows
+      plan3.rows,
+      plan3.environment?.id
     );
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, null);
     return saved8;
   } catch (error2) {
     if (!(error2 instanceof LoadcraftApiError) || !REFUSALS2.has(error2.status)) throw error2;
+    const environment = plan3.environment;
+    if (environment !== void 0) {
+      if (error2.status === 409 && RUN_TARGET_UNAVAILABLE.has(error2.code)) {
+        throw new ToolError("slot_data_environment_unavailable", {
+          params: {
+            slot: args.slot,
+            environment: content(ctx, environment.name, COLUMN_LIMIT2),
+            detail: inline(error2.message, DETAIL_LIMIT4)
+          }
+        });
+      }
+      if (error2.status === 400) throw suppliesAll(ctx, args.slot, environment.name);
+    }
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error2.message);
     const columns2 = plan3.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
     const refused2 = neverFabricatedColumns(ctx, error2);

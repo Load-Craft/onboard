@@ -24,7 +24,12 @@ import {
   registerCandidatesOf,
   registerOperationOf,
 } from '../worlds/document.js';
-import { DATA_SENTINEL, registerDataRoutes } from './data.js';
+import {
+  DATA_SENTINEL,
+  fakeRunEnvironment,
+  registerDataRoutes,
+  suppliedColumnsOf,
+} from './data.js';
 import { cloneWhenShared } from './dataWrites.js';
 import { documentIsForeign } from './suggestions.js';
 import { idleWhile } from '../../helpers/clock.js';
@@ -176,6 +181,8 @@ export interface RecordedSlotGeneration {
   slot: string;
   row_count: number;
   enrich_with_llm: boolean;
+  /** The environment the call named, when it named one. */
+  environment_id?: string;
 }
 
 const SECRET_NAME = /pass(word|wd)?|pwd|secret|token|api_?key|otp|cvv|pin\b/iu;
@@ -543,7 +550,25 @@ export function registerProvisionRoutes(fake: Fake): void {
       if (slot.columns.length === 0) {
         throw new FakeHttpError(400, { detail: `Slot '${key}' declares no columns to generate.` });
       }
-      const guarded = slot.columns.filter((column) => neverFabricated(column, slot));
+      const body = (req.body ?? {}) as {
+        row_count?: number;
+        enrich_with_llm?: boolean;
+        environment_id?: string;
+      };
+      // Told the environment, the backend leaves out the columns it supplies (backend #2719): they
+      // are neither generated nor refused; every column supplied is a 400.
+      let columns = slot.columns;
+      if (body.environment_id !== undefined) {
+        fakeRunEnvironment(store, req.params.project_id, body.environment_id);
+        const supplied = suppliedColumnsOf(store, key);
+        columns = columns.filter((column) => !supplied.includes(column));
+        if (columns.length === 0) {
+          throw new FakeHttpError(400, {
+            detail: `Every column of slot '${key}' is supplied by the environment: there is nothing to generate.`,
+          });
+        }
+      }
+      const guarded = columns.filter((column) => neverFabricated(column, slot));
       if (guarded.length > 0) {
         // The backend's refusal names the columns twice: in its sentence and as a list (`columns`)
         // a client reads without parsing the sentence (`NeverFabricatedHttpError`).
@@ -555,7 +580,6 @@ export function registerProvisionRoutes(fake: Fake): void {
           },
         });
       }
-      const body = (req.body ?? {}) as { row_count?: number; enrich_with_llm?: boolean };
       const rows = body.row_count ?? 100;
       const generations = store.collection<RecordedSlotGeneration>(SLOT_GENERATIONS);
       generations.insert({
@@ -564,15 +588,16 @@ export function registerProvisionRoutes(fake: Fake): void {
         slot: key,
         row_count: rows,
         enrich_with_llm: body.enrich_with_llm ?? false,
+        ...(body.environment_id === undefined ? {} : { environment_id: body.environment_id }),
       });
       const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
       const name = `${key} data`;
       const fields: Partial<ShopFeeder> = {
         name,
         file_name: `${key}.csv`,
-        content: generatedContent(slot.columns, rows),
+        content: generatedContent(columns, rows),
         record_count: rows,
-        columns: [...slot.columns],
+        columns: [...columns],
         strategy: 'circular',
         consumption: 'shared',
         provenance: 'auto',

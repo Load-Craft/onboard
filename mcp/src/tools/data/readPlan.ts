@@ -75,6 +75,11 @@ export interface PlanRequest {
 /** What the backend says about the target's data without asking the data hub (no model is called). */
 export interface SlotsRead {
   readonly environmentName: string | null;
+  /**
+   * The id of the environment the pre-flights were asked for: the one the call named, else the
+   * project's default one; null when none is known. The slot's generation is told it.
+   */
+  readonly environmentId: string | null;
   readonly datasets: readonly Dataset[];
   /** The scenarios the target runs, with their slots and saved picks. */
   readonly scenarios: readonly ScenarioSlots[];
@@ -135,8 +140,9 @@ export async function readSlots(
     listEnvironmentStates(ctx, projectId),
     listDatasets(ctx, projectId),
   ]);
-  const environmentName =
-    environment?.name ?? environments.find((item) => item.isDefault)?.name ?? null;
+  const fallback = environments.find((item) => item.isDefault);
+  const environmentName = environment?.name ?? fallback?.name ?? null;
+  const environmentId = environment?.id ?? fallback?.id ?? null;
   const { members, composition } = await membersOf(ctx, projectId, target);
   const [declared, verdicts] = await settleAll([
     settleAll(members.map((member) => getScenarioSlots(ctx, projectId, member.id))),
@@ -147,7 +153,7 @@ export async function readSlots(
   // A column the run's environment supplies is not a data column: no file, rule set or check of
   // the plan asks for it (`withSuppliedColumns`).
   const scenarios = withSuppliedColumns(declared, verdicts);
-  return { environmentName, datasets, scenarios, verdicts, composition };
+  return { environmentName, environmentId, datasets, scenarios, verdicts, composition };
 }
 
 /** The data hub's proposals; it may call a model, so it is asked only when a slot is missing. */
@@ -178,6 +184,7 @@ export function planOf(
     datasets: slots.datasets,
     proposed: [...hub.actions],
     hubReply: hub.reply,
+    environmentId: slots.environmentId,
     ...(request.refused === undefined || request.refused.size === 0
       ? {}
       : { refused: request.refused }),

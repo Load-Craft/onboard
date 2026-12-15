@@ -15112,6 +15112,11 @@ export interface components {
              */
             enrich_with_llm: boolean;
             /**
+             * Environment Id
+             * @description The environment the dataset is for, as the run pre-flight takes it: the slot's columns that environment supplies through a default header the scenario reads first (environment_columns of the pre-flight) are left out of the dataset, so a key the environment carries is neither generated nor refused. Omitted: every column of the slot, as before.
+             */
+            environment_id?: string | null;
+            /**
              * Row Count
              * @default 100
              */

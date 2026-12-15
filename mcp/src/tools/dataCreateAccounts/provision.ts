@@ -198,6 +198,7 @@ function notAccounts(ctx: ToolContext, slot: string, slots: SlotsRead): ToolErro
           members: slots.scenarios,
           proposed: [],
           hubReply: null,
+          environmentId: slots.environmentId,
         })
       : undefined;
   const blocking = verdict !== undefined && BLOCKING.has(verdict.status);

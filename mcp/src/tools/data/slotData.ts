@@ -5,7 +5,10 @@
 // project (`<slot> data`) and sends nothing to the target system. A slot no scenario of the target can
 // be the source of, a slot with a secret column and a slot whose generation the backend refused
 // before are sent to a file; a new refusal is kept, so the plan names a file for that slot from then
-// on instead of offering the generation again.
+// on instead of offering the generation again. A slot with columns the run's environment supplies is
+// generated for the environment of the plan (`environment_id`), so those columns are left out; the
+// backend's refusal of that environment, or of a slot it supplies wholly, is the environment's
+// matter, not the slot's, and is not kept.
 
 import {
   generateSlotData,
@@ -29,6 +32,18 @@ const REFUSALS: ReadonlySet<number> = new Set([400, 404, 409, 422]);
 
 /** The code of the backend's refusal of columns it never makes up (a login, a secret, an id). */
 const NEVER_FABRICATED = 'never_fabricated_columns';
+/**
+ * Codes of the backend's 409 when the environment a call names cannot be a run's target
+ * (`RunTargetUnavailable`, the same as the pre-flight's); another 409 of the route is its own
+ * refusal (a dataset of the slot's name with other columns).
+ */
+const RUN_TARGET_UNAVAILABLE: ReadonlySet<string> = new Set([
+  'environment_not_found',
+  'environment_foreign_to_project',
+  'no_default_environment',
+  'multiple_default_environments',
+  'environment_base_url_blank',
+]);
 const COLUMNS_SHOWN = 20;
 /** The most of the backend's refusal the error quotes. */
 const DETAIL_LIMIT = 300;
@@ -65,6 +80,11 @@ export interface SlotDataPlan {
   readonly name: string;
   /** The slot holds new identities (the backend's verdict): each value is used once. */
   readonly fresh: boolean;
+  /**
+   * The environment the generation is told, so it leaves out the columns that environment
+   * supplies; absent when the slot has none.
+   */
+  readonly environment?: { readonly id: string; readonly name: string };
 }
 
 /** Checks that the slot's rows can be made from its columns, and from which scenario. Sends nothing. */
@@ -96,6 +116,7 @@ export async function planSlotData(
     proposed: [],
     hubReply: null,
     refused: refusalsOf(ctx, args.projectId, args.target.id),
+    environmentId: slots.environmentId,
   });
   if (remedy.kind === 'generated_only') {
     throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
@@ -122,13 +143,33 @@ export async function planSlotData(
       },
     });
   }
-  return {
+  const environment =
+    remedy.environmentId === undefined
+      ? undefined
+      : { id: remedy.environmentId, name: slots.environmentName ?? remedy.environmentId };
+  const plan = {
     slots,
     scenarioId: remedy.scenarioId,
     rows: args.rows ?? verdict.need,
     name: `${args.slot} data`,
     fresh,
+    ...(environment === undefined ? {} : { environment }),
   };
+  // Every column of the slot comes from the environment: the backend has nothing to generate.
+  const source = slots.scenarios
+    .find((scenario) => scenario.id === remedy.scenarioId)
+    ?.slots.find((spec) => spec.slot === args.slot);
+  if (environment !== undefined && source !== undefined && source.columns.length === 0) {
+    throw suppliesAll(ctx, args.slot, environment.name);
+  }
+  return plan;
+}
+
+/** The environment supplies every column of the slot: there is nothing to generate. */
+function suppliesAll(ctx: ToolContext, slot: string, environment: string): ToolError {
+  return new ToolError('slot_data_environment_supplies_all', {
+    params: { slot, environment: content(ctx, environment, COLUMN_LIMIT) },
+  });
 }
 
 /**
@@ -169,11 +210,27 @@ export async function makeSlotData(
       plan.scenarioId,
       args.slot,
       plan.rows,
+      plan.environment?.id,
     );
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, null);
     return saved;
   } catch (error) {
     if (!(error instanceof LoadcraftApiError) || !REFUSALS.has(error.status)) throw error;
+    const environment = plan.environment;
+    if (environment !== undefined) {
+      // The environment's matter, not the slot's: nothing is kept, the plan offers the rows again.
+      if (error.status === 409 && RUN_TARGET_UNAVAILABLE.has(error.code)) {
+        throw new ToolError('slot_data_environment_unavailable', {
+          params: {
+            slot: args.slot,
+            environment: content(ctx, environment.name, COLUMN_LIMIT),
+            detail: inline(error.message, DETAIL_LIMIT),
+          },
+        });
+      }
+      // The slot declares columns and no model is asked: a 400 is the environment supplying all.
+      if (error.status === 400) throw suppliesAll(ctx, args.slot, environment.name);
+    }
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error.message);
     const columns = plan.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
     const refused = neverFabricatedColumns(ctx, error);
