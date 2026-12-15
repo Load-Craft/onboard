@@ -4,6 +4,7 @@
 // for another reason, leaves a line in the result that says so with its code. The call itself
 // succeeded and its answer stays.
 
+import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -257,6 +258,20 @@ describe('a writer of another build on the same state file', () => {
     expect(second.text).toContain(
       'Another version of the LoadCraft plugin writes the same state file',
     );
+    expect(b.entries()).toHaveLength(2);
+  });
+
+  it('a stamp of another build whose process is gone (a rebuild and /mcp): nothing is said', async () => {
+    const b = await benchAt();
+    await b.session.call(TOOL, {});
+    const raw = JSON.parse(readFileSync(statePath(b.workspace), 'utf8')) as Record<string, unknown>;
+    const dead = spawnSync(process.execPath, ['-e', '']).pid;
+    writeFileSync(
+      statePath(b.workspace),
+      `${JSON.stringify({ ...raw, writer: { build: '0.0.1+0123456789ab', pid: dead, seq: 7 } }, null, 2)}\n`,
+    );
+    const second = await b.session.call(TOOL, {});
+    expect(second.text).toBe('started');
     expect(b.entries()).toHaveLength(2);
   });
 

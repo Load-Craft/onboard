@@ -15,6 +15,7 @@ import type * as z from 'zod';
 import { ToolError } from '../errors.js';
 import { systemClock, type Clock } from '../ops/clock.js';
 import type { SecretScope } from '../secret.js';
+import { pidAlive, type PidAlive } from './alive.js';
 import { WRITER_BUILD } from './build.js';
 import { ensureStateDir, writeFileAtomic } from './stateFile.js';
 import { INVALIDATED_CODE, invalidateChecks, invalidatedBy, triggersOf } from './invalidate.js';
@@ -265,6 +266,8 @@ export interface ProcessStoreOptions {
   /** Stamps `updated_at` and the update times; tests inject a fixed clock. */
   clock?: Pick<Clock, 'now'>;
   lock?: FileLockOptions;
+  /** Whether the writer of a stamp of another build still runs; tests inject their own answer. */
+  writerAlive?: PidAlive;
 }
 
 export interface WriteResult {
@@ -280,7 +283,7 @@ export interface WriteResult {
 
 /**
  * A writer of another build seen in the file (DOKTOR-07): `other_build`, its stamp names another
- * build; `unstamped`, the file changed since this process wrote it while the stamp still names this
+ * build whose process still runs (see `otherBuildRuns`); `unstamped`, the file changed since this process wrote it while the stamp still names this
  * process, so a writer that does not stamp (a build from before the stamp) wrote it.
  */
 export type ForeignWriter = 'other_build' | 'unstamped';
@@ -358,14 +361,35 @@ interface WriterStamp {
   seq?: unknown;
 }
 
+/**
+ * A stamp of another build counts as another writer only while its process runs. After a rebuild and a
+ * reconnect (/mcp) the new server's first write finds the stamp of the server it replaced, whose process is
+ * gone: that is the same session, not a second writer. Only a pid that surely names that stamp's process
+ * gone clears it:
+ * - a pid that is not a positive integer names no process: we cannot tell, so it stays another writer;
+ * - our own pid: this process runs WRITER_BUILD, so the stamp is of a predecessor whose pid came back;
+ * - the stamp names no host, and the workspace may be synced between machines: a writer on another machine
+ *   is asked about on this one. We accept that: a pid that does not run here clears the stamp (the common
+ *   case is the reconnect above), and a pid that runs here (or belongs to another user, EPERM) keeps it.
+ */
+function otherBuildRuns(pid: unknown, alive: PidAlive): boolean {
+  if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return true;
+  if (pid === process.pid) return false;
+  return alive(pid);
+}
+
 /** The other writer the file shows, if any (see `ForeignWriter`). */
 function foreignOf(
   path: string,
   read: { raw: RawState; text: string | undefined },
+  alive: PidAlive,
 ): ForeignWriter | undefined {
   const stamp = read.raw[WRITER_FIELD];
   const writer: WriterStamp = typeof stamp === 'object' && stamp !== null ? stamp : {};
-  if (typeof writer.build === 'string' && writer.build !== WRITER_BUILD) return 'other_build';
+  if (typeof writer.build === 'string' && writer.build !== WRITER_BUILD) {
+    // a gone writer of another build is no writer; the file is ours from here on (nothing else to tell)
+    return otherBuildRuns(writer.pid, alive) ? 'other_build' : undefined;
+  }
   const mine = ownWrites.get(path);
   if (mine === undefined || read.text === undefined || read.text === mine.text) return undefined;
   const stampIsMine =
@@ -392,6 +416,7 @@ interface FileRead {
 
 export function createProcessStore(root: string, options: ProcessStoreOptions): ProcessStore {
   const clock = options.clock ?? systemClock;
+  const writerAlive = options.writerAlive ?? pidAlive;
   const statePath = join(root, STATE_FILE);
 
   const invalid = (error: z.ZodError): ToolError => {
@@ -548,7 +573,7 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
   const writeState = async (change: StateChange): Promise<StateWriteResult> => {
     // Attempt 1, optimistic: read and compute without the lock.
     const seen = readFile();
-    const seenForeign = foreignOf(statePath, seen);
+    const seenForeign = foreignOf(statePath, seen, writerAlive);
     const first = prepare(seen.state, change, seenForeign);
     const flagged = (foreign: ForeignWriter | undefined) =>
       foreign === undefined ? {} : { foreign };
@@ -570,7 +595,7 @@ export function createProcessStore(root: string, options: ProcessStoreOptions): 
         }
         // Attempt 2: another writer committed after our read. The lock is held, so the fresh state stays
         // fresh for every writer that takes it; a second mismatch means one that does not.
-        const foreign = foreignOf(statePath, fresh) ?? seenForeign;
+        const foreign = foreignOf(statePath, fresh, writerAlive) ?? seenForeign;
         const retry = prepare(fresh.state, change, foreign);
         if (retry === undefined) {
           return { state: fresh.state, written: false, attempts: 2, ...flagged(foreign) };

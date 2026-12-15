@@ -17,6 +17,7 @@ import * as nodeFs from 'node:fs';
 import { hostname } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { ToolError } from '../errors.js';
+import { pidAlive } from './alive.js';
 import { WRITER_BUILD } from './build.js';
 
 /** The file operations of the lock; tests wrap them to put another process's step between two of ours. */
@@ -95,16 +96,6 @@ function parseOwner(text: string): Owner | undefined {
   if (typeof at !== 'number' || !Number.isFinite(at)) return undefined;
   if (typeof host !== 'string' || typeof token !== 'string') return undefined;
   return { host, pid, at, token };
-}
-
-function pidAlive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    // EPERM: the process exists but belongs to someone else.
-    return (error as NodeJS.ErrnoException).code !== 'ESRCH';
-  }
 }
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException).code;

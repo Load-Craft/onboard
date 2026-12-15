@@ -939,3 +939,99 @@ describe('the writers of one process', () => {
     await expect(withFileLock(statePath(), () => 'after')).resolves.toBe('after');
   });
 });
+
+describe('a stamp of another build (DOKTOR-07)', () => {
+  const OTHER_BUILD = '0.0.1+0123456789ab';
+
+  /** Puts a stamp of another writer into the file, as that writer would have left it. */
+  function stampWith(writer: Record<string, unknown>): void {
+    const raw = JSON.parse(fileText()) as Record<string, unknown>;
+    writeFileSync(statePath(), `${JSON.stringify({ ...raw, writer }, null, 2)}\n`);
+  }
+
+  it('whose process is gone (the plugin was rebuilt and reconnected): not another writer', async () => {
+    await store().applyUpdate(PROJECT, TOUCH, TOOL);
+    const dead = spawnSync(process.execPath, ['-e', '']).pid;
+    stampWith({ build: OTHER_BUILD, pid: dead, seq: 3 });
+    const next = await store().applyUpdate(PROJECT, { add: { flow_ids: [FLOW_A] } }, TOOL);
+    expect(next.written).toBe(true);
+    expect(next.foreign).toBeUndefined();
+  });
+
+  it('whose process still runs: another writer', async () => {
+    await store().applyUpdate(PROJECT, TOUCH, TOOL);
+    stampWith({ build: OTHER_BUILD, pid: process.ppid, seq: 3 });
+    const next = await store().applyUpdate(PROJECT, { add: { flow_ids: [FLOW_A] } }, TOOL);
+    expect(next.foreign).toBe('other_build');
+  });
+
+  it('asks the injected check about the pid of the stamp', async () => {
+    await store().applyUpdate(PROJECT, TOUCH, TOOL);
+    const asked: number[] = [];
+    const alive = (pid: number): boolean => {
+      asked.push(pid);
+      return pid === 4242;
+    };
+    stampWith({ build: OTHER_BUILD, pid: 4242, seq: 3 });
+    const live = await store({ writerAlive: alive }).applyUpdate(
+      PROJECT,
+      { add: { flow_ids: [FLOW_A] } },
+      TOOL,
+    );
+    expect(live.foreign).toBe('other_build');
+    stampWith({ build: OTHER_BUILD, pid: 4343, seq: 4 });
+    const gone = await store({ writerAlive: alive }).applyUpdate(
+      PROJECT,
+      { add: { flow_ids: [FLOW_B] } },
+      TOOL,
+    );
+    expect(gone.foreign).toBeUndefined();
+    expect(asked).toContain(4242);
+    expect(asked).toContain(4343);
+  });
+
+  it('with our own pid: a predecessor whose pid came back, so not another writer', async () => {
+    await store().applyUpdate(PROJECT, TOUCH, TOOL);
+    stampWith({ build: OTHER_BUILD, pid: process.pid, seq: 3 });
+    const next = await store({ writerAlive: () => true }).applyUpdate(
+      PROJECT,
+      { add: { flow_ids: [FLOW_A] } },
+      TOOL,
+    );
+    expect(next.foreign).toBeUndefined();
+  });
+
+  it.each([0, -1, 1.5, '123', null])(
+    'with a pid that names no process (%j): another writer, as before',
+    async (pid) => {
+      await store().applyUpdate(PROJECT, TOUCH, TOOL);
+      stampWith({ build: OTHER_BUILD, pid, seq: 3 });
+      const next = await store({ writerAlive: () => false }).applyUpdate(
+        PROJECT,
+        { add: { flow_ids: [FLOW_A] } },
+        TOOL,
+      );
+      expect(next.foreign).toBe('other_build');
+    },
+  );
+
+  it('of this build: nothing, as before', async () => {
+    await store().applyUpdate(PROJECT, TOUCH, TOOL);
+    const next = await store({ writerAlive: () => true }).applyUpdate(
+      PROJECT,
+      { add: { flow_ids: [FLOW_A] } },
+      TOOL,
+    );
+    expect(next.foreign).toBeUndefined();
+  });
+
+  it('a writer without the stamp rewrote our file: still `unstamped`, whatever the pid check says', async () => {
+    const s = store({ writerAlive: () => false });
+    await s.applyUpdate(PROJECT, TOUCH, TOOL);
+    const raw = JSON.parse(fileText()) as Record<string, unknown>;
+    // an older build rewrites the file without the lock and keeps our stamp as a field it does not know
+    writeFileSync(statePath(), `${JSON.stringify({ ...raw, drafts: {} })}\n`);
+    const next = await s.applyUpdate(PROJECT, { add: { flow_ids: [FLOW_A] } }, TOOL);
+    expect(next.foreign).toBe('unstamped');
+  });
+});

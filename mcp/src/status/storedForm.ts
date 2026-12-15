@@ -1,7 +1,7 @@
 // The OpenAPI document as LoadCraft stores it. LoadCraft does not keep an uploaded document byte for
 // byte: before it stores the document (`raw_spec`, served back as `spec_content`), its parser writes
 // every Schema Object into its exact OpenAPI 3.0 form (`OpenAPIParser._parse_spec` ->
-// `translate_31_constructs`, backend/domain/services/openapi_parser.py), and it does so whatever the
+// `translate_31_constructs` of its OpenAPI parser), and it does so whatever the
 // `openapi` label says, 3.0 documents included (Draft 4 conformance fixes: `required: []` dropped,
 // `enum: []` written as `not: {}`, repeated enum members kept once). The status compares the
 // repository file in that same form, so a file LoadCraft stored rewritten is not reported as changed.

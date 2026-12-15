@@ -1,6 +1,6 @@
 // LoadCraft does not keep an OpenAPI document byte for byte: its parser writes every Schema Object
-// into its exact 3.0 form before it stores the document (`translate_31_constructs` in
-// backend/domain/services/openapi_parser.py), on 3.0 documents too. The status compares the
+// into its exact 3.0 form before it stores the document (`translate_31_constructs` of its
+// OpenAPI parser), on 3.0 documents too. The status compares the
 // repository file in that same form, so a file LoadCraft keeps rewritten is `same`, and a real change
 // is still `differs`. The fixture's expected form is what the backend's translation returns for it.
 
@@ -9,13 +9,16 @@ import { describe, expect, it } from 'vitest';
 import { compareDocs } from '../src/status/docsSync.js';
 import { storedForm } from '../src/status/storedForm.js';
 
+/** A made-up analyzed commit of the stamp. */
+const STAMP = 'a41f9c2d83b05e17c6a94f0b2d38e5a1c7f09b46';
+
 // JSON text, so `minLength: 1.0` is written the way a producer writes it.
 const REPO_TEXT = `{
   "openapi": "3.0.3",
   "info": {
     "title": "Orders API",
     "version": "1.0.0",
-    "x-loadcraft-source": { "commit": "a41f9c2d83b05e17c6a94f0b2d38e5a1c7f09b46" }
+    "x-loadcraft-source": { "commit": "${STAMP}" }
   },
   "servers": [{ "url": "https://app.example.com" }],
   "paths": {
