@@ -500,6 +500,14 @@ export const en = {
   'error.slot_data_refused.message': 'LoadCraft refused to make the rows of slot {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.',
+  'error.slot_data_environment_unavailable.message':
+    'LoadCraft cannot make the rows of slot {slot} for environment {environment}, whose header supplies some of its columns: {detail}',
+  'error.slot_data_environment_unavailable.hint':
+    'Nothing was saved. Fix the environment (project_check_env, project_save_env), then call data_check_readiness and repeat this call; the slot itself was not refused.',
+  'error.slot_data_environment_supplies_all.message':
+    'Every column of slot {slot} comes from a header of environment {environment}: LoadCraft has no rows to make for it.',
+  'error.slot_data_environment_supplies_all.hint':
+    'Nothing was saved. Do not generate this slot again and do not ask for a file of it; data_check_readiness on that environment says whether the slot still needs anything.',
   'error.dataset_unknown.message': 'The project has no dataset "{dataset}". Datasets: {available}.',
   'error.dataset_unknown.hint':
     'Name a dataset by its name or id as a data result shows it. Nothing was sent.',

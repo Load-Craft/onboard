@@ -570,6 +570,14 @@ export const pl: Dictionary = {
   'error.slot_data_refused.message': 'LoadCraft odmówił zrobienia wierszy slotu {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narzędzia danych nie zaproponują już generowania dla tego slotu.',
+  'error.slot_data_environment_unavailable.message':
+    'LoadCraft nie może zrobić wierszy slotu {slot} dla środowiska {environment}, którego nagłówek daje część jego kolumn: {detail}',
+  'error.slot_data_environment_unavailable.hint':
+    'Nic nie zostało zapisane. Popraw środowisko (project_check_env, project_save_env), potem wywołaj data_check_readiness i powtórz to wywołanie; sam slot nie został odrzucony.',
+  'error.slot_data_environment_supplies_all.message':
+    'Wszystkie kolumny slotu {slot} pochodzą z nagłówka środowiska {environment}: LoadCraft nie ma dla niego wierszy do zrobienia.',
+  'error.slot_data_environment_supplies_all.hint':
+    'Nic nie zostało zapisane. Nie generuj już tego slotu i nie proś o plik dla niego; data_check_readiness na tym środowisku powie, czy slot jeszcze czegoś potrzebuje.',
   'error.dataset_unknown.message': 'Projekt nie ma zbioru „{dataset}”. Zbiory: {available}.',
   'error.dataset_unknown.hint':
     'Nazwij zbiór jego nazwą albo id, tak jak pokazuje go wynik narzędzia danych. Nic nie zostało wysłane.',

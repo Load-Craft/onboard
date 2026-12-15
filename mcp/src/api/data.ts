@@ -1239,8 +1239,10 @@ const ruleRows = (rows: number | null): number =>
  * Rows for the columns of one scenario's slot (`POST …/scenarios/{id}/slots/{slot}/generate-feeder`),
  * saved by the backend as the dataset `<slot> data` with the file `<slot>.csv`; a repeat refreshes
  * that dataset. `enrich_with_llm` is always false: the plugin never asks the backend's model for
- * column rules. The route writes a dataset and sends no request to the target system. The content
- * the backend answers with is dropped here.
+ * column rules. `environmentId`: the environment the dataset is for; the backend then leaves out
+ * the columns it supplies (the pre-flight's `environment_columns`, backend #2719). The route writes a
+ * dataset and sends no request to the target system. The content the backend answers with is
+ * dropped here.
  */
 export async function generateSlotData(
   api: SecretApiContext,
@@ -1248,13 +1250,18 @@ export async function generateSlotData(
   scenarioId: string,
   slot: string,
   rows: number | null,
+  environmentId?: string,
 ): Promise<SavedDataset> {
   const data = await callOperation(
     api.services.http,
     'generate_slot_feeder_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots__slot__generate_feeder_post',
     {
       path: { project_id: projectId, scenario_id: scenarioId, slot },
-      body: { row_count: ruleRows(rows), enrich_with_llm: false },
+      body: {
+        row_count: ruleRows(rows),
+        enrich_with_llm: false,
+        ...(environmentId === undefined ? {} : { environment_id: environmentId }),
+      },
     },
     { signal: api.signal, secrets: api.secrets },
   );

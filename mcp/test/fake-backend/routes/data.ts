@@ -222,6 +222,98 @@ export function setFakePreflight(
   collection.update(slot, fields);
 }
 
+/**
+ * Collection of `{ id: <slot>, columns: [{ column, header }] }` records: the columns of a slot the
+ * run's environment supplies through a fixed header (`environment_columns` of both pre-flights,
+ * named with the environment the call resolves), and that the slot's generation leaves out when it
+ * is told the environment (`environment_id`).
+ */
+export const FAKE_ENVIRONMENT_COLUMNS = 'fake_environment_columns';
+
+export interface FakeEnvironmentColumns {
+  id: string;
+  columns: { column: string; header: string }[];
+}
+
+/** Makes the environment supply these columns of the slot through these headers. */
+export function seedEnvironmentColumns(
+  store: Store,
+  slot: string,
+  columns: readonly { column: string; header: string }[],
+): void {
+  store
+    .collection<FakeEnvironmentColumns>(FAKE_ENVIRONMENT_COLUMNS)
+    .insert({ id: slot, columns: [...columns] });
+}
+
+/**
+ * The environment a call resolves, as the backend's `resolve_run_target`: the one it names, else the
+ * project's default one; a name it does not know is the 409 of the backend (`{code, message}`).
+ */
+export function fakeRunEnvironment(
+  store: Store,
+  projectId: string,
+  environmentId: string | null | undefined,
+): { id: string; name: string } {
+  const environments = store
+    .collection<{ id: string; name: string; is_default: boolean }>(SHOP_COLLECTIONS.environments)
+    .list();
+  const found =
+    environmentId == null
+      ? environments.find((item) => item.is_default)
+      : environments.find((item) => item.id === environmentId);
+  if (found === undefined) {
+    throw new FakeHttpError(409, {
+      detail:
+        environmentId == null
+          ? {
+              code: 'no_default_environment',
+              message: 'No default environment.',
+              project_id: projectId,
+            }
+          : {
+              code: 'environment_not_found',
+              message: `Environment ${environmentId} not found.`,
+              project_id: projectId,
+            },
+    });
+  }
+  return { id: found.id, name: found.name };
+}
+
+/** `environment_columns` of a pre-flight for these slots; absent when the environment supplies none. */
+function environmentColumnsOf(
+  store: Store,
+  projectId: string,
+  environmentId: string | null | undefined,
+  slots: readonly string[],
+) {
+  const seeded = store
+    .collection<FakeEnvironmentColumns>(FAKE_ENVIRONMENT_COLUMNS)
+    .list()
+    .filter((entry) => slots.includes(entry.id));
+  if (seeded.length === 0) return {};
+  const { name } = fakeRunEnvironment(store, projectId, environmentId);
+  return {
+    environment_columns: Object.fromEntries(
+      seeded.map((entry) => [
+        entry.id,
+        entry.columns.map((column) => ({ ...column, environment_name: name })),
+      ]),
+    ),
+  };
+}
+
+/** The columns of the slot the environment supplies (none when nothing is seeded). */
+export function suppliedColumnsOf(store: Store, slot: string): string[] {
+  return (
+    store
+      .collection<FakeEnvironmentColumns>(FAKE_ENVIRONMENT_COLUMNS)
+      .get(slot)
+      ?.columns.map((entry) => entry.column) ?? []
+  );
+}
+
 const registered = new WeakSet<Fake>();
 
 function requireProject(store: Store, id: string): void {
@@ -543,7 +635,7 @@ export function registerDataRoutes(fake: Fake): void {
 
   fake.route('POST', '/api/v1/projects/{project_id}/gatling/executions/preflight', (req, store) => {
     requireProject(store, req.params.project_id);
-    const body = req.body as { scenario_id: string };
+    const body = req.body as { scenario_id: string; environment_id?: string };
     const scenario = scenarioOf(store, body.scenario_id);
     const verdicts = scenario.feeder_slots.map((slot) =>
       verdict(store, slot, scenario.slot_bindings),
@@ -554,6 +646,12 @@ export function registerDataRoutes(fake: Fake): void {
         ready: verdicts.every((entry) => ['bound', 'auto'].includes(entry.status)),
         checks: [],
         verdicts,
+        ...environmentColumnsOf(
+          store,
+          req.params.project_id,
+          body.environment_id,
+          scenario.feeder_slots.map((slot) => slot.slot),
+        ),
       },
     };
   });
@@ -630,6 +728,12 @@ export function registerDataRoutes(fake: Fake): void {
           ready: checks.every((check) => ['ok', 'auto'].includes(check.status)),
           checks,
           verdicts,
+          ...environmentColumnsOf(
+            store,
+            req.params.project_id,
+            (req.body as { environment_id?: string } | null)?.environment_id,
+            checks.map((check) => check.slot),
+          ),
         },
       };
     },

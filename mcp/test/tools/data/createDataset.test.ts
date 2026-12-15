@@ -22,6 +22,7 @@ import { dataSuggestActions } from '../../../src/tools/data/suggestActions.js';
 import { SHOP_IDS, goldenText } from '../../golden/index.js';
 import {
   FAKE_SLOT_STATUS,
+  seedEnvironmentColumns,
   setFakePlanActions,
   type ForcedSlotStatus,
 } from '../../fake-backend/routes/data.js';
@@ -711,6 +712,126 @@ describe('data_create_dataset with the columns of a slot of plain data', () => {
     const plan = await r.call('data_check_readiness', { scenario: 'checkout' });
     expect(flat(plan.text)).toContain(`${PLAIN_SLOT})`);
     expect(dataOf<{ ready: boolean }>(plan)?.ready).toBe(false);
+  });
+});
+
+describe('data_create_dataset with a slot whose key the environment supplies', () => {
+  const generations = (r: ToolRig): RecordedSlotGeneration[] =>
+    r.fake.store.collection<RecordedSlotGeneration>(SLOT_GENERATIONS).list();
+  const SLOT = 'order_data';
+  const KEY_SLOT = [
+    {
+      scenario: ZAKUPY,
+      slot: {
+        ...contentlessSlot(['api_token', 'locale', 'quantity']),
+        slot: SLOT,
+        label: 'Orders',
+      },
+    },
+  ];
+  const DEFAULT_ENVIRONMENT = SHOP_WORLD_IDS.environments.perf;
+  const GENERATE = `/api/v1/projects/${SHOP_IDS.project}/gatling/scenarios/${ZAKUPY}/slots/${SLOT}/generate-feeder`;
+
+  async function keyRig(locale: 'en' | 'pl' = 'en'): Promise<ToolRig> {
+    const r = await rig({ locale, slots: KEY_SLOT });
+    seedEnvironmentColumns(r.fake.store, SLOT, [{ column: 'api_token', header: 'x-api-key' }]);
+    return r;
+  }
+
+  it.each(['zakupy', 'checkout'])(
+    'offers the generation and makes the rows without the key, for the environment of the plan (%s)',
+    async (target) => {
+      const r = await keyRig();
+      const plan = await r.call('data_check_readiness', { scenario: target });
+      const steps =
+        dataOf<{ steps: { tool: string; args: Record<string, unknown> }[] }>(plan)?.steps ?? [];
+      expect(
+        steps.some((step) => step.tool === 'data_create_dataset' && step.args['slot'] === SLOT),
+      ).toBe(true);
+      expect(flat(plan.text)).not.toContain('give a CSV file with the columns locale, quantity');
+      const result = await create(r, { scenario: target, slot: SLOT });
+      expect(result.isError, result.text).toBe(false);
+      expect(generations(r)).toEqual([
+        expect.objectContaining({
+          scenario_id: ZAKUPY,
+          slot: SLOT,
+          enrich_with_llm: false,
+          environment_id: DEFAULT_ENVIRONMENT,
+        }),
+      ]);
+      expect(datasetNamed(r, `${SLOT} data`).columns).toEqual(['locale', 'quantity']);
+    },
+  );
+
+  it('sends no environment for a slot the environment supplies nothing of', async () => {
+    const r = await rig({ slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] });
+    const result = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT });
+    expect(result.isError, result.text).toBe(false);
+    expect(generations(r)[0]).not.toHaveProperty('environment_id');
+  });
+
+  it.each(['en', 'pl'] as const)(
+    'names an environment LoadCraft cannot use and keeps no refusal (%s)',
+    async (locale) => {
+      const r = await keyRig(locale);
+      r.fake.faults.next('POST', GENERATE, {
+        status: 409,
+        body: {
+          detail: {
+            code: 'environment_not_found',
+            message: 'Environment env-gone not found.',
+            project_id: SHOP_IDS.project,
+          },
+        },
+      });
+      const refused = await create(r, { scenario: 'zakupy', slot: SLOT });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain('[slot_data_environment_unavailable]');
+      expect(refused.text).toContain('Environment env-gone not found.');
+      expect(flat(refused.text)).toContain(
+        locale === 'pl' ? 'środowiska perf' : 'environment perf',
+      );
+      expect(refused.text).not.toContain('[slot_data_refused]');
+      // The environment is at fault, not the slot: the generation is offered again.
+      const again = await create(r, { scenario: 'zakupy', slot: SLOT });
+      expect(again.isError, again.text).toBe(false);
+    },
+  );
+
+  it.each(['en', 'pl'] as const)(
+    'says that the environment supplies every column of the slot (%s)',
+    async (locale) => {
+      const r = await keyRig(locale);
+      r.fake.faults.next('POST', GENERATE, {
+        status: 400,
+        body: {
+          detail: `Every column of slot '${SLOT}' is supplied by the environment: there is nothing to generate.`,
+        },
+      });
+      const refused = await create(r, { scenario: 'zakupy', slot: SLOT });
+      expect(refused.isError).toBe(true);
+      expect(refused.text).toContain('[slot_data_environment_supplies_all]');
+      expect(flat(refused.text)).toContain(
+        locale === 'pl' ? 'środowiska perf' : 'environment perf',
+      );
+      expect(refused.text).not.toContain('[slot_data_refused]');
+    },
+  );
+
+  it('keeps the refusal of the other columns as before', async () => {
+    const r = await rig({
+      slots: [
+        {
+          scenario: ZAKUPY,
+          slot: { ...contentlessSlot(['api_token', 'password', 'quantity']), slot: SLOT },
+        },
+      ],
+    });
+    seedEnvironmentColumns(r.fake.store, SLOT, [{ column: 'api_token', header: 'x-api-key' }]);
+    const result = await r.call('data_create_dataset', { scenario: 'zakupy', slot: SLOT });
+    // `password` is a data column that is a secret: a file, as before; nothing is sent.
+    expect(result.text).toContain('[slot_data_unavailable]');
+    expect(generations(r)).toEqual([]);
   });
 });
 

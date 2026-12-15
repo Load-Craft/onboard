@@ -47,11 +47,14 @@ export const UNTYPED_SUCCESS_RESPONSES: readonly string[] = [
 /**
  * Error responses the snapshot types as FastAPI's validation list while the route answers with an
  * object under `detail` (`{code, message, endpoint_ids}`) or with a text under `detail` (the
- * refusals of `generate_slot_feeder`, `HTTPException(422, …)`). They are checked against the error
+ * refusals of `generate_slot_feeder`, `HTTPException(422, …)`), and the 409 of `generate_slot_feeder`
+ * the snapshot types as `HttpError` (a text) while an environment it cannot use answers
+ * `{code, message, project_id}` under `detail` (backend #2719). They are checked against the error
  * envelope instead, as `METHOD path status`.
  */
 export const ERROR_ENVELOPE_RESPONSES: readonly string[] = [
   'POST /api/v1/projects/{project_id}/flows/generate-async 422',
+  'POST /api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slots/{slot}/generate-feeder 409',
   'POST /api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slots/{slot}/generate-feeder 422',
 ];
 

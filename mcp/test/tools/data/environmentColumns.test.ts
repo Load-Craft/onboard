@@ -63,7 +63,10 @@ function reads(required: readonly string[], supplied: readonly (typeof KEY)[]) {
 const remedyOf = (facts: {
   verdicts: readonly SlotVerdictState[];
   members: readonly ScenarioSlots[];
+  environmentId?: string | null;
 }) => dataSlotRemedy(SLOT, { ...facts, proposed: [], hubReply: null });
+
+const ENVIRONMENT = 'environment-local';
 
 describe('columns the environment supplies', () => {
   it('are taken out of the required columns while the backend still lists them', () => {
@@ -99,6 +102,38 @@ describe('columns the environment supplies', () => {
     });
   });
 
+  it.each([
+    [
+      'today, the backend lists the key among the required columns',
+      ['api_token', 'locale', 'quantity'],
+    ],
+    ['after the backend fix, it does not', ['locale', 'quantity']],
+  ])(
+    'let the slot be generated without the key when the environment is known: %s',
+    (_, required) => {
+      // Told the environment, the backend leaves its columns out of the generation (backend #2719).
+      const remedy = remedyOf({ ...reads(required, [KEY]), environmentId: ENVIRONMENT });
+      expect(remedy).toEqual({
+        kind: 'slot_generates',
+        scenarioId: 'scenario-orders',
+        environmentId: ENVIRONMENT,
+      });
+    },
+  );
+
+  it('still leave a secret data column to a file when the environment is known', () => {
+    const verdicts = scenarioVerdicts(preflight(['api_token', 'password', 'quantity'], [KEY]));
+    const members = withSuppliedColumns(
+      [scenario(['api_token', 'password', 'quantity'])],
+      verdicts,
+    );
+    expect(remedyOf({ verdicts, members, environmentId: ENVIRONMENT })).toMatchObject({
+      kind: 'file_only',
+      reason: 'secret_columns',
+      columns: ['password', 'quantity'],
+    });
+  });
+
   it('leave a slot whose environment supplies nothing as it was: a secret column', () => {
     const remedy = remedyOf(reads(['api_token', 'locale', 'quantity'], []));
     expect(remedy).toEqual({
@@ -119,6 +154,12 @@ describe('columns the environment supplies', () => {
     expect(remedyOf({ verdicts, members })).toEqual({
       kind: 'slot_generates',
       scenarioId: 'scenario-orders',
+    });
+    // Told the environment, the backend leaves the supplied column out of the rows too.
+    expect(remedyOf({ verdicts, members, environmentId: ENVIRONMENT })).toEqual({
+      kind: 'slot_generates',
+      scenarioId: 'scenario-orders',
+      environmentId: ENVIRONMENT,
     });
   });
 
@@ -194,6 +235,11 @@ describe('columns the environment supplies', () => {
         reason: 'environment_columns',
         columns: ['locale', 'quantity'],
         supplied: ['api_token'],
+      });
+      expect(remedyOf({ verdicts, members, environmentId: ENVIRONMENT })).toEqual({
+        kind: 'slot_generates',
+        scenarioId: 'scenario-a',
+        environmentId: ENVIRONMENT,
       });
     });
 

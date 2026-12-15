@@ -78,19 +78,30 @@ export interface PlanFacts {
   readonly hubReply: string | null;
   /** Slots whose generation the backend refused (kept since that call), with its reason. */
   readonly refused?: ReadonlyMap<string, string>;
+  /** The id of the environment the plan is for (the one named, else the default one); null: none known. */
+  readonly environmentId?: string | null;
 }
 
 /**
  * Why `data_create_dataset` cannot make the rows of a slot of plain data from its columns.
- * `environment_columns`: the slot's generation makes every column the scenario declares, also a
- * secret one the run's environment supplies, and the backend never invents a secret.
+ * `environment_columns`: no environment of the plan is known, and without one the slot's generation
+ * makes every column the scenario declares, also a secret one the run's environment supplies, and
+ * the backend never invents a secret.
  */
 export type NoGeneration = 'no_source' | 'secret_columns' | 'environment_columns';
 
 /** What fills a missing slot of plain data. */
 export type DataSlotRemedy =
-  /** `data_create_dataset` makes the rows from the columns of this member's slot. */
-  | { readonly kind: 'slot_generates'; readonly scenarioId: string }
+  /**
+   * `data_create_dataset` makes the rows from the columns of this member's slot. `environmentId`:
+   * the environment the generation is told, so it leaves out the columns that environment supplies;
+   * present only when the slot has such columns.
+   */
+  | {
+      readonly kind: 'slot_generates';
+      readonly scenarioId: string;
+      readonly environmentId?: string;
+    }
   /** A call the data hub's suggestion lists fills the slot (a dataset from rules, a pin). */
   | { readonly kind: 'suggested' }
   /** Only a file with the columns; no tool can make the slot's rows. */
@@ -124,6 +135,8 @@ export interface RemedyFacts {
   readonly proposed: readonly ProposedAction[];
   readonly hubReply: string | null;
   readonly refused?: ReadonlyMap<string, string>;
+  /** The environment the plan is for (`PlanFacts.environmentId`); absent or null: none known. */
+  readonly environmentId?: string | null;
 }
 
 /** Kinds of the hub's actions a call of the suggestion carries out for a slot. */
@@ -167,8 +180,8 @@ export function dataSlotRemedy(slot: string, facts: RemedyFacts): DataSlotRemedy
     };
   }
   if (refused !== undefined) return fileOnly('refused', refused);
-  const source = generationSourceOf(slot, required, facts.members);
-  if ('scenarioId' in source) return { kind: 'slot_generates', scenarioId: source.scenarioId };
+  const source = generationSourceOf(slot, required, facts.members, facts.environmentId ?? null);
+  if ('scenarioId' in source) return { kind: 'slot_generates', ...source };
   if (fresh) return { kind: 'generated_only', columns: [] };
   if (facts.proposed.some((action) => action.slot === slot && APPLIED_KINDS.has(action.kind))) {
     return { kind: 'suggested' };
@@ -187,9 +200,10 @@ const suppliedSecrets = (columns: readonly string[]): string[] =>
  * column the target requires (for a composition, the columns of all its members), so the dataset
  * passes the run's column check. A slot of plain data with a secret column is left to a file: the
  * backend never invents one. The columns the run's environment supplies are not data columns
- * (`withSuppliedColumns` left them out), but the backend's generation of the slot still makes them:
- * one that is secret leaves a slot of plain data to a file (or a rule set) without it. A slot of new
- * identities invents the e-mail and the password of the
+ * (`withSuppliedColumns` left them out). Told that environment (`environmentId`), the backend's
+ * generation leaves them out too (backend #2719), so the source carries the id; without one it
+ * still makes them, and one that is secret leaves a slot of plain data to a file (or a rule set)
+ * without it. A slot of new identities invents the e-mail and the password of the
  * account its flow creates; what it may not invent (a token, a key) the backend refuses itself,
  * and that refusal is kept like any other.
  */
@@ -197,7 +211,10 @@ export function generationSourceOf(
   slot: string,
   required: readonly string[],
   members: readonly Pick<ScenarioSlots, 'id' | 'slots'>[],
-): { readonly scenarioId: string } | { readonly none: NoGeneration } {
+  environmentId: string | null = null,
+):
+  | { readonly scenarioId: string; readonly environmentId?: string }
+  | { readonly none: NoGeneration } {
   const declared = members.flatMap((member) =>
     member.slots
       .filter((spec) => spec.slot === slot && (isPlainDataSlot(spec) || isFreshIdentitySlot(spec)))
@@ -214,6 +231,9 @@ export function generationSourceOf(
   if (covering === undefined) return { none: 'no_source' };
   if (!covering.fresh && covering.columns.some((column) => SECRET_NAME.test(column))) {
     return { none: 'secret_columns' };
+  }
+  if (covering.supplied.length > 0 && environmentId !== null) {
+    return { scenarioId: covering.id, environmentId };
   }
   if (!covering.fresh && suppliedSecrets(covering.supplied).length > 0) {
     return { none: 'environment_columns' };
