@@ -44497,6 +44497,16 @@ import { randomBytes as randomBytes4 } from "node:crypto";
 import { existsSync as existsSync4, readFileSync as readFileSync4, renameSync as renameSync2 } from "node:fs";
 import { join as join5 } from "node:path";
 
+// src/workspace/alive.ts
+var pidAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error2) {
+    return error2.code !== "ESRCH";
+  }
+};
+
 // src/workspace/build.ts
 import { createHash as createHash2 } from "node:crypto";
 import { readFileSync as readFileSync3 } from "node:fs";
@@ -44599,14 +44609,6 @@ function parseOwner(text13) {
   if (typeof at !== "number" || !Number.isFinite(at)) return void 0;
   if (typeof host !== "string" || typeof token !== "string") return void 0;
   return { host, pid, at, token };
-}
-function pidAlive(pid) {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error2) {
-    return error2.code !== "ESRCH";
-  }
 }
 var codeOf = (error2) => error2.code;
 function readText(fs, path) {
@@ -44967,10 +44969,17 @@ var isOlderSchema = (schema) => typeof schema === "number" && Number.isInteger(s
 var WRITER_FIELD = "writer";
 var ownWrites = /* @__PURE__ */ new Map();
 var writeSeq = 0;
-function foreignOf(path, read3) {
+function otherBuildRuns(pid, alive) {
+  if (typeof pid !== "number" || !Number.isSafeInteger(pid) || pid <= 0) return true;
+  if (pid === process.pid) return false;
+  return alive(pid);
+}
+function foreignOf(path, read3, alive) {
   const stamp2 = read3.raw[WRITER_FIELD];
   const writer = typeof stamp2 === "object" && stamp2 !== null ? stamp2 : {};
-  if (typeof writer.build === "string" && writer.build !== WRITER_BUILD) return "other_build";
+  if (typeof writer.build === "string" && writer.build !== WRITER_BUILD) {
+    return otherBuildRuns(writer.pid, alive) ? "other_build" : void 0;
+  }
   const mine2 = ownWrites.get(path);
   if (mine2 === void 0 || read3.text === void 0 || read3.text === mine2.text) return void 0;
   const stampIsMine = writer.build === WRITER_BUILD && writer.pid === process.pid && writer.seq === mine2.seq;
@@ -44985,6 +44994,7 @@ function deepFreeze(value2) {
 }
 function createProcessStore(root, options3) {
   const clock2 = options3.clock ?? systemClock2;
+  const writerAlive = options3.writerAlive ?? pidAlive;
   const statePath = join5(root, STATE_FILE);
   const invalid3 = (error2) => {
     const fields3 = error2.issues.slice(0, 5).map((issue2) => {
@@ -45089,7 +45099,7 @@ function createProcessStore(root, options3) {
   };
   const writeState = async (change3) => {
     const seen = readFile2();
-    const seenForeign = foreignOf(statePath, seen);
+    const seenForeign = foreignOf(statePath, seen, writerAlive);
     const first = prepare4(seen.state, change3, seenForeign);
     const flagged = (foreign) => foreign === void 0 ? {} : { foreign };
     if (first === void 0) {
@@ -45106,7 +45116,7 @@ function createProcessStore(root, options3) {
           commit2(fresh, first);
           return { state: first, written: true, attempts: 1, ...flagged(seenForeign) };
         }
-        const foreign = foreignOf(statePath, fresh) ?? seenForeign;
+        const foreign = foreignOf(statePath, fresh, writerAlive) ?? seenForeign;
         const retry = prepare4(fresh.state, change3, foreign);
         if (retry === void 0) {
           return { state: fresh.state, written: false, attempts: 2, ...flagged(foreign) };
