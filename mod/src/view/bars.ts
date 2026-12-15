@@ -55,12 +55,12 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       flows_record_journeys: 'flows from a description',
       flows_import_har: 'recording import',
       scenario_suggest_split: 'traffic split',
-      scenario_generate: 'scenario generation',
+      scenario_generate: 'building the scenario',
       data_suggest_actions: 'data suggestion',
       data_create_dataset: 'dataset',
-      data_create_accounts: 'account creation',
-      scenario_check_self: 'self-check',
-      run_start: 'test',
+      data_create_accounts: 'creating test accounts',
+      scenario_check_self: 'scenario check',
+      run_start: 'load test',
       results_analyze_run: 'diagnosis',
       process_wait: 'operation',
     },
@@ -73,19 +73,19 @@ const WORDS: Readonly<Record<Locale, Words>> = {
       project_import_docs: 'dokumentacja API',
       project_analyze_setup: 'analiza projektu',
       flows_suggest_journeys: 'propozycje ścieżek',
-      flows_generate_from_suggestions: 'budowa flowów',
-      flows_generate_from_endpoints: 'budowa flowów',
-      flows_generate_from_har: 'budowa flowów',
+      flows_generate_from_suggestions: 'budowanie flowów',
+      flows_generate_from_endpoints: 'budowanie flowów',
+      flows_generate_from_har: 'budowanie flowów',
       flows_describe_journeys: 'flowy z opisu',
       flows_record_journeys: 'flowy z opisu',
       flows_import_har: 'import nagrania',
       scenario_suggest_split: 'podział ruchu',
-      scenario_generate: 'generowanie scenariuszy',
+      scenario_generate: 'budowanie scenariusza',
       data_suggest_actions: 'propozycja danych',
       data_create_dataset: 'zbiór danych',
-      data_create_accounts: 'zakładanie kont',
-      scenario_check_self: 'samosprawdzenie',
-      run_start: 'test',
+      data_create_accounts: 'zakładanie kont testowych',
+      scenario_check_self: 'sprawdzanie scenariusza',
+      run_start: 'test obciążeniowy',
       results_analyze_run: 'diagnoza',
       process_wait: 'operacja',
     },
@@ -169,7 +169,6 @@ export function barLine(
   const { locale, now, width } = context;
   const finished = options.finished === true;
   const look = finishedLook(options.end, WORDS[locale]);
-  const label = barLabel(row, locale);
   const percent = finished ? 100 : row.percent;
   const elapsed = clock(Math.max(0, Math.round((now - row.startedAt) / 1000)));
   const counter =
@@ -179,6 +178,8 @@ export function barLine(
     : [percent === undefined ? '' : `${String(percent)}%`, counter, elapsed]
         .filter((part) => part !== '')
         .join(' ');
+  // A label longer than the room the tail leaves is cut, so the line never passes the width.
+  const label = inline(barLabel(row, locale), Math.max(1, width - [...tail].length - 1));
   // label + space + bar + space + tail
   const room = width - [...label].length - [...tail].length - 2;
   const cells = Math.min(BAR_CELLS, room);

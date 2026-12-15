@@ -439,7 +439,7 @@ describe('barLine', () => {
   it('draws the label, the bar, the percent, the counter, the time and the stage', () => {
     const text = textOf(barLine(row(), ctx(120), { stage: true }));
     expect(text).toBe(
-      'scenario generation ██████░░░░░░ 50% 2/2 1:12 · scenario 2/2 · Cart: Generating feeder data...',
+      'building the scenario ██████░░░░░░ 50% 2/2 1:12 · scenario 2/2 · Cart: Generating feeder data...',
     );
   });
 
@@ -447,7 +447,7 @@ describe('barLine', () => {
     const bar = row({ percent: undefined, n: undefined, m: undefined });
     const a = textOf(barLine(bar, ctx(80, T0 + 72_000)));
     const b = textOf(barLine(bar, ctx(80, T0 + 73_000)));
-    expect(a).toContain('scenario generation');
+    expect(a).toContain('building the scenario');
     expect(a).not.toContain('%');
     expect(a).toContain('1:12');
     expect(a).not.toBe(b);
@@ -458,26 +458,26 @@ describe('barLine', () => {
 
   it('a finished bar is full and says so, in the language of the user', () => {
     expect(textOf(barLine(row(), ctx(80), { finished: true }))).toBe(
-      'scenario generation ████████████ finished',
+      'building the scenario ████████████ finished',
     );
     expect(textOf(barLine(row(), ctx(80, T0, 'pl'), { finished: true }))).toBe(
-      'generowanie scenariuszy ████████████ zakończone',
+      'budowanie scenariusza ████████████ zakończone',
     );
   });
 
   it('a bar of an operation that failed says so, in the colour of an error, not finished', () => {
     const failed = barLine(row(), ctx(80), { finished: true, end: 'failed' });
-    expect(textOf(failed)).toBe('scenario generation ████████████ failed');
+    expect(textOf(failed)).toBe('building the scenario ████████████ failed');
     expect(textOf(barLine(row(), ctx(80, T0, 'pl'), { finished: true, end: 'failed' }))).toBe(
-      'generowanie scenariuszy ████████████ nie powiodło się',
+      'budowanie scenariusza ████████████ nie powiodło się',
     );
     expect(JSON.stringify(failed)).toContain('"error"');
     expect(JSON.stringify(failed)).not.toContain('"success"');
     expect(textOf(barLine(row(), ctx(80, T0, 'pl'), { finished: true, end: 'cancelled' }))).toBe(
-      'generowanie scenariuszy ████████████ anulowane',
+      'budowanie scenariusza ████████████ anulowane',
     );
     expect(textOf(barLine(row(), ctx(80), { finished: true, end: 'done' }))).toBe(
-      'scenario generation ████████████ finished',
+      'building the scenario ████████████ finished',
     );
   });
 
@@ -487,20 +487,22 @@ describe('barLine', () => {
       finished: [{ row: row(), until: T0 + 100_000, end: 'failed' as const }],
     };
     const line = progressLine(bars, undefined, ctx(100));
-    expect(line === undefined ? '' : textOf(line)).toBe('scenario generation ████████████ failed');
+    expect(line === undefined ? '' : textOf(line)).toBe(
+      'building the scenario ████████████ failed',
+    );
   });
 
   it('names the kind in Polish, and a call without an operation by its tool', () => {
-    expect(barLabel(row(), 'pl')).toBe('generowanie scenariuszy');
-    expect(barLabel(row({ kind: undefined }), 'en')).toBe('scenario generation');
+    expect(barLabel(row(), 'pl')).toBe('budowanie scenariusza');
+    expect(barLabel(row({ kind: undefined }), 'en')).toBe('building the scenario');
     expect(barLabel(row({ kind: undefined, tool: 'flows_import_har' }), 'pl')).toBe(
       'import nagrania',
     );
     expect(barLabel(row({ kind: undefined, tool: 'some_new_tool' }), 'en')).toBe('some new tool');
     // The self-check of scenarios is named so by the tool and by the operation it follows, in both languages.
     for (const own of [{ kind: undefined, tool: 'scenario_check_self' }, { kind: 'self_check' }]) {
-      expect(barLabel(row(own), 'en')).toBe('self-check');
-      expect(barLabel(row(own), 'pl')).toBe('samosprawdzenie');
+      expect(barLabel(row(own), 'en')).toBe('scenario check');
+      expect(barLabel(row(own), 'pl')).toBe('sprawdzanie scenariusza');
     }
   });
 
@@ -584,12 +586,14 @@ describe('progressLine: one row of progress under the step row', () => {
 
   it('a test that runs comes first: a bar with its percent, its clock and its numbers', () => {
     const line = lineOf(INITIAL_BARS, TEST, 120);
-    expect(line).toBe('test █████░░░░░░░ 43% 2:10 · 186 requests/s · p95≈ 410 ms · errors 0.0%');
+    expect(line).toBe(
+      'load test █████░░░░░░░ 43% 2:10 · 186 requests/s · p95≈ 410 ms · errors 0.0%',
+    );
     expect(line).not.toContain('\n');
   });
 
   it('a test and operations: the test, with how many more run', () => {
-    expect(lineOf(two, TEST, 120)).toMatch(/^test .* \+2$/u);
+    expect(lineOf(two, TEST, 120)).toMatch(/^load test .* \+2$/u);
   });
 
   it('a row of the bars that is the same test is not counted twice', () => {
@@ -602,13 +606,13 @@ describe('progressLine: one row of progress under the step row', () => {
 
   it('operations only: the newest one, with how many more run', () => {
     const line = lineOf(two, undefined, 100);
-    expect(line).toContain('analysis');
+    expect(line).toContain('test diagnosis');
     expect(line).toMatch(/ \+1$/u);
   });
 
   it('nothing runs: the bar that ended last, until its time is up', () => {
     const ended: ModBars = { rows: [], finished: two.finished };
-    expect(lineOf(ended, undefined)).toBe('scenario generation ████████████ finished');
+    expect(lineOf(ended, undefined)).toBe('building the scenario ████████████ finished');
     expect(lineOf(ended, undefined, 100, T0 + 100_001)).toBeUndefined();
   });
 
@@ -676,7 +680,7 @@ describe('a bar followed through the answers of the watch', () => {
     const draw = (bars: ModBars, now: number): string =>
       textOf(barLine(bars.rows[0] ?? row(), ctx(80, now)));
     let bars = withBars(INITIAL_BARS, answer(undefined, T0), T0);
-    expect(draw(bars, T0 + 2000)).toContain('self-check');
+    expect(draw(bars, T0 + 2000)).toContain('scenario check');
     expect(draw(bars, T0 + 2000)).not.toContain('%');
     bars = withBars(bars, answer(30, T0 + 3000), T0 + 3000);
     expect(draw(bars, T0 + 4000)).toContain('30%');

@@ -124,15 +124,15 @@ describe('statusLine', () => {
       kind: 'scenario_generation',
       elapsed_s: 75,
     };
-    expect(statusLine(scenario, 'en')).toBe('LoadCraft · scenario generation 1:15');
-    expect(statusLine(scenario, 'pl')).toBe('LoadCraft · generowanie scenariuszy 1:15');
+    expect(statusLine(scenario, 'en')).toBe('LoadCraft · building the scenario 1:15');
+    expect(statusLine(scenario, 'pl')).toBe('LoadCraft · budowanie scenariusza 1:15');
     const accounts: OperationSnapshot = {
       operation: 'account_provision:abc',
       kind: 'account_provision',
       elapsed_s: 42,
     };
-    expect(statusLine(accounts, 'en')).toBe('LoadCraft · account creation 0:42');
-    expect(statusLine(accounts, 'pl')).toBe('LoadCraft · zakładanie kont 0:42');
+    expect(statusLine(accounts, 'en')).toBe('LoadCraft · creating test accounts 0:42');
+    expect(statusLine(accounts, 'pl')).toBe('LoadCraft · zakładanie kont testowych 0:42');
   });
 
   it('names the scenario self-check as a self-check, not as a data check (the VS Code line)', () => {
@@ -141,8 +141,8 @@ describe('statusLine', () => {
       kind: 'self_check',
       elapsed_s: 30,
     };
-    expect(statusLine(check, 'en')).toBe('LoadCraft · self-check 0:30');
-    expect(statusLine(check, 'pl')).toBe('LoadCraft · samosprawdzenie 0:30');
+    expect(statusLine(check, 'en')).toBe('LoadCraft · scenario check 0:30');
+    expect(statusLine(check, 'pl')).toBe('LoadCraft · sprawdzanie scenariusza 0:30');
   });
 
   it('says that the operation waits for the user', () => {
