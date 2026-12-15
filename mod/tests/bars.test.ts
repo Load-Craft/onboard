@@ -88,7 +88,7 @@ test('with no call and nothing on screen the mod reads no bars', CONFIGURED, asy
   await clock.advance(30_000);
   expect(seen.barReads).toBe(0);
   const ui = await band($);
-  expect(await ui.find({ type: 'Text', text: /scenario generation/ })).toBeUndefined();
+  expect(await ui.find({ type: 'Text', text: /building the scenario/ })).toBeUndefined();
   await ui.unmount();
 });
 
@@ -112,7 +112,7 @@ test(
     const above = await band($);
     const line = await above.find({ type: 'Text', text: /50%/ });
     expect(line?.text).toMatch(/^ 50% 2\/2 1:\d\d$/u);
-    expect(await above.find({ type: 'Text', text: /scenario generation/ })).toBeDefined();
+    expect(await above.find({ type: 'Text', text: /building the scenario/ })).toBeDefined();
     expect(await above.find({ type: 'Text', text: /Cart: Generating feeder data/ })).toBeDefined();
     await above.unmount();
 
@@ -141,7 +141,7 @@ test('a bar without a percent is an indeterminate wait', CONFIGURED, async ($, o
   await clock.advance(2_000);
   await clock.settle();
   const ui = await band($);
-  const shown = await ui.find({ type: 'Text', text: /scenario generation/ });
+  const shown = await ui.find({ type: 'Text', text: /building the scenario/ });
   expect(shown).toBeDefined();
   expect(await ui.find({ type: 'Text', text: /%/ })).toBeUndefined();
   await ui.unmount();
@@ -168,7 +168,7 @@ test('a bar that ends is finished for a few seconds, then gone', POLISH, async (
   await clock.advance(10_000);
   await clock.settle();
   const after = await band($);
-  expect(await after.find({ type: 'Text', text: /generowanie scenariuszy/ })).toBeUndefined();
+  expect(await after.find({ type: 'Text', text: /budowanie scenariusza/ })).toBeUndefined();
   await after.unmount();
   await clock.advance(60_000);
   await called;

@@ -127,7 +127,7 @@ describe('an operation that failed', () => {
   it('says what it was and the stage it reached; only a failure is told', () => {
     const event = operationFailed(row(), 'failed', 'en');
     expect(event?.line).toBe(
-      'LoadCraft · failed: scenario generation · scenario 2/3 · Cart: backend answered 502',
+      'LoadCraft · failed: building the scenario · scenario 2/3 · Cart: backend answered 502',
     );
     expect(event?.key).toBe('failed:scenario_generation:g1');
     expect(operationFailed(row(), 'done', 'en')).toBeUndefined();
@@ -140,7 +140,7 @@ describe('an operation that failed', () => {
       'failed:scenario_generate:1:1',
     );
     expect(operationFailed(row(), 'failed', 'pl')?.line).toContain(
-      'nie udało się: generowanie scenariuszy',
+      'nie udało się: budowanie scenariusza',
     );
     const hostile = operationFailed(row({ stage: `a\nb token=${CANARY}` }), 'failed', 'en');
     expect(hostile?.line).not.toContain('\n');
