@@ -6317,7 +6317,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject6 = isObject;
+  const isObject7 = isObject;
   const catchall = def.catchall;
   let value2;
   const memo3 = globalConfig.memoizer;
@@ -6325,7 +6325,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject6(input26)) {
+    if (!isObject7(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -6461,7 +6461,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject6 = isObject;
+  const isObject7 = isObject;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -6470,7 +6470,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value2 ?? (value2 = _normalized.value);
     const input26 = payload.value;
-    if (!isObject6(input26)) {
+    if (!isObject7(input26)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -17379,8 +17379,8 @@ var require_util = /* @__PURE__ */ __commonJSMin(((exports) => {
   })(Type || (exports.Type = Type = {}));
   function getErrorPath(dataProp, dataPropType, jsPropertySyntax) {
     if (dataProp instanceof codegen_1.Name) {
-      const isNumber2 = dataPropType === Type.Num;
-      return jsPropertySyntax ? isNumber2 ? (0, codegen_1._)`"[" + ${dataProp} + "]"` : (0, codegen_1._)`"['" + ${dataProp} + "']"` : isNumber2 ? (0, codegen_1._)`"/" + ${dataProp}` : (0, codegen_1._)`"/" + ${dataProp}.replace(/~/g, "~0").replace(/\\//g, "~1")`;
+      const isNumber3 = dataPropType === Type.Num;
+      return jsPropertySyntax ? isNumber3 ? (0, codegen_1._)`"[" + ${dataProp} + "]"` : (0, codegen_1._)`"['" + ${dataProp} + "']"` : isNumber3 ? (0, codegen_1._)`"/" + ${dataProp}` : (0, codegen_1._)`"/" + ${dataProp}.replace(/~/g, "~0").replace(/\\//g, "~1")`;
     }
     return jsPropertySyntax ? (0, codegen_1.getProperty)(dataProp).toString() : "/" + escapeJsonPointer(dataProp);
   }
@@ -24068,9 +24068,9 @@ var Server = class extends Protocol {
   _clientCapabilities;
   _clientVersion;
   static {
-    writeClientIdentity = (server, identity) => {
-      if (identity.clientCapabilities !== void 0) server._clientCapabilities = identity.clientCapabilities;
-      if (identity.clientInfo !== void 0) server._clientVersion = identity.clientInfo;
+    writeClientIdentity = (server, identity2) => {
+      if (identity2.clientCapabilities !== void 0) server._clientCapabilities = identity2.clientCapabilities;
+      if (identity2.clientInfo !== void 0) server._clientVersion = identity2.clientInfo;
     };
     installDiscoverHandler = (server, servedModernVersions) => {
       const missing = servedModernVersions.filter((version3) => !server._supportedProtocolVersions.includes(version3));
@@ -34914,8 +34914,8 @@ function createTranslatorCore(locale, options3) {
     const template = entry[rules.select(count2)] ?? entry.other;
     return substitute(template, { count: num(count2, locale), ...params }, slotMissing(key2));
   };
-  const has = (key2) => Object.hasOwn(dictionary, key2);
-  return Object.assign(t, { plural, has, locale });
+  const has2 = (key2) => Object.hasOwn(dictionary, key2);
+  return Object.assign(t, { plural, has: has2, locale });
 }
 
 // src/render/i18n/operation.ts
@@ -49114,13 +49114,13 @@ function fixOf(slot, facts) {
   if (!BLOCKING.has(slot.state)) return void 0;
   const base3 = { slot: slot.slot, label: slot.label };
   const spec = facts.specs.find((candidate) => candidate.slot === slot.slot);
-  const identity = slotIdentity(slot.slot, facts);
-  if (identity === "fresh" && FRESH_FILE_STATES.has(slot.state)) {
+  const identity2 = slotIdentity(slot.slot, facts);
+  if (identity2 === "fresh" && FRESH_FILE_STATES.has(slot.state)) {
     const file = fileOfFreshSlot(slot.slot, facts);
     if (file !== void 0) return freshFileFix(slot, file, facts);
   }
   if (isFault(slot.state)) return { kind: slot.state, ...base3 };
-  if (identity === "mixed") return { kind: "slot_mixed", ...base3 };
+  if (identity2 === "mixed") return { kind: "slot_mixed", ...base3 };
   if (spec?.identityKind === "existing" && facts.environment !== null) {
     const dataset = proposedDataset(slot.slot, facts);
     return {
@@ -49130,7 +49130,7 @@ function fixOf(slot, facts) {
       environment: facts.environment
     };
   }
-  if (spec !== void 0 && (isPlainDataSlot(spec) || identity === "fresh")) {
+  if (spec !== void 0 && (isPlainDataSlot(spec) || identity2 === "fresh")) {
     return dataFix(slot, facts);
   }
   return { kind: "dataset_missing", ...base3 };
@@ -68349,11 +68349,11 @@ async function prepareSeries(ctx, args) {
     });
   }
   const specs = users.flatMap((scenario) => scenario.slots.filter((c) => c.slot === args.slot));
-  const identity = identityOf(specs);
-  if (identity === "mixed") {
+  const identity2 = identityOf(specs);
+  if (identity2 === "mixed") {
     throw new ToolError("slot_mixed_identities", { params: { slot: args.slot } });
   }
-  if (identity === "fresh") {
+  if (identity2 === "fresh") {
     throw new ToolError("slot_new_identities", { params: { slot: args.slot } });
   }
   if (specs.some(isPlainDataSlot)) throw notAccounts(ctx, args.slot, slots2);
@@ -82911,7 +82911,7 @@ function nextLine(next, t) {
   return wrap(t(`status.next.${next.hint}`, params), VIEW_WIDTH, INDENT11.length);
 }
 function renderGetStatus(data, t) {
-  const identity = wrap(
+  const identity2 = wrap(
     t("status.identity", {
       user: data.identity.userId === null ? "\u2014" : inline(data.identity.userId),
       version: inline(data.compat.backendVersion),
@@ -82939,7 +82939,7 @@ function renderGetStatus(data, t) {
   ];
   const section2 = data.project === void 0 || data.section === void 0 ? [] : sectionLines(data.section, t);
   return [
-    ...identity,
+    ...identity2,
     ...token,
     ...project,
     ...operationLines(data, t),
@@ -82973,6 +82973,437 @@ function renderOperationSnapshot(data, t) {
   ].join(" \xB7 ");
 }
 
+// src/status/storedForm.ts
+var isObject4 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var has = (node2, key2) => Object.hasOwn(node2, key2);
+var Undecidable = class extends Error {
+  constructor(reason) {
+    super(reason);
+    this.reason = reason;
+  }
+  reason;
+};
+var OPERATION_METHODS = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+var DOCUMENT_SECTIONS = ["paths", "webhooks"];
+var COMPONENT_SECTIONS = [
+  "schemas",
+  "parameters",
+  "headers",
+  "requestBodies",
+  "responses",
+  "callbacks",
+  "pathItems",
+  "mediaTypes",
+  "examples"
+];
+var COMPONENT_NAME = /^[a-zA-Z0-9._-]+$/u;
+var SUBSCHEMA_KEYWORDS = [
+  "items",
+  "additionalItems",
+  "additionalProperties",
+  "not",
+  "contains",
+  "if",
+  "then",
+  "else",
+  "propertyNames",
+  "unevaluatedItems",
+  "unevaluatedProperties",
+  "contentSchema"
+];
+var SUBSCHEMA_LIST_KEYWORDS = ["items", "allOf", "anyOf", "oneOf", "prefixItems"];
+var SUBSCHEMA_MAP_KEYWORDS = [
+  "properties",
+  "patternProperties",
+  "dependencies",
+  "definitions",
+  "dependentSchemas",
+  "$defs"
+];
+var BOOLEAN_FLAG_KEYWORDS = /* @__PURE__ */ new Set(["additionalProperties", "additionalItems"]);
+var pointerToken = (name2) => name2.replace(/~/gu, "~0").replace(/\//gu, "~1");
+function identity(value2) {
+  if (value2 === null) return "null";
+  if (typeof value2 === "boolean") return `boolean:${String(value2)}`;
+  if (typeof value2 === "number") return `number:${String(value2)}`;
+  if (typeof value2 === "string") return `string:${JSON.stringify(value2)}`;
+  if (Array.isArray(value2)) return `array:[${value2.map(identity).join(",")}]`;
+  if (isObject4(value2)) {
+    const members2 = Object.keys(value2).sort().map((key2) => `${JSON.stringify(key2)}:${identity(value2[key2])}`);
+    return `object:{${members2.join(",")}}`;
+  }
+  return `other:${typeof value2}`;
+}
+var isNumber = (value2) => typeof value2 === "number";
+function nullableMember(types) {
+  if (!types.includes("null")) return void 0;
+  const real2 = types.filter((item) => item !== "null");
+  return real2.length === 1 ? real2[0] : void 0;
+}
+function translateExclusiveBound(schema, exclusiveKey, boundKey, inclusiveIsStricter) {
+  const exclusive = schema[exclusiveKey];
+  if (!isNumber(exclusive)) return;
+  const inclusive = schema[boundKey];
+  if (isNumber(inclusive) && inclusiveIsStricter(inclusive, exclusive)) {
+    delete schema[exclusiveKey];
+    return;
+  }
+  schema[boundKey] = exclusive;
+  schema[exclusiveKey] = true;
+}
+function translateEnumAndConst(schema) {
+  if (has(schema, "enum") && !Array.isArray(schema["enum"])) return;
+  let enumeration;
+  if (has(schema, "enum")) {
+    enumeration = schema["enum"];
+    delete schema["enum"];
+  }
+  let admitted;
+  if (has(schema, "const")) {
+    const value2 = schema["const"];
+    delete schema["const"];
+    const key2 = identity(value2);
+    admitted = enumeration === void 0 || enumeration.some((member) => identity(member) === key2) ? [value2] : [];
+  } else if (enumeration !== void 0) {
+    admitted = enumeration;
+  } else {
+    return;
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const unique = [];
+  for (const member of admitted) {
+    const key2 = identity(member);
+    if (!seen.has(key2)) {
+      seen.add(key2);
+      unique.push(member);
+    }
+  }
+  if (unique.length > 0) schema["enum"] = unique;
+  else schema["not"] = {};
+}
+function translatePrefixItems(schema) {
+  const prefix = schema["prefixItems"];
+  if (!Array.isArray(prefix) || prefix.length === 0) return;
+  const member = prefix[0];
+  const memberKey = identity(member);
+  if (prefix.some((item) => identity(item) !== memberKey)) return;
+  const declaredMax = schema["maxItems"];
+  const maxItems = typeof declaredMax === "number" && Number.isInteger(declaredMax) ? declaredMax : void 0;
+  if (!has(schema, "items")) {
+    if (maxItems === void 0 || maxItems > prefix.length) return;
+  } else if (schema["items"] === false) {
+    schema["maxItems"] = maxItems === void 0 ? prefix.length : Math.min(maxItems, prefix.length);
+  } else if (identity(schema["items"]) !== memberKey) {
+    return;
+  }
+  delete schema["prefixItems"];
+  schema["items"] = member;
+}
+function translateSchema(node2) {
+  if (node2 === true) return {};
+  if (node2 === false) return { not: {} };
+  if (!isObject4(node2)) return node2;
+  const schema = { ...node2 };
+  const typeValue = schema["type"];
+  if (Array.isArray(typeValue) && nullableMember(typeValue) !== void 0) {
+    throw new Undecidable("docs_nullable_union");
+  }
+  const examples = schema["examples"];
+  if (!has(schema, "example") && Array.isArray(examples) && examples.length > 0) {
+    schema["example"] = examples[0];
+  }
+  translateExclusiveBound(schema, "exclusiveMinimum", "minimum", (inclusive, ex) => inclusive > ex);
+  translateExclusiveBound(schema, "exclusiveMaximum", "maximum", (inclusive, ex) => inclusive < ex);
+  const required2 = schema["required"];
+  if (Array.isArray(required2) && required2.length === 0) delete schema["required"];
+  translateEnumAndConst(schema);
+  translatePrefixItems(schema);
+  return schema;
+}
+function securitySchemesOf(document) {
+  const components = document["components"];
+  const schemes = isObject4(components) ? components["securitySchemes"] : void 0;
+  return isObject4(schemes) ? schemes : {};
+}
+var isUriRequirementKey = (key2, schemes) => !has(schemes, key2) && !COMPONENT_NAME.test(key2);
+var internalRefTokens = (ref) => ref.slice(2).split("/");
+function translatedRequirement(requirement, schemes) {
+  if (!isObject4(requirement)) return requirement;
+  const result = {};
+  for (const [key2, scopes] of Object.entries(requirement)) {
+    let name2 = key2;
+    if (isUriRequirementKey(key2, schemes) && key2.startsWith("#/")) {
+      const tokens = internalRefTokens(key2).map(
+        (token) => token.replace(/~1/gu, "/").replace(/~0/gu, "~")
+      );
+      if (tokens.length === 3 && tokens[0] === "components" && tokens[1] === "securitySchemes" && has(schemes, tokens[2])) {
+        name2 = tokens[2];
+      }
+    }
+    const merged = result[name2];
+    if (Array.isArray(merged) && Array.isArray(scopes)) {
+      const before = merged;
+      result[name2] = [
+        ...before,
+        ...scopes.filter((scope) => !before.includes(scope))
+      ];
+    } else {
+      result[name2] = scopes;
+    }
+  }
+  return result;
+}
+function translateObject(schemes) {
+  return (position, node2) => {
+    if (position === "example" && has(node2, "dataValue") && !has(node2, "value")) {
+      node2["value"] = node2["dataValue"];
+      delete node2["dataValue"];
+    }
+    if ((position === "document" || position === "operation") && Array.isArray(node2["security"])) {
+      node2["security"] = node2["security"].map(
+        (requirement) => translatedRequirement(requirement, schemes)
+      );
+    }
+    return node2;
+  };
+}
+function replacedAt(node2, tokens, value2) {
+  if (tokens.length === 0) return value2;
+  const [head, ...rest2] = tokens;
+  const copied = { ...node2 };
+  copied[head] = replacedAt(node2[head], rest2, value2);
+  return copied;
+}
+var SchemaPositions = class {
+  constructor(visitObject) {
+    this.visitObject = visitObject;
+  }
+  visitObject;
+  walked = /* @__PURE__ */ new Set();
+  refs = [];
+  note(node2, at, walk4) {
+    if (!isObject4(node2)) return;
+    this.walked.add(at);
+    const reference = node2["$ref"];
+    if (typeof reference === "string" && reference.startsWith("#/")) {
+      this.refs.push([reference, walk4]);
+    }
+  }
+  visited(position, node2, at, walk4) {
+    const result = this.visitObject(position, { ...node2 });
+    this.note(result, at, walk4);
+    return result;
+  }
+  document(document) {
+    this.walked = /* @__PURE__ */ new Set();
+    this.refs = [];
+    let result = this.visitObject("document", { ...document });
+    for (const section2 of DOCUMENT_SECTIONS) {
+      if (has(result, section2))
+        result[section2] = this.each(result[section2], `#/${section2}`, this.pathItem);
+    }
+    const components = result["components"];
+    if (isObject4(components)) {
+      const walks = {
+        schemas: this.schema,
+        parameters: this.parameter,
+        headers: this.parameter,
+        requestBodies: this.requestBody,
+        responses: this.response,
+        callbacks: this.callback,
+        pathItems: this.pathItem,
+        mediaTypes: this.mediaType,
+        examples: this.example
+      };
+      const walked = { ...components };
+      for (const section2 of COMPONENT_SECTIONS) {
+        if (has(walked, section2)) {
+          walked[section2] = this.each(walked[section2], `#/components/${section2}`, walks[section2]);
+        }
+      }
+      result["components"] = walked;
+    }
+    while (this.refs.length > 0) {
+      const [pointer, walk4] = this.refs.pop();
+      if (this.walked.has(pointer)) continue;
+      this.walked.add(pointer);
+      const tokens = internalRefTokens(pointer);
+      let target = result;
+      let found = true;
+      for (const token of tokens) {
+        if (!(isObject4(target) && has(target, token))) {
+          found = false;
+          break;
+        }
+        target = target[token];
+      }
+      if (found) result = replacedAt(result, tokens, walk4(target, pointer));
+    }
+    return result;
+  }
+  schema = (node2, at) => {
+    if (!isObject4(node2) && typeof node2 !== "boolean") return node2;
+    const visited = translateSchema(node2);
+    this.note(visited, at, this.schema);
+    return isObject4(visited) ? this.mapSubschemas(visited, at) : visited;
+  };
+  /** openapi_schema_dialect `map_subschemas`: only Schema Object positions, never payloads. */
+  mapSubschemas(schema, at) {
+    const result = { ...schema };
+    for (const key2 of SUBSCHEMA_KEYWORDS) {
+      const value2 = result[key2];
+      if (isObject4(value2) || typeof value2 === "boolean" && !BOOLEAN_FLAG_KEYWORDS.has(key2)) {
+        result[key2] = this.schema(value2, `${at}/${key2}`);
+      }
+    }
+    for (const key2 of SUBSCHEMA_LIST_KEYWORDS) {
+      const members2 = result[key2];
+      if (Array.isArray(members2)) {
+        result[key2] = members2.map(
+          (member, index) => isObject4(member) || typeof member === "boolean" ? this.schema(member, `${at}/${key2}/${index}`) : member
+        );
+      }
+    }
+    for (const key2 of SUBSCHEMA_MAP_KEYWORDS) {
+      const members2 = result[key2];
+      if (isObject4(members2)) {
+        result[key2] = Object.fromEntries(
+          Object.entries(members2).map(([name2, member]) => [
+            name2,
+            isObject4(member) || typeof member === "boolean" ? this.schema(member, `${at}/${key2}/${pointerToken(name2)}`) : member
+          ])
+        );
+      }
+    }
+    return result;
+  }
+  each(node2, at, walk4) {
+    if (!isObject4(node2)) return node2;
+    return Object.fromEntries(
+      Object.entries(node2).map(([name2, value2]) => [
+        name2,
+        walk4(value2, `${at}/${pointerToken(name2)}`)
+      ])
+    );
+  }
+  eachOfList(node2, at, walk4) {
+    if (!Array.isArray(node2)) return node2;
+    return node2.map((value2, index) => walk4(value2, `${at}/${index}`));
+  }
+  mediaType = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("mediaType", node2, at, this.mediaType);
+    for (const field3 of ["schema", "itemSchema"]) {
+      if (has(result, field3)) result[field3] = this.schema(result[field3], `${at}/${field3}`);
+    }
+    this.encodings(result, at);
+    if (has(result, "examples"))
+      result["examples"] = this.each(result["examples"], `${at}/examples`, this.example);
+    return result;
+  };
+  encodings(result, at) {
+    if (has(result, "encoding"))
+      result["encoding"] = this.each(result["encoding"], `${at}/encoding`, this.encoding);
+    if (has(result, "prefixEncoding")) {
+      result["prefixEncoding"] = this.eachOfList(
+        result["prefixEncoding"],
+        `${at}/prefixEncoding`,
+        this.encoding
+      );
+    }
+    if (has(result, "itemEncoding")) {
+      result["itemEncoding"] = this.encoding(result["itemEncoding"], `${at}/itemEncoding`);
+    }
+  }
+  encoding = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visitObject("encoding", { ...node2 });
+    if (has(result, "headers"))
+      result["headers"] = this.each(result["headers"], `${at}/headers`, this.parameter);
+    this.encodings(result, at);
+    return result;
+  };
+  example = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    return this.visited("example", node2, at, this.example);
+  };
+  parameter = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("parameter", node2, at, this.parameter);
+    if (has(result, "schema")) result["schema"] = this.schema(result["schema"], `${at}/schema`);
+    if (has(result, "content"))
+      result["content"] = this.each(result["content"], `${at}/content`, this.mediaType);
+    if (has(result, "examples"))
+      result["examples"] = this.each(result["examples"], `${at}/examples`, this.example);
+    return result;
+  };
+  requestBody = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("requestBody", node2, at, this.requestBody);
+    if (has(result, "content"))
+      result["content"] = this.each(result["content"], `${at}/content`, this.mediaType);
+    return result;
+  };
+  response = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("response", node2, at, this.response);
+    if (has(result, "headers"))
+      result["headers"] = this.each(result["headers"], `${at}/headers`, this.parameter);
+    if (has(result, "content"))
+      result["content"] = this.each(result["content"], `${at}/content`, this.mediaType);
+    return result;
+  };
+  operation = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visitObject("operation", { ...node2 });
+    if (has(result, "parameters")) {
+      result["parameters"] = this.eachOfList(
+        result["parameters"],
+        `${at}/parameters`,
+        this.parameter
+      );
+    }
+    if (has(result, "requestBody"))
+      result["requestBody"] = this.requestBody(result["requestBody"], `${at}/requestBody`);
+    if (has(result, "responses"))
+      result["responses"] = this.each(result["responses"], `${at}/responses`, this.response);
+    if (has(result, "callbacks"))
+      result["callbacks"] = this.each(result["callbacks"], `${at}/callbacks`, this.callback);
+    return result;
+  };
+  callback = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("callback", node2, at, this.callback);
+    if (has(result, "$ref")) return result;
+    return this.each(result, at, this.pathItem);
+  };
+  pathItem = (node2, at) => {
+    if (!isObject4(node2)) return node2;
+    const result = this.visited("pathItem", node2, at, this.pathItem);
+    if (has(result, "parameters")) {
+      result["parameters"] = this.eachOfList(
+        result["parameters"],
+        `${at}/parameters`,
+        this.parameter
+      );
+    }
+    for (const method of OPERATION_METHODS) {
+      if (has(result, method)) result[method] = this.operation(result[method], `${at}/${method}`);
+    }
+    return result;
+  };
+};
+function storedForm(document) {
+  if (has(document, "$self")) return { state: "unknown", reason: "docs_self_base" };
+  try {
+    const walk4 = new SchemaPositions(translateObject(securitySchemesOf(document)));
+    return { state: "known", document: walk4.document(document) };
+  } catch (error2) {
+    if (error2 instanceof Undecidable) return { state: "unknown", reason: error2.reason };
+    throw error2;
+  }
+}
+
 // src/status/docsSync.ts
 var REPO_DOCS = "loadcraft/openapi.json";
 var EXAMPLES = 5;
@@ -82988,14 +83419,14 @@ function sameJson(a, b) {
   const keys = Object.keys(left);
   return keys.length === Object.keys(right).length && keys.every((key2) => Object.hasOwn(right, key2) && sameJson(left[key2], right[key2]));
 }
-var isObject4 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isObject5 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function operationKeys(document) {
-  const paths = isObject4(document) && isObject4(document["paths"]) ? document["paths"] : {};
+  const paths = isObject5(document) && isObject5(document["paths"]) ? document["paths"] : {};
   const keys = [];
   for (const [path, item] of Object.entries(paths)) {
-    if (!isObject4(item)) continue;
+    if (!isObject5(item)) continue;
     for (const method of METHODS2) {
-      if (isObject4(item[method])) keys.push(`${method.toUpperCase()} ${path}`);
+      if (isObject5(item[method])) keys.push(`${method.toUpperCase()} ${path}`);
     }
   }
   return new Set(keys.sort());
@@ -83005,13 +83436,15 @@ function diff(from, other) {
   return { count: only.length, examples: only.slice(0, EXAMPLES) };
 }
 function compareDocs(repo, project) {
+  const stored = isObject5(repo) ? storedForm(repo) : { state: "known", document: repo };
+  if (stored.state === "unknown") return { state: "unknown", reason: stored.reason };
   const repoOps = operationKeys(repo);
   const projectOps = operationKeys(project);
   const sides = {
     repo: { operations: repoOps.size, commit: documentCommit(repo) },
     project: { operations: projectOps.size, commit: documentCommit(project) }
   };
-  if (sameJson(repo, project)) return { state: "same", ...sides };
+  if (sameJson(stored.document, project)) return { state: "same", ...sides };
   return {
     state: "differs",
     ...sides,
@@ -83039,6 +83472,8 @@ async function readDocsSync(ctx, projectId) {
   }
   if (stored === null) return void 0;
   const verdict = compareDocs(local, stored.content);
+  if (verdict.state === "unknown")
+    return { state: "unknown", file: REPO_DOCS, reason: verdict.reason };
   return {
     ...verdict,
     file: REPO_DOCS,
@@ -85049,14 +85484,14 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       return { status: "done", data: data2 };
     }
     const compat = await getCompat(ctx);
-    const [identity, token] = await settleAll([getIdentity(ctx), getOwnToken(ctx)]);
+    const [identity2, token] = await settleAll([getIdentity(ctx), getOwnToken(ctx)]);
     const now = ctx.clock.now();
     const base3 = {
       v: 1,
       revision: ctx.state.revision(),
       ...epochOf(ctx),
       asOf: new Date(now).toISOString(),
-      identity: { ...identity, ...token === void 0 ? {} : { token: tokenView(token, now) } },
+      identity: { ...identity2, ...token === void 0 ? {} : { token: tokenView(token, now) } },
       compat: { ...compat, plugin: VERSION },
       operations: operationViews(ctx.state)
     };
@@ -92723,7 +93158,7 @@ function dropSteps(flow, nums) {
 var REFERENCE = /(?:#\{|\{\{)[A-Za-z_][A-Za-z0-9_]*\}?\}/gu;
 var SCHEME2 = /^(?:bearer|basic|token|digest|apikey)\s*/iu;
 var literalOf = (value2) => value2.replace(REFERENCE, "").trim().replace(SCHEME2, "");
-var isObject5 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isObject6 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function secretInGraph(value2, path = "") {
   if (typeof value2 === "string") {
     const literal2 = literalOf(value2);
@@ -92737,7 +93172,7 @@ function secretInGraph(value2, path = "") {
     }
     return void 0;
   }
-  if (!isObject5(value2)) return void 0;
+  if (!isObject6(value2)) return void 0;
   for (const [key2, item] of Object.entries(value2)) {
     const here2 = path === "" ? key2 : `${path}.${key2}`;
     if (typeof item === "string" && isSecretField(key2) && literalOf(item) !== "") return here2;
@@ -97548,10 +97983,10 @@ async function planSlotData(ctx, args) {
   const declared = slots2.scenarios.flatMap(
     (scenario) => scenario.slots.filter((spec) => spec.slot === args.slot)
   );
-  const identity = identityOf(declared);
-  if (identity === "mixed")
+  const identity2 = identityOf(declared);
+  if (identity2 === "mixed")
     throw new ToolError("slot_mixed_identities", { params: { slot: args.slot } });
-  const fresh = identity === "fresh";
+  const fresh = identity2 === "fresh";
   const plain4 = fresh || declared.some(isPlainDataSlot);
   const remedy = dataSlotRemedy(args.slot, {
     verdicts: slots2.verdicts,
@@ -98451,7 +98886,7 @@ var SETTINGS = {
   llm: ["prompt"]
 };
 var isText = (value2, max) => typeof value2 === "string" && value2.length >= 1 && value2.length <= max;
-var isNumber = (value2) => typeof value2 === "number" && Number.isFinite(value2);
+var isNumber2 = (value2) => typeof value2 === "number" && Number.isFinite(value2);
 function checkSettings(ctx, source, given) {
   const allowed = SETTINGS[source];
   const settings = given ?? {};
@@ -98464,7 +98899,7 @@ function checkSettings(ctx, source, given) {
   const number4 = (key2) => {
     const value2 = settings[key2];
     if (value2 === void 0) return void 0;
-    if (!isNumber(value2)) refuseRule("regenerate_column_number", { key: key2 });
+    if (!isNumber2(value2)) refuseRule("regenerate_column_number", { key: key2 });
     return value2;
   };
   let sent;

@@ -1,14 +1,17 @@
 // Whether the repository's `loadcraft/openapi.json` is the project's active OpenAPI documentation in
-// LoadCraft. The comparison is the plugin's, not the model's: `same` when the two documents are equal
-// as JSON (LoadCraft keeps an OpenAPI 3.0 document as it was sent), `differs` with the operations
-// (method and path) only one of them has, `unknown` when the repository file cannot be read as an
-// OpenAPI document. Without the file, or without active documentation, there is nothing to compare.
+// LoadCraft. The comparison is the plugin's, not the model's: `same` when the repository file, in the
+// form LoadCraft stores it (`storedForm`: LoadCraft rewrites every Schema Object into its exact 3.0
+// form before it stores a document), is equal as JSON to the active document, `differs` with the
+// operations (method and path) only one of them has, `unknown` when the repository file cannot be read
+// as an OpenAPI document or its stored form cannot be known. Without the file, or without active
+// documentation, there is nothing to compare.
 
 import { LoadcraftApiError } from '../http/apiError.js';
 import { documentCommit, getStoredOpenapi } from '../api/setup.js';
 import type { ToolContext } from '../context.js';
 import { ToolError } from '../errors.js';
 import { openAllowed, readDocumentAllowed } from '../workspace/uploads.js';
+import { storedForm } from './storedForm.js';
 
 /** Where the repository keeps the documentation the `loadcraft-openapi` skill writes. */
 export const REPO_DOCS = 'loadcraft/openapi.json';
@@ -76,6 +79,11 @@ export type DocsComparison =
       readonly project: DocsSide;
       readonly onlyInRepo: DocsDiff;
       readonly onlyInProject: DocsDiff;
+    }
+  | {
+      readonly state: 'unknown';
+      /** Why the form LoadCraft stores the repository file in is not known (`storedForm`). */
+      readonly reason: string;
     };
 
 function diff(from: ReadonlySet<string>, other: ReadonlySet<string>): DocsDiff {
@@ -83,15 +91,20 @@ function diff(from: ReadonlySet<string>, other: ReadonlySet<string>): DocsDiff {
   return { count: only.length, examples: only.slice(0, EXAMPLES) };
 }
 
-/** The verdict for the repository document `repo` against the project's active document `project`. */
+/**
+ * The verdict for the repository document `repo` against the project's active document `project`.
+ * `repo` is compared in the form LoadCraft stores it in; the operations are counted on it as read.
+ */
 export function compareDocs(repo: unknown, project: unknown): DocsComparison {
+  const stored = isObject(repo) ? storedForm(repo) : ({ state: 'known', document: repo } as const);
+  if (stored.state === 'unknown') return { state: 'unknown', reason: stored.reason };
   const repoOps = operationKeys(repo);
   const projectOps = operationKeys(project);
   const sides = {
     repo: { operations: repoOps.size, commit: documentCommit(repo) },
     project: { operations: projectOps.size, commit: documentCommit(project) },
   };
-  if (sameJson(repo, project)) return { state: 'same', ...sides };
+  if (sameJson(stored.document, project)) return { state: 'same', ...sides };
   return {
     state: 'differs',
     ...sides,
@@ -102,14 +115,17 @@ export function compareDocs(repo: unknown, project: unknown): DocsComparison {
 
 /** What the status carries: the verdict, the file it read and, for the project, `info.version`. */
 export type DocsSync =
-  | (DocsComparison & {
+  | (Exclude<DocsComparison, { readonly state: 'unknown' }> & {
       readonly file: string;
       readonly project: DocsSide & { readonly version: string };
     })
   | {
       readonly state: 'unknown';
       readonly file: string;
-      /** The code of the refusal of the file, or `project_docs_unreadable`. */
+      /**
+       * The code of the refusal of the file, `project_docs_unreadable`, or why the form LoadCraft
+       * stores the file in is not known (`docs_nullable_union`, `docs_self_base`).
+       */
       readonly reason: string;
     };
 
@@ -141,6 +157,8 @@ export async function readDocsSync(
   }
   if (stored === null) return undefined;
   const verdict = compareDocs(local, stored.content);
+  if (verdict.state === 'unknown')
+    return { state: 'unknown', file: REPO_DOCS, reason: verdict.reason };
   return {
     ...verdict,
     file: REPO_DOCS,

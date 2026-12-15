@@ -28,3 +28,5 @@ cleanup:
 ---
 
 Regression of QA iteration 3: the repository held a newer `loadcraft/openapi.json` than the project's active docs in LoadCraft, the status reported the setup complete, and flows were suggested from the stale docs. The comparison is the MCP server's (`docs` of `process_get_status`); the agent only relays it.
+
+Regression found in live QA: right after the import the status said `differs` with `onlyInRepo` and `onlyInProject` both 0, the same operations and the same stamp commit. LoadCraft stores the document with its Schema Objects rewritten into their 3.0 form (`required: []` dropped, `enum: []` as `not: {}`, repeated enum members kept once, `minLength: 1.0` as `1`); the status now compares the repository file in that form, so the first step and the cleanup expect `same` again.
