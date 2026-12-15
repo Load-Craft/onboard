@@ -183,6 +183,56 @@ describe('process_get_status: the repository docs against the active docs', () =
     expect(text).toContain('POST /api/orders');
   });
 
+  it('says same when LoadCraft keeps the file rewritten into its 3.0 schema form', async () => {
+    const file = JSON.stringify(
+      document(OLD_COMMIT, {
+        '/api/orders': {
+          get: {
+            operationId: 'listOrders',
+            parameters: [
+              {
+                name: 'status',
+                in: 'query',
+                schema: { type: 'string', minLength: 1, enum: ['open', 'open'] },
+              },
+            ],
+            responses: {
+              '200': {
+                description: 'OK',
+                content: { 'application/json': { schema: { type: 'object', required: [] } } },
+              },
+            },
+          },
+        },
+      } as unknown as Methods),
+    ).replace('"minLength":1', '"minLength":1.0');
+    const stored = document(OLD_COMMIT, {
+      '/api/orders': {
+        get: {
+          operationId: 'listOrders',
+          parameters: [
+            {
+              name: 'status',
+              in: 'query',
+              schema: { type: 'string', minLength: 1, enum: ['open'] },
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'OK',
+              content: { 'application/json': { schema: { type: 'object' } } },
+            },
+          },
+        },
+      },
+    } as unknown as Methods);
+    const r = await rig(file, 'en', stored);
+    const { data } = await read(r);
+    expect(file).toContain('"minLength":1.0');
+    expect(data.docs).toMatchObject({ state: 'same', repo: { operations: 1 } });
+    expect(data.warnings?.map((warning) => warning.code)).not.toContain('docs_differ');
+  });
+
   it('tells it in Polish too', async () => {
     const r = await rig(JSON.stringify(NEWER), 'pl');
     const { text } = await read(r);
