@@ -17,8 +17,11 @@ export interface GenerateDatasetFacts {
   /** The slot of a scenario, for `kind: "slot"`. */
   readonly slot?: string;
   readonly rows: number;
-  /** The name of the new dataset; a slot's dataset is named by the backend. */
-  readonly name: string;
+  /**
+   * The name of the new dataset. Null only for a slot without a name: the backend picks it when it
+   * saves, and the result reads it from the answer.
+   */
+  readonly name: string | null;
   readonly feeder_type: 'csv' | 'tsv' | 'json';
   readonly enrich_with_llm?: boolean;
 }
@@ -53,7 +56,10 @@ export function cardViewGenerateDataset(facts: GenerateDatasetFacts, t: Translat
       }),
       ...(facts.kind === 'slot'
         ? [t(`data_generate_dataset.card.enrich.${facts.enrich_with_llm === true ? 'on' : 'off'}`)]
-        : [t('data_generate_dataset.card.name', { name: facts.name })]),
+        : []),
+      facts.name === null
+        ? t('data_generate_dataset.card.name.picked')
+        : t('data_generate_dataset.card.name', { name: facts.name }),
     ],
     cost: t('data_generate_dataset.card.cost'),
     undo: t('data_generate_dataset.card.undo'),

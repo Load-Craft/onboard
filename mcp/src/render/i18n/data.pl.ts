@@ -331,10 +331,10 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
   'data_generate_dataset.card.for.slot': 'Dla: slotu {slot} scenariusza {target}',
   'data_generate_dataset.card.rows': 'Wierszy: {rows}, typ pliku {type}',
   'data_generate_dataset.card.name': 'Nowy zbiór nazwie się {name}',
-  'data_generate_dataset.card.enrich.on':
-    'Model wzbogaca wartości; zbiór nazwie LoadCraft od slotu',
-  'data_generate_dataset.card.enrich.off':
-    'Model nie wzbogaca wartości; zbiór nazwie LoadCraft od slotu',
+  'data_generate_dataset.card.name.picked':
+    'Nazwę zbioru wybierze LoadCraft przy zapisie (wolną albo zbioru z tymi samymi kolumnami, który zrobił wcześniej); wynik ją poda',
+  'data_generate_dataset.card.enrich.on': 'Model wzbogaca wartości',
+  'data_generate_dataset.card.enrich.off': 'Model nie wzbogaca wartości',
   'data_generate_dataset.card.cost': 'około jedno generowanie przez model na zbiór',
   'data_generate_dataset.card.undo': 'data_delete usuwa nowy zbiór (też pyta użytkownika)',
   'data_generate_dataset.progress.start': 'Zaczynam generowanie zbioru',
@@ -400,10 +400,13 @@ export const dataPl: { readonly [K in keyof typeof dataEn]: Entry } = {
   'data.suggestCard.undo': 'nic nie stosuje: propozycja jest tylko czytana',
   // data_create_dataset (card)
   'data.createCard.title': 'Utworzenie zbioru {name}',
+  'data.createCard.title.picked': 'Utworzenie zbioru z wierszami slotu {slot}',
   'data.createCard.cost': 'wysyła plik, gdy źródłem jest plik',
   'data.createCard.undo': 'data_delete usuwa nowy zbiór',
+  'data.createCard.dataset.named': 'zbiór „{name}”',
+  'data.createCard.dataset.picked': 'zbiór z wierszami slotu {slot}',
   'error.data_create_changed.message':
-    'To, z czego powstałby zbiór „{name}”, zmieniło się po pokazaniu karty, więc nic nie zapisano.',
+    'To, z czego powstałby {dataset}, zmieniło się po pokazaniu karty, więc nic nie zapisano.',
   'error.data_create_changed.hint':
     'Nic nie zapisano. Wywołaj ponownie, żeby dostać kartę aktualnego stanu.',
 };

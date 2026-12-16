@@ -19,6 +19,7 @@ import {
   startedRuns,
   type FeederGenerationScript,
 } from '../../fake-backend/routes/dataGenerate.js';
+import { newFeeder } from '../../fake-backend/routes/provision.js';
 import type { Fake } from '../../fake-backend/server.js';
 import {
   SHOP_COLLECTIONS,
@@ -153,7 +154,10 @@ describe('data_generate_dataset: the card', () => {
     expect(scenario.text).toContain('The new dataset is named AI data for zakupy');
     const slot = await r.call(TOOL, SLOT_ARGS);
     expect(slot.text).toContain('for the slot search_phrases of the scenario zakupy');
-    expect(slot.text).toContain('named by LoadCraft after the slot');
+    expect(slot.text).toContain('LoadCraft picks the name of the dataset when it saves');
+    expect(slot.text).not.toContain('search_phrases data');
+    const named = await r.call(TOOL, { ...SLOT_ARGS, name: 'Search terms' });
+    expect(named.text).toContain('The new dataset is named Search terms');
     expect(writesOf(r, PROJECT)).toEqual([]);
     expect(who.asked).toEqual([]);
     expect(feeders(r)).toHaveLength(
@@ -180,7 +184,6 @@ describe('data_generate_dataset: the card', () => {
     for (const args of [
       { flow_id: FLOW, scenario_id: SCENARIO },
       { flow_id: FLOW, slot: 'search_phrases' },
-      { scenario_id: SCENARIO, slot: 'search_phrases', name: 'x' },
       { max_wait_s: 10, flow_id: FLOW },
       { flow_id: FLOW, confirm: true },
       { flow_id: FLOW, rows: 0 },
@@ -359,6 +362,53 @@ describe('data_generate_dataset: a scenario and a slot (one request)', () => {
     expect(posts(r, '/generate-feeder')).toHaveLength(2);
     const body = r.fake.calls.find((call) => call.path.endsWith('/generate-feeder'))?.body;
     expect(body).toMatchObject({ row_count: 25, enrich_with_llm: true });
+  });
+
+  it('a slot without a name sends none; the name LoadCraft picks is the answer’s', async () => {
+    const r = await rig({
+      edit: (fake) => {
+        // Another scenario's rows hold the plain name with other columns.
+        fake.store
+          .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
+          .insert(
+            newFeeder('feeder-other-columns', { name: 'search_phrases data', columns: ['sku'] }),
+          );
+      },
+    });
+    const result = await go(r, SLOT_ARGS);
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain('Generated the dataset search_phrases data (zakupy): 25 rows');
+    const body = r.fake.calls.find((call) => call.path.endsWith('/generate-feeder'))?.body;
+    expect(body).not.toHaveProperty('name');
+    const again = await go(r, SLOT_ARGS);
+    expect(again.text).toContain('Refreshed the dataset search_phrases data (zakupy) of the slot');
+  });
+
+  it('a slot with a name sends it, and the dataset is saved under it', async () => {
+    const r = await rig();
+    const result = await go(r, { ...SLOT_ARGS, name: 'Search terms' });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.text).toContain('Generated the dataset Search terms: 25 rows');
+    const body = r.fake.calls.find((call) => call.path.endsWith('/generate-feeder'))?.body;
+    expect(body).toMatchObject({ name: 'Search terms', row_count: 25 });
+    expect(feeders(r).some((feeder) => feeder.name === 'Search terms')).toBe(true);
+  });
+
+  it('a name whose dataset holds other columns: the error names both column sets and asks for another name', async () => {
+    const r = await rig({
+      edit: (fake) => {
+        fake.store
+          .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
+          .insert(newFeeder('feeder-orders', { name: 'orders', columns: ['order_id', 'sku'] }));
+      },
+    });
+    const result = await go(r, { ...SLOT_ARGS, name: 'orders' });
+    expect(result.text).toMatch(/^\[slot_dataset_name_conflict\] /u);
+    expect(result.text).toContain('a dataset "orders" with other columns (order_id, sku)');
+    expect(result.text).toContain('the rows of slot search_phrases (q)');
+    expect(result.text).toContain('another name (the name argument');
+    expect(result.text).not.toContain('_edit_');
+    expect(saved(r).ids.dataset_ids).toEqual([]);
   });
 
   it('a slot the backend refuses to invent (accounts) is the error of the backend, nothing saved', async () => {

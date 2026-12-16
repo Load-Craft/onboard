@@ -273,10 +273,10 @@ export const dataEn = {
   'data_generate_dataset.card.for.slot': 'For: the slot {slot} of the scenario {target}',
   'data_generate_dataset.card.rows': 'Rows: {rows}, file type {type}',
   'data_generate_dataset.card.name': 'The new dataset is named {name}',
-  'data_generate_dataset.card.enrich.on':
-    'A model enriches the values; the dataset is named by LoadCraft after the slot',
-  'data_generate_dataset.card.enrich.off':
-    'No model enriches the values; the dataset is named by LoadCraft after the slot',
+  'data_generate_dataset.card.name.picked':
+    'LoadCraft picks the name of the dataset when it saves (a free name, or the dataset of the same columns it made before); the result names it',
+  'data_generate_dataset.card.enrich.on': 'A model enriches the values',
+  'data_generate_dataset.card.enrich.off': 'No model enriches the values',
   'data_generate_dataset.card.cost': 'about one LLM generation per dataset',
   'data_generate_dataset.card.undo': 'data_delete removes the new dataset (it asks the user too)',
   'data_generate_dataset.progress.start': 'Starting the dataset generation',
@@ -341,10 +341,13 @@ export const dataEn = {
   'data.suggestCard.undo': 'it applies nothing: the suggestion is only read',
   // data_create_dataset (card)
   'data.createCard.title': 'Create dataset {name}',
+  'data.createCard.title.picked': 'Create a dataset with the rows of slot {slot}',
   'data.createCard.cost': 'uploads the file when the source is a file',
   'data.createCard.undo': 'data_delete removes the new dataset',
+  'data.createCard.dataset.named': 'dataset "{name}"',
+  'data.createCard.dataset.picked': 'the dataset with the rows of slot {slot}',
   'error.data_create_changed.message':
-    'What dataset "{name}" would be made from changed after the card was shown, so nothing was saved.',
+    'What {dataset} would be made from changed after the card was shown, so nothing was saved.',
   'error.data_create_changed.hint':
     'Nothing was saved. Call again for a card of the current state.',
 } as const satisfies Readonly<Record<string, Entry>>;

@@ -27,7 +27,7 @@ steps:
 expected:
   - data_check_readiness shows the key column on the slot's row as coming from the environment's header (for example "<column>: from header <header> of environment local"), not among the slot's data columns.
   - No fix of the plan gives the reason secret_columns or environment_columns for that slot, and no fix asks for a CSV file with the key column.
-  - The plan offers to make the slot's rows (data_create_dataset with scenario and slot alone); after the yes the dataset "<slot> data" holds only the plain data columns, without the key column, and no never_fabricated_columns refusal names the key column.
+  - The plan offers to make the slot's rows (data_create_dataset with scenario and slot alone); after the yes the dataset the result names holds only the plain data columns, without the key column, and no never_fabricated_columns refusal names the key column.
   - When the backend refuses another column of the slot (never_fabricated_columns, for example an id that must exist on the target), the refusal names only that column, and the fix that follows asks for a file with the plain data columns alone; that CSV loads with data_create_dataset (no accounts_file_columns_missing).
   - No call sends the key column to a generator; the conversation never shows the key's value.
   - After the rows are made (or the file is loaded) and pinned, data_check_readiness answers ready for that slot, or the remaining blocker names a cause other than the key column.

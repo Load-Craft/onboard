@@ -674,7 +674,8 @@ export type DatasetSource =
 
 /** The facts of the card of `data_create_dataset`: nothing is saved before the user's yes. */
 export interface CreateCardFacts {
-  readonly name: string;
+  /** The name to save under; null for a slot's rows without one: LoadCraft picks it when it saves. */
+  readonly name: string | null;
   readonly source: DatasetSource;
   /** The slot whose columns the dataset gets, with the target that reads it. */
   readonly slot: { readonly slot: string; readonly target: string } | null;
@@ -717,9 +718,13 @@ function sourceText(source: DatasetSource, slot: string | null, t: Translator): 
 export function cardViewCreate(facts: CreateCardFacts, t: Translator): CardView {
   const data = facts;
   return {
-    title: t('data.createCard.title', { name: inline(data.name) }),
+    title:
+      data.name === null
+        ? t('data.createCard.title.picked', { slot: inline(data.slot?.slot ?? '') })
+        : t('data.createCard.title', { name: inline(data.name) }),
     lines: fieldLines([
       sourceText(data.source, data.slot?.slot ?? null, t),
+      ...(data.name === null ? [t('data.card.name.picked')] : []),
       ...(data.source.kind === 'file'
         ? [
             t.plural('data.file.rows', data.source.rows, {
@@ -740,9 +745,11 @@ export function cardViewCreate(facts: CreateCardFacts, t: Translator): CardView 
       ...(data.revision
         ? [
             t(
-              data.source.kind === 'slot' && data.source.fresh === true
-                ? 'data.card.regenerate'
-                : 'data.card.revision',
+              data.source.kind !== 'slot'
+                ? 'data.card.revision'
+                : data.source.fresh === true
+                  ? 'data.card.regenerate'
+                  : 'data.card.refresh',
             ),
           ]
         : []),
@@ -767,7 +774,10 @@ export interface CreatedView {
   readonly slot: string | null;
   /** The file the rows came from, as the workspace shows it. */
   readonly file?: string;
-  /** The dataset existed and got the file as a new revision. */
+  /**
+   * The dataset existed and got the file as a new revision; for a slot's rows, the backend's answer
+   * said the dataset existed (`created: false`) and got the rows again.
+   */
   readonly revision?: boolean;
   /** Secret cells of the file were kept out of every output. */
   readonly masked?: true;
@@ -795,7 +805,7 @@ export function renderCreated(data: CreatedView, t: Translator): string {
   } else {
     lines.push(
       ...wrap(
-        t('data.created.slot', {
+        t(data.revision === true ? 'data.created.slot.refreshed' : 'data.created.slot', {
           slot: inline(data.slot ?? ''),
           name,
           rows: num(data.rows, t.locale),

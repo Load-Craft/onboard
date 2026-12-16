@@ -1272,37 +1272,69 @@ const RULE_ROWS_MAX = 20_000;
 const ruleRows = (rows: number | null): number =>
   Math.min(RULE_ROWS_MAX, Math.max(1, Math.round(rows ?? RULE_ROWS_DEFAULT)));
 
+/** What the generation of a slot's rows saved: the dataset, and whether it is a new one. */
+export interface SavedSlotDataset extends SavedDataset {
+  /** False when a dataset of that name (same columns) existed and got the rows, or a copy of them. */
+  readonly created: boolean;
+}
+
+const savedSlotDataset = reads<
+  ResponseOf<
+    '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slots/{slot}/generate-feeder',
+    'post'
+  >
+>()(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    record_count: nullable(z.number()),
+    created: z.boolean(),
+  }),
+);
+
 /**
  * Rows for the columns of one scenario's slot (`POST …/scenarios/{id}/slots/{slot}/generate-feeder`),
- * saved by the backend as the dataset `<slot> data` with the file `<slot>.csv`; a repeat refreshes
- * that dataset. `enrich_with_llm` is always false: the plugin never asks the backend's model for
- * column rules. `environmentId`: the environment the dataset is for; the backend then leaves out
- * the columns it supplies (the pre-flight's `environment_columns`, backend #2719). The route writes a
- * dataset and sends no request to the target system. The content the backend answers with is
- * dropped here.
+ * saved by the backend with the file `<slot>.csv`. `name`: the name to save the dataset under, as
+ * given; without it the backend picks the name itself (the first of the names it documents that is
+ * free or holds the same columns), so the name saved is the answer's, never a guess. A repeat
+ * refreshes that dataset; a dataset of the name with other columns is a 409. `enrich_with_llm` is
+ * always false: the plugin never asks the backend's model for column rules. `environmentId`: the
+ * environment the dataset is for; the backend then leaves out the columns it supplies (the
+ * pre-flight's `environment_columns`). The route writes a dataset and sends no request to the
+ * target system. The content the backend answers with is dropped here.
  */
 export async function generateSlotData(
   api: SecretApiContext,
   projectId: string,
   scenarioId: string,
   slot: string,
-  rows: number | null,
-  environmentId?: string,
-): Promise<SavedDataset> {
+  options: {
+    readonly rows: number | null;
+    readonly name?: string;
+    readonly environmentId?: string;
+  },
+): Promise<SavedSlotDataset> {
   const data = await callOperation(
     api.services.http,
     'generate_slot_feeder_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots__slot__generate_feeder_post',
     {
       path: { project_id: projectId, scenario_id: scenarioId, slot },
       body: {
-        row_count: ruleRows(rows),
+        row_count: ruleRows(options.rows),
         enrich_with_llm: false,
-        ...(environmentId === undefined ? {} : { environment_id: environmentId }),
+        ...(options.name === undefined ? {} : { name: options.name }),
+        ...(options.environmentId === undefined ? {} : { environment_id: options.environmentId }),
       },
     },
     { signal: api.signal, secrets: api.secrets },
   );
-  return savedOf(data);
+  const dataset = savedSlotDataset.parse(data);
+  return {
+    id: dataset.id,
+    name: dataset.name,
+    rows: dataset.record_count,
+    created: dataset.created,
+  };
 }
 
 /** A dataset made from per-column rules, without a model (`POST …/feeders/generate-from-rules`). */

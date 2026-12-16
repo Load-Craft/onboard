@@ -183,6 +183,48 @@ export interface RecordedSlotGeneration {
   enrich_with_llm: boolean;
   /** The environment the call named, when it named one. */
   environment_id?: string;
+  /** The name the call gave the dataset, when it gave one. */
+  name?: string;
+}
+
+/** Whether a dataset's columns are another set than `columns` (none read is no conflict). */
+function otherColumns(held: readonly string[], columns: readonly string[]): boolean {
+  if (held.length === 0) return false;
+  const set = new Set(held);
+  return set.size !== new Set(columns).size || columns.some((column) => !set.has(column));
+}
+
+/**
+ * The backend's naming of a slot's dataset: the body's name as given (trimmed); else the first of
+ * `<slot> data`, `<slot> data (<scenario name>)` (whitespace collapsed, at most 120 characters) and
+ * `<slot> data (<scenario name>, <first 8 characters of the id>)` that is free or holds the same
+ * column set, else the last. Deterministic: the same scenario gets the same dataset again.
+ */
+function slotDatasetName(
+  feeders: readonly ShopFeeder[],
+  slot: string,
+  scenario: Pick<ShopScenario, 'id' | 'name'>,
+  columns: readonly string[],
+  asked: string | undefined,
+): { name: string; existing: ShopFeeder | undefined } {
+  const find = (name: string) => feeders.find((feeder) => feeder.name === name);
+  if (asked !== undefined && asked.trim() !== '') {
+    const name = asked.trim();
+    return { name, existing: find(name) };
+  }
+  const base = `${slot} data`;
+  const label = scenario.name.split(/\s+/u).filter(Boolean).join(' ').slice(0, 120);
+  const short = scenario.id.slice(0, 8);
+  const candidates = [base];
+  if (label !== '') candidates.push(`${base} (${label})`);
+  if (short !== '')
+    candidates.push(label === '' ? `${base} (${short})` : `${base} (${label}, ${short})`);
+  let last: ShopFeeder | undefined;
+  for (const name of candidates) {
+    last = find(name);
+    if (last === undefined || !otherColumns(last.columns, columns)) return { name, existing: last };
+  }
+  return { name: candidates[candidates.length - 1] ?? base, existing: last };
 }
 
 const SECRET_NAME = /pass(word|wd)?|pwd|secret|token|api_?key|otp|cvv|pin\b/iu;
@@ -528,9 +570,11 @@ export function registerProvisionRoutes(fake: Fake): void {
     },
   );
 
-  // `generate_slot_feeder` (the backend's route): rows for the
-  // columns of one scenario's slot, saved as `<slot> data` with the file `<slot>.csv`; a repeat for
-  // the same slot refreshes that dataset. It writes a dataset and sends nothing to the target.
+  // `generate_slot_feeder` (the backend's route): rows for the columns of one scenario's slot, with
+  // the file `<slot>.csv`, saved under the body's `name` as given, else under the first of
+  // `<slot> data`, `<slot> data (<scenario name>)`, `<slot> data (<scenario name>, <id prefix>)` that
+  // is free or holds the same column set; a repeat refreshes that dataset, a dataset of the name with
+  // other columns is a 409. It writes a dataset and sends nothing to the target.
   fake.route(
     'POST',
     '/api/v1/projects/{project_id}/gatling/scenarios/{scenario_id}/slots/{slot}/generate-feeder',
@@ -554,6 +598,7 @@ export function registerProvisionRoutes(fake: Fake): void {
         row_count?: number;
         enrich_with_llm?: boolean;
         environment_id?: string;
+        name?: string;
       };
       // Told the environment, the backend leaves out the columns it supplies (backend #2719): they
       // are neither generated nor refused; every column supplied is a 400.
@@ -580,6 +625,15 @@ export function registerProvisionRoutes(fake: Fake): void {
           },
         });
       }
+      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+      const { name, existing } = slotDatasetName(feeders.list(), key, scenario, columns, body.name);
+      if (existing !== undefined && otherColumns(existing.columns, columns)) {
+        throw new FakeHttpError(409, {
+          detail:
+            `Feeder '${name}' already exists with columns [${existing.columns.join(', ')}] but this ` +
+            `generation attempted to save it with different columns [${columns.join(', ')}].`,
+        });
+      }
       const rows = body.row_count ?? 100;
       const generations = store.collection<RecordedSlotGeneration>(SLOT_GENERATIONS);
       generations.insert({
@@ -589,9 +643,8 @@ export function registerProvisionRoutes(fake: Fake): void {
         row_count: rows,
         enrich_with_llm: body.enrich_with_llm ?? false,
         ...(body.environment_id === undefined ? {} : { environment_id: body.environment_id }),
+        ...(body.name === undefined ? {} : { name: body.name }),
       });
-      const feeders = store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
-      const name = `${key} data`;
       const fields: Partial<ShopFeeder> = {
         name,
         file_name: `${key}.csv`,
@@ -602,7 +655,6 @@ export function registerProvisionRoutes(fake: Fake): void {
         consumption: 'shared',
         provenance: 'auto',
       };
-      const existing = feeders.list().find((feeder) => feeder.name === name);
       const saved =
         existing === undefined
           ? feeders.insert(newFeeder(`slot-feeder-${String(generations.list().length)}`, fields))

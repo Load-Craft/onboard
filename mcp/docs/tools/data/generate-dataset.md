@@ -10,16 +10,17 @@ for a flow, on the block of a long operation (`docs/long-operation.md`).
 - `flow_id?`, `scenario_id?`: 1–200 characters, an id or a name; the target. Exactly one of them; neither: the only flow of the workspace
   (`ids.flow_ids`), else the only scenario (`ids.scenario_ids`), else `missing_argument`.
 - `slot?`: 1–100 characters, one data slot of the scenario; only with `scenario_id` (a flow cannot have one).
-- `rows`: 1–100000, default 100. `name?`: 1–200, the new dataset's name (default `AI data for <target>`); not for a slot. `feeder_type`: `csv`
-  (default), `tsv` or `json`. `enrich_with_llm`: default true, used for a slot only.
+- `rows`: 1–100000, default 100. `name?`: 1–200, the new dataset's name (default `AI data for <target>`; for a slot none is sent and
+  LoadCraft picks a free name, or that of the dataset of the same columns it made before). `feeder_type`: `csv` (default), `tsv` or `json`.
+  `enrich_with_llm`: default true, used for a slot only.
 
-Refused as `invalid_arguments` before any request: `flow_id` with `scenario_id`; `slot` with `flow_id`; `slot` with `name`. No `max_wait_s`, no `confirm`.
+Refused as `invalid_arguments` before any request: `flow_id` with `scenario_id`; `slot` with `flow_id`. No `max_wait_s`, no `confirm`.
 
 ## The card
 
 Call 1 resolves the target (a flow or a scenario of the project by id or name; `not_found` before any question) and makes the card: the title names the
 target (`Generate a dataset with AI for the flow {target}` / `…scenario…` / `…slot {slot} of the scenario…`), the rows and the file type, the name of the
-new dataset (a slot's is named by LoadCraft after the slot), the cost `about one LLM generation per dataset`, and the undo (`data_delete`). Nothing is
+new dataset (a slot's without `name`: LoadCraft picks it when it saves, the result names it), the cost `about one LLM generation per dataset`, and the undo (`data_delete`). Nothing is
 sent. The repeat with the same arguments asks the person; only the yes sends the request, once.
 
 ## Operations
@@ -28,7 +29,11 @@ sent. The repeat with the same arguments asks the person; only the yes sends the
 | -------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
 | flow     | `POST …/gatling/feeders/generate-async` `{name, feeder_type, record_count, override_record_count: true, flow_id}` → `{run_id}` | a run, followed on a channel |
 | scenario | `POST …/gatling/feeders/generate-from-scenario` `{scenario_id, name, output_type, row_count}`                                  | the dataset, at once         |
-| slot     | `POST …/gatling/scenarios/{id}/slots/{slot}/generate-feeder` `{row_count, enrich_with_llm}`                                    | the dataset, at once         |
+| slot     | `POST …/gatling/scenarios/{id}/slots/{slot}/generate-feeder` `{row_count, enrich_with_llm, name?}`                             | the dataset, at once         |
+
+A slot's dataset is the one the answer names (`name`, `id`, `created`), never a guessed name. A 409 of that route (a dataset of the name with other
+columns) is answered after a read of the datasets and of the scenario's slot: `slot_dataset_name_conflict` names the dataset, its columns and the slot's,
+`slot_dataset_names_taken` (no name given) the datasets holding the names LoadCraft would pick; the way on is another `name`.
 
 The synchronous `POST …/gatling/feeders/generate` is not used: a run lost together with its channel would leave a second dataset behind it. The list of
 datasets (`GET …/gatling/feeders`) is read only to find the result of a run.
