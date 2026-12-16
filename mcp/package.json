@@ -11,7 +11,7 @@
   "scripts": {
     "lint": "node scripts/parallel.mjs \"eslint .\" \"cd ../mod && eslint .\" \"prettier --check .\" \"prettier --check --config .prettierrc.json ../mod/src ../mod/test ../mod/tests ../mod/scripts ../mod/types ../mod/eslint.config.js\" \"madge --circular --extensions ts src ../mod/src\"",
     "typecheck": "node scripts/parallel.mjs \"tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc-mcp.tsbuildinfo\" \"tsc --noEmit -p ../mod --incremental --tsBuildInfoFile node_modules/.cache/tsc-mod.tsbuildinfo\"",
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
     "update:shared": "UPDATE_SHARED=1 vitest run test/sharedLists.test.ts",
     "test:related": "vitest related --run --passWithNoTests=false",
     "test:skills": "vitest run --config ../validators/vitest.config.mts",
