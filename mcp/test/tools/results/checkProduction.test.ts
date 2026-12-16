@@ -14,6 +14,7 @@ import {
   type ThinkTimeBody,
 } from '../../fake-backend/routes/results.js';
 import { BACKEND_CANARY } from '../../helpers/canary.js';
+import { settleClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
 import {
@@ -110,20 +111,20 @@ describe('results_check_production', () => {
       { error: { status: 401, detail: 'Invalid token' } },
     ]) {
       const r = await rig(OVERLAY_FULL, think);
-      const result = await r.call(TOOL, { run_id: RUN_HANDLE });
+      // A 503 is retried by the client after pauses on the test clock (250 ms, then 1 s): the clock
+      // is moved so the retries run and the call ends as it does in production, with the 503.
+      const result = await settleClock(r, r.call(TOOL, { run_id: RUN_HANDLE }));
       expect(result.isError, result.text).toBe(false);
       expect(result.text.split('\n')).toContain(
         'think time: not read (the backend did not answer)',
       );
       expect(verdict(r)).toMatchObject({ ok: null });
+      // one read of the overlay, then the verdict: three attempts for a 503, one for the others
+      expect(reads(r)).toHaveLength(think.error.status === 503 ? 4 : 2);
       const data = dataOf<ProductionData>(
-        await r.call(TOOL, { run_id: RUN_HANDLE, format: 'data' }),
+        await settleClock(r, r.call(TOOL, { run_id: RUN_HANDLE, format: 'data' })),
       );
-      // a 503 is retried by the client and, under the test clock, ends as a time-out (status 0)
-      expect(data.think).toEqual({
-        state: 'unavailable',
-        status: think.error.status === 503 ? 0 : think.error.status,
-      });
+      expect(data.think).toEqual({ state: 'unavailable', status: think.error.status });
     }
   });
 
@@ -144,9 +145,16 @@ describe('results_check_production', () => {
     const r = await rig(OVERLAY_FULL, {
       error: { status: 503, detail: `Failed to query think time password=${BACKEND_CANARY}` },
     });
-    const result = await r.call(TOOL, { run_id: RUN_HANDLE });
+    // The retries of the 503 run on the test clock, so the client reads the error answer with its
+    // text (a time-out would never have seen it).
+    const result = await settleClock(r, r.call(TOOL, { run_id: RUN_HANDLE }));
     expect(result.isError, result.text).toBe(false);
     expect(result.text).not.toContain('Failed to query');
+    const data = dataOf<ProductionData>(
+      await settleClock(r, r.call(TOOL, { run_id: RUN_HANDLE, format: 'data' })),
+    );
+    expect(data.think).toEqual({ state: 'unavailable', status: 503 });
+    expect(JSON.stringify(data)).not.toContain('Failed to query');
   });
 
   it('a run that did not replay production traffic is not_a_production_run: no verdict read, no state written', async () => {
