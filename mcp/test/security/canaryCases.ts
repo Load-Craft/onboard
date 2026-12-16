@@ -634,6 +634,17 @@ async function moduleCases(): Promise<Case[]> {
 
 export const CASES: readonly Case[] = [...OWN_CASES, ...(await moduleCases())];
 
+/**
+ * Part `k` of `of` of the cases, for a suite split over several files that run side by side: case
+ * `i` goes to part `i % of`, so every case lands in exactly one part.
+ */
+export function shard(k: number, of: number): readonly Case[] {
+  if (!Number.isInteger(k) || !Number.isInteger(of) || k < 0 || k >= of) {
+    throw new Error(`no part ${String(k)} of ${String(of)}`);
+  }
+  return CASES.filter((_, at) => at % of === k);
+}
+
 function registerAllExceptTaken(fake: Fake): void {
   const original = fake.route.bind(fake) as (...args: unknown[]) => void;
   const holder = fake as { route: unknown };
