@@ -36316,10 +36316,13 @@ var en = {
   "data.card.rows": "Rows: {rows}",
   "data.card.revision": "The dataset exists: the file becomes its new revision. If more than one scenario or composition uses the dataset, LoadCraft keeps it as it is and saves the file as a copy named <dataset name>_edit_<time>; the result names the pin to move to the copy.",
   "data.card.regenerate": "The dataset exists: its rows are made again, with new values (a new count of used values).",
+  "data.card.refresh": "The dataset exists with the same columns: its rows are made again. If someone edited it by hand, LoadCraft keeps it as it is and saves the rows as a copy; the result names the dataset saved.",
+  "data.card.name.picked": "Name: LoadCraft picks it when it saves (a free name, or the dataset of the same columns it made before); the result names it",
   "data.card.cost.fresh": "Cost: LoadCraft may use its model and the project's daily dataset budget for the rows; nothing is sent to the target \xB7 new identities for sign-up, each used once: after a run that reached the target, make them again",
   "data.card.cost.slot": "Cost: LoadCraft may use its model for the rows and the project's budget for datasets",
   "data.created.rules": 'dataset "{name}" made from rules \xB7 rows: {rows}',
   "data.created.slot": 'slot {slot}: dataset "{name}" made from its columns \xB7 rows: {rows}',
+  "data.created.slot.refreshed": 'slot {slot}: dataset "{name}" (it existed) made again from its columns \xB7 rows: {rows}',
   "data.bindings.title": {
     one: "picks of {target} \xB7 {count} slot",
     other: "picks of {target} \xB7 {count} slots"
@@ -36380,6 +36383,10 @@ var en = {
   "error.fresh_slot_refused.no_source": "no scenario of the target declares all its columns",
   "error.fresh_slot_file.message": "Slot {slot} holds new identities for sign-up, and LoadCraft never reads a file for it: a file counts as accounts that already exist, and every user after the first would be refused.",
   "error.fresh_slot_file.hint": "Nothing was read or sent. Make its rows with data_create_dataset with scenario and slot alone; when LoadCraft cannot, data_check_readiness names the way on.",
+  "error.slot_dataset_name_conflict.message": 'The project already has a dataset "{name}" with other columns ({existing}) than the rows of slot {slot} ({columns}), so nothing was saved.',
+  "error.slot_dataset_name_conflict.hint": "The slot was not refused. Repeat the call with another name (the name argument: a new one, or that of a dataset with the columns {columns}) after telling the user.",
+  "error.slot_dataset_names_taken.message": "LoadCraft found no free name for the rows of slot {slot}: the datasets it would use hold other columns than {columns}: {datasets}. Nothing was saved.",
+  "error.slot_dataset_names_taken.hint": "The slot was not refused. Repeat the call with a name for the dataset (the name argument) after telling the user.",
   "error.slot_data_refused.message": "LoadCraft refused to make the rows of slot {slot}: {detail}",
   "error.slot_data_refused.hint": "Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.",
   "error.slot_data_environment_unavailable.message": "LoadCraft cannot make the rows of slot {slot} for environment {environment}, whose header supplies some of its columns: {detail}",
@@ -36459,7 +36466,6 @@ var en = {
   "error.invalid_arguments.hint": "Change the arguments and call again; nothing was sent.",
   "error.invalid_arguments.rule.generate_one_target": "give flow_id or scenario_id, not both",
   "error.invalid_arguments.rule.generate_slot_needs_scenario": "slot is a slot of a scenario: pass scenario_id with it, not flow_id",
-  "error.invalid_arguments.rule.generate_slot_name": "the dataset of a slot is named by LoadCraft after the slot: leave name out",
   "error.invalid_arguments.rule.update_without_fields": "send the new name, the new description, or both",
   "error.invalid_arguments.rule.apimap_one_of": "pass prefixes (paths separated by commas) or detected: true, not both and not neither",
   "error.invalid_arguments.rule.apimap_prefix_limits": "at most 64 prefixes, each at most 512 characters, and none of them empty",
@@ -37866,10 +37872,13 @@ var pl = {
   "data.card.rows": "Wierszy: {rows}",
   "data.card.revision": "Zbi\xF3r istnieje: plik b\u0119dzie jego now\u0105 rewizj\u0105. Je\u015Bli korzysta z niego wi\u0119cej ni\u017C jeden scenariusz lub kompozycja, LoadCraft zostawia go bez zmian i zapisuje plik jako kopi\u0119 o nazwie <nazwa zbioru>_edit_<czas>; wynik wska\u017Ce przypi\u0119cie do przeniesienia na kopi\u0119.",
   "data.card.regenerate": "Zbi\xF3r istnieje: jego wiersze powstan\u0105 od nowa, z nowymi warto\u015Bciami (nowy rachunek zu\u017Cycia).",
+  "data.card.refresh": "Zbi\xF3r istnieje z tymi samymi kolumnami: jego wiersze powstan\u0105 od nowa. Je\u015Bli kto\u015B edytowa\u0142 go r\u0119cznie, LoadCraft zostawia go bez zmian i zapisuje wiersze jako kopi\u0119; wynik poda zapisany zbi\xF3r.",
+  "data.card.name.picked": "Nazwa: wybierze j\u0105 LoadCraft przy zapisie (woln\u0105 albo zbioru z tymi samymi kolumnami, kt\xF3ry zrobi\u0142 wcze\u015Bniej); wynik j\u0105 poda",
   "data.card.cost.fresh": "Koszt: LoadCraft mo\u017Ce u\u017Cy\u0107 swojego modelu i dziennego bud\u017Cetu projektu na zbiory danych; nic nie idzie do celu \xB7 nowe to\u017Csamo\u015Bci do rejestracji, ka\u017Cda u\u017Cyta raz: po biegu, kt\xF3ry dotar\u0142 do celu, zr\xF3b je od nowa",
   "data.card.cost.slot": "Koszt: LoadCraft mo\u017Ce u\u017Cy\u0107 swojego modelu do wierszy i bud\u017Cetu projektu na zbiory danych",
   "data.created.rules": "zbi\xF3r \u201E{name}\u201D z regu\u0142 \xB7 wierszy: {rows}",
   "data.created.slot": "slot {slot}: zbi\xF3r \u201E{name}\u201D z jego kolumn \xB7 wierszy: {rows}",
+  "data.created.slot.refreshed": "slot {slot}: zbi\xF3r \u201E{name}\u201D (istnia\u0142) zrobiony od nowa z jego kolumn \xB7 wierszy: {rows}",
   "data.bindings.title": {
     one: "powi\u0105zania {target} \xB7 {count} slot",
     few: "powi\u0105zania {target} \xB7 {count} sloty",
@@ -37932,6 +37941,10 @@ var pl = {
   "error.fresh_slot_refused.no_source": "\u017Caden scenariusz celu nie deklaruje wszystkich jego kolumn",
   "error.fresh_slot_file.message": "Slot {slot} trzyma nowe to\u017Csamo\u015Bci do rejestracji, a LoadCraft nigdy nie czyta dla niego pliku: plik liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105, i ka\u017Cdy u\u017Cytkownik po pierwszym zosta\u0142by odrzucony.",
   "error.fresh_slot_file.hint": "Nic nie zosta\u0142o przeczytane ani wys\u0142ane. Zr\xF3b jego wiersze przez data_create_dataset z samym scenario i slot; gdy LoadCraft nie umie, data_check_readiness poda dalsz\u0105 drog\u0119.",
+  "error.slot_dataset_name_conflict.message": "Projekt ma ju\u017C zbi\xF3r \u201E{name}\u201D z innymi kolumnami ({existing}) ni\u017C wiersze slotu {slot} ({columns}), wi\u0119c nic nie zapisano.",
+  "error.slot_dataset_name_conflict.hint": "Slot nie zosta\u0142 odrzucony. Powt\xF3rz wywo\u0142anie z inn\u0105 nazw\u0105 (argument name: now\u0105 albo zbioru z kolumnami {columns}) po poinformowaniu u\u017Cytkownika.",
+  "error.slot_dataset_names_taken.message": "LoadCraft nie znalaz\u0142 wolnej nazwy dla wierszy slotu {slot}: zbiory, kt\xF3rych by u\u017Cy\u0142, maj\u0105 inne kolumny ni\u017C {columns}: {datasets}. Nic nie zapisano.",
+  "error.slot_dataset_names_taken.hint": "Slot nie zosta\u0142 odrzucony. Powt\xF3rz wywo\u0142anie z nazw\u0105 zbioru (argument name) po poinformowaniu u\u017Cytkownika.",
   "error.slot_data_refused.message": "LoadCraft odm\xF3wi\u0142 zrobienia wierszy slotu {slot}: {detail}",
   "error.slot_data_refused.hint": "Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narz\u0119dzia danych nie zaproponuj\u0105 ju\u017C generowania dla tego slotu.",
   "error.slot_data_environment_unavailable.message": "LoadCraft nie mo\u017Ce zrobi\u0107 wierszy slotu {slot} dla \u015Brodowiska {environment}, kt\xF3rego nag\u0142\xF3wek daje cz\u0119\u015B\u0107 jego kolumn: {detail}",
@@ -38011,7 +38024,6 @@ var pl = {
   "error.invalid_arguments.hint": "Zmie\u0144 argumenty i wywo\u0142aj ponownie; nic nie zosta\u0142o wys\u0142ane.",
   "error.invalid_arguments.rule.generate_one_target": "podaj flow_id albo scenario_id, nie oba",
   "error.invalid_arguments.rule.generate_slot_needs_scenario": "slot to slot scenariusza: podaj z nim scenario_id, nie flow_id",
-  "error.invalid_arguments.rule.generate_slot_name": "zbi\xF3r slotu nazywa LoadCraft od slotu: pomi\u0144 name",
   "error.invalid_arguments.rule.update_without_fields": "podaj now\u0105 nazw\u0119, nowy opis albo oba",
   "error.invalid_arguments.rule.apimap_one_of": "podaj prefixes (\u015Bcie\u017Cki oddzielone przecinkami) albo detected: true, nie oba i nie \u017Cadne",
   "error.invalid_arguments.rule.apimap_prefix_limits": "najwy\u017Cej 64 prefiksy, ka\u017Cdy najwy\u017Cej 512 znak\xF3w i \u017Caden pusty",
@@ -41358,8 +41370,9 @@ var dataEn = {
   "data_generate_dataset.card.for.slot": "For: the slot {slot} of the scenario {target}",
   "data_generate_dataset.card.rows": "Rows: {rows}, file type {type}",
   "data_generate_dataset.card.name": "The new dataset is named {name}",
-  "data_generate_dataset.card.enrich.on": "A model enriches the values; the dataset is named by LoadCraft after the slot",
-  "data_generate_dataset.card.enrich.off": "No model enriches the values; the dataset is named by LoadCraft after the slot",
+  "data_generate_dataset.card.name.picked": "LoadCraft picks the name of the dataset when it saves (a free name, or the dataset of the same columns it made before); the result names it",
+  "data_generate_dataset.card.enrich.on": "A model enriches the values",
+  "data_generate_dataset.card.enrich.off": "No model enriches the values",
   "data_generate_dataset.card.cost": "about one LLM generation per dataset",
   "data_generate_dataset.card.undo": "data_delete removes the new dataset (it asks the user too)",
   "data_generate_dataset.progress.start": "Starting the dataset generation",
@@ -41408,9 +41421,12 @@ var dataEn = {
   "data.suggestCard.undo": "it applies nothing: the suggestion is only read",
   // data_create_dataset (card)
   "data.createCard.title": "Create dataset {name}",
+  "data.createCard.title.picked": "Create a dataset with the rows of slot {slot}",
   "data.createCard.cost": "uploads the file when the source is a file",
   "data.createCard.undo": "data_delete removes the new dataset",
-  "error.data_create_changed.message": 'What dataset "{name}" would be made from changed after the card was shown, so nothing was saved.',
+  "data.createCard.dataset.named": 'dataset "{name}"',
+  "data.createCard.dataset.picked": "the dataset with the rows of slot {slot}",
+  "error.data_create_changed.message": "What {dataset} would be made from changed after the card was shown, so nothing was saved.",
   "error.data_create_changed.hint": "Nothing was saved. Call again for a card of the current state."
 };
 
@@ -41693,8 +41709,9 @@ var dataPl = {
   "data_generate_dataset.card.for.slot": "Dla: slotu {slot} scenariusza {target}",
   "data_generate_dataset.card.rows": "Wierszy: {rows}, typ pliku {type}",
   "data_generate_dataset.card.name": "Nowy zbi\xF3r nazwie si\u0119 {name}",
-  "data_generate_dataset.card.enrich.on": "Model wzbogaca warto\u015Bci; zbi\xF3r nazwie LoadCraft od slotu",
-  "data_generate_dataset.card.enrich.off": "Model nie wzbogaca warto\u015Bci; zbi\xF3r nazwie LoadCraft od slotu",
+  "data_generate_dataset.card.name.picked": "Nazw\u0119 zbioru wybierze LoadCraft przy zapisie (woln\u0105 albo zbioru z tymi samymi kolumnami, kt\xF3ry zrobi\u0142 wcze\u015Bniej); wynik j\u0105 poda",
+  "data_generate_dataset.card.enrich.on": "Model wzbogaca warto\u015Bci",
+  "data_generate_dataset.card.enrich.off": "Model nie wzbogaca warto\u015Bci",
   "data_generate_dataset.card.cost": "oko\u0142o jedno generowanie przez model na zbi\xF3r",
   "data_generate_dataset.card.undo": "data_delete usuwa nowy zbi\xF3r (te\u017C pyta u\u017Cytkownika)",
   "data_generate_dataset.progress.start": "Zaczynam generowanie zbioru",
@@ -41743,9 +41760,12 @@ var dataPl = {
   "data.suggestCard.undo": "nic nie stosuje: propozycja jest tylko czytana",
   // data_create_dataset (card)
   "data.createCard.title": "Utworzenie zbioru {name}",
+  "data.createCard.title.picked": "Utworzenie zbioru z wierszami slotu {slot}",
   "data.createCard.cost": "wysy\u0142a plik, gdy \u017Ar\xF3d\u0142em jest plik",
   "data.createCard.undo": "data_delete usuwa nowy zbi\xF3r",
-  "error.data_create_changed.message": "To, z czego powsta\u0142by zbi\xF3r \u201E{name}\u201D, zmieni\u0142o si\u0119 po pokazaniu karty, wi\u0119c nic nie zapisano.",
+  "data.createCard.dataset.named": "zbi\xF3r \u201E{name}\u201D",
+  "data.createCard.dataset.picked": "zbi\xF3r z wierszami slotu {slot}",
+  "error.data_create_changed.message": "To, z czego powsta\u0142by {dataset}, zmieni\u0142o si\u0119 po pokazaniu karty, wi\u0119c nic nie zapisano.",
   "error.data_create_changed.hint": "Nic nie zapisano. Wywo\u0142aj ponownie, \u017Ceby dosta\u0107 kart\u0119 aktualnego stanu."
 };
 
@@ -47559,9 +47579,10 @@ function sourceText(source, slot, t) {
 function cardViewCreate(facts, t) {
   const data = facts;
   return {
-    title: t("data.createCard.title", { name: inline(data.name) }),
+    title: data.name === null ? t("data.createCard.title.picked", { slot: inline(data.slot?.slot ?? "") }) : t("data.createCard.title", { name: inline(data.name) }),
     lines: fieldLines([
       sourceText(data.source, data.slot?.slot ?? null, t),
+      ...data.name === null ? [t("data.card.name.picked")] : [],
       ...data.source.kind === "file" ? [
         t.plural("data.file.rows", data.source.rows, {
           count: num(data.source.rows, t.locale),
@@ -47577,7 +47598,7 @@ function cardViewCreate(facts, t) {
       ],
       ...data.revision ? [
         t(
-          data.source.kind === "slot" && data.source.fresh === true ? "data.card.regenerate" : "data.card.revision"
+          data.source.kind !== "slot" ? "data.card.revision" : data.source.fresh === true ? "data.card.regenerate" : "data.card.refresh"
         )
       ] : [],
       ...data.source.kind === "slot" ? [t(data.source.fresh === true ? "data.card.cost.fresh" : "data.card.cost.slot")] : []
@@ -47606,7 +47627,7 @@ function renderCreated(data, t) {
   } else {
     lines2.push(
       ...wrap(
-        t("data.created.slot", {
+        t(data.revision === true ? "data.created.slot.refreshed" : "data.created.slot", {
           slot: inline(data.slot ?? ""),
           name: name2,
           rows: num(data.rows, t.locale)
@@ -48389,21 +48410,36 @@ async function suggestActions(api, projectId, target) {
 var RULE_ROWS_DEFAULT = 100;
 var RULE_ROWS_MAX = 2e4;
 var ruleRows = (rows) => Math.min(RULE_ROWS_MAX, Math.max(1, Math.round(rows ?? RULE_ROWS_DEFAULT)));
-async function generateSlotData(api, projectId, scenarioId, slot, rows, environmentId) {
+var savedSlotDataset = reads()(
+  object({
+    id: string2(),
+    name: string2(),
+    record_count: nullable3(number2()),
+    created: boolean2()
+  })
+);
+async function generateSlotData(api, projectId, scenarioId, slot, options3) {
   const data = await callOperation(
     api.services.http,
     "generate_slot_feeder_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots__slot__generate_feeder_post",
     {
       path: { project_id: projectId, scenario_id: scenarioId, slot },
       body: {
-        row_count: ruleRows(rows),
+        row_count: ruleRows(options3.rows),
         enrich_with_llm: false,
-        ...environmentId === void 0 ? {} : { environment_id: environmentId }
+        ...options3.name === void 0 ? {} : { name: options3.name },
+        ...options3.environmentId === void 0 ? {} : { environment_id: options3.environmentId }
       }
     },
     { signal: api.signal, secrets: api.secrets }
   );
-  return savedOf(data);
+  const dataset = savedSlotDataset.parse(data);
+  return {
+    id: dataset.id,
+    name: dataset.name,
+    rows: dataset.record_count,
+    created: dataset.created
+  };
 }
 async function generateDatasetFromRules(api, projectId, dataset) {
   const data = await callOperation(
@@ -76929,7 +76965,8 @@ function cardViewGenerateDataset(facts, t) {
         rows: num(facts.rows, t.locale),
         type: facts.feeder_type
       }),
-      ...facts.kind === "slot" ? [t(`data_generate_dataset.card.enrich.${facts.enrich_with_llm === true ? "on" : "off"}`)] : [t("data_generate_dataset.card.name", { name: facts.name })]
+      ...facts.kind === "slot" ? [t(`data_generate_dataset.card.enrich.${facts.enrich_with_llm === true ? "on" : "off"}`)] : [],
+      facts.name === null ? t("data_generate_dataset.card.name.picked") : t("data_generate_dataset.card.name", { name: facts.name })
     ],
     cost: t("data_generate_dataset.card.cost"),
     undo: t("data_generate_dataset.card.undo")
@@ -79402,6 +79439,417 @@ var dataUpdateDataset = moduleTool(DATA_UPDATE_DATASET, {
   render: renderUpdateDataset
 });
 
+// src/render/data/getSlots.ts
+function headerOf(data, t) {
+  const params = {
+    kind: t(`data_get_slots.kind.${data.target.kind}`),
+    id: data.target.id
+  };
+  const slots2 = t.plural("data_get_slots.slots", data.count);
+  return data.bound === null ? t("data_get_slots.header_unknown", { ...params, slots: slots2 }) : t("data_get_slots.header", { ...params, slots: slots2, bound: data.bound });
+}
+function bindingText(item, t) {
+  const { binding } = item;
+  if (binding.state === "unknown") return null;
+  if (binding.state === "bound") {
+    return binding.dataset_name === null ? t("data_get_slots.bound_id", { id: binding.dataset_id ?? "" }) : t("data_get_slots.bound", { name: binding.dataset_name });
+  }
+  if (binding.state === "stale") return t("data_get_slots.stale");
+  return t("data_get_slots.unbound");
+}
+function slotLine(item, index, t) {
+  const label3 = item.label === null ? "" : ` "${item.label}"`;
+  const kind2 = item.identity_kind === null ? [] : [t(`data_get_slots.identity.${item.identity_kind}`)];
+  const columns2 = item.columns.join(", ");
+  const hidden = item.columns_total - item.columns.length;
+  const more2 = hidden > 0 ? `, ${t("data_get_slots.more", { count: hidden })}` : "";
+  const parts = [
+    t("data_get_slots.columns", { columns: columns2 + more2 }),
+    ...[bindingText(item, t)].filter((text13) => text13 !== null)
+  ];
+  if (item.never_fabricated_columns.length > 0) {
+    parts.push(t("data_get_slots.never", { columns: item.never_fabricated_columns.join(", ") }));
+  }
+  if (item.generated === true && item.binding.state !== "bound") {
+    parts.push(t.plural("data_get_slots.generated_rows", item.generated_rows ?? 0));
+  }
+  return `${String(index + 1)}. ${item.slot}${label3} (${[item.role, ...kind2].join(", ")}): ${parts.join("; ")}`;
+}
+function optionsLine(item, t) {
+  if (item.options_total === 0) {
+    const none = item.identity_kind === "fresh" ? "options_none_fresh" : "options_none";
+    return `   ${t(`data_get_slots.${none}`)}`;
+  }
+  const shown5 = item.options.map(
+    (option) => `"${option.name}" [${option.id}] ${t.plural("data_get_slots.option_rows", option.rows)}`
+  );
+  const hidden = item.options_total - item.options.length;
+  if (hidden > 0) shown5.push(t("data_get_slots.more", { count: hidden }));
+  return `   ${t("data_get_slots.options", { count: item.options_total, items: shown5.join("; ") })}`;
+}
+function renderSlots(data, t) {
+  if (data.count === 0) return t(`data_get_slots.empty.${data.target.kind}`);
+  const lines2 = [headerOf(data, t)];
+  data.slots.forEach((item, index) => {
+    lines2.push(slotLine(item, index, t));
+    lines2.push(optionsLine(item, t));
+  });
+  return lines2.join("\n");
+}
+
+// src/tools/scenario/scenarioId.ts
+function scenarioIdOf(ctx, given) {
+  if (given !== void 0) return given.toLowerCase();
+  const known = [...new Set(Object.values(ctx.state.process()?.ids.scenario_ids ?? {}))];
+  const [only] = known;
+  if (only !== void 0 && known.length === 1) return only;
+  throw new ToolError("missing_argument", { params: { name: "scenario_id" } });
+}
+var UUID10 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/u;
+async function resolveScenarioId(ctx, projectId, given) {
+  const wanted = given?.trim();
+  if (wanted === void 0) return scenarioIdOf(ctx, void 0);
+  if (UUID10.test(wanted)) return wanted.toLowerCase();
+  return (await createResolver(ctx).scenario(projectId, wanted)).id;
+}
+
+// src/tools/data/getSlots.ts
+function getScenarioSlotOptions(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_scenario_slot_options_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots_options_get",
+    { path }
+  );
+}
+function getCompositionSlotOptions(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_composition_slot_options_api_v1_projects__project_id__gatling_compositions__composition_id__slots_options_get",
+    { path }
+  );
+}
+function getScenario(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_scenario_api_v1_projects__project_id__gatling_scenarios__scenario_id__get",
+    { path }
+  );
+}
+function getComposition(ctx, path) {
+  return callBackend(
+    ctx,
+    "get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get",
+    { path }
+  );
+}
+var COLUMNS_SHOWN3 = 20;
+var OPTIONS_SHOWN = 10;
+var NAME_LIMIT17 = 100;
+async function optional2(read3) {
+  try {
+    return await read3;
+  } catch (error2) {
+    if (error2 instanceof LoadcraftApiError) return null;
+    throw error2;
+  }
+}
+function targetOf(ctx, scenarioId, compositionId) {
+  if (scenarioId !== void 0 && compositionId !== void 0) {
+    throw new ToolError("invalid", {
+      params: { detail: "pass scenario_id or composition_id, not both" }
+    });
+  }
+  if (compositionId !== void 0) return { kind: "composition", id: compositionId.toLowerCase() };
+  if (scenarioId !== void 0) return { kind: "scenario", id: scenarioId.toLowerCase() };
+  const kept2 = fromState(ctx, "ids.composition_id");
+  if (typeof kept2 === "string") return { kind: "composition", id: kept2 };
+  return { kind: "scenario", id: scenarioIdOf(ctx, void 0) };
+}
+function bindingsOf(detail2) {
+  if (detail2 === null) return null;
+  return {
+    bound: detail2.slot_bindings,
+    stale: new Set(
+      detail2.slot_binding_states.filter((entry) => entry.state === "stale").map((e) => e.slot)
+    )
+  };
+}
+function bindingOf(ctx, slot, bindings) {
+  if (bindings === null) return { state: "unknown", dataset_id: null, dataset_name: null };
+  const id = bindings.bound[slot.slot];
+  if (id !== void 0) {
+    const named3 = slot.options.find((option) => option.id === id);
+    return {
+      state: "bound",
+      dataset_id: id,
+      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT17)
+    };
+  }
+  return {
+    state: bindings.stale.has(slot.slot) ? "stale" : "unbound",
+    dataset_id: null,
+    dataset_name: null
+  };
+}
+function itemOf3(ctx, slot, bindings) {
+  return {
+    slot: content(ctx, slot.slot, NAME_LIMIT17),
+    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT17),
+    role: content(ctx, slot.role, 30),
+    identity_kind: slot.identity_kind,
+    columns: slot.columns.slice(0, COLUMNS_SHOWN3).map((column) => content(ctx, column, NAME_LIMIT17)),
+    columns_total: slot.columns.length,
+    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN3).map((column) => content(ctx, column, NAME_LIMIT17)),
+    generated: slot.generated === true,
+    generated_rows: slot.generated_rows,
+    binding: bindingOf(ctx, slot, bindings),
+    options: slot.options.slice(0, OPTIONS_SHOWN).map((option) => ({
+      id: option.id,
+      name: content(ctx, option.name, NAME_LIMIT17),
+      rows: option.rows
+    })),
+    options_total: slot.options.length
+  };
+}
+var dataGetSlots = moduleTool(DATA_GET_SLOTS, {
+  title: "Get the data slots of a scenario or composition with compat\u2026",
+  input: {
+    scenario_id: uuidArgument().optional().describe("The scenario; default: the only one in this workspace."),
+    composition_id: uuidArgument().optional().describe("The composition (not with scenario_id).")
+  },
+  async run(ctx, args) {
+    const projectId = projectIdOf(ctx, void 0);
+    const target = targetOf(ctx, args.scenario_id, args.composition_id);
+    const [options3, detail2] = await settleAll(
+      target.kind === "scenario" ? [
+        getScenarioSlotOptions(ctx, { project_id: projectId, scenario_id: target.id }),
+        optional2(getScenario(ctx, { project_id: projectId, scenario_id: target.id }))
+      ] : [
+        getCompositionSlotOptions(ctx, { project_id: projectId, composition_id: target.id }),
+        optional2(getComposition(ctx, { project_id: projectId, composition_id: target.id }))
+      ]
+    );
+    const bindings = bindingsOf(detail2);
+    const slots2 = options3.slots.map((slot) => itemOf3(ctx, slot, bindings));
+    const bound = bindings === null ? null : slots2.filter((slot) => slot.binding.state === "bound").length;
+    const data = {
+      project_id: projectId,
+      target,
+      count: slots2.length,
+      bound,
+      bindings: bindings === null ? "unknown" : "read",
+      slots: slots2
+    };
+    return {
+      status: "done",
+      data,
+      update: { log: { values: { target: target.id, bound: bound ?? "unknown" } } }
+    };
+  },
+  render: renderSlots
+});
+
+// src/tools/data/slotData.ts
+var REFUSALS2 = /* @__PURE__ */ new Set([400, 404, 409, 422]);
+var NEVER_FABRICATED = "never_fabricated_columns";
+var RUN_TARGET_UNAVAILABLE = /* @__PURE__ */ new Set([
+  "environment_not_found",
+  "environment_foreign_to_project",
+  "no_default_environment",
+  "multiple_default_environments",
+  "environment_base_url_blank"
+]);
+var COLUMNS_SHOWN4 = 20;
+var DETAIL_LIMIT2 = 300;
+var COLUMN_LIMIT2 = 80;
+function neverFabricatedColumns(ctx, error2) {
+  if (error2.code !== NEVER_FABRICATED) return null;
+  const details = error2.details;
+  const columns2 = typeof details === "object" && details !== null && "columns" in details ? details.columns : void 0;
+  if (!Array.isArray(columns2) || columns2.length === 0) return null;
+  const names4 = columns2.filter((column) => typeof column === "string");
+  if (names4.length !== columns2.length) return null;
+  const shown5 = names4.slice(0, COLUMNS_SHOWN4).map((column) => content(ctx, column, COLUMN_LIMIT2));
+  return names4.length > COLUMNS_SHOWN4 ? [...shown5, `+${String(names4.length - COLUMNS_SHOWN4)}`] : shown5;
+}
+async function planSlotData(ctx, args) {
+  const slots2 = await readSlots(ctx, { projectId: args.projectId, target: args.target });
+  const verdict = slots2.verdicts.find((item) => item.slot === args.slot);
+  if (verdict === void 0) {
+    throw new ToolError("slot_unknown", {
+      params: {
+        slot: args.slot,
+        available: [...new Set(slots2.verdicts.map((item) => item.slot))].join(", ")
+      }
+    });
+  }
+  const declared = slots2.scenarios.flatMap(
+    (scenario) => scenario.slots.filter((spec) => spec.slot === args.slot)
+  );
+  const identity2 = identityOf(declared);
+  if (identity2 === "mixed")
+    throw new ToolError("slot_mixed_identities", { params: { slot: args.slot } });
+  const fresh = identity2 === "fresh";
+  const plain4 = fresh || declared.some(isPlainDataSlot);
+  const remedy = dataSlotRemedy(args.slot, {
+    verdicts: slots2.verdicts,
+    members: slots2.scenarios,
+    proposed: [],
+    hubReply: null,
+    refused: refusalsOf(ctx, args.projectId, args.target.id),
+    environmentId: slots2.environmentId
+  });
+  if (remedy.kind === "generated_only") {
+    throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
+  }
+  if (!plain4 || remedy.kind !== "slot_generates") {
+    const detail2 = inline(remedy.kind === "file_only" ? remedy.detail ?? "" : "", 200);
+    const reason = !plain4 ? ctx.t("error.slot_data_unavailable.reason.accounts") : ctx.t(
+      `data.fix.data_from_file.${remedy.kind === "file_only" ? remedy.reason : "no_source"}`,
+      {
+        detail: detail2,
+        supplied: (remedy.kind === "file_only" ? remedy.supplied ?? [] : []).map((column) => inline(column)).join(", ")
+      }
+    );
+    const columns3 = remedy.kind === "file_only" ? remedy.columns : verdict.columns;
+    throw new ToolError("slot_data_unavailable", {
+      params: {
+        slot: args.slot,
+        reason,
+        columns: columns3.map((column) => inline(column)).join(", ")
+      }
+    });
+  }
+  const environment = remedy.environmentId === void 0 ? void 0 : { id: remedy.environmentId, name: slots2.environmentName ?? remedy.environmentId };
+  const source = slots2.scenarios.find((scenario) => scenario.id === remedy.scenarioId)?.slots.find((spec) => spec.slot === args.slot);
+  if (environment !== void 0 && source !== void 0 && source.columns.length === 0) {
+    throw suppliesAll(ctx, args.slot, environment.name);
+  }
+  const columns2 = source?.columns ?? verdict.columns;
+  const name2 = args.name ?? null;
+  const named3 = name2 === null ? [] : slots2.datasets.filter((dataset) => dataset.name === name2);
+  if (named3.some((dataset) => holdsOtherColumns(dataset, columns2))) {
+    throw datasetNameConflict(ctx, { slot: args.slot, name: name2, datasets: slots2.datasets, columns: columns2 });
+  }
+  return {
+    slots: slots2,
+    scenarioId: remedy.scenarioId,
+    rows: args.rows ?? verdict.need,
+    name: name2,
+    columns: columns2,
+    existing: named3.length > 0,
+    fresh,
+    ...environment === void 0 ? {} : { environment }
+  };
+}
+function holdsOtherColumns(dataset, columns2) {
+  if (dataset.columns.length === 0) return false;
+  const held = new Set(dataset.columns);
+  const asked = new Set(columns2);
+  return held.size !== asked.size || [...asked].some((column) => !held.has(column));
+}
+var DATASETS_SHOWN2 = 5;
+function datasetNameConflict(ctx, args) {
+  const listed2 = (names4) => names4.map((column) => content(ctx, column, COLUMN_LIMIT2)).join(", ");
+  const base3 = `${args.slot} data`;
+  const holders = args.datasets.filter(
+    (dataset) => (args.name === null ? dataset.name === base3 || dataset.name.startsWith(`${base3} (`) : dataset.name === args.name) && holdsOtherColumns(dataset, args.columns)
+  );
+  const detail2 = inline(args.detail ?? "", DETAIL_LIMIT2);
+  if (args.name !== null) {
+    const holder = holders[0];
+    return new ToolError("slot_dataset_name_conflict", {
+      params: {
+        slot: args.slot,
+        name: content(ctx, args.name, COLUMN_LIMIT2),
+        existing: holder === void 0 ? detail2 : listed2(holder.columns),
+        columns: listed2(args.columns)
+      }
+    });
+  }
+  const shown5 = holders.slice(0, DATASETS_SHOWN2).map((dataset) => `"${content(ctx, dataset.name, COLUMN_LIMIT2)}" (${listed2(dataset.columns)})`);
+  const more2 = holders.length > DATASETS_SHOWN2 ? [`+${String(holders.length - DATASETS_SHOWN2)}`] : [];
+  return new ToolError("slot_dataset_names_taken", {
+    params: {
+      slot: args.slot,
+      datasets: shown5.length === 0 ? detail2 : [...shown5, ...more2].join("; "),
+      columns: listed2(args.columns)
+    }
+  });
+}
+function suppliesAll(ctx, slot, environment) {
+  return new ToolError("slot_data_environment_supplies_all", {
+    params: { slot, environment: content(ctx, environment, COLUMN_LIMIT2) }
+  });
+}
+function freshRefusal(ctx, slot, columns2, detail2) {
+  return new ToolError("fresh_slot_refused", {
+    params: {
+      slot,
+      detail: detail2 === void 0 ? ctx.t("error.fresh_slot_refused.no_source") : inline(detail2, DETAIL_LIMIT2),
+      way: freshWayOn(ctx.t, columns2)
+    }
+  });
+}
+async function makeSlotData(ctx, args, plan3) {
+  try {
+    const saved8 = await generateSlotData(ctx, args.projectId, plan3.scenarioId, args.slot, {
+      rows: plan3.rows,
+      ...plan3.name === null ? {} : { name: plan3.name },
+      ...plan3.environment === void 0 ? {} : { environmentId: plan3.environment.id }
+    });
+    await keepRefusal(ctx, args.projectId, args.target.id, args.slot, null);
+    return saved8;
+  } catch (error2) {
+    if (!(error2 instanceof LoadcraftApiError) || !REFUSALS2.has(error2.status)) throw error2;
+    const environment = plan3.environment;
+    if (environment !== void 0) {
+      if (error2.status === 409 && RUN_TARGET_UNAVAILABLE.has(error2.code)) {
+        throw new ToolError("slot_data_environment_unavailable", {
+          params: {
+            slot: args.slot,
+            environment: content(ctx, environment.name, COLUMN_LIMIT2),
+            detail: inline(error2.message, DETAIL_LIMIT2)
+          }
+        });
+      }
+      if (error2.status === 400) throw suppliesAll(ctx, args.slot, environment.name);
+    }
+    if (error2.status === 409) {
+      throw datasetNameConflict(ctx, {
+        slot: args.slot,
+        name: plan3.name,
+        datasets: plan3.slots.datasets,
+        columns: plan3.columns,
+        detail: error2.message
+      });
+    }
+    await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error2.message);
+    const columns2 = plan3.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
+    const refused2 = neverFabricatedColumns(ctx, error2);
+    if (plan3.fresh) {
+      throw freshRefusal(
+        ctx,
+        args.slot,
+        refused2 ?? blockedColumns(error2.message, columns2),
+        refused2 === null ? error2.message : ctx.t("error.fresh_slot_refused.never", { columns: refused2.join(", ") })
+      );
+    }
+    if (refused2 !== null) {
+      throw new ToolError(NEVER_FABRICATED, {
+        params: {
+          slot: args.slot,
+          columns: refused2.join(", "),
+          all: columns2.map((column) => inline(column)).join(", ")
+        }
+      });
+    }
+    throw new ToolError("slot_data_refused", {
+      params: { slot: args.slot, detail: error2.message, columns: columns2.join(", ") }
+    });
+  }
+}
+
 // src/tools/data/generateDataset.ts
 function generateFeederAsync(ctx, path, body2) {
   return callBackend(
@@ -79424,8 +79872,8 @@ function generateSlotFeeder(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT17 = 120;
-var COLUMNS_SHOWN3 = 20;
+var NAME_LIMIT18 = 120;
+var COLUMNS_SHOWN5 = 20;
 var GIVE_UP_MS5 = 10 * 6e4;
 var saved6 = object({
   projectId: string2().min(1).max(64),
@@ -79505,10 +79953,10 @@ function doneOf(ctx, kind2, targetId, target, asked, feeder, created3 = null) {
     kind: kind2,
     target_id: targetId,
     dataset_id: feeder.id,
-    name: thirdParty(ctx, feeder.name, NAME_LIMIT17),
+    name: thirdParty(ctx, feeder.name, NAME_LIMIT18),
     rows: feeder.record_count,
     rows_requested: asked,
-    columns: feeder.columns.slice(0, COLUMNS_SHOWN3).map((column) => thirdParty(ctx, column, LIMITS2.label)),
+    columns: feeder.columns.slice(0, COLUMNS_SHOWN5).map((column) => thirdParty(ctx, column, LIMITS2.label)),
     column_count: feeder.columns.length,
     created: created3
   };
@@ -79531,7 +79979,9 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     scenario_id: string2().min(1).max(200).optional().describe("Generate for a scenario, or (with slot) for one of its data slots."),
     slot: string2().min(1).max(100).optional().describe("One data slot of the scenario (with scenario_id)."),
     rows: number2().int().min(1).max(1e5).default(100).describe("How many rows to generate."),
-    name: string2().min(1).max(200).optional().describe("The name of the new dataset; default: made from the target."),
+    name: string2().min(1).max(200).optional().describe(
+      "The name of the new dataset; default: made from the target, for a slot a free name LoadCraft picks (the result names it). A slot: a dataset of that name with other columns is refused."
+    ),
     feeder_type: _enum(["csv", "tsv", "json"]).default("csv").describe("The file format of the dataset (not for a slot)."),
     enrich_with_llm: boolean2().default(true).describe("A slot only: let a model enrich the values (a cost).")
   },
@@ -79541,7 +79991,6 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     if (args.slot !== void 0 && args.flow_id !== void 0) {
       refuseRule("generate_slot_needs_scenario");
     }
-    if (args.slot !== void 0 && args.name !== void 0) refuseRule("generate_slot_name");
     const projectId = projectIdOf(ctx, void 0);
     const resolver = createResolver(ctx);
     const flowRef = args.scenario_id !== void 0 || args.slot !== void 0 ? void 0 : refIdOrNone(ctx, "flow_id", args.flow_id, "ids.flow_ids");
@@ -79553,14 +80002,14 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     }
     const kind2 = flowRef !== void 0 ? "flow" : args.slot === void 0 ? "scenario" : "slot";
     const handle2 = flowRef !== void 0 ? await resolver.flow(projectId, flowRef) : await resolver.scenario(projectId, scenarioRef ?? "");
-    const target = thirdParty(ctx, handle2.name, NAME_LIMIT17);
+    const target = thirdParty(ctx, handle2.name, NAME_LIMIT18);
     const facts = {
       kind: kind2,
       target_id: handle2.id,
       target,
       ...args.slot === void 0 ? {} : { slot: thirdParty(ctx, args.slot, LIMITS2.label) },
       rows: args.rows,
-      name: args.name === void 0 ? `AI data for ${target}`.slice(0, 200) : thirdParty(ctx, args.name.trim(), 200),
+      name: args.name !== void 0 ? thirdParty(ctx, args.name.trim(), 200) : kind2 === "slot" ? null : `AI data for ${target}`.slice(0, 200),
       feeder_type: args.feeder_type,
       ...kind2 === "slot" ? { enrich_with_llm: args.enrich_with_llm } : {}
     };
@@ -79569,15 +80018,42 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
   cardView: cardViewGenerateDataset,
   async run(ctx, args, facts) {
     const projectId = projectIdOf(ctx, void 0);
+    if (facts.kind === "slot") {
+      const slot = facts.slot ?? args.slot ?? "";
+      const made = await generateSlotFeeder(
+        ctx,
+        { project_id: projectId, scenario_id: facts.target_id, slot },
+        {
+          row_count: facts.rows,
+          enrich_with_llm: facts.enrich_with_llm ?? true,
+          ...facts.name === null ? {} : { name: facts.name }
+        }
+      ).catch(async (error2) => {
+        if (error2 instanceof LoadcraftApiError && error2.status === 409) {
+          throw await slotNameConflict(ctx, projectId, facts.target_id, slot, facts.name, error2);
+        }
+        throw error2;
+      });
+      return doneOf(
+        ctx,
+        "slot",
+        facts.target_id,
+        facts.target,
+        facts.rows,
+        made,
+        made.created ?? null
+      );
+    }
+    const name2 = namedOf(facts);
     if (facts.kind === "flow") {
       return startOperation(ctx, datasetGenerationOperation, {
-        matches: (run) => run.projectId === projectId && run.flowId === facts.target_id && run.name === facts.name && run.rows === facts.rows,
+        matches: (run) => run.projectId === projectId && run.flowId === facts.target_id && run.name === name2 && run.rows === facts.rows,
         async start() {
           const started3 = await generateFeederAsync(
             ctx,
             { project_id: projectId },
             {
-              name: facts.name,
+              name: name2,
               feeder_type: facts.feeder_type,
               record_count: facts.rows,
               override_record_count: true,
@@ -79590,7 +80066,7 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
               projectId,
               flowId: facts.target_id,
               target: facts.target,
-              name: facts.name,
+              name: name2,
               rows: facts.rows,
               startedAt: ctx.clock.now()
             }
@@ -79598,37 +80074,33 @@ var dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
         }
       });
     }
-    if (facts.kind === "scenario") {
-      const feeder = await generateFeederFromScenario(
-        ctx,
-        { project_id: projectId },
-        {
-          scenario_id: facts.target_id,
-          name: facts.name,
-          output_type: facts.feeder_type,
-          row_count: facts.rows
-        }
-      );
-      return doneOf(ctx, "scenario", facts.target_id, facts.target, facts.rows, feeder);
-    }
-    const slot = facts.slot ?? args.slot ?? "";
-    const made = await generateSlotFeeder(
+    const feeder = await generateFeederFromScenario(
       ctx,
-      { project_id: projectId, scenario_id: facts.target_id, slot },
-      { row_count: facts.rows, enrich_with_llm: facts.enrich_with_llm ?? true }
+      { project_id: projectId },
+      {
+        scenario_id: facts.target_id,
+        name: name2,
+        output_type: facts.feeder_type,
+        row_count: facts.rows
+      }
     );
-    return doneOf(
-      ctx,
-      "slot",
-      facts.target_id,
-      facts.target,
-      facts.rows,
-      made,
-      made.created ?? null
-    );
+    return doneOf(ctx, "scenario", facts.target_id, facts.target, facts.rows, feeder);
   },
   render: renderOperation(datasetGenerationOperation)
 });
+function namedOf(facts) {
+  if (facts.name === null) throw new ToolError("missing_argument", { params: { name: "name" } });
+  return facts.name;
+}
+async function slotNameConflict(ctx, projectId, scenarioId, slot, name2, error2) {
+  const [list8, scenario] = await settleAll([
+    listFeeders(ctx, { project_id: projectId }),
+    getScenario(ctx, { project_id: projectId, scenario_id: scenarioId })
+  ]);
+  const columns2 = scenario.feeder_slots?.find((spec) => spec.slot === slot)?.columns ?? [];
+  const datasets = list8.feeders.map((feeder) => ({ name: feeder.name, columns: feeder.columns }));
+  return datasetNameConflict(ctx, { slot, name: name2, datasets, columns: columns2, detail: error2.message });
+}
 
 // src/tools/scenario/driftProblem.ts
 var DRIFT_PROBLEM = "scenario_drifted";
@@ -79770,7 +80242,7 @@ function listScenarios2(ctx, path, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT18 = 120;
+var NAME_LIMIT19 = 120;
 var MOST_SCENARIOS = 200;
 var SCENARIO_OPERATIONS = ["scenario_generation", "self_check", "drift_check"];
 function statusOf(scenario, name2, facts) {
@@ -79794,9 +80266,9 @@ function statusOf(scenario, name2, facts) {
     )
   );
 }
-function itemOf3(ctx, scenario, panel) {
+function itemOf4(ctx, scenario, panel) {
   const check = scenario.self_check;
-  const name2 = content(ctx, scenario.name, NAME_LIMIT18);
+  const name2 = content(ctx, scenario.name, NAME_LIMIT19);
   return {
     id: scenario.id,
     name: name2,
@@ -79831,7 +80303,7 @@ var scenarioList4 = moduleTool(SCENARIO_LIST, {
       staleFlows: problemFlowIds(problems, OLD_DOCS_CODE),
       live: liveNamesOf(ctx, SCENARIO_OPERATIONS)
     } : void 0;
-    const read3 = answer.scenarios.map((scenario) => itemOf3(ctx, scenario, panel));
+    const read3 = answer.scenarios.map((scenario) => itemOf4(ctx, scenario, panel));
     const found = query === void 0 ? read3 : read3.filter((item) => matchesQuery(query, [item.name]));
     const scenarios = query === void 0 ? found : found.slice(0, args.limit);
     const data = {
@@ -79850,7 +80322,7 @@ var scenarioList4 = moduleTool(SCENARIO_LIST, {
 // src/render/scenario/get.ts
 var GENERATED_FROM = /^Generated from flow\b/iu;
 var list3 = (names4, t) => names4.length === 0 ? t("scenario_get.none") : names4.join(", ");
-function slotLine(slot, t) {
+function slotLine2(slot, t) {
   const facts = [slot.role, slot.identity_kind, slot.strategy].filter(
     (fact) => fact !== null
   );
@@ -79917,7 +80389,7 @@ function renderScenarioGet(data, t) {
   lines2.push(
     s.slots.length === 0 ? t("scenario_get.no_slots") : t.plural("scenario_get.slots", s.slots.length)
   );
-  for (const slot of s.slots) lines2.push(slotLine(slot, t));
+  for (const slot of s.slots) lines2.push(slotLine2(slot, t));
   if (data.contract_state === "unavailable") lines2.push(t("scenario_get.contract_unavailable"));
   if (data.contract !== null) {
     const c = data.contract;
@@ -79959,24 +80431,8 @@ function artifactOf(ctx, artifact) {
   };
 }
 
-// src/tools/scenario/scenarioId.ts
-function scenarioIdOf(ctx, given) {
-  if (given !== void 0) return given.toLowerCase();
-  const known = [...new Set(Object.values(ctx.state.process()?.ids.scenario_ids ?? {}))];
-  const [only] = known;
-  if (only !== void 0 && known.length === 1) return only;
-  throw new ToolError("missing_argument", { params: { name: "scenario_id" } });
-}
-var UUID10 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/u;
-async function resolveScenarioId(ctx, projectId, given) {
-  const wanted = given?.trim();
-  if (wanted === void 0) return scenarioIdOf(ctx, void 0);
-  if (UUID10.test(wanted)) return wanted.toLowerCase();
-  return (await createResolver(ctx).scenario(projectId, wanted)).id;
-}
-
 // src/tools/scenario/get.ts
-function getScenario(ctx, path) {
+function getScenario2(ctx, path) {
   return callBackend(
     ctx,
     "get_scenario_api_v1_projects__project_id__gatling_scenarios__scenario_id__get",
@@ -80065,7 +80521,7 @@ function contractOf(ctx, answer) {
     locals: names2(ctx, contract.locals)
   };
 }
-async function optional2(read3) {
+async function optional3(read3) {
   try {
     return { value: await read3 };
   } catch (error2) {
@@ -80092,9 +80548,9 @@ var scenarioGet = moduleTool(SCENARIO_GET, {
     const wants = new Set(args.include ?? []);
     const path = { project_id: projectId, scenario_id: scenarioId };
     const [detail2, contract, drift] = await settleAll([
-      getScenario(ctx, path),
-      wants.has("contract") ? optional2(getScenarioContract(ctx, path)) : Promise.resolve(null),
-      wants.has("drift") ? optional2(getStaleness(ctx, { scenario_id: scenarioId })) : Promise.resolve(null)
+      getScenario2(ctx, path),
+      wants.has("contract") ? optional3(getScenarioContract(ctx, path)) : Promise.resolve(null),
+      wants.has("drift") ? optional3(getStaleness(ctx, { scenario_id: scenarioId })) : Promise.resolve(null)
     ]);
     const scenario = detailOf6(ctx, detail2);
     const contractView = contract !== null && "value" in contract ? contractOf(ctx, contract.value) : null;
@@ -80138,7 +80594,7 @@ function triggerHealthCheck(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT19 = 120;
+var NAME_LIMIT20 = 120;
 function driftSessionOf(id) {
   const hex = createHash18("sha256").update(`drift-check:${id}`).digest("hex");
   return [
@@ -80157,7 +80613,7 @@ var GIVE_UP_MS6 = 10 * 6e4;
 var saved7 = object({
   scenarioId: string2().min(1).max(64),
   /** The name the call showed on its card, already masked. */
-  name: string2().max(NAME_LIMIT19),
+  name: string2().max(NAME_LIMIT20),
   referenceSource: _enum(["har", "openapi"]),
   referenceId: string2().min(1).max(128),
   startedAt: number2()
@@ -80318,7 +80774,7 @@ var scenarioCheckDrift = moduleTool(SCENARIO_CHECK_DRIFT, {
     if (scenario === void 0) throw new ToolError("not_found", { params: { available: "" } });
     const facts = {
       scenario_id: scenario.id,
-      name: content(ctx, scenario.name, NAME_LIMIT19),
+      name: content(ctx, scenario.name, NAME_LIMIT20),
       reference_source: args.reference_source,
       reference_id: content(ctx, args.reference_id.trim(), 128)
     };
@@ -82069,7 +82525,7 @@ var RUN_GET_USAGE = {
 };
 
 // src/tools/run/dryRun.ts
-var NAME_LIMIT20 = 120;
+var NAME_LIMIT21 = 120;
 function tightest(slots2) {
   let found = null;
   for (const slot of slots2) {
@@ -82127,9 +82583,9 @@ async function dryRunStart(ctx, args) {
   return {
     dry_run: true,
     // names from the backend are shown masked, their secrets registered (FIX-76)
-    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT20) },
+    target: { kind: target.kind, name: content(ctx, target.name, NAME_LIMIT21) },
     environment: {
-      name: content(ctx, environment.name, NAME_LIMIT20),
+      name: content(ctx, environment.name, NAME_LIMIT21),
       protected: environment.protected,
       ...caps.maxVu === void 0 && caps.maxRps === void 0 ? {} : {
         limit: {
@@ -82473,7 +82929,7 @@ function executeSavedRun(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT21 = 120;
+var NAME_LIMIT22 = 120;
 var CRON_LIMIT2 = 60;
 var ORIGIN_LIMIT = 200;
 var PREFLIGHTS = [
@@ -82512,7 +82968,7 @@ function originOf2(ctx, raw) {
     return null;
   }
 }
-function bindingOf(saved8) {
+function bindingOf2(saved8) {
   return createHash19("sha256").update(
     canonical({
       scenario_id: saved8.scenario_id,
@@ -82529,7 +82985,7 @@ function bindingOf(saved8) {
 }
 function unreadable(ctx, saved8, code = "run_saved_unreadable") {
   return new ToolError(code, {
-    params: { name: content(ctx, saved8.name, NAME_LIMIT21) }
+    params: { name: content(ctx, saved8.name, NAME_LIMIT22) }
   });
 }
 var START_CODES = {
@@ -82558,7 +83014,7 @@ async function weighSavedRun(ctx, savedRunId, codes = START_CODES) {
   const refuseOver = () => {
     throw new ToolError(codes.over, {
       params: {
-        name: content(ctx, saved8.name, NAME_LIMIT21),
+        name: content(ctx, saved8.name, NAME_LIMIT22),
         load: shape(profile, ctx.t),
         environment: content(ctx, environment.name, ENVIRONMENT_NAME_LIMIT),
         limit: limitsSentence(caps ?? {}, ctx.t)
@@ -82590,7 +83046,7 @@ async function assess2(ctx, savedRunId) {
   }
   const facts = {
     saved_run_id: saved8.id,
-    name: content(ctx, saved8.name, NAME_LIMIT21),
+    name: content(ctx, saved8.name, NAME_LIMIT22),
     target: { kind: target.kind, name: content(ctx, target.name, ENVIRONMENT_NAME_LIMIT) },
     origin: originOf2(ctx, saved8.target_base_url),
     environment: {
@@ -82605,7 +83061,7 @@ async function assess2(ctx, savedRunId) {
       state: saved8.paused ? "paused" : saved8.schedule_enabled ? "on" : "off"
     },
     running: joined3 === void 0 ? null : resolver.shortExecution(joined3.executionId),
-    binding: bindingOf(saved8)
+    binding: bindingOf2(saved8)
   };
   return {
     project,
@@ -84243,7 +84699,7 @@ function span(startIso, endIso) {
 var LABEL_WIDTH2 = 15;
 var VALUE_WIDTH2 = VIEW_WIDTH - LABEL_WIDTH2;
 var indent2 = " ".repeat(LABEL_WIDTH2);
-var NAME_LIMIT22 = 80;
+var NAME_LIMIT23 = 80;
 var FAILURE_LIMIT = 200;
 var HANDLE_LIMIT2 = 40;
 var TICK = "\u2713";
@@ -84284,7 +84740,7 @@ function metricName(threshold, t) {
     case "failed_percent":
       return t("report.threshold.failed");
     case "other":
-      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT22);
+      return threshold.label === void 0 || threshold.label === "" ? t("report.threshold.other") : inline(threshold.label, NAME_LIMIT23);
   }
 }
 function quantity(unit, value2, t) {
@@ -84329,7 +84785,7 @@ var SILENT_REASONS = /* @__PURE__ */ new Set(["sla_failed", "result_has_errors"]
 function reasonText(code, t) {
   const at = code.indexOf(":");
   const kind2 = at < 0 ? code : code.slice(0, at);
-  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT22);
+  const detail2 = at < 0 ? "" : inline(code.slice(at + 1), NAME_LIMIT23);
   switch (kind2) {
     case "sla_exit_code_2_legacy":
     case "invariants_not_evaluated":
@@ -84344,7 +84800,7 @@ function reasonText(code, t) {
     case "sla_not_judged":
       return t("report.reason.sla_not_judged", { reason: detail2 });
     default:
-      return inline(code, NAME_LIMIT22);
+      return inline(code, NAME_LIMIT23);
   }
 }
 function verdictNext(data, t) {
@@ -84426,11 +84882,11 @@ function latencyLines(data, t) {
   );
 }
 function errorLine2(error2, t) {
-  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT22) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
+  const what = error2.status === null ? inline(error2.message ?? "?", NAME_LIMIT23) : [String(error2.status), ...error2.label === void 0 ? [] : [inline(error2.label)]].join(
     " "
   );
   const head = t("report.errors.entry", { what, count: num(error2.count, t.locale) });
-  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT22) })}`;
+  return error2.endpoint === void 0 ? head : `${head} \xB7 ${t("report.errors.only", { endpoint: inline(error2.endpoint, NAME_LIMIT23) })}`;
 }
 function errorLines2(data, t) {
   const lines2 = data.errors.map((error2) => errorLine2(error2, t));
@@ -84442,7 +84898,7 @@ function errorLines2(data, t) {
 }
 var REQUEST_NAME2 = /^([A-Z]{3,7}) (.+)$/u;
 function requestTable(requests2, t) {
-  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT22));
+  const names4 = requests2.map((request) => inline(request.name, NAME_LIMIT23));
   const parsed2 = names4.map((name2) => REQUEST_NAME2.exec(name2));
   const methodWidth = Math.max(0, ...parsed2.map((match) => match?.[1]?.length ?? 0));
   const rows = requests2.map((request, index) => {
@@ -87231,7 +87687,7 @@ function renderSetTelemetrySource(data, t) {
 }
 
 // src/tools/project/connectTelemetry.ts
-var DETAIL_LIMIT2 = 200;
+var DETAIL_LIMIT3 = 200;
 var MAX_LABEL2 = 120;
 function originOf3(address3) {
   try {
@@ -87332,7 +87788,7 @@ var projectConnectTelemetry = transitionalModuleTool(PROJECT_CONNECT_TELEMETRY, 
       offered = await probeTelemetrySource(ctx, id, url2);
     } catch (error2) {
       if (error2 instanceof LoadcraftApiError && (error2.status === 422 || error2.status === 502)) {
-        const detail2 = quotesBackendText(error2.status) ? inline(error2.message, DETAIL_LIMIT2) : ctx.t("error.detail.withheld");
+        const detail2 = quotesBackendText(error2.status) ? inline(error2.message, DETAIL_LIMIT3) : ctx.t("error.detail.withheld");
         throw new ToolError("telemetry_unreachable", {
           message: "LoadCraft could not reach the log server.",
           params: { detail: detail2 },
@@ -87886,7 +88342,7 @@ function getActiveExecutions(ctx, query) {
     ...query === void 0 ? {} : { query }
   });
 }
-var NAME_LIMIT23 = 120;
+var NAME_LIMIT24 = 120;
 var RUNS_SHOWN = 20;
 var KNOWN_TYPES = /* @__PURE__ */ new Set([
   "project_created",
@@ -87903,7 +88359,7 @@ var STATUSES2 = /* @__PURE__ */ new Set([
   "failed",
   "cancelled"
 ]);
-var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT23);
+var name = (ctx, value2) => value2 === null || value2 === void 0 || value2 === "" ? null : content(ctx, value2, NAME_LIMIT24);
 function slaOf(verdict) {
   const status = verdict?.["status"];
   return status === "passed" || status === "failed" || status === "refused" || status === "not_judged" || status === "not_declared" ? status : null;
@@ -87930,9 +88386,9 @@ function runOf2(ctx, run) {
   return {
     run: handleOf(run.id),
     run_id: run.id,
-    project: content(ctx, run.project_name, NAME_LIMIT23),
+    project: content(ctx, run.project_name, NAME_LIMIT24),
     projectId: run.project_id,
-    scenario: content(ctx, run.scenario_name, NAME_LIMIT23),
+    scenario: content(ctx, run.scenario_name, NAME_LIMIT24),
     status: STATUSES2.has(run.status) ? run.status : "running",
     progress: run.progress,
     startedAt: run.started_at,
@@ -88167,7 +88623,7 @@ function listFlows3(ctx, path, query) {
   });
 }
 var BACKEND_MAX = 100;
-var NAME_LIMIT24 = 100;
+var NAME_LIMIT25 = 100;
 var SOURCE_LIMIT = 40;
 var INPUT = {
   query: string2().min(1).max(100).optional().describe("Only flows whose name contains this text (any case)."),
@@ -88188,7 +88644,7 @@ var flowsList = moduleTool(FLOWS_LIST, {
     );
     const live = args.from_panel ? liveNamesOf(ctx, FLOW_OPERATIONS) : void 0;
     const rows = matching.slice(0, args.limit).map((flow) => {
-      const name2 = content(ctx, flow.name, NAME_LIMIT24);
+      const name2 = content(ctx, flow.name, NAME_LIMIT25);
       return {
         id: flow.id,
         name: name2,
@@ -88287,7 +88743,7 @@ async function readPinnedFlows(ctx, path) {
     throw error2;
   }
 }
-function itemOf4(ctx, facts, selectedId, pinned) {
+function itemOf5(ctx, facts, selectedId, pinned) {
   const spec = facts.spec_version;
   return {
     id: facts.id,
@@ -88374,7 +88830,7 @@ var projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
       ]);
       const specs = list8.specs;
       const items = specs.slice(0, VERSIONS_SHOWN).map(
-        (spec) => itemOf4(
+        (spec) => itemOf5(
           ctx,
           versionFacts(spec),
           selectedId,
@@ -88398,7 +88854,7 @@ var projectGetDocs = moduleTool(PROJECT_GET_DOCS, {
       const facts = kind2 === "openapi" ? openapiFacts(
         wanted === void 0 ? await getProjectOpenapiSpec(ctx, path) : await getOpenapiSpec(ctx, { spec_id: wanted })
       ) : await asyncFactsOf(ctx, path, wanted);
-      const docs = facts === null ? null : itemOf4(ctx, facts, selectedId);
+      const docs = facts === null ? null : itemOf5(ctx, facts, selectedId);
       data = {
         ...base3,
         mode: wanted === void 0 ? "active" : "version",
@@ -88577,7 +89033,7 @@ var ASSERTIONS_SHOWN = 15;
 var STATUSES_SHOWN = 20;
 var METHOD_AND_PATH = /^([A-Za-z]+)\s+(\/\S*)$/u;
 var text6 = (ctx, value2, max = TEXT_LIMIT7) => ownDoc(ctx, value2, max);
-function itemOf5(ctx, endpoint2) {
+function itemOf6(ctx, endpoint2) {
   return {
     id: endpoint2.id,
     method: endpoint2.method.toUpperCase(),
@@ -88636,7 +89092,7 @@ function detailOf8(ctx, detail2) {
     }))
   };
 }
-function bindingsOf(ctx, metadata2) {
+function bindingsOf2(ctx, metadata2) {
   return {
     expected_statuses: (metadata2.expected_status_codes ?? []).slice(0, STATUSES_SHOWN),
     response_schemas: Object.entries(metadata2.response_schemas ?? {}).slice(0, STATUSES_SHOWN).map(([status, schema]) => ({ status: text6(ctx, status, 10), schema: shapeOf(ctx, schema) })),
@@ -88706,7 +89162,7 @@ var projectGetEndpoints = moduleTool(PROJECT_GET_ENDPOINTS, {
           (field3) => field3.toLowerCase().includes(needle)
         ))
       );
-      const shown5 = matching.slice(0, args.limit).map((endpoint2) => itemOf5(ctx, endpoint2));
+      const shown5 = matching.slice(0, args.limit).map((endpoint2) => itemOf6(ctx, endpoint2));
       const data2 = {
         ...none,
         ...base3,
@@ -88727,7 +89183,7 @@ var projectGetEndpoints = moduleTool(PROJECT_GET_ENDPOINTS, {
       getEndpointDetails(ctx, path),
       wantsBindings ? readBindings(ctx, path) : Promise.resolve(null)
     ]);
-    const bindings = metadata2 === null ? null : bindingsOf(ctx, metadata2);
+    const bindings = metadata2 === null ? null : bindingsOf2(ctx, metadata2);
     const data = {
       ...base3,
       mode: "one",
@@ -88925,7 +89381,7 @@ async function getTestTypesSource(api, projectId) {
 }
 
 // src/render/views/migrateDocs.ts
-var NAME_LIMIT25 = 60;
+var NAME_LIMIT26 = 60;
 var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
@@ -88935,7 +89391,7 @@ var INDENT13 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
   const id = inline(version3.id.slice(0, ID_SHOWN), ID_SHOWN);
-  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT25);
+  const named3 = version3.version === null ? id : inline(version3.version, NAME_LIMIT26);
   const detail2 = [day6, version3.version === null ? void 0 : id].filter(
     (part) => part !== void 0 && part !== ""
   );
@@ -88965,7 +89421,7 @@ function countsText(counts, t) {
   });
 }
 function valueLine(value2, t) {
-  const field3 = `${inline(value2.step, NAME_LIMIT25)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT25)}`;
+  const field3 = `${inline(value2.step, NAME_LIMIT26)} \xB7 ${inline(value2.location, 8)}.${inline(value2.field, NAME_LIMIT26)}`;
   const from = value2.from === void 0 ? "\u2014" : inline(value2.from, VALUE_LIMIT2);
   const to = value2.action === "remove" ? t("migrateDocs.value.removed") : value2.to === void 0 ? "\u2014" : inline(value2.to, VALUE_LIMIT2);
   const kind2 = t(`migrateDocs.kind.${value2.kind}`);
@@ -88976,7 +89432,7 @@ function detailLines3(flow, t, staleKey) {
   const steps = capped(
     flow.unmatched,
     (step2) => indented2(
-      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT25)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
+      `${t("migrateDocs.unmatched")}  ${inline(step2.step, NAME_LIMIT26)} \xB7 ${inline(step2.request, TEXT_LIMIT8)} (${t(
         `migrateDocs.reason.${step2.reason ?? "unbound"}`
       )})`
     ),
@@ -88987,9 +89443,9 @@ function detailLines3(flow, t, staleKey) {
     flow.checks,
     (check) => indented2(
       t("migrateDocs.check", {
-        step: inline(check.step, NAME_LIMIT25),
+        step: inline(check.step, NAME_LIMIT26),
         selector: inline(check.selector, TEXT_LIMIT8),
-        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT25)
+        variable: check.variable === null ? "\u2014" : inline(check.variable, NAME_LIMIT26)
       })
     ),
     t
@@ -89000,12 +89456,12 @@ function detailLines3(flow, t, staleKey) {
     })
   );
   const scenarios = flow.scenarios.length === 0 ? [] : indented2(
-    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT25)).join(", ") })
+    t(staleKey, { names: flow.scenarios.map((name2) => inline(name2, NAME_LIMIT26)).join(", ") })
   );
   return [...steps, ...values, ...checks, ...dropped, ...scenarios];
 }
 function planLines2(flow, target, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.refusal !== void 0) {
     return wrap(
       `${name2}  ${t("migrateDocs.refused", { reason: refusalText(flow.refusal, t) })}`,
@@ -89015,7 +89471,7 @@ function planLines2(flow, target, t) {
   }
   const head = [
     flow.version === null ? void 0 : `v${String(flow.version)}`,
-    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT25)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT25)}`,
+    `${flow.source === null ? "\u2014" : inline(flow.source, NAME_LIMIT26)} \u2192 ${target.version === null ? "\u2014" : inline(target.version, NAME_LIMIT26)}`,
     flow.counts === void 0 ? void 0 : countsText(flow.counts, t)
   ].filter((part) => part !== void 0);
   return [
@@ -89045,7 +89501,7 @@ function adoptText(adopt, t) {
   return adopt.kind === "picked" ? t.plural("migrateDocs.card.picked", adopt.count) : t(`migrateDocs.card.adopt.${adopt.kind}`);
 }
 function cardViewMigrate(data, t) {
-  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT25)).join(", ");
+  const names4 = data.flows.map((name2) => inline(name2, NAME_LIMIT26)).join(", ");
   const rows = [
     [t("migrateDocs.card.flows"), names4],
     [t("migrateDocs.card.target"), docsVersionText(data.target)],
@@ -89064,7 +89520,7 @@ function cardViewMigrate(data, t) {
   };
 }
 function resultLines(flow, t) {
-  const name2 = inline(flow.name, NAME_LIMIT25);
+  const name2 = inline(flow.name, NAME_LIMIT26);
   if (flow.outcome === "refused" || flow.refusal !== void 0) {
     const reason = flow.refusal === void 0 ? t("migrateDocs.refusal.unknown") : refusalText(flow.refusal, t);
     return wrap(`${name2}  ${t("migrateDocs.refused", { reason })}`, VIEW_WIDTH, 2);
@@ -89527,7 +89983,7 @@ var flowsMigrateDocs = transitionalModuleTool(FLOWS_MIGRATE_DOCS, {
 });
 
 // src/render/views/updateOpenapi.ts
-var NAME_LIMIT26 = 80;
+var NAME_LIMIT27 = 80;
 var COMMIT_SHOWN = 7;
 var GAP6 = "  ";
 function versionLabel(data, t) {
@@ -89535,7 +89991,7 @@ function versionLabel(data, t) {
     return inline(data.previousCommit.slice(0, COMMIT_SHOWN), COMMIT_SHOWN);
   }
   if (data.previousVersion !== void 0 && data.previousVersion !== "") {
-    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT26) });
+    return t("updateOpenapi.version", { version: inline(data.previousVersion, NAME_LIMIT27) });
   }
   return void 0;
 }
@@ -89575,7 +90031,7 @@ function renderUpdateOpenapi(data, t) {
     text13.push(...oldDocsLines(data.oldFlows, 0, "list", t));
   }
   if (data.conformance !== void 0) {
-    const name2 = inline(data.conformance.environment, NAME_LIMIT26);
+    const name2 = inline(data.conformance.environment, NAME_LIMIT27);
     const lead = visibleWidth(name2) + GAP6.length;
     const [first = "", ...rest2] = wrap(
       conformanceText(data.conformance.result, t),
@@ -89872,7 +90328,7 @@ function listProjects2(ctx, query) {
 function searchDashboard(ctx, query) {
   return callBackend(ctx, "search_dashboard_api_v1_search_get", { query });
 }
-var NAME_LIMIT27 = 120;
+var NAME_LIMIT28 = 120;
 var TEXT_LIMIT9 = 300;
 var TYPES = /* @__PURE__ */ new Set(["api", "frontend", "both"]);
 var HITS = /* @__PURE__ */ new Set(["page", "project", "scenario", "execution"]);
@@ -89881,7 +90337,7 @@ var text7 = (ctx, value2, max) => value2 === null || value2 === void 0 || value2
 function rowOf6(ctx, project, current) {
   return {
     id: project.id,
-    name: content(ctx, project.name, NAME_LIMIT27),
+    name: content(ctx, project.name, NAME_LIMIT28),
     description: text7(ctx, project.description, TEXT_LIMIT9),
     type: TYPES.has(project.project_type) ? project.project_type : "api",
     baseUrl: text7(ctx, project.base_url, TEXT_LIMIT9),
@@ -89898,7 +90354,7 @@ function rowOf6(ctx, project, current) {
 function hitOf(ctx, hit) {
   return {
     type: HITS.has(hit.type) ? hit.type : "other",
-    title: content(ctx, hit.title, NAME_LIMIT27),
+    title: content(ctx, hit.title, NAME_LIMIT28),
     subtitle: text7(ctx, hit.subtitle, TEXT_LIMIT9),
     id: hit.id,
     run: hit.type === "execution" && UUID12.test(hit.id) ? handleOf(hit.id) : null,
@@ -89935,7 +90391,7 @@ var projectList = moduleTool(PROJECT_LIST, {
       const items2 = answer2.results.slice(0, limit).map((hit) => hitOf(ctx, hit));
       const data2 = {
         mode: "search",
-        query: content(ctx, query, NAME_LIMIT27),
+        query: content(ctx, query, NAME_LIMIT28),
         count: answer2.results.length,
         shown: items2.length,
         limit,
@@ -90941,7 +91397,7 @@ function getProject3(ctx, path) {
 function updateProject(ctx, path, body2) {
   return callBackend(ctx, "update_project_api_v1_projects__project_id__put", { path, body: body2 });
 }
-var NAME_LIMIT28 = 100;
+var NAME_LIMIT29 = 100;
 var projectUpdate = moduleTool(PROJECT_UPDATE, {
   title: "Update a project's name or description",
   input: {
@@ -90961,7 +91417,7 @@ var projectUpdate = moduleTool(PROJECT_UPDATE, {
       ...nameChanged ? ["name"] : [],
       ...descriptionChanged ? ["description"] : []
     ];
-    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT28);
+    const shownName3 = (text13) => thirdParty(ctx, text13, NAME_LIMIT29);
     const shownDescription = (text13) => thirdPartyOrNull(ctx, text13, LIMITS2.sentence);
     if (changed2.length === 0) {
       const data2 = {
@@ -91418,7 +91874,7 @@ function recordChangeResolutions(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT29 = 100;
+var NAME_LIMIT30 = 100;
 var MAX_IDS2 = 50;
 var KNOWN_SHOWN = 10;
 var WARNINGS_SHOWN2 = 10;
@@ -91516,7 +91972,7 @@ var flowsApplyCopilotChanges = moduleTool(FLOWS_APPLY_COPILOT_CHANGES, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT29),
+      name: thirdParty(ctx, before.name, NAME_LIMIT30),
       message_id: thirdParty(ctx, args.message_id, LIMITS2.name),
       requested: requested.length,
       applied,
@@ -91673,7 +92129,7 @@ var flowsAskCopilot = moduleTool(FLOWS_ASK_COPILOT, {
 });
 
 // src/render/views/deletion.ts
-var NAME_LIMIT30 = 80;
+var NAME_LIMIT31 = 80;
 var ID_LIMIT2 = 64;
 var INDENT14 = "  ";
 function countText(count2, t) {
@@ -91681,7 +92137,7 @@ function countText(count2, t) {
   return count2.more ? t("delete.count.more", { n: count2.n }) : String(count2.n);
 }
 function plainName(name2) {
-  return inline(name2, NAME_LIMIT30).replace(/["“”„«»]/gu, "'");
+  return inline(name2, NAME_LIMIT31).replace(/["“”„«»]/gu, "'");
 }
 function itemText(kind2, item, t) {
   const name2 = plainName(item.name);
@@ -91774,7 +92230,7 @@ var opts = (ctx) => ({
   signal: ctx.signal,
   secrets: ctx.secrets
 });
-var itemOf6 = (flow) => ({
+var itemOf7 = (flow) => ({
   id: flow.id,
   name: flow.name,
   version: flow.current_version,
@@ -91785,7 +92241,7 @@ function notFound(what) {
 }
 async function flowById(ctx, projectId, id) {
   try {
-    return itemOf6(
+    return itemOf7(
       await callOperation(
         ctx.services.http,
         "get_flow_api_v1_projects__project_id__flows__flow_id__get",
@@ -91822,13 +92278,13 @@ async function resolveFlows(ctx, project, call) {
   const byId = await settleAll(
     call.ids.map(async (id) => {
       const flow = listed2.get(id);
-      return flow === void 0 ? flowById(ctx, project.id, id) : itemOf6(flow);
+      return flow === void 0 ? flowById(ctx, project.id, id) : itemOf7(flow);
     })
   );
   const ambiguous = [];
   const byName = [];
   for (const name2 of call.names) {
-    const matches2 = list8.flows.filter((flow) => same6(flow.name, name2)).map(itemOf6);
+    const matches2 = list8.flows.filter((flow) => same6(flow.name, name2)).map(itemOf7);
     if (matches2.length === 0) {
       const shown5 = list8.flows.slice(0, SHOWN_NAMES3).map((flow) => `"${content(ctx, flow.name, 80)}"`);
       throw notFound(
@@ -92042,7 +92498,7 @@ function mergeFlowsRoute(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT31 = 100;
+var NAME_LIMIT32 = 100;
 var WARNING_LIMIT2 = 200;
 var WARNINGS_SHOWN3 = 10;
 var MIN_FLOWS = 2;
@@ -92077,7 +92533,7 @@ var flowsMerge = moduleTool(FLOWS_MERGE, {
     const data = {
       project_id: projectId,
       flow: { id: flow.id },
-      name: content(ctx, flow.name, NAME_LIMIT31),
+      name: content(ctx, flow.name, NAME_LIMIT32),
       count: sources.length,
       version: flow.current_version,
       sources,
@@ -92111,7 +92567,7 @@ function duplicateFlowForSpec(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT32 = 100;
+var NAME_LIMIT33 = 100;
 var COPIES_SHOWN = 50;
 var MIN_FLOWS2 = 1;
 var MAX_FLOWS4 = 20;
@@ -92171,7 +92627,7 @@ var flowsDuplicate = moduleTool(FLOWS_DUPLICATE, {
     }
     const copies = created3.slice(0, COPIES_SHOWN).map((flow) => ({
       id: flow.id,
-      name: content(ctx, flow.name, NAME_LIMIT32),
+      name: content(ctx, flow.name, NAME_LIMIT33),
       version: flow.current_version
     }));
     const data = {
@@ -93087,7 +93543,7 @@ function regenerateFlow(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT33 = 120;
+var NAME_LIMIT34 = 120;
 var DESCRIPTION_SHOWN = 300;
 function descriptionOf(flow, given) {
   const text13 = given ?? flow.generation_description ?? flow.description ?? "";
@@ -93110,7 +93566,7 @@ var flowsRegenerate = moduleTool(FLOWS_REGENERATE, {
       refId(ctx, "flow_id", args.flow_id, "ids.flow_ids")
     );
     const flow = await getFlow2(ctx, { project_id: projectId, flow_id: found.id });
-    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT33);
+    const name2 = thirdParty(ctx, flow.name, NAME_LIMIT34);
     if (!flow.can_regenerate)
       throw new ToolError("flows_regenerate_unavailable", { params: { name: name2 } });
     const facts = {
@@ -93186,7 +93642,7 @@ function restoreFlowVersion(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT34 = 100;
+var NAME_LIMIT35 = 100;
 var ENDPOINTS_SHOWN3 = 10;
 function flowRefOf3(ctx, given) {
   if (given !== void 0) return given;
@@ -93207,7 +93663,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     const found = await createResolver(ctx).flow(projectId, flowRefOf3(ctx, args.flow_id));
     const path = { project_id: projectId, flow_id: found.id };
     const before = await getFlow2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT34);
+    const name2 = content(ctx, before.name, NAME_LIMIT35);
     const base3 = { project_id: projectId, flow: { id: found.id }, version: args.version };
     const logValues2 = { flow_id: found.id, version: args.version };
     if (before.current_version === args.version) {
@@ -93242,7 +93698,7 @@ var flowsRestoreVersion = moduleTool(FLOWS_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT34),
+      name: content(ctx, after.name, NAME_LIMIT35),
       new: after.current_version,
       previous: before.current_version,
       changed: true,
@@ -93296,7 +93752,7 @@ function retryScenarioFlow(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT35 = 120;
+var NAME_LIMIT36 = 120;
 var NOTE_LIMIT4 = 300;
 var UNDER_WAY = /* @__PURE__ */ new Set(["queued", "running"]);
 function checkArgs(args) {
@@ -93305,7 +93761,7 @@ function checkArgs(args) {
 function originOf6(ctx, raw) {
   if (raw === null || raw === void 0 || raw === "") return null;
   try {
-    return content(ctx, new URL(raw).origin, NAME_LIMIT35);
+    return content(ctx, new URL(raw).origin, NAME_LIMIT36);
   } catch {
     return null;
   }
@@ -93367,7 +93823,7 @@ async function assess4(ctx, args) {
       part: args.part,
       path_index: args.path_index,
       path: {
-        name: content(ctx, path.name, NAME_LIMIT35),
+        name: content(ctx, path.name, NAME_LIMIT36),
         status: content(ctx, path.status, 40),
         steps: path.step_count,
         attempts: (path.attempts ?? []).length
@@ -93476,7 +93932,7 @@ var flowsRetryWalk = moduleTool(FLOWS_RETRY_WALK, {
           add: { flow_ids: [built.id] },
           labels: {
             [built.id]: {
-              name: built.name.slice(0, NAME_LIMIT35),
+              name: built.name.slice(0, NAME_LIMIT36),
               status: `v${String(built.version)}`
             }
           },
@@ -93627,7 +94083,7 @@ function updateFlow(ctx, path, body2) {
     body: body2
   });
 }
-var NAME_LIMIT36 = 255;
+var NAME_LIMIT37 = 255;
 var REASON_LIMIT2 = 300;
 var MAX_STEPS_DROPPED = 50;
 var STEP_NUMBER = /^\d+(?:\.\d+)*$/u;
@@ -93749,7 +94205,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     if (next !== void 0) changed2.push("graph");
     const flow = { id: found.id };
     const logValues2 = { flow_id: found.id };
-    const name2 = content(ctx, before.name, NAME_LIMIT36);
+    const name2 = content(ctx, before.name, NAME_LIMIT37);
     if (changed2.length === 0) {
       const data2 = {
         project_id: projectId,
@@ -93779,7 +94235,7 @@ var flowsSave = moduleTool(FLOWS_SAVE, {
     const data = {
       project_id: projectId,
       flow,
-      name: content(ctx, after.name, NAME_LIMIT36),
+      name: content(ctx, after.name, NAME_LIMIT37),
       version: after.current_version,
       previous_version: before.current_version,
       created: false,
@@ -93822,7 +94278,7 @@ function created2(ctx, projectId, made, described, withGraph) {
   const data = {
     project_id: projectId,
     flow: { id: made.id },
-    name: content(ctx, made.name, NAME_LIMIT36),
+    name: content(ctx, made.name, NAME_LIMIT37),
     version: made.current_version,
     previous_version: null,
     created: true,
@@ -94033,7 +94489,7 @@ function resolvePollTerminals(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT37 = 100;
+var NAME_LIMIT38 = 100;
 var MAX_STATUSES = 20;
 var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
   title: "Set the success and failure terminal statuses that answer a\u2026",
@@ -94065,7 +94521,7 @@ var flowsSetPollTerminals = moduleTool(FLOWS_SET_POLL_TERMINALS, {
     const data = {
       project_id: projectId,
       flow: { id: found.id },
-      name: thirdParty(ctx, before.name, NAME_LIMIT37),
+      name: thirdParty(ctx, before.name, NAME_LIMIT38),
       field: thirdParty(ctx, args.field, LIMITS2.name),
       success: success2.map((status) => thirdParty(ctx, status, LIMITS2.label)),
       failure: failure3.map((status) => thirdParty(ctx, status, LIMITS2.label)),
@@ -94200,7 +94656,7 @@ function reviewScenarioDetail(ctx, path, body2) {
     { path, ...body2 === void 0 ? {} : { body: body2 } }
   );
 }
-var NAME_LIMIT38 = 120;
+var NAME_LIMIT39 = 120;
 var MESSAGE_SHOWN = 300;
 var PROFILE_LIMIT = 200;
 var REPLY_LIMIT2 = 1500;
@@ -94243,11 +94699,11 @@ var scenarioAskCopilot = moduleTool(SCENARIO_ASK_COPILOT, {
       projectId,
       scenarioIdOf(ctx, args.scenario_id)
     );
-    const scenario = await getScenario(ctx, { project_id: projectId, scenario_id: found.id });
+    const scenario = await getScenario2(ctx, { project_id: projectId, scenario_id: found.id });
     const workload = workloadOf2(ctx, args.profile);
     const facts = {
       scenario_id: found.id,
-      name: thirdParty(ctx, scenario.name, NAME_LIMIT38),
+      name: thirdParty(ctx, scenario.name, NAME_LIMIT39),
       mode: review ? "review" : "message",
       message: args.message === void 0 ? null : thirdParty(ctx, args.message, MESSAGE_SHOWN),
       profile: workload === null ? null : thirdParty(ctx, JSON.stringify(workload.value), PROFILE_LIMIT),
@@ -94430,7 +94886,7 @@ async function compositionIdOf(ctx, projectId, given) {
 }
 
 // src/tools/scenario/getComposition.ts
-function getComposition(ctx, path) {
+function getComposition2(ctx, path) {
   return callBackend(
     ctx,
     "get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get",
@@ -94527,7 +94983,7 @@ var scenarioGetComposition = moduleTool(SCENARIO_GET_COMPOSITION, {
   async run(ctx, args) {
     const projectId = projectIdOf(ctx, void 0);
     const compositionId = await compositionIdOf(ctx, projectId, args.composition_id);
-    const detail2 = await getComposition(ctx, {
+    const detail2 = await getComposition2(ctx, {
       project_id: projectId,
       composition_id: compositionId
     });
@@ -94561,7 +95017,7 @@ function dryRunComposition(ctx, path) {
   );
 }
 var BUILD_TIMEOUT_MS = 15e4;
-var NAME_LIMIT39 = 120;
+var NAME_LIMIT40 = 120;
 var MESSAGES_SHOWN2 = 5;
 var TEXT_LIMIT16 = 200;
 var INFRASTRUCTURE = /^Build environment failure/iu;
@@ -94589,14 +95045,14 @@ var scenarioCompileComposition = moduleTool(SCENARIO_COMPILE_COMPOSITION, {
       projectId,
       compositionRefOf(ctx, args.composition_id)
     );
-    const composition2 = await getComposition(ctx, {
+    const composition2 = await getComposition2(ctx, {
       project_id: projectId,
       composition_id: found.id
     });
     return {
       facts: {
         composition_id: composition2.id,
-        name: thirdParty(ctx, composition2.name, NAME_LIMIT39),
+        name: thirdParty(ctx, composition2.name, NAME_LIMIT40),
         members: composition2.scenarios.length,
         enabled: composition2.scenarios.filter((member) => member.enabled).length
       }
@@ -94750,7 +95206,7 @@ function getScenarioVersion(ctx, path) {
 }
 var VERSIONS_SHOWN2 = 50;
 var REASON_LIMIT3 = 200;
-function itemOf7(ctx, entry) {
+function itemOf8(ctx, entry) {
   return {
     version: entry.version,
     id: entry.id,
@@ -94795,7 +95251,7 @@ var scenarioGetVersions = moduleTool(SCENARIO_GET_VERSIONS, {
       return { status: "done", data: data2, update: { log } };
     }
     const { versions } = await listScenarioVersions(ctx, path);
-    const newest = [...versions].sort((a, b) => b.version - a.version).slice(0, VERSIONS_SHOWN2).map((entry) => itemOf7(ctx, entry));
+    const newest = [...versions].sort((a, b) => b.version - a.version).slice(0, VERSIONS_SHOWN2).map((entry) => itemOf8(ctx, entry));
     const data = {
       mode: "list",
       project_id: projectId,
@@ -94846,7 +95302,7 @@ function itemStatusFields(state) {
   const { status, ...rest2 } = itemFields(state);
   return { item_status: status, ...rest2 };
 }
-function itemOf8(ctx, composition2, panel) {
+function itemOf9(ctx, composition2, panel) {
   const hasDrift = composition2.scenarios.some((member) => member.has_drift);
   const valid = composition2.validation === void 0 ? null : composition2.validation.is_valid;
   return {
@@ -94878,7 +95334,7 @@ var scenarioListCompositions = moduleTool(SCENARIO_LIST_COMPOSITIONS, {
       { limit: args.limit, ...args.status === void 0 ? {} : { status: args.status } }
     );
     const compositions = answer.compositions.map(
-      (composition2) => itemOf8(ctx, composition2, args.from_panel)
+      (composition2) => itemOf9(ctx, composition2, args.from_panel)
     );
     const data = {
       project_id: projectId,
@@ -94907,7 +95363,7 @@ function deleteComposition(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT40 = 120;
+var NAME_LIMIT41 = 120;
 var SHOWN6 = 20;
 var COMPOSITIONS_PAGE = 200;
 async function tried(read3) {
@@ -94946,8 +95402,8 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
     if (kind2 === "scenario") {
       const id2 = (args.scenario_id ?? "").toLowerCase();
       const path = { project_id: projectId, scenario_id: id2 };
-      const scenario = await getScenario(ctx, path);
-      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT40);
+      const scenario = await getScenario2(ctx, path);
+      const names5 = thirdParty(ctx, scenario.name, NAME_LIMIT41);
       const [versions, all] = await settleAll([
         tried(() => listScenarioVersions(ctx, path)),
         tried(() => listCompositions2(ctx, { project_id: projectId }, { limit: COMPOSITIONS_PAGE }))
@@ -94966,14 +95422,14 @@ var scenarioDelete = moduleTool(SCENARIO_DELETE, {
         names: names5,
         id: id2,
         versions: versions === null ? null : versions.versions.length,
-        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT40)),
+        compositions: holding2 === null ? null : holding2.slice(0, SHOWN6).map((composition3) => thirdParty(ctx, composition3.name, NAME_LIMIT41)),
         ...holding2 === null ? {} : { compositions_count: holding2.length }
       };
       return { facts: facts2 };
     }
     const id = (args.composition_id ?? "").toLowerCase();
-    const composition2 = await getComposition(ctx, { project_id: projectId, composition_id: id });
-    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT40);
+    const composition2 = await getComposition2(ctx, { project_id: projectId, composition_id: id });
+    const names4 = thirdParty(ctx, composition2.name, NAME_LIMIT41);
     await refuseWhileBusy(
       ctx,
       projectId,
@@ -95092,7 +95548,7 @@ function renderCompositionCheck(data, t) {
 }
 
 // src/tools/scenario/slotCollisions.ts
-var NAME_LIMIT41 = 100;
+var NAME_LIMIT42 = 100;
 var MEMBERS_SHOWN3 = 5;
 var SLOTS_SHOWN3 = 20;
 async function slotCollisions(ctx, projectId, members2) {
@@ -95100,7 +95556,7 @@ async function slotCollisions(ctx, projectId, members2) {
   const read3 = await settleAll(
     members2.map(async (member) => {
       try {
-        const scenario = await getScenario(ctx, { project_id: projectId, scenario_id: member.id });
+        const scenario = await getScenario2(ctx, { project_id: projectId, scenario_id: member.id });
         return { name: member.name, slots: scenario.feeder_slots };
       } catch {
         return null;
@@ -95134,7 +95590,7 @@ async function slotCollisions(ctx, projectId, members2) {
     const names4 = [...new Set(declared.map((one) => one.member))];
     found.push({
       slot: thirdParty(ctx, slot, LIMITS2.name),
-      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT41)),
+      members: names4.slice(0, MEMBERS_SHOWN3).map((name2) => thirdParty(ctx, name2, NAME_LIMIT42)),
       member_count: names4.length,
       differs
     });
@@ -95189,7 +95645,7 @@ var scenarioCheckComposition = moduleTool(SCENARIO_CHECK_COMPOSITION, {
       project_id: projectId,
       composition_id: compositionId
     });
-    const members2 = await getComposition(ctx, {
+    const members2 = await getComposition2(ctx, {
       project_id: projectId,
       composition_id: compositionId
     });
@@ -95494,11 +95950,11 @@ function exportScenarioProject(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT42 = 80;
+var NAME_LIMIT43 = 80;
 var MAX_DATASETS = 30;
 async function slotsOf2(ctx, projectId, scenarioId) {
   try {
-    const detail2 = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
+    const detail2 = await getScenario2(ctx, { project_id: projectId, scenario_id: scenarioId });
     return detail2.feeder_slots.map((slot) => ({
       file: slot.default_file ?? "",
       columns: slot.columns ?? [],
@@ -95518,8 +95974,8 @@ function datasetsOf(ctx, files, slots2) {
     seen.add(file);
     const slot = slots2.find((item) => item.file === file);
     out.push({
-      file: content(ctx, file, NAME_LIMIT42),
-      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT42)),
+      file: content(ctx, file, NAME_LIMIT43),
+      columns: (slot?.columns ?? []).slice(0, MAX_DATASETS).map((name2) => content(ctx, name2, NAME_LIMIT43)),
       role: slot?.role ?? null
     });
   }
@@ -96046,7 +96502,7 @@ function instantiateTemplate(ctx, path, body2) {
 function ownDocOrNull(ctx, text13) {
   return text13 === void 0 || text13 === null || text13 === "" ? null : ownDoc(ctx, text13, LIMITS2.sentence);
 }
-function itemOf9(ctx, wire) {
+function itemOf10(ctx, wire) {
   return {
     id: thirdParty(ctx, wire.id, LIMITS2.name),
     name: thirdParty(ctx, wire.name, LIMITS2.name),
@@ -96127,7 +96583,7 @@ var scenarioGetTemplates = moduleTool(SCENARIO_GET_TEMPLATES, {
       const templates = page(answer.templates, {
         total: answer.total,
         limit: TEMPLATES_SHOWN,
-        map: (wire) => itemOf9(ctx, wire)
+        map: (wire) => itemOf10(ctx, wire)
       });
       const data2 = { mode: "list", project_id: projectId, templates };
       return { status: "done", data: data2, update: { log: { values: { count: templates.count } } } };
@@ -96222,7 +96678,7 @@ function regenerateScenarioAsync(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT43 = 120;
+var NAME_LIMIT44 = 120;
 var REASON_LIMIT4 = 500;
 var ORIGIN_LIMIT2 = 120;
 var WARNING_LIMIT3 = 300;
@@ -96244,11 +96700,11 @@ function originOf7(ctx, raw) {
 async function assess5(ctx, args) {
   const projectId = projectIdOf(ctx, void 0);
   const scenarioId = await resolveScenarioId(ctx, projectId, args.scenario_id);
-  const scenario = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
+  const scenario = await getScenario2(ctx, { project_id: projectId, scenario_id: scenarioId });
   if (scenario.source_flow_id === null) {
     throw new ToolError("scenario_regenerate_no_flow", {
       params: {
-        name: content(ctx, scenario.name, NAME_LIMIT43),
+        name: content(ctx, scenario.name, NAME_LIMIT44),
         reason: ctx.t("scenario_regenerate.noFlow.none")
       }
     });
@@ -96260,7 +96716,7 @@ async function assess5(ctx, args) {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) {
       throw new ToolError("scenario_regenerate_no_flow", {
         params: {
-          name: content(ctx, scenario.name, NAME_LIMIT43),
+          name: content(ctx, scenario.name, NAME_LIMIT44),
           reason: ctx.t("scenario_regenerate.noFlow.gone")
         }
       });
@@ -96275,20 +96731,20 @@ async function assess5(ctx, args) {
     scenarioId,
     environmentName: env.name,
     facts: {
-      name: content(ctx, scenario.name, NAME_LIMIT43),
+      name: content(ctx, scenario.name, NAME_LIMIT44),
       scenario: {
         id: scenarioId,
-        name: content(ctx, scenario.name, NAME_LIMIT43),
+        name: content(ctx, scenario.name, NAME_LIMIT44),
         version: scenario.current_version
       },
       flow: {
         id: flow.id,
-        name: content(ctx, flow.name, NAME_LIMIT43),
+        name: content(ctx, flow.name, NAME_LIMIT44),
         version: flow.current_version,
         built_from: scenario.source_flow_version
       },
       env: {
-        name: content(ctx, env.name, NAME_LIMIT43),
+        name: content(ctx, env.name, NAME_LIMIT44),
         protected: inheritedOf(env).effective_protected,
         origin: originOf7(ctx, env.base_url)
       },
@@ -96303,7 +96759,7 @@ function checkOf3(ctx, check) {
     passed: check.status === "passed" || check.status === "passed_after_repair",
     requests_ok: check.steps.filter((step2) => step2.ok).length,
     requests: total,
-    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT43),
+    failed_request: check.failure?.request === null || check.failure?.request === void 0 ? null : content(ctx, check.failure.request, NAME_LIMIT44),
     message: check.failure?.message === null || check.failure?.message === void 0 ? null : content(ctx, check.failure.message, 300)
   };
 }
@@ -96377,7 +96833,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
           }
         });
       }
-      const after = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
+      const after = await getScenario2(ctx, { project_id: projectId, scenario_id: scenarioId });
       const version3 = after.current_version;
       const base3 = {
         scenario_id: scenarioId,
@@ -96389,7 +96845,7 @@ var scenarioRegenerate = moduleTool(SCENARIO_REGENERATE, {
       };
       const project = await createResolver(ctx).project(void 0);
       const checkSaved = {
-        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT43) },
+        project: { id: projectId, name: content(ctx, project.name, NAME_LIMIT44) },
         environment: now.environmentName,
         scenarios: [{ id: scenarioId, name: scenario.name }]
       };
@@ -96488,7 +96944,7 @@ function restoreScenarioVersion(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT44 = 100;
+var NAME_LIMIT45 = 100;
 var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
   title: "Restore a scenario version as the newest one",
   input: {
@@ -96502,8 +96958,8 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
       scenarioIdOf(ctx, args.scenario_id)
     );
     const scenarioId = found.id;
-    const before = await getScenario(ctx, { project_id: projectId, scenario_id: scenarioId });
-    const name2 = content(ctx, before.name, NAME_LIMIT44);
+    const before = await getScenario2(ctx, { project_id: projectId, scenario_id: scenarioId });
+    const name2 = content(ctx, before.name, NAME_LIMIT45);
     const base3 = { project_id: projectId, scenario: { id: scenarioId }, version: args.version };
     const logValues2 = { scenario_id: scenarioId, version: args.version };
     if (before.current_version === args.version) {
@@ -96528,7 +96984,7 @@ var scenarioRestoreVersion = moduleTool(SCENARIO_RESTORE_VERSION, {
     });
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT44),
+      name: content(ctx, after.name, NAME_LIMIT45),
       new: after.current_version,
       previous: before.current_version,
       changed: true
@@ -96624,7 +97080,7 @@ function updateScenario(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT45 = 200;
+var NAME_LIMIT46 = 200;
 var TAGS_MAX = 20;
 var CLASS_NAME_LIMIT = 100;
 var refuse2 = (ctx, rule) => new ToolError("scenario_save_refused", {
@@ -96677,22 +97133,22 @@ var scenarioSave = moduleTool(SCENARIO_SAVE, {
       throw refuse2(ctx, "no_fields");
     }
     const found = await createResolver(ctx).scenario(projectId, args.scenario_id);
-    const before = await getScenario(ctx, { project_id: projectId, scenario_id: found.id });
+    const before = await getScenario2(ctx, { project_id: projectId, scenario_id: found.id });
     const wantSlo = args.slo_thresholds !== void 0 ? args.slo_thresholds : args.slo_from_project === true ? null : void 0;
     const changes2 = {};
     const body2 = {};
     const undo = { scenario_id: found.id };
     let undoable = true;
-    const was = content(ctx, before.name, NAME_LIMIT45);
+    const was = content(ctx, before.name, NAME_LIMIT46);
     if (args.name !== void 0 && args.name !== before.name) {
-      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT45) };
+      changes2.name = { was, now: content(ctx, args.name, NAME_LIMIT46) };
       body2.name = args.name;
       undo.name = before.name;
     }
     if (tags !== void 0 && JSON.stringify(tags) !== JSON.stringify(before.tags)) {
       changes2.tags = {
-        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT45)),
-        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT45))
+        was: before.tags.map((tag) => content(ctx, tag, NAME_LIMIT46)),
+        now: tags.map((tag) => content(ctx, tag, NAME_LIMIT46))
       };
       body2.tags = tags;
       if (before.tags.some((tag) => tag.includes(","))) undoable = false;
@@ -96765,7 +97221,7 @@ async function create2(ctx, projectId, args, tags) {
   const data = {
     project_id: projectId,
     scenario_id: made.id,
-    name: content(ctx, args.name, NAME_LIMIT45),
+    name: content(ctx, args.name, NAME_LIMIT46),
     created: true,
     changes: {},
     undoable: true
@@ -96889,7 +97345,7 @@ function validateComposition2(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT46 = 120;
+var NAME_LIMIT47 = 120;
 var SHOWN7 = 20;
 var MESSAGES_SHOWN3 = 5;
 var TEXT_LIMIT18 = 200;
@@ -96935,7 +97391,7 @@ function planOf4(before, args, wanted) {
 function membersFacts(ctx, before, wanted) {
   const rows = wanted.map((one) => ({
     scenario_id: one.id,
-    name: thirdParty(ctx, one.name, NAME_LIMIT46),
+    name: thirdParty(ctx, one.name, NAME_LIMIT47),
     was: percentOf2(
       before?.scenarios.find((member) => member.scenario_id === one.id)?.proportion ?? NaN
     ),
@@ -96944,7 +97400,7 @@ function membersFacts(ctx, before, wanted) {
   const normalised2 = rows.map((row3) => ({ ...row3, was: Number.isNaN(row3.was) ? null : row3.was }));
   const removed = (before?.scenarios ?? []).filter((member) => !wanted.some((one) => one.id === member.scenario_id)).map((member) => ({
     scenario_id: member.scenario_id,
-    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT46),
+    name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT47),
     was: percentOf2(member.proportion),
     now: null
   }));
@@ -96970,7 +97426,7 @@ function linksOf(before, wanted) {
 }
 async function readComposition(ctx, projectId, ref) {
   const found = await createResolver(ctx).composition(projectId, ref);
-  return getComposition(ctx, { project_id: projectId, composition_id: found.id });
+  return getComposition2(ctx, { project_id: projectId, composition_id: found.id });
 }
 var MEMBERS = record(string2().min(1).max(200), number2().min(0).max(100));
 var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
@@ -96996,7 +97452,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
       const wanted2 = await wantedOf2(ctx, projectId, args.members);
       const facts2 = {
         composition_id: null,
-        name: thirdParty(ctx, args.name, NAME_LIMIT46),
+        name: thirdParty(ctx, args.name, NAME_LIMIT47),
         name_was: null,
         create: true,
         members: membersFacts(ctx, null, wanted2).slice(0, SHOWN7),
@@ -97018,7 +97474,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const name2 = thirdParty(
       ctx,
       plan3.renamed && args.name !== void 0 ? args.name : before.name,
-      NAME_LIMIT46
+      NAME_LIMIT47
     );
     if (!plan3.renamed && !plan3.membersChanged && !plan3.profileChanged) {
       return { unchanged: unchangedData(ctx, before) };
@@ -97027,7 +97483,7 @@ var scenarioSaveComposition = moduleTool(SCENARIO_SAVE_COMPOSITION, {
     const facts = {
       composition_id: before.id,
       name: name2,
-      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT46) : null,
+      name_was: plan3.renamed ? thirdParty(ctx, before.name, NAME_LIMIT47) : null,
       create: false,
       members: rows.slice(0, SHOWN7),
       member_count: rows.length,
@@ -97103,7 +97559,7 @@ function dataOf3(ctx, parts) {
   const { verdict } = parts;
   return {
     composition_id: parts.id,
-    name: thirdParty(ctx, parts.name, NAME_LIMIT46),
+    name: thirdParty(ctx, parts.name, NAME_LIMIT47),
     created: parts.created,
     changed: parts.changed,
     members: parts.members,
@@ -97258,7 +97714,7 @@ function renderUpdatePins(data, t) {
 }
 
 // src/tools/scenario/updatePins.ts
-function getComposition2(ctx, path) {
+function getComposition3(ctx, path) {
   return callBackend(
     ctx,
     "get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get",
@@ -97272,7 +97728,7 @@ function repinCompositionLink(ctx, path) {
     { path }
   );
 }
-var NAME_LIMIT47 = 100;
+var NAME_LIMIT48 = 100;
 var MEMBERS_SHOWN4 = 50;
 function compositionRefOf2(ctx, given) {
   const kept2 = given ?? ctx.state.process()?.ids.composition_id;
@@ -97293,9 +97749,9 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
       compositionRefOf2(ctx, args.composition_id)
     );
     const path = { project_id: projectId, composition_id: found.id };
-    const before = await getComposition2(ctx, path);
+    const before = await getComposition3(ctx, path);
     const drifted2 = before.scenarios.filter((member) => member.has_drift);
-    const name2 = content(ctx, before.name, NAME_LIMIT47);
+    const name2 = content(ctx, before.name, NAME_LIMIT48);
     const logValues2 = { composition_id: found.id };
     const quiet = before.scenarios.filter((member) => !member.has_drift);
     const unpinned = quiet.filter((member) => member.pinned_version === null).length;
@@ -97324,7 +97780,7 @@ var scenarioUpdatePins = moduleTool(SCENARIO_UPDATE_PINS, {
       return {
         link_id: member.link_id,
         scenario_id: member.scenario_id,
-        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT47),
+        scenario: content(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT48),
         from: member.pinned_version,
         to: now?.pinned_version ?? null
       };
@@ -97369,7 +97825,7 @@ function updateCompositionTestType(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT48 = 100;
+var NAME_LIMIT49 = 100;
 var ADVICE_SHOWN = 20;
 var REFUSAL_LIMIT = 1500;
 var TYPES2 = [
@@ -97419,8 +97875,8 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
       compositionRefOf3(ctx, args.composition_id)
     );
     const path = { project_id: projectId, composition_id: found.id };
-    const before = await getComposition2(ctx, path);
-    const name2 = content(ctx, before.name, NAME_LIMIT48);
+    const before = await getComposition3(ctx, path);
+    const name2 = content(ctx, before.name, NAME_LIMIT49);
     const wanted = { type: args.type, ...args.spec };
     const had = before.test_type_spec ?? null;
     const previousType = typeof had?.["type"] === "string" ? had["type"] : null;
@@ -97451,20 +97907,20 @@ var scenarioSetCompositionType = moduleTool(SCENARIO_SET_COMPOSITION_TYPE, {
         scenario: content(
           ctx,
           before.scenarios.find((link) => link.link_id === member.link_id)?.scenario_name ?? member.scenario_id,
-          NAME_LIMIT48
+          NAME_LIMIT49
         ),
-        dataset: content(ctx, binding.feeder_name, NAME_LIMIT48),
+        dataset: content(ctx, binding.feeder_name, NAME_LIMIT49),
         required: binding.required_row_count,
         rows: binding.row_count,
         strategy: binding.strategy ?? null,
-        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT48)
+        refusal: binding.required_row_count_refusal === void 0 || binding.required_row_count_refusal === null ? null : content(ctx, binding.required_row_count_refusal, NAME_LIMIT49)
       }))
     );
     const hadType = TYPES2.find((type) => type === previousType);
     const hadSpec = Object.fromEntries(Object.entries(had ?? {}).filter(([key2]) => key2 !== "type"));
     const data = {
       ...base3,
-      name: content(ctx, after.name, NAME_LIMIT48),
+      name: content(ctx, after.name, NAME_LIMIT49),
       previous_type: previousType,
       changed: true,
       short: advice.length,
@@ -97647,7 +98103,7 @@ function sendDataHubMessage(ctx, path, body2) {
 var REPLY_LIMIT3 = 1500;
 var KINDS_SHOWN2 = 20;
 var LIST_SHOWN = 10;
-async function targetOf(ctx, args) {
+async function targetOf2(ctx, args) {
   if (args.scenario_id !== void 0 && args.composition_id !== void 0) {
     refuseRule("data_copilot_one_of");
   }
@@ -97662,7 +98118,7 @@ async function targetOf(ctx, args) {
       throw new ToolError("missing_argument", { params: { name: "scenario_id" } });
     }
     const found2 = await createResolver(ctx).scenario(projectId, ref2);
-    const scenario = await getScenario(ctx, { project_id: projectId, scenario_id: found2.id });
+    const scenario = await getScenario2(ctx, { project_id: projectId, scenario_id: found2.id });
     return { kind: "scenario", id: found2.id, name: thirdParty(ctx, scenario.name, LIMITS2.name) };
   }
   const ref = args.composition_id ?? process3?.ids.composition_id;
@@ -97670,7 +98126,7 @@ async function targetOf(ctx, args) {
     throw new ToolError("missing_argument", { params: { name: "scenario_id" } });
   }
   const found = await createResolver(ctx).composition(projectId, ref);
-  const composition2 = await getComposition(ctx, {
+  const composition2 = await getComposition2(ctx, {
     project_id: projectId,
     composition_id: found.id
   });
@@ -97702,7 +98158,7 @@ var dataAskCopilot = moduleTool(DATA_ASK_COPILOT, {
     profile: record(string2(), unknown()).optional().describe("The load profile to discuss; default: the chosen one.")
   },
   async card(ctx, args) {
-    const target = await targetOf(ctx, args);
+    const target = await targetOf2(ctx, args);
     const facts = {
       kind: target.kind,
       name: target.name,
@@ -97932,14 +98388,14 @@ function previewFeederSnippet(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var COLUMNS_SHOWN4 = 30;
+var COLUMNS_SHOWN6 = 30;
 var CELL_LIMIT = 60;
-var NAME_LIMIT49 = 120;
+var NAME_LIMIT50 = 120;
 var TEXT_LIMIT19 = 300;
 var REVISIONS_SHOWN = 20;
 var CONSUMERS_SHOWN = 30;
 var SNIPPET_LINES = 40;
-async function optional3(read3) {
+async function optional4(read3) {
   try {
     return await read3;
   } catch (error2) {
@@ -97951,19 +98407,19 @@ function datasetOf2(ctx, feeder) {
   const semantics = feeder.column_semantics ?? {};
   return {
     id: feeder.id,
-    name: content(ctx, feeder.name, NAME_LIMIT49),
-    file_name: content(ctx, feeder.file_name, NAME_LIMIT49),
+    name: content(ctx, feeder.name, NAME_LIMIT50),
+    file_name: content(ctx, feeder.file_name, NAME_LIMIT50),
     type: feeder.feeder_type,
     strategy: feeder.strategy,
     consumption: feeder.consumption,
     row_count: feeder.record_count,
-    columns: feeder.columns.slice(0, COLUMNS_SHOWN4).map((name2) => ({
-      name: content(ctx, name2, NAME_LIMIT49),
+    columns: feeder.columns.slice(0, COLUMNS_SHOWN6).map((name2) => ({
+      name: content(ctx, name2, NAME_LIMIT50),
       semantics: semanticsOf(semantics[name2])
     })),
     columns_total: feeder.columns.length,
-    recipe: feeder.recipe_summary.slice(0, COLUMNS_SHOWN4).map((item) => ({
-      column: content(ctx, item.column_name, NAME_LIMIT49),
+    recipe: feeder.recipe_summary.slice(0, COLUMNS_SHOWN6).map((item) => ({
+      column: content(ctx, item.column_name, NAME_LIMIT50),
       generator: content(ctx, item.generator, TEXT_LIMIT19)
     })),
     has_recipe: feeder.has_recipe,
@@ -97990,8 +98446,8 @@ async function readPreview2(ctx, path, rows, offset, secretColumns2) {
     offset: answer.offset,
     total_rows: answer.total_rows,
     has_more: answer.has_more,
-    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT49)),
-    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT49)),
+    columns: shown5.map((column) => content(ctx, column, NAME_LIMIT50)),
+    hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT50)),
     cells: answer.rows.map(
       (row3) => shown5.map((column) => content(ctx, cellText2(row3[column]), CELL_LIMIT))
     )
@@ -98002,22 +98458,22 @@ async function readConsumers(ctx, path) {
   return answer.consumers.slice(0, CONSUMERS_SHOWN).map((item) => ({
     kind: item.kind,
     id: item.id,
-    name: content(ctx, item.name, NAME_LIMIT49),
+    name: content(ctx, item.name, NAME_LIMIT50),
     usage: item.usage,
-    rows_note: content(ctx, item.rows_note, NAME_LIMIT49),
-    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT49))
+    rows_note: content(ctx, item.rows_note, NAME_LIMIT50),
+    slots: (item.slots ?? []).map((slot) => content(ctx, slot, NAME_LIMIT50))
   }));
 }
 async function readHistory(ctx, path) {
   const answer = await getFeederAudit(ctx, path);
   return {
     provenance: answer.provenance,
-    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT49),
+    created_by: answer.created_by === null ? null : content(ctx, answer.created_by, NAME_LIMIT50),
     revisions_total: answer.revisions.length,
     revisions: answer.revisions.slice(0, REVISIONS_SHOWN).map((revision) => ({
-      change_type: content(ctx, revision.change_type, NAME_LIMIT49),
+      change_type: content(ctx, revision.change_type, NAME_LIMIT50),
       created_at: revision.created_at,
-      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT49)
+      created_by: revision.created_by === null ? null : content(ctx, revision.created_by, NAME_LIMIT50)
     }))
   };
 }
@@ -98068,11 +98524,11 @@ var dataGetDataset = moduleTool(DATA_GET_DATASET, {
       )
     );
     const [preview, consumers, history, redis, snippet] = await settleAll([
-      wants.has("rows") ? optional3(readPreview2(ctx, path, args.rows, args.offset, secretColumns2)) : Promise.resolve(null),
-      wants.has("consumers") ? optional3(readConsumers(ctx, path)) : Promise.resolve(null),
-      wants.has("history") ? optional3(readHistory(ctx, path)) : Promise.resolve(null),
-      wants.has("redis") ? optional3(readRedis(ctx, path)) : Promise.resolve(null),
-      wants.has("snippet") ? optional3(readSnippet(ctx, projectId, feeder)) : Promise.resolve(null)
+      wants.has("rows") ? optional4(readPreview2(ctx, path, args.rows, args.offset, secretColumns2)) : Promise.resolve(null),
+      wants.has("consumers") ? optional4(readConsumers(ctx, path)) : Promise.resolve(null),
+      wants.has("history") ? optional4(readHistory(ctx, path)) : Promise.resolve(null),
+      wants.has("redis") ? optional4(readRedis(ctx, path)) : Promise.resolve(null),
+      wants.has("snippet") ? optional4(readSnippet(ctx, projectId, feeder)) : Promise.resolve(null)
     ]);
     const dataset = datasetOf2(ctx, feeder);
     const data = {
@@ -98111,8 +98567,8 @@ function probeFeederAgainstTarget(ctx, path, body2) {
     { path, body: body2 }
   );
 }
-var NAME_LIMIT50 = 120;
-var DETAIL_LIMIT3 = 200;
+var NAME_LIMIT51 = 120;
+var DETAIL_LIMIT4 = 200;
 var SAMPLED_LIMIT = 80;
 var SCENARIOS_READ = 20;
 var LISTED5 = 10;
@@ -98166,19 +98622,19 @@ function originOf8(ctx, raw) {
     try {
       const url2 = new URL(candidate);
       if (url2.protocol === "http:" || url2.protocol === "https:") {
-        return content(ctx, url2.origin, NAME_LIMIT50);
+        return content(ctx, url2.origin, NAME_LIMIT51);
       }
     } catch {
     }
   }
   return null;
 }
-async function bindingsOf2(ctx, projectId, datasetId) {
+async function bindingsOf3(ctx, projectId, datasetId) {
   const used = await getFeederUsedIn2(ctx, { project_id: projectId, feeder_id: datasetId });
   const scenarios = used.consumers.filter((consumer) => consumer.kind === "scenario");
   const found = [];
   for (const consumer of scenarios.slice(0, SCENARIOS_READ)) {
-    const scenario = await getScenario(ctx, { project_id: projectId, scenario_id: consumer.id });
+    const scenario = await getScenario2(ctx, { project_id: projectId, scenario_id: consumer.id });
     for (const [slot, bound] of Object.entries(scenario.slot_bindings ?? {})) {
       if (bound === datasetId) {
         found.push({ scenarioId: consumer.id, scenarioName: scenario.name, slot });
@@ -98188,7 +98644,7 @@ async function bindingsOf2(ctx, projectId, datasetId) {
   return found;
 }
 var listOf = (ctx, bindings) => bindings.slice(0, LISTED5).map(
-  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT50)}" (slot ${content(ctx, one.slot, NAME_LIMIT50)})`
+  (one) => `"${content(ctx, one.scenarioName, NAME_LIMIT51)}" (slot ${content(ctx, one.slot, NAME_LIMIT51)})`
 ).join(", ");
 async function assess6(ctx, args) {
   const projectId = projectIdOf(ctx, void 0);
@@ -98208,13 +98664,13 @@ async function assess6(ctx, args) {
   registerSecretCells(ctx, feeder.content, feeder.separator ?? ",", isSecret);
   if (feeder.feeder_type !== "csv") {
     throw new ToolError("data_check_unsupported_source", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT51) }
     });
   }
-  const bindings = await bindingsOf2(ctx, projectId, datasetId);
+  const bindings = await bindingsOf3(ctx, projectId, datasetId);
   if (bindings.length === 0) {
     throw new ToolError("data_check_binding_none", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT50) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT51) }
     });
   }
   const wanted = bindings.filter(
@@ -98228,18 +98684,18 @@ async function assess6(ctx, args) {
   const [chosen] = wanted;
   if (chosen === void 0 || wanted.length > 1) {
     throw new ToolError("data_check_binding_ambiguous", {
-      params: { name: content(ctx, feeder.name, NAME_LIMIT50), used: listOf(ctx, wanted) }
+      params: { name: content(ctx, feeder.name, NAME_LIMIT51), used: listOf(ctx, wanted) }
     });
   }
   return {
     projectId,
     facts: {
-      name: content(ctx, feeder.name, NAME_LIMIT50),
-      env: content(ctx, environment.name, NAME_LIMIT50),
+      name: content(ctx, feeder.name, NAME_LIMIT51),
+      env: content(ctx, environment.name, NAME_LIMIT51),
       dataset: {
         id: datasetId,
         columns: feeder.columns.map((column) => ({
-          name: content(ctx, column, NAME_LIMIT50),
+          name: content(ctx, column, NAME_LIMIT51),
           secret: isSecret(column)
         }))
       },
@@ -98249,8 +98705,8 @@ async function assess6(ctx, args) {
         protected: inheritedOf(environment).effective_protected,
         origin: originOf8(ctx, environment.base_url)
       },
-      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT50) },
-      slot: content(ctx, chosen.slot, NAME_LIMIT50),
+      scenario: { id: chosen.scenarioId, name: content(ctx, chosen.scenarioName, NAME_LIMIT51) },
+      slot: content(ctx, chosen.slot, NAME_LIMIT51),
       slot_key: chosen.slot
     }
   };
@@ -98261,7 +98717,7 @@ function resultOf2(ctx, answer) {
     ok: answer.ok,
     status_code: answer.status_code,
     latency_ms: answer.latency_ms,
-    detail: content(ctx, answer.detail, DETAIL_LIMIT3),
+    detail: content(ctx, answer.detail, DETAIL_LIMIT4),
     sampled: answer.sampled === null ? null : content(ctx, answer.sampled, SAMPLED_LIMIT)
   };
 }
@@ -98347,164 +98803,11 @@ var dataCheckDataset = moduleTool(DATA_CHECK_DATASET, {
   render: renderCheckDataset
 });
 
-// src/tools/data/slotData.ts
-var REFUSALS2 = /* @__PURE__ */ new Set([400, 404, 409, 422]);
-var NEVER_FABRICATED = "never_fabricated_columns";
-var RUN_TARGET_UNAVAILABLE = /* @__PURE__ */ new Set([
-  "environment_not_found",
-  "environment_foreign_to_project",
-  "no_default_environment",
-  "multiple_default_environments",
-  "environment_base_url_blank"
-]);
-var COLUMNS_SHOWN5 = 20;
-var DETAIL_LIMIT4 = 300;
-var COLUMN_LIMIT2 = 80;
-function neverFabricatedColumns(ctx, error2) {
-  if (error2.code !== NEVER_FABRICATED) return null;
-  const details = error2.details;
-  const columns2 = typeof details === "object" && details !== null && "columns" in details ? details.columns : void 0;
-  if (!Array.isArray(columns2) || columns2.length === 0) return null;
-  const names4 = columns2.filter((column) => typeof column === "string");
-  if (names4.length !== columns2.length) return null;
-  const shown5 = names4.slice(0, COLUMNS_SHOWN5).map((column) => content(ctx, column, COLUMN_LIMIT2));
-  return names4.length > COLUMNS_SHOWN5 ? [...shown5, `+${String(names4.length - COLUMNS_SHOWN5)}`] : shown5;
-}
-async function planSlotData(ctx, args) {
-  const slots2 = await readSlots(ctx, { projectId: args.projectId, target: args.target });
-  const verdict = slots2.verdicts.find((item) => item.slot === args.slot);
-  if (verdict === void 0) {
-    throw new ToolError("slot_unknown", {
-      params: {
-        slot: args.slot,
-        available: [...new Set(slots2.verdicts.map((item) => item.slot))].join(", ")
-      }
-    });
-  }
-  const declared = slots2.scenarios.flatMap(
-    (scenario) => scenario.slots.filter((spec) => spec.slot === args.slot)
-  );
-  const identity2 = identityOf(declared);
-  if (identity2 === "mixed")
-    throw new ToolError("slot_mixed_identities", { params: { slot: args.slot } });
-  const fresh = identity2 === "fresh";
-  const plain4 = fresh || declared.some(isPlainDataSlot);
-  const remedy = dataSlotRemedy(args.slot, {
-    verdicts: slots2.verdicts,
-    members: slots2.scenarios,
-    proposed: [],
-    hubReply: null,
-    refused: refusalsOf(ctx, args.projectId, args.target.id),
-    environmentId: slots2.environmentId
-  });
-  if (remedy.kind === "generated_only") {
-    throw freshRefusal(ctx, args.slot, remedy.columns, remedy.detail);
-  }
-  if (!plain4 || remedy.kind !== "slot_generates") {
-    const detail2 = inline(remedy.kind === "file_only" ? remedy.detail ?? "" : "", 200);
-    const reason = !plain4 ? ctx.t("error.slot_data_unavailable.reason.accounts") : ctx.t(
-      `data.fix.data_from_file.${remedy.kind === "file_only" ? remedy.reason : "no_source"}`,
-      {
-        detail: detail2,
-        supplied: (remedy.kind === "file_only" ? remedy.supplied ?? [] : []).map((column) => inline(column)).join(", ")
-      }
-    );
-    const columns2 = remedy.kind === "file_only" ? remedy.columns : verdict.columns;
-    throw new ToolError("slot_data_unavailable", {
-      params: {
-        slot: args.slot,
-        reason,
-        columns: columns2.map((column) => inline(column)).join(", ")
-      }
-    });
-  }
-  const environment = remedy.environmentId === void 0 ? void 0 : { id: remedy.environmentId, name: slots2.environmentName ?? remedy.environmentId };
-  const plan3 = {
-    slots: slots2,
-    scenarioId: remedy.scenarioId,
-    rows: args.rows ?? verdict.need,
-    name: `${args.slot} data`,
-    fresh,
-    ...environment === void 0 ? {} : { environment }
-  };
-  const source = slots2.scenarios.find((scenario) => scenario.id === remedy.scenarioId)?.slots.find((spec) => spec.slot === args.slot);
-  if (environment !== void 0 && source !== void 0 && source.columns.length === 0) {
-    throw suppliesAll(ctx, args.slot, environment.name);
-  }
-  return plan3;
-}
-function suppliesAll(ctx, slot, environment) {
-  return new ToolError("slot_data_environment_supplies_all", {
-    params: { slot, environment: content(ctx, environment, COLUMN_LIMIT2) }
-  });
-}
-function freshRefusal(ctx, slot, columns2, detail2) {
-  return new ToolError("fresh_slot_refused", {
-    params: {
-      slot,
-      detail: detail2 === void 0 ? ctx.t("error.fresh_slot_refused.no_source") : inline(detail2, DETAIL_LIMIT4),
-      way: freshWayOn(ctx.t, columns2)
-    }
-  });
-}
-async function makeSlotData(ctx, args, plan3) {
-  try {
-    const saved8 = await generateSlotData(
-      ctx,
-      args.projectId,
-      plan3.scenarioId,
-      args.slot,
-      plan3.rows,
-      plan3.environment?.id
-    );
-    await keepRefusal(ctx, args.projectId, args.target.id, args.slot, null);
-    return saved8;
-  } catch (error2) {
-    if (!(error2 instanceof LoadcraftApiError) || !REFUSALS2.has(error2.status)) throw error2;
-    const environment = plan3.environment;
-    if (environment !== void 0) {
-      if (error2.status === 409 && RUN_TARGET_UNAVAILABLE.has(error2.code)) {
-        throw new ToolError("slot_data_environment_unavailable", {
-          params: {
-            slot: args.slot,
-            environment: content(ctx, environment.name, COLUMN_LIMIT2),
-            detail: inline(error2.message, DETAIL_LIMIT4)
-          }
-        });
-      }
-      if (error2.status === 400) throw suppliesAll(ctx, args.slot, environment.name);
-    }
-    await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error2.message);
-    const columns2 = plan3.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];
-    const refused2 = neverFabricatedColumns(ctx, error2);
-    if (plan3.fresh) {
-      throw freshRefusal(
-        ctx,
-        args.slot,
-        refused2 ?? blockedColumns(error2.message, columns2),
-        refused2 === null ? error2.message : ctx.t("error.fresh_slot_refused.never", { columns: refused2.join(", ") })
-      );
-    }
-    if (refused2 !== null) {
-      throw new ToolError(NEVER_FABRICATED, {
-        params: {
-          slot: args.slot,
-          columns: refused2.join(", "),
-          all: columns2.map((column) => inline(column)).join(", ")
-        }
-      });
-    }
-    throw new ToolError("slot_data_refused", {
-      params: { slot: args.slot, detail: error2.message, columns: columns2.join(", ") }
-    });
-  }
-}
-
 // src/tools/data/createDataset.ts
 var ROWS_MAX = 2e4;
 var input22 = strictObject({
   name: string2().trim().min(1).max(200).optional().describe(
-    `Name of the new dataset; default: the suggestion's name, or the slot's label for a file. The rows of a slot are always named "<slot> data" by LoadCraft.`
+    "Name of the new dataset; default: the suggestion's name, or the slot's label for a file; for a slot's rows LoadCraft picks a free name and the result names it. A dataset of that name with other columns is refused: give another name."
   ),
   scenario: string2().optional().describe(
     "Composition or scenario whose slot the dataset is for (with file, or alone with slot)."
@@ -98632,16 +98935,18 @@ async function fromSlot(ctx, args) {
     projectId,
     target,
     slot: args.slot,
-    ...args.rows === void 0 ? {} : { rows: args.rows }
+    ...args.rows === void 0 ? {} : { rows: args.rows },
+    ...args.name === void 0 ? {} : { name: args.name }
   };
   const plan3 = await planSlotData(ctx, request);
   return {
     facts: {
+      // Without a name LoadCraft picks one when it saves: the card claims none, the result reads it.
       name: plan3.name,
       source: plan3.fresh ? { kind: "slot", fresh: true } : { kind: "slot" },
       slot: { slot: args.slot, target: target.name },
       rows: plan3.rows ?? RULE_ROWS_DEFAULT,
-      revision: plan3.slots.datasets.some((dataset) => dataset.name === plan3.name)
+      revision: plan3.existing
     },
     async write() {
       const saved8 = await makeSlotData(ctx, request, plan3);
@@ -98651,6 +98956,7 @@ async function fromSlot(ctx, args) {
         name: saved8.name,
         rows: saved8.rows ?? plan3.rows ?? RULE_ROWS_DEFAULT,
         slot: args.slot,
+        ...saved8.created ? {} : { revision: true },
         next: pinStep(base3, namedPicks(plan3.slots), args.slot, refOf(plan3.slots.datasets, saved8))
       };
       return { status: "done", data };
@@ -98697,7 +99003,12 @@ var dataCreateDataset = transitionalModuleTool(DATA_CREATE_DATASET, {
       async run(runCtx, runArgs, facts) {
         const prepared = await prepare(runCtx, runArgs);
         if (facts === null || canonical(prepared.facts) !== canonical(facts)) {
-          throw new ToolError("data_create_changed", { params: { name: prepared.facts.name } });
+          const { name: name2, slot } = prepared.facts;
+          throw new ToolError("data_create_changed", {
+            params: {
+              dataset: name2 === null ? runCtx.t("data.createCard.dataset.picked", { slot: inline(slot?.slot ?? "") }) : runCtx.t("data.createCard.dataset.named", { name: inline(name2) })
+            }
+          });
         }
         return prepared.write();
       }
@@ -98950,7 +99261,7 @@ function guessRecipeGenerators(ctx, path, body2) {
 var MAX_COLUMNS = 50;
 var CHOICES_SHOWN = 20;
 var TEXT_LIMIT20 = 300;
-var NAME_LIMIT51 = 100;
+var NAME_LIMIT52 = 100;
 var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
   title: "Get the column generators for dataset rules",
   input: {
@@ -98969,8 +99280,8 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
         params: entry.params,
         choices_total: (entry.choices ?? []).length,
         choices: (entry.choices ?? []).slice(0, CHOICES_SHOWN).map((choice) => ({
-          label: content(ctx, choice.label, NAME_LIMIT51),
-          value: content(ctx, choice.value, NAME_LIMIT51),
+          label: content(ctx, choice.label, NAME_LIMIT52),
+          value: content(ctx, choice.value, NAME_LIMIT52),
           default: choice.default
         }))
       }));
@@ -98993,18 +99304,18 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
       columns: names4.map((name2) => ({ name: name2 }))
     });
     const columns2 = answer.columns.map((column) => ({
-      name: content(ctx, column.name, NAME_LIMIT51),
+      name: content(ctx, column.name, NAME_LIMIT52),
       semantics: guessedSemantics(column.semantics),
       declarable_as_data: column.declarable_as_data,
       refusal: column.refusal === null ? null : content(ctx, column.refusal, TEXT_LIMIT20),
       generator: column.rule === null ? null : {
-        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT51),
-        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT51),
+        hint: content(ctx, column.rule.generation_hint, NAME_LIMIT52),
+        pattern: column.rule.pattern == null ? null : content(ctx, column.rule.pattern, NAME_LIMIT52),
         min: column.rule.min_value ?? null,
         max: column.rule.max_value ?? null,
         values: (column.rule.enum_values ?? []).length,
         networks: column.rule.card_networks ?? [],
-        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT51)
+        ref_column: column.rule.ref_column == null ? null : content(ctx, column.rule.ref_column, NAME_LIMIT52)
       }
     }));
     const data = {
@@ -99017,200 +99328,6 @@ var dataGetGenerators = moduleTool(DATA_GET_GENERATORS, {
     return { status: "done", data };
   },
   render: renderGenerators
-});
-
-// src/render/data/getSlots.ts
-function headerOf(data, t) {
-  const params = {
-    kind: t(`data_get_slots.kind.${data.target.kind}`),
-    id: data.target.id
-  };
-  const slots2 = t.plural("data_get_slots.slots", data.count);
-  return data.bound === null ? t("data_get_slots.header_unknown", { ...params, slots: slots2 }) : t("data_get_slots.header", { ...params, slots: slots2, bound: data.bound });
-}
-function bindingText(item, t) {
-  const { binding } = item;
-  if (binding.state === "unknown") return null;
-  if (binding.state === "bound") {
-    return binding.dataset_name === null ? t("data_get_slots.bound_id", { id: binding.dataset_id ?? "" }) : t("data_get_slots.bound", { name: binding.dataset_name });
-  }
-  if (binding.state === "stale") return t("data_get_slots.stale");
-  return t("data_get_slots.unbound");
-}
-function slotLine2(item, index, t) {
-  const label3 = item.label === null ? "" : ` "${item.label}"`;
-  const kind2 = item.identity_kind === null ? [] : [t(`data_get_slots.identity.${item.identity_kind}`)];
-  const columns2 = item.columns.join(", ");
-  const hidden = item.columns_total - item.columns.length;
-  const more2 = hidden > 0 ? `, ${t("data_get_slots.more", { count: hidden })}` : "";
-  const parts = [
-    t("data_get_slots.columns", { columns: columns2 + more2 }),
-    ...[bindingText(item, t)].filter((text13) => text13 !== null)
-  ];
-  if (item.never_fabricated_columns.length > 0) {
-    parts.push(t("data_get_slots.never", { columns: item.never_fabricated_columns.join(", ") }));
-  }
-  if (item.generated === true && item.binding.state !== "bound") {
-    parts.push(t.plural("data_get_slots.generated_rows", item.generated_rows ?? 0));
-  }
-  return `${String(index + 1)}. ${item.slot}${label3} (${[item.role, ...kind2].join(", ")}): ${parts.join("; ")}`;
-}
-function optionsLine(item, t) {
-  if (item.options_total === 0) {
-    const none = item.identity_kind === "fresh" ? "options_none_fresh" : "options_none";
-    return `   ${t(`data_get_slots.${none}`)}`;
-  }
-  const shown5 = item.options.map(
-    (option) => `"${option.name}" [${option.id}] ${t.plural("data_get_slots.option_rows", option.rows)}`
-  );
-  const hidden = item.options_total - item.options.length;
-  if (hidden > 0) shown5.push(t("data_get_slots.more", { count: hidden }));
-  return `   ${t("data_get_slots.options", { count: item.options_total, items: shown5.join("; ") })}`;
-}
-function renderSlots(data, t) {
-  if (data.count === 0) return t(`data_get_slots.empty.${data.target.kind}`);
-  const lines2 = [headerOf(data, t)];
-  data.slots.forEach((item, index) => {
-    lines2.push(slotLine2(item, index, t));
-    lines2.push(optionsLine(item, t));
-  });
-  return lines2.join("\n");
-}
-
-// src/tools/data/getSlots.ts
-function getScenarioSlotOptions(ctx, path) {
-  return callBackend(
-    ctx,
-    "get_scenario_slot_options_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots_options_get",
-    { path }
-  );
-}
-function getCompositionSlotOptions(ctx, path) {
-  return callBackend(
-    ctx,
-    "get_composition_slot_options_api_v1_projects__project_id__gatling_compositions__composition_id__slots_options_get",
-    { path }
-  );
-}
-function getScenario2(ctx, path) {
-  return callBackend(
-    ctx,
-    "get_scenario_api_v1_projects__project_id__gatling_scenarios__scenario_id__get",
-    { path }
-  );
-}
-function getComposition3(ctx, path) {
-  return callBackend(
-    ctx,
-    "get_composition_api_v1_projects__project_id__gatling_compositions__composition_id__get",
-    { path }
-  );
-}
-var COLUMNS_SHOWN6 = 20;
-var OPTIONS_SHOWN = 10;
-var NAME_LIMIT52 = 100;
-async function optional4(read3) {
-  try {
-    return await read3;
-  } catch (error2) {
-    if (error2 instanceof LoadcraftApiError) return null;
-    throw error2;
-  }
-}
-function targetOf2(ctx, scenarioId, compositionId) {
-  if (scenarioId !== void 0 && compositionId !== void 0) {
-    throw new ToolError("invalid", {
-      params: { detail: "pass scenario_id or composition_id, not both" }
-    });
-  }
-  if (compositionId !== void 0) return { kind: "composition", id: compositionId.toLowerCase() };
-  if (scenarioId !== void 0) return { kind: "scenario", id: scenarioId.toLowerCase() };
-  const kept2 = fromState(ctx, "ids.composition_id");
-  if (typeof kept2 === "string") return { kind: "composition", id: kept2 };
-  return { kind: "scenario", id: scenarioIdOf(ctx, void 0) };
-}
-function bindingsOf3(detail2) {
-  if (detail2 === null) return null;
-  return {
-    bound: detail2.slot_bindings,
-    stale: new Set(
-      detail2.slot_binding_states.filter((entry) => entry.state === "stale").map((e) => e.slot)
-    )
-  };
-}
-function bindingOf2(ctx, slot, bindings) {
-  if (bindings === null) return { state: "unknown", dataset_id: null, dataset_name: null };
-  const id = bindings.bound[slot.slot];
-  if (id !== void 0) {
-    const named3 = slot.options.find((option) => option.id === id);
-    return {
-      state: "bound",
-      dataset_id: id,
-      dataset_name: named3 === void 0 ? null : content(ctx, named3.name, NAME_LIMIT52)
-    };
-  }
-  return {
-    state: bindings.stale.has(slot.slot) ? "stale" : "unbound",
-    dataset_id: null,
-    dataset_name: null
-  };
-}
-function itemOf10(ctx, slot, bindings) {
-  return {
-    slot: content(ctx, slot.slot, NAME_LIMIT52),
-    label: slot.label === null ? null : content(ctx, slot.label, NAME_LIMIT52),
-    role: content(ctx, slot.role, 30),
-    identity_kind: slot.identity_kind,
-    columns: slot.columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
-    columns_total: slot.columns.length,
-    never_fabricated_columns: slot.never_fabricated_columns.slice(0, COLUMNS_SHOWN6).map((column) => content(ctx, column, NAME_LIMIT52)),
-    generated: slot.generated === true,
-    generated_rows: slot.generated_rows,
-    binding: bindingOf2(ctx, slot, bindings),
-    options: slot.options.slice(0, OPTIONS_SHOWN).map((option) => ({
-      id: option.id,
-      name: content(ctx, option.name, NAME_LIMIT52),
-      rows: option.rows
-    })),
-    options_total: slot.options.length
-  };
-}
-var dataGetSlots = moduleTool(DATA_GET_SLOTS, {
-  title: "Get the data slots of a scenario or composition with compat\u2026",
-  input: {
-    scenario_id: uuidArgument().optional().describe("The scenario; default: the only one in this workspace."),
-    composition_id: uuidArgument().optional().describe("The composition (not with scenario_id).")
-  },
-  async run(ctx, args) {
-    const projectId = projectIdOf(ctx, void 0);
-    const target = targetOf2(ctx, args.scenario_id, args.composition_id);
-    const [options3, detail2] = await settleAll(
-      target.kind === "scenario" ? [
-        getScenarioSlotOptions(ctx, { project_id: projectId, scenario_id: target.id }),
-        optional4(getScenario2(ctx, { project_id: projectId, scenario_id: target.id }))
-      ] : [
-        getCompositionSlotOptions(ctx, { project_id: projectId, composition_id: target.id }),
-        optional4(getComposition3(ctx, { project_id: projectId, composition_id: target.id }))
-      ]
-    );
-    const bindings = bindingsOf3(detail2);
-    const slots2 = options3.slots.map((slot) => itemOf10(ctx, slot, bindings));
-    const bound = bindings === null ? null : slots2.filter((slot) => slot.binding.state === "bound").length;
-    const data = {
-      project_id: projectId,
-      target,
-      count: slots2.length,
-      bound,
-      bindings: bindings === null ? "unknown" : "read",
-      slots: slots2
-    };
-    return {
-      status: "done",
-      data,
-      update: { log: { values: { target: target.id, bound: bound ?? "unknown" } } }
-    };
-  },
-  render: renderSlots
 });
 
 // src/render/data/regenerateColumn.ts
@@ -101575,7 +101692,7 @@ function factsOf3(ctx, weighed, wanted) {
     sets_cron: wanted.cron !== void 0 && wanted.cron !== "" ? wanted.cron : null,
     paused: wanted.paused ?? null,
     current: { cron: currentCron, enabled: saved8.schedule_enabled, paused: saved8.paused },
-    binding: bindingOf(saved8)
+    binding: bindingOf2(saved8)
   };
 }
 function undoOf2(ctx, before, after, wanted) {

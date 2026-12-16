@@ -483,12 +483,18 @@ export const pl: Dictionary = {
     'Zbiór istnieje: plik będzie jego nową rewizją. Jeśli korzysta z niego więcej niż jeden scenariusz lub kompozycja, LoadCraft zostawia go bez zmian i zapisuje plik jako kopię o nazwie <nazwa zbioru>_edit_<czas>; wynik wskaże przypięcie do przeniesienia na kopię.',
   'data.card.regenerate':
     'Zbiór istnieje: jego wiersze powstaną od nowa, z nowymi wartościami (nowy rachunek zużycia).',
+  'data.card.refresh':
+    'Zbiór istnieje z tymi samymi kolumnami: jego wiersze powstaną od nowa. Jeśli ktoś edytował go ręcznie, LoadCraft zostawia go bez zmian i zapisuje wiersze jako kopię; wynik poda zapisany zbiór.',
+  'data.card.name.picked':
+    'Nazwa: wybierze ją LoadCraft przy zapisie (wolną albo zbioru z tymi samymi kolumnami, który zrobił wcześniej); wynik ją poda',
   'data.card.cost.fresh':
     'Koszt: LoadCraft może użyć swojego modelu i dziennego budżetu projektu na zbiory danych; nic nie idzie do celu · nowe tożsamości do rejestracji, każda użyta raz: po biegu, który dotarł do celu, zrób je od nowa',
   'data.card.cost.slot':
     'Koszt: LoadCraft może użyć swojego modelu do wierszy i budżetu projektu na zbiory danych',
   'data.created.rules': 'zbiór „{name}” z reguł · wierszy: {rows}',
   'data.created.slot': 'slot {slot}: zbiór „{name}” z jego kolumn · wierszy: {rows}',
+  'data.created.slot.refreshed':
+    'slot {slot}: zbiór „{name}” (istniał) zrobiony od nowa z jego kolumn · wierszy: {rows}',
   'data.bindings.title': {
     one: 'powiązania {target} · {count} slot',
     few: 'powiązania {target} · {count} sloty',
@@ -594,6 +600,14 @@ export const pl: Dictionary = {
     'Slot {slot} trzyma nowe tożsamości do rejestracji, a LoadCraft nigdy nie czyta dla niego pliku: plik liczy się jako konta, które już istnieją, i każdy użytkownik po pierwszym zostałby odrzucony.',
   'error.fresh_slot_file.hint':
     'Nic nie zostało przeczytane ani wysłane. Zrób jego wiersze przez data_create_dataset z samym scenario i slot; gdy LoadCraft nie umie, data_check_readiness poda dalszą drogę.',
+  'error.slot_dataset_name_conflict.message':
+    'Projekt ma już zbiór „{name}” z innymi kolumnami ({existing}) niż wiersze slotu {slot} ({columns}), więc nic nie zapisano.',
+  'error.slot_dataset_name_conflict.hint':
+    'Slot nie został odrzucony. Powtórz wywołanie z inną nazwą (argument name: nową albo zbioru z kolumnami {columns}) po poinformowaniu użytkownika.',
+  'error.slot_dataset_names_taken.message':
+    'LoadCraft nie znalazł wolnej nazwy dla wierszy slotu {slot}: zbiory, których by użył, mają inne kolumny niż {columns}: {datasets}. Nic nie zapisano.',
+  'error.slot_dataset_names_taken.hint':
+    'Slot nie został odrzucony. Powtórz wywołanie z nazwą zbioru (argument name) po poinformowaniu użytkownika.',
   'error.slot_data_refused.message': 'LoadCraft odmówił zrobienia wierszy slotu {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Podaj plik CSV z kolumnami {columns} przez data_create_dataset z file i slot; narzędzia danych nie zaproponują już generowania dla tego slotu.',
@@ -724,8 +738,6 @@ export const pl: Dictionary = {
   'error.invalid_arguments.rule.generate_one_target': 'podaj flow_id albo scenario_id, nie oba',
   'error.invalid_arguments.rule.generate_slot_needs_scenario':
     'slot to slot scenariusza: podaj z nim scenario_id, nie flow_id',
-  'error.invalid_arguments.rule.generate_slot_name':
-    'zbiór slotu nazywa LoadCraft od slotu: pomiń name',
   'error.invalid_arguments.rule.update_without_fields': 'podaj nową nazwę, nowy opis albo oba',
   'error.invalid_arguments.rule.apimap_one_of':
     'podaj prefixes (ścieżki oddzielone przecinkami) albo detected: true, nie oba i nie żadne',

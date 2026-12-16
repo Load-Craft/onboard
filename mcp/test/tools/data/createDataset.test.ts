@@ -28,6 +28,7 @@ import {
 } from '../../fake-backend/routes/data.js';
 import {
   FEEDER_REVISIONS,
+  newFeeder,
   RULE_GENERATIONS,
   SLOT_GENERATIONS,
   type FeederRevision,
@@ -712,6 +713,122 @@ describe('data_create_dataset with the columns of a slot of plain data', () => {
     const plan = await r.call('data_check_readiness', { scenario: 'checkout' });
     expect(flat(plan.text)).toContain(`${PLAIN_SLOT})`);
     expect(dataOf<{ ready: boolean }>(plan)?.ready).toBe(false);
+  });
+});
+
+describe('data_create_dataset: the name of a slot’s rows', () => {
+  const generations = (r: ToolRig): RecordedSlotGeneration[] =>
+    r.fake.store.collection<RecordedSlotGeneration>(SLOT_GENERATIONS).list();
+  // Every generated scenario declares the same slot: two scenarios with other columns in it.
+  const TWO = [
+    { scenario: ZAKUPY, slot: contentlessSlot() },
+    { scenario: PRZEGLADANIE, slot: contentlessSlot(['couponCode', 'voucher']) },
+  ];
+  const GENERATE = `/api/v1/projects/${SHOP_IDS.project}/gatling/scenarios/${ZAKUPY}/slots/${PLAIN_SLOT}/generate-feeder`;
+  const insert = (r: ToolRig, name: string, columns: string[]) =>
+    r.fake.store
+      .collection<ShopFeeder>(SHOP_COLLECTIONS.feeders)
+      .insert(newFeeder(`feeder-${String(feeders(r).length + 1)}`, { name, columns }));
+
+  it('the second scenario with the slot gets its own dataset, named by the answer, and pins it', async () => {
+    const r = await rig({ slots: TWO });
+    const first = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT });
+    expect(first.isError, first.text).toBe(false);
+    expect(first.data?.name).toBe(`${PLAIN_SLOT} data`);
+    // The card claims no name: LoadCraft picks it when it saves.
+    expect(first.cardData?.card.name).toBeNull();
+    expect(flat(first.card?.text ?? '')).toContain('Name: LoadCraft picks it when it saves');
+    expect(flat(first.card?.text ?? '')).not.toContain(`${PLAIN_SLOT} data`);
+    const second = await create(r, { scenario: 'przeglądanie', slot: PLAIN_SLOT });
+    expect(second.isError, second.text).toBe(false);
+    expect(second.text).not.toContain('already exists');
+    const name = `${PLAIN_SLOT} data (przeglądanie)`;
+    expect(second.data?.name).toBe(name);
+    expect(flat(second.text)).toContain(`dataset "${name}" made from its columns`);
+    expect(generations(r).map((item) => item.name)).toEqual([undefined, undefined]);
+    await pin(r, second.data);
+    expect(picksOf(r, PRZEGLADANIE)[PLAIN_SLOT]).toBe(datasetNamed(r, name).id);
+    expect(datasetNamed(r, name).columns).toEqual(['couponCode', 'voucher']);
+    // Generating the same scenario again refreshes its own dataset.
+    const again = await create(r, { scenario: 'przeglądanie', slot: PLAIN_SLOT });
+    expect(again.data?.name).toBe(name);
+    expect(again.data?.revision).toBe(true);
+    expect(flat(again.text)).toContain(`dataset "${name}" (it existed) made again`);
+    expect(feeders(r).filter((feeder) => feeder.name.startsWith(PLAIN_SLOT))).toHaveLength(2);
+  });
+
+  it('sends the name the call gives; the card shows it, and a dataset of it with the same columns is refreshed', async () => {
+    const r = await rig({ locale: 'pl', slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] });
+    insert(r, 'order-example', ['notes', 'couponCode', 'email']);
+    const result = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT, name: 'order-example' });
+    expect(result.isError, result.text).toBe(false);
+    expect(result.cardData?.card).toMatchObject({ name: 'order-example', revision: true });
+    expect(flat(result.card?.text ?? '')).toContain('Utworzenie zbioru order-example');
+    expect(flat(result.card?.text ?? '')).toContain('Zbiór istnieje z tymi samymi kolumnami');
+    expect(result.card?.text).not.toContain('_edit_');
+    expect(generations(r)[0]).toMatchObject({ name: 'order-example' });
+    expect(result.data?.name).toBe('order-example');
+    expect(flat(result.text)).toContain('zbiór „order-example” (istniał) zrobiony od nowa');
+  });
+
+  it.each(['en', 'pl'] as const)(
+    'refuses a name whose dataset holds other columns before anything is sent (%s)',
+    async (locale) => {
+      const r = await rig({ locale, slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] });
+      insert(r, 'order-example', ['order_id', 'sku']);
+      const result = await r.call('data_create_dataset', {
+        scenario: 'zakupy',
+        slot: PLAIN_SLOT,
+        name: 'order-example',
+      });
+      expect(result.text).toMatch(/^\[slot_dataset_name_conflict\] /u);
+      expect(flat(result.text)).toContain(
+        locale === 'pl'
+          ? `zbiór „order-example” z innymi kolumnami (order_id, sku) niż wiersze slotu ${PLAIN_SLOT} (couponCode, email, notes)`
+          : `a dataset "order-example" with other columns (order_id, sku) than the rows of slot ${PLAIN_SLOT} (couponCode, email, notes)`,
+      );
+      expect(flat(result.text)).toContain(
+        locale === 'pl' ? 'inną nazwą (argument name' : 'another name (the name argument',
+      );
+      expect(result.text).not.toContain('_edit_');
+      expect(writesOf(r)).toEqual([]);
+    },
+  );
+
+  it('the backend’s 409 is the name’s matter: the error names the datasets, no refusal of the slot is kept', async () => {
+    const r = await rig({ slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] });
+    // Every name LoadCraft would pick holds other columns.
+    insert(r, `${PLAIN_SLOT} data`, ['sku']);
+    insert(r, `${PLAIN_SLOT} data (zakupy)`, ['sku']);
+    insert(r, `${PLAIN_SLOT} data (zakupy, ${ZAKUPY.slice(0, 8)})`, ['sku']);
+    const refused = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toMatch(/^\[slot_dataset_names_taken\] /u);
+    expect(flat(refused.text)).toContain(
+      `"${PLAIN_SLOT} data" (sku); "${PLAIN_SLOT} data (zakupy)" (sku)`,
+    );
+    expect(flat(refused.text)).toContain('than couponCode, email, notes');
+    expect(refused.text).not.toContain('[slot_data_refused]');
+    expect(refused.text).not.toContain('_edit_');
+    // The slot was not refused: the plan offers the generation again, and a name makes it.
+    const plan = await r.call('data_check_readiness', { scenario: 'zakupy' });
+    expect(flat(plan.text)).not.toContain('LoadCraft refused');
+    const named = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT, name: 'coupons' });
+    expect(named.isError, named.text).toBe(false);
+    expect(named.data?.name).toBe('coupons');
+  });
+
+  it('a 409 for a name the read did not show quotes the backend', async () => {
+    const r = await rig({ slots: [{ scenario: ZAKUPY, slot: contentlessSlot() }] });
+    r.fake.faults.next('POST', GENERATE, {
+      status: 409,
+      body: { detail: "Feeder 'coupons' already exists with columns ['sku']." },
+    });
+    const refused = await create(r, { scenario: 'zakupy', slot: PLAIN_SLOT, name: 'coupons' });
+    expect(refused.text).toMatch(/^\[slot_dataset_name_conflict\] /u);
+    expect(refused.text).toContain("already exists with columns ['sku']");
+    const plan = await r.call('data_check_readiness', { scenario: 'zakupy' });
+    expect(flat(plan.text)).not.toContain('LoadCraft refused');
   });
 });
 

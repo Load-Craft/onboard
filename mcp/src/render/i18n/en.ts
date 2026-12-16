@@ -416,12 +416,18 @@ export const en = {
     'The dataset exists: the file becomes its new revision. If more than one scenario or composition uses the dataset, LoadCraft keeps it as it is and saves the file as a copy named <dataset name>_edit_<time>; the result names the pin to move to the copy.',
   'data.card.regenerate':
     'The dataset exists: its rows are made again, with new values (a new count of used values).',
+  'data.card.refresh':
+    'The dataset exists with the same columns: its rows are made again. If someone edited it by hand, LoadCraft keeps it as it is and saves the rows as a copy; the result names the dataset saved.',
+  'data.card.name.picked':
+    'Name: LoadCraft picks it when it saves (a free name, or the dataset of the same columns it made before); the result names it',
   'data.card.cost.fresh':
     "Cost: LoadCraft may use its model and the project's daily dataset budget for the rows; nothing is sent to the target · new identities for sign-up, each used once: after a run that reached the target, make them again",
   'data.card.cost.slot':
     "Cost: LoadCraft may use its model for the rows and the project's budget for datasets",
   'data.created.rules': 'dataset "{name}" made from rules · rows: {rows}',
   'data.created.slot': 'slot {slot}: dataset "{name}" made from its columns · rows: {rows}',
+  'data.created.slot.refreshed':
+    'slot {slot}: dataset "{name}" (it existed) made again from its columns · rows: {rows}',
   'data.bindings.title': {
     one: 'picks of {target} · {count} slot',
     other: 'picks of {target} · {count} slots',
@@ -522,6 +528,14 @@ export const en = {
     'Slot {slot} holds new identities for sign-up, and LoadCraft never reads a file for it: a file counts as accounts that already exist, and every user after the first would be refused.',
   'error.fresh_slot_file.hint':
     'Nothing was read or sent. Make its rows with data_create_dataset with scenario and slot alone; when LoadCraft cannot, data_check_readiness names the way on.',
+  'error.slot_dataset_name_conflict.message':
+    'The project already has a dataset "{name}" with other columns ({existing}) than the rows of slot {slot} ({columns}), so nothing was saved.',
+  'error.slot_dataset_name_conflict.hint':
+    'The slot was not refused. Repeat the call with another name (the name argument: a new one, or that of a dataset with the columns {columns}) after telling the user.',
+  'error.slot_dataset_names_taken.message':
+    'LoadCraft found no free name for the rows of slot {slot}: the datasets it would use hold other columns than {columns}: {datasets}. Nothing was saved.',
+  'error.slot_dataset_names_taken.hint':
+    'The slot was not refused. Repeat the call with a name for the dataset (the name argument) after telling the user.',
   'error.slot_data_refused.message': 'LoadCraft refused to make the rows of slot {slot}: {detail}',
   'error.slot_data_refused.hint':
     'Give a CSV file with the columns {columns} to data_create_dataset with file and slot; the data tools do not offer the generation for this slot again.',
@@ -650,8 +664,6 @@ export const en = {
   'error.invalid_arguments.rule.generate_one_target': 'give flow_id or scenario_id, not both',
   'error.invalid_arguments.rule.generate_slot_needs_scenario':
     'slot is a slot of a scenario: pass scenario_id with it, not flow_id',
-  'error.invalid_arguments.rule.generate_slot_name':
-    'the dataset of a slot is named by LoadCraft after the slot: leave name out',
   'error.invalid_arguments.rule.update_without_fields':
     'send the new name, the new description, or both',
   'error.invalid_arguments.rule.apimap_one_of':

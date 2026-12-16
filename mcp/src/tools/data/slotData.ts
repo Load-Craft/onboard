@@ -2,9 +2,12 @@
 // identities (a slot the backend judged `fresh`: a sign-up creates the accounts, each value is used
 // once), made the way the LoadCraft frontend makes them, from the columns of one scenario's slot
 // (`…/slots/{slot}/generate-feeder`, without the model's enrichment). That writes a dataset of the
-// project (`<slot> data`) and sends nothing to the target system. A slot no scenario of the target can
-// be the source of, a slot with a secret column and a slot whose generation the backend refused
-// before are sent to a file; a new refusal is kept, so the plan names a file for that slot from then
+// project under the name the call gives, or else under one the backend picks (the result reads the
+// name saved from the answer, never a guess), and sends nothing to the target system. A dataset of
+// that name with other columns is refused before anything is sent, or by the backend's 409: the
+// error names the dataset, its columns and the slot's, the way on is another name, and the slot is
+// not refused. A slot no scenario of the target can be the source of, a slot with a secret column
+// and a slot whose generation the backend refused before are sent to a file; a new refusal is kept, so the plan names a file for that slot from then
 // on instead of offering the generation again. A slot with columns the run's environment supplies is
 // generated for the environment of the plan (`environment_id`), so those columns are left out; the
 // backend's refusal of that environment, or of a slot it supplies wholly, is the environment's
@@ -14,7 +17,8 @@ import {
   generateSlotData,
   identityOf,
   isPlainDataSlot,
-  type SavedDataset,
+  type Dataset,
+  type SavedSlotDataset,
 } from '../../api/data.js';
 import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
@@ -35,7 +39,7 @@ const NEVER_FABRICATED = 'never_fabricated_columns';
 /**
  * Codes of the backend's 409 when the environment a call names cannot be a run's target
  * (`RunTargetUnavailable`, the same as the pre-flight's); another 409 of the route is its own
- * refusal (a dataset of the slot's name with other columns).
+ * refusal (a dataset of the name with other columns), never a refusal of the slot.
  */
 const RUN_TARGET_UNAVAILABLE: ReadonlySet<string> = new Set([
   'environment_not_found',
@@ -76,8 +80,12 @@ export interface SlotDataPlan {
   readonly scenarioId: string;
   /** Rows to make: the call's count, else what the slot needs. */
   readonly rows: number | null;
-  /** The name the backend gives the dataset. */
-  readonly name: string;
+  /** The name the call gives the dataset; null: the backend picks it, and its answer names it. */
+  readonly name: string | null;
+  /** The columns the rows get: the slot's, less those the environment supplies. */
+  readonly columns: readonly string[];
+  /** A dataset of the name the call gives exists with the same columns: it gets the rows again. */
+  readonly existing: boolean;
   /** The slot holds new identities (the backend's verdict): each value is used once. */
   readonly fresh: boolean;
   /**
@@ -90,7 +98,7 @@ export interface SlotDataPlan {
 /** Checks that the slot's rows can be made from its columns, and from which scenario. Sends nothing. */
 export async function planSlotData(
   ctx: ToolContext,
-  args: { projectId: string; target: RunTarget; slot: string; rows?: number },
+  args: { projectId: string; target: RunTarget; slot: string; rows?: number; name?: string },
 ): Promise<SlotDataPlan> {
   const slots = await readSlots(ctx, { projectId: args.projectId, target: args.target });
   const verdict = slots.verdicts.find((item) => item.slot === args.slot);
@@ -147,14 +155,6 @@ export async function planSlotData(
     remedy.environmentId === undefined
       ? undefined
       : { id: remedy.environmentId, name: slots.environmentName ?? remedy.environmentId };
-  const plan = {
-    slots,
-    scenarioId: remedy.scenarioId,
-    rows: args.rows ?? verdict.need,
-    name: `${args.slot} data`,
-    fresh,
-    ...(environment === undefined ? {} : { environment }),
-  };
   // Every column of the slot comes from the environment: the backend has nothing to generate.
   const source = slots.scenarios
     .find((scenario) => scenario.id === remedy.scenarioId)
@@ -162,7 +162,91 @@ export async function planSlotData(
   if (environment !== undefined && source !== undefined && source.columns.length === 0) {
     throw suppliesAll(ctx, args.slot, environment.name);
   }
-  return plan;
+  const columns = source?.columns ?? verdict.columns;
+  const name = args.name ?? null;
+  const named = name === null ? [] : slots.datasets.filter((dataset) => dataset.name === name);
+  // The backend refuses a dataset of the name with other columns (409): refused here, unsent.
+  if (named.some((dataset) => holdsOtherColumns(dataset, columns))) {
+    throw datasetNameConflict(ctx, { slot: args.slot, name, datasets: slots.datasets, columns });
+  }
+  return {
+    slots,
+    scenarioId: remedy.scenarioId,
+    rows: args.rows ?? verdict.need,
+    name,
+    columns,
+    existing: named.length > 0,
+    fresh,
+    ...(environment === undefined ? {} : { environment }),
+  };
+}
+
+/**
+ * Whether a dataset is committed to another column set than `columns`: the backend compares the
+ * sets, and a dataset whose columns it cannot read is no conflict.
+ */
+export function holdsOtherColumns(
+  dataset: Pick<Dataset, 'columns'>,
+  columns: readonly string[],
+): boolean {
+  if (dataset.columns.length === 0) return false;
+  const held = new Set(dataset.columns);
+  const asked = new Set(columns);
+  return held.size !== asked.size || [...asked].some((column) => !held.has(column));
+}
+
+const DATASETS_SHOWN = 5;
+
+/**
+ * The refusal of a name whose dataset holds other columns. With a name given: that dataset, its
+ * columns and the slot's. Without one, the backend found no free name among those it documents for
+ * the slot (`<slot> data`, then with the scenario's name, then with its id as well): the datasets
+ * holding them. The datasets come from the read of the project; when the read shows none, the
+ * backend's own text (`detail`) names it. The way on is another name; the slot was not refused.
+ */
+export function datasetNameConflict(
+  ctx: Pick<ToolContext, 'secrets'>,
+  args: {
+    readonly slot: string;
+    readonly name: string | null;
+    readonly datasets: readonly Pick<Dataset, 'name' | 'columns'>[];
+    readonly columns: readonly string[];
+    readonly detail?: string;
+  },
+): ToolError {
+  const listed = (names: readonly string[]): string =>
+    names.map((column) => content(ctx, column, COLUMN_LIMIT)).join(', ');
+  const base = `${args.slot} data`;
+  const holders = args.datasets.filter(
+    (dataset) =>
+      (args.name === null
+        ? dataset.name === base || dataset.name.startsWith(`${base} (`)
+        : dataset.name === args.name) && holdsOtherColumns(dataset, args.columns),
+  );
+  const detail = inline(args.detail ?? '', DETAIL_LIMIT);
+  if (args.name !== null) {
+    const holder = holders[0];
+    return new ToolError('slot_dataset_name_conflict', {
+      params: {
+        slot: args.slot,
+        name: content(ctx, args.name, COLUMN_LIMIT),
+        existing: holder === undefined ? detail : listed(holder.columns),
+        columns: listed(args.columns),
+      },
+    });
+  }
+  const shown = holders
+    .slice(0, DATASETS_SHOWN)
+    .map((dataset) => `"${content(ctx, dataset.name, COLUMN_LIMIT)}" (${listed(dataset.columns)})`);
+  const more =
+    holders.length > DATASETS_SHOWN ? [`+${String(holders.length - DATASETS_SHOWN)}`] : [];
+  return new ToolError('slot_dataset_names_taken', {
+    params: {
+      slot: args.slot,
+      datasets: shown.length === 0 ? detail : [...shown, ...more].join('; '),
+      columns: listed(args.columns),
+    },
+  });
 }
 
 /** The environment supplies every column of the slot: there is nothing to generate. */
@@ -202,16 +286,13 @@ export async function makeSlotData(
   ctx: ToolContext,
   args: { projectId: string; target: RunTarget; slot: string },
   plan: SlotDataPlan,
-): Promise<SavedDataset> {
+): Promise<SavedSlotDataset> {
   try {
-    const saved = await generateSlotData(
-      ctx,
-      args.projectId,
-      plan.scenarioId,
-      args.slot,
-      plan.rows,
-      plan.environment?.id,
-    );
+    const saved = await generateSlotData(ctx, args.projectId, plan.scenarioId, args.slot, {
+      rows: plan.rows,
+      ...(plan.name === null ? {} : { name: plan.name }),
+      ...(plan.environment === undefined ? {} : { environmentId: plan.environment.id }),
+    });
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, null);
     return saved;
   } catch (error) {
@@ -230,6 +311,17 @@ export async function makeSlotData(
       }
       // The slot declares columns and no model is asked: a 400 is the environment supplying all.
       if (error.status === 400) throw suppliesAll(ctx, args.slot, environment.name);
+    }
+    // A dataset of the name holds other columns: the name's matter, not the slot's, so nothing is
+    // kept and the way on is another name.
+    if (error.status === 409) {
+      throw datasetNameConflict(ctx, {
+        slot: args.slot,
+        name: plan.name,
+        datasets: plan.slots.datasets,
+        columns: plan.columns,
+        detail: error.message,
+      });
     }
     await keepRefusal(ctx, args.projectId, args.target.id, args.slot, error.message);
     const columns = plan.slots.verdicts.find((item) => item.slot === args.slot)?.columns ?? [];

@@ -22,6 +22,7 @@ import type { ToolContext } from '../../context.js';
 import { ToolError } from '../../errors.js';
 import { canonical } from '../../consent/confirmCard.js';
 import type { DoneOutcome } from '../../outcome.js';
+import { inline } from '../../render/primitives.js';
 import { transitionalModuleTool } from '../kit/transitionalConsent.js';
 import {
   cardViewCreate,
@@ -50,8 +51,9 @@ const input = z.strictObject({
     .max(200)
     .optional()
     .describe(
-      "Name of the new dataset; default: the suggestion's name, or the slot's label for a file. " +
-        'The rows of a slot are always named "<slot> data" by LoadCraft.',
+      "Name of the new dataset; default: the suggestion's name, or the slot's label for a file; " +
+        "for a slot's rows LoadCraft picks a free name and the result names it. A dataset of " +
+        'that name with other columns is refused: give another name.',
     ),
   scenario: z
     .string()
@@ -233,15 +235,17 @@ async function fromSlot(
     target,
     slot: args.slot,
     ...(args.rows === undefined ? {} : { rows: args.rows }),
+    ...(args.name === undefined ? {} : { name: args.name }),
   };
   const plan = await planSlotData(ctx, request);
   return {
     facts: {
+      // Without a name LoadCraft picks one when it saves: the card claims none, the result reads it.
       name: plan.name,
       source: plan.fresh ? { kind: 'slot', fresh: true } : { kind: 'slot' },
       slot: { slot: args.slot, target: target.name },
       rows: plan.rows ?? RULE_ROWS_DEFAULT,
-      revision: plan.slots.datasets.some((dataset) => dataset.name === plan.name),
+      revision: plan.existing,
     },
     async write() {
       const saved = await makeSlotData(ctx, request, plan);
@@ -251,6 +255,7 @@ async function fromSlot(
         name: saved.name,
         rows: saved.rows ?? plan.rows ?? RULE_ROWS_DEFAULT,
         slot: args.slot,
+        ...(saved.created ? {} : { revision: true }),
         next: pinStep(base, namedPicks(plan.slots), args.slot, refOf(plan.slots.datasets, saved)),
       };
       return { status: 'done', data };
@@ -316,7 +321,15 @@ export const dataCreateDataset = transitionalModuleTool(DATA_CREATE_DATASET, {
           const prepared = await prepare(runCtx, runArgs);
           // what the yes was given to is what is written: a change since the card is a new card
           if (facts === null || canonical(prepared.facts) !== canonical(facts)) {
-            throw new ToolError('data_create_changed', { params: { name: prepared.facts.name } });
+            const { name, slot } = prepared.facts;
+            throw new ToolError('data_create_changed', {
+              params: {
+                dataset:
+                  name === null
+                    ? runCtx.t('data.createCard.dataset.picked', { slot: inline(slot?.slot ?? '') })
+                    : runCtx.t('data.createCard.dataset.named', { name: inline(name) }),
+              },
+            });
           }
           return prepared.write();
         },

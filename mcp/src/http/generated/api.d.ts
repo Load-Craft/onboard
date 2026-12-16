@@ -4542,7 +4542,7 @@ export interface paths {
         put?: never;
         /**
          * Generate a dataset for a feeder slot
-         * @description Saves dataset '{slot} data' (file {slot}.csv, CSV, circular) with the slot's columns. Values from the source flow's recorded data when it has a DataPack, else Faker; enrich_with_llm fills unevidenced columns from an LLM recipe. LLM may run even without it (enum/label expansion, semantic synthesis). Existing dataset of that name: unchanged if content identical, else refreshed in place (same id); if manually edited, kept and a '{name}_auto_{timestamp}' copy created and returned. Model calls draw on the project's daily feeder budget.
+         * @description Saves the slot's dataset (file {slot}.csv, CSV, circular) with the slot's columns, under body name if given, else '{slot} data', or '{slot} data ({scenario name})' when that holds other columns; the response's name is the one saved. Values from the source flow's recorded data when it has a DataPack, else Faker; enrich_with_llm fills unevidenced columns from an LLM recipe. LLM may run even without it (enum/label expansion, semantic synthesis). Existing dataset of that name: unchanged if content identical, else refreshed in place (same id); if manually edited, kept and a '{name}_auto_{timestamp}' copy created and returned. Model calls draw on the project's daily feeder budget.
          */
         post: operations["generate_slot_feeder_api_v1_projects__project_id__gatling_scenarios__scenario_id__slots__slot__generate_feeder_post"];
         delete?: never;
@@ -15116,6 +15116,11 @@ export interface components {
              * @description The environment the dataset is for, as the run pre-flight takes it: the slot's columns that environment supplies through a default header the scenario reads first (environment_columns of the pre-flight) are left out of the dataset, so a key the environment carries is neither generated nor refused. Omitted: every column of the slot, as before.
              */
             environment_id?: string | null;
+            /**
+             * Name
+             * @description Name to save the dataset under, used as given; one already holding other columns is refused (409). Omitted: the default name, '{slot} data', or '{slot} data ({scenario name})' when the first holds other columns (then with the scenario id prefix); the saved name is the response's name.
+             */
+            name?: string | null;
             /**
              * Row Count
              * @default 100
@@ -43652,7 +43657,7 @@ export interface operations {
                     "application/json": components["schemas"]["HttpError"];
                 };
             };
-            /** @description '{slot} data' exists, not manually edited, with other columns. */
+            /** @description The body name exists, not manually edited, with other columns. */
             409: {
                 headers: {
                     [name: string]: unknown;

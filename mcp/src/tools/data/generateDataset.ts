@@ -10,7 +10,9 @@
 //   the requested name that appeared after the start). A run is an operation (`dataset_generation:<run_id>`) for
 //   `process_wait`; the backend cannot stop it, so `process_cancel` does not apply.
 // - a scenario: `POST …/feeders/generate-from-scenario`, one request, the dataset at once.
-// - a slot: `POST …/scenarios/{id}/slots/{slot}/generate-feeder`, one request; LoadCraft names that dataset itself.
+// - a slot: `POST …/scenarios/{id}/slots/{slot}/generate-feeder`, one request, under the name the call gives, else
+//   one LoadCraft picks (the result reads it from the answer); a dataset of that name with other columns is a 409,
+//   answered with the dataset, its columns and the slot's, and the way on: another name.
 // The synchronous `POST …/feeders/generate` is not used: a run lost with its channel would leave a second dataset.
 // The names, the columns and the cause of a failure are third-party text (`content`); the cells are never read.
 // Log: args "Generate a dataset with AI for {target}", result "dataset {name}: {rows} rows": the log values carry
@@ -20,7 +22,8 @@
 import * as z from 'zod';
 
 import { ToolError } from '../../errors.js';
-import type { OpOutput } from '../../http/operation.js';
+import { LoadcraftApiError } from '../../http/apiError.js';
+import { settleAll, type OpOutput } from '../../http/operation.js';
 import type { DoneOutcome } from '../../outcome.js';
 import {
   cardViewGenerateDataset,
@@ -48,6 +51,8 @@ import { moduleTool } from '../moduleTool.js';
 import { listFeeders } from './listDatasets.js';
 import { getFeeder } from './updateDataset.js';
 import { DATA_GENERATE_DATASET } from './meta.generated.js';
+import { getScenario } from './getSlots.js';
+import { datasetNameConflict } from './slotData.js';
 
 /** POST /projects/{project_id}/gatling/feeders/generate-async (REST API v1) */
 export function generateFeederAsync(
@@ -281,7 +286,11 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
       .min(1)
       .max(200)
       .optional()
-      .describe('The name of the new dataset; default: made from the target.'),
+      .describe(
+        'The name of the new dataset; default: made from the target, for a slot a free name ' +
+          'LoadCraft picks (the result names it). A slot: a dataset of that name with other ' +
+          'columns is refused.',
+      ),
     feeder_type: z
       .enum(['csv', 'tsv', 'json'])
       .default('csv')
@@ -297,7 +306,6 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
     if (args.slot !== undefined && args.flow_id !== undefined) {
       refuseRule('generate_slot_needs_scenario');
     }
-    if (args.slot !== undefined && args.name !== undefined) refuseRule('generate_slot_name');
     const projectId = projectIdOf(ctx, undefined);
     const resolver = createResolver(ctx);
     const flowRef =
@@ -327,9 +335,11 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
       ...(args.slot === undefined ? {} : { slot: thirdParty(ctx, args.slot, LIMITS.label) }),
       rows: args.rows,
       name:
-        args.name === undefined
-          ? `AI data for ${target}`.slice(0, 200)
-          : thirdParty(ctx, args.name.trim(), 200),
+        args.name !== undefined
+          ? thirdParty(ctx, args.name.trim(), 200)
+          : kind === 'slot'
+            ? null
+            : `AI data for ${target}`.slice(0, 200),
       feeder_type: args.feeder_type,
       ...(kind === 'slot' ? { enrich_with_llm: args.enrich_with_llm } : {}),
     };
@@ -338,19 +348,46 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
   cardView: cardViewGenerateDataset,
   async run(ctx, args, facts) {
     const projectId = projectIdOf(ctx, undefined);
+    if (facts.kind === 'slot') {
+      const slot = facts.slot ?? args.slot ?? '';
+      const made = await generateSlotFeeder(
+        ctx,
+        { project_id: projectId, scenario_id: facts.target_id, slot },
+        {
+          row_count: facts.rows,
+          enrich_with_llm: facts.enrich_with_llm ?? true,
+          ...(facts.name === null ? {} : { name: facts.name }),
+        },
+      ).catch(async (error: unknown) => {
+        if (error instanceof LoadcraftApiError && error.status === 409) {
+          throw await slotNameConflict(ctx, projectId, facts.target_id, slot, facts.name, error);
+        }
+        throw error;
+      });
+      return doneOf(
+        ctx,
+        'slot',
+        facts.target_id,
+        facts.target,
+        facts.rows,
+        made,
+        made.created ?? null,
+      );
+    }
+    const name = namedOf(facts);
     if (facts.kind === 'flow') {
       return startOperation(ctx, datasetGenerationOperation, {
         matches: (run) =>
           run.projectId === projectId &&
           run.flowId === facts.target_id &&
-          run.name === facts.name &&
+          run.name === name &&
           run.rows === facts.rows,
         async start() {
           const started = await generateFeederAsync(
             ctx,
             { project_id: projectId },
             {
-              name: facts.name,
+              name,
               feeder_type: facts.feeder_type,
               record_count: facts.rows,
               override_record_count: true,
@@ -363,7 +400,7 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
               projectId,
               flowId: facts.target_id,
               target: facts.target,
-              name: facts.name,
+              name,
               rows: facts.rows,
               startedAt: ctx.clock.now(),
             },
@@ -371,34 +408,45 @@ export const dataGenerateDataset = moduleTool(DATA_GENERATE_DATASET, {
         },
       });
     }
-    if (facts.kind === 'scenario') {
-      const feeder = await generateFeederFromScenario(
-        ctx,
-        { project_id: projectId },
-        {
-          scenario_id: facts.target_id,
-          name: facts.name,
-          output_type: facts.feeder_type,
-          row_count: facts.rows,
-        },
-      );
-      return doneOf(ctx, 'scenario', facts.target_id, facts.target, facts.rows, feeder);
-    }
-    const slot = facts.slot ?? args.slot ?? '';
-    const made = await generateSlotFeeder(
+    const feeder = await generateFeederFromScenario(
       ctx,
-      { project_id: projectId, scenario_id: facts.target_id, slot },
-      { row_count: facts.rows, enrich_with_llm: facts.enrich_with_llm ?? true },
+      { project_id: projectId },
+      {
+        scenario_id: facts.target_id,
+        name,
+        output_type: facts.feeder_type,
+        row_count: facts.rows,
+      },
     );
-    return doneOf(
-      ctx,
-      'slot',
-      facts.target_id,
-      facts.target,
-      facts.rows,
-      made,
-      made.created ?? null,
-    );
+    return doneOf(ctx, 'scenario', facts.target_id, facts.target, facts.rows, feeder);
   },
   render: renderOperation(datasetGenerationOperation),
 });
+
+/** The name a flow's or a scenario's card always gives; only a slot's may be left to the backend. */
+function namedOf(facts: GenerateDatasetFacts): string {
+  if (facts.name === null) throw new ToolError('missing_argument', { params: { name: 'name' } });
+  return facts.name;
+}
+
+/**
+ * The 409 of a slot's generation: a dataset of the name holds other columns. Which one, its columns
+ * and the slot's are read from the project and the scenario and compared in code
+ * (`datasetNameConflict`); the backend's sentence is quoted only when the read shows none.
+ */
+async function slotNameConflict(
+  ctx: CallContext,
+  projectId: string,
+  scenarioId: string,
+  slot: string,
+  name: string | null,
+  error: LoadcraftApiError,
+): Promise<ToolError> {
+  const [list, scenario] = await settleAll([
+    listFeeders(ctx, { project_id: projectId }),
+    getScenario(ctx, { project_id: projectId, scenario_id: scenarioId }),
+  ] as const);
+  const columns = scenario.feeder_slots?.find((spec) => spec.slot === slot)?.columns ?? [];
+  const datasets = list.feeders.map((feeder) => ({ name: feeder.name, columns: feeder.columns }));
+  return datasetNameConflict(ctx, { slot, name, datasets, columns, detail: error.message });
+}
