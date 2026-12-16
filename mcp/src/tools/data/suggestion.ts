@@ -194,6 +194,25 @@ export function generationSteps(
     .map((fix) => ({ tool: 'data_create_dataset', args: { ...base, slot: fix.slot } }));
 }
 
+/**
+ * The calls a plan names as the way on. A composition pinned to an older version of a member's
+ * scenario is re-pinned first (`scenario_update_pins`) and its data checked again: its slots are
+ * judged on the pinned version, so a call that fills one now may fill the wrong columns.
+ */
+export function readinessSteps(
+  base: StepBase,
+  plan: Pick<DataPlanView, 'fixes' | 'stale'>,
+  compositionId: string | null,
+): PlanStep[] {
+  if (compositionId !== null && (plan.stale ?? []).length > 0) {
+    return [
+      { tool: 'scenario_update_pins', args: { composition_id: compositionId } },
+      { tool: 'data_check_readiness', args: { ...base } },
+    ];
+  }
+  return generationSteps(base, plan);
+}
+
 export interface SuggestionRequest {
   readonly projectId: string;
   readonly target: RunTarget;

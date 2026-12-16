@@ -4,6 +4,7 @@
 import type { Translator } from '../../context.js';
 import { slotRef } from '../slotRef.js';
 import type { CardView } from '../consentCard.js';
+import type { DriftField } from '../../api/compositionDrift.js';
 import type { EnvironmentColumn, ProposedAction, SlotStatus } from '../../api/data.js';
 import { hangingRows, inline, VIEW_WIDTH, num, visibleWidth, wrap } from '../primitives.js';
 import { freshWayOn } from '../freshWayOn.js';
@@ -84,6 +85,17 @@ export type PlanFix =
       readonly columns: string[];
     };
 
+/** A member of a composition whose pin drifted from its scenario (`StalePin`), as the plan shows it. */
+export interface StalePinView {
+  readonly scenario: string;
+  /** The version the composition pins; null when the backend did not say. */
+  readonly pinned: number | null;
+  /** The scenario's current version; null when the backend did not say. */
+  readonly current: number | null;
+  /** What differs, in the backend's words (`drift_fields`). */
+  readonly fields: DriftField[];
+}
+
 /** Statuses that block the test besides a missing dataset. */
 export type SlotFault = 'column_mismatch' | 'stale_pin' | 'empty_column' | 'parse_error';
 
@@ -93,8 +105,13 @@ export interface DataPlanView {
   readonly environment: string | null;
   readonly slots: PlanSlot[];
   readonly fixes: PlanFix[];
-  /** No slot is missing, mismatched, stale, empty or unreadable. */
+  /** No slot is missing, mismatched, stale, empty or unreadable, and no member's pin drifted. */
   readonly ready: boolean;
+  /**
+   * Members of a composition pinned to an older version of their scenario than its current one: the
+   * slots above are judged on the pinned version, which a run sends. Absent when none.
+   */
+  readonly stale?: StalePinView[];
   readonly proposed: ProposedAction[];
   /** The calls that fill the slots, in their order, with their exact arguments. */
   readonly steps: PlanStep[];
@@ -102,7 +119,8 @@ export interface DataPlanView {
 
 /** A call a data result names as the way on; its arguments are to be passed as they are. */
 export interface PlanStep {
-  readonly tool: 'data_set_bindings' | 'data_create_dataset' | 'data_check_readiness';
+  readonly tool:
+    'data_set_bindings' | 'data_create_dataset' | 'data_check_readiness' | 'scenario_update_pins';
   readonly args: Readonly<Record<string, unknown>>;
 }
 
@@ -221,15 +239,50 @@ function fixText(fix: PlanFix, t: Translator): string {
   return t(`data.fix.${fix.kind}${fresh ? '.fresh' : ''}`, { label: slotName(fix, t) });
 }
 
+/** The versions as `scenario_get_composition` words them, when the backend gave both. */
+function versionsText(pin: StalePinView, t: Translator): string[] {
+  return pin.pinned === null || pin.current === null
+    ? []
+    : [t('scenario_get_composition.drifted', { pinned: pin.pinned, current: pin.current })];
+}
+
+/** The members pinned to an older version, one line each, and the way on; nothing when none. */
+function staleLines(data: DataPlanView, t: Translator): string[] {
+  const stale = data.stale ?? [];
+  if (stale.length === 0) return [];
+  const rows = stale.map((pin) =>
+    [
+      `${inline(pin.scenario)}:`,
+      [
+        ...versionsText(pin, t),
+        t('data.stale.changed', {
+          fields: pin.fields.map((field) => t(`data.stale.field.${field}`)).join(', '),
+        }),
+      ].join(SEPARATOR),
+    ].join(' '),
+  );
+  return [
+    t.plural('data.stale', stale.length),
+    ...rows.flatMap((row) =>
+      wrap(row, VIEW_WIDTH - CONTINUATION.length, CONTINUATION.length).map(
+        (line) => CONTINUATION + line,
+      ),
+    ),
+    ...wrap(t('data.stale.way'), VIEW_WIDTH, CONTINUATION.length),
+  ];
+}
+
 /** The last lines of a plan: that every slot is filled (not that the rows suffice), or what must be fixed first. */
 function planClosing(data: DataPlanView, t: Translator): string[] {
+  const stale = staleLines(data, t);
+  if (stale.length > 0 && data.fixes.length === 0) return stale;
   const closing = data.ready
     ? t(data.slots.length === 0 ? 'data.ready.noSlots' : 'data.ready')
     : t.plural('data.fixes', data.fixes.length, {
         fixes: data.fixes.map((fix) => fixText(fix, t)).join('; '),
       });
   // Continuation lines are indented: a line at column 0 that starts with `↗` reads as a link.
-  return wrap(closing, VIEW_WIDTH, CONTINUATION.length);
+  return [...stale, ...wrap(closing, VIEW_WIDTH, CONTINUATION.length)];
 }
 
 /**
@@ -330,7 +383,12 @@ function planLines(data: DataPlanView, t: Translator): string[] {
 export function renderDataPlan(data: DataPlanView, t: Translator): string {
   return [
     ...planLines(data, t),
-    ...stepLines(data.steps, t.plural('data.steps', data.steps.length)),
+    ...stepLines(
+      data.steps,
+      (data.stale ?? []).length > 0
+        ? t('data.steps.repin')
+        : t.plural('data.steps', data.steps.length),
+    ),
   ].join('\n');
 }
 

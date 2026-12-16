@@ -19,7 +19,7 @@ import {
 } from '../../api/flows.js';
 import { ToolError } from '../../errors.js';
 import { settleAll } from '../../http/operation.js';
-import { getProject, listCompositions, type Named } from '../../api/lookup.js';
+import { getProject, listCompositions, type CompositionRef } from '../../api/lookup.js';
 import {
   getCompat,
   getIdentity,
@@ -218,7 +218,7 @@ interface ProjectFacts {
   readonly setup: SetupState;
   readonly flows: readonly FlowSummary[];
   readonly scenarios: readonly ScenarioState[];
-  readonly compositions: readonly Named[];
+  readonly compositions: readonly CompositionRef[];
   readonly runs: readonly RunState[];
 }
 
@@ -392,6 +392,7 @@ async function nextStep(
   projectId: string,
   facts: ProjectFacts,
   resolver: Resolver,
+  shownName: (name: string) => string,
 ): Promise<NextStep> {
   if (!facts.setup.complete) {
     const analysed = finishedAnalysis(ctx, facts.setup.missing);
@@ -402,6 +403,16 @@ async function nextStep(
   if (facts.flows.length === 0) return { step: 'flows_suggest_journeys', hint: 'no_flows' };
   if (facts.compositions.length === 0)
     return { step: 'scenario_suggest_split', hint: 'no_compositions' };
+  // A member pinned to an older version of its scenario: the composition's data check and its run
+  // read the pinned version, so its data is judged (and a test run) on code the scenario left behind.
+  const drifted = facts.compositions.filter((composition) => composition.stale.length > 0);
+  if (drifted.length > 0) {
+    return {
+      step: 'scenario_update_pins',
+      hint: 'composition_drifted',
+      subject: drifted.map((composition) => shownName(composition.name)).join(', '),
+    };
+  }
   const waiting = new Map(
     facts.scenarios.flatMap((scenario) =>
       scenario.slots
@@ -745,6 +756,10 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       needsInput: subjectOf(needing, shown),
       uncertainFields: uncertain.length,
       needsData: subjectOf(waitingForData, shown),
+      driftedCompositions: subjectOf(
+        compositions.filter((composition) => composition.stale.length > 0),
+        shown,
+      ),
     });
     // the summary of the work phase, from the lists above: nothing is read for it
     const drifted = new Set(
@@ -846,7 +861,7 @@ export const processGetStatus = moduleTool(PROCESS_GET_STATUS, {
           }),
       ...(uncertain.length === 0 ? {} : { uncertainFields: uncertain }),
       ...(bound ? { checks: envChecked === undefined ? {} : { envChecked } } : {}),
-      next: await nextStep(ctx, id, facts, resolver),
+      next: await nextStep(ctx, id, facts, resolver, shown),
     };
     // a call with `from_panel` stays a pure read: it writes nothing to the state
     const writes = args.format !== 'data' && !args.from_panel;

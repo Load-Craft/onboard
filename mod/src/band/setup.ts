@@ -96,6 +96,8 @@ const PHRASE_OF_TOOL: Readonly<Record<string, PhraseId>> = {
   project_apply_setup: 'confirm',
   flows_suggest_journeys: 'flows',
   scenario_suggest_split: 'scenario',
+  // re-pinning a composition to its scenarios' current versions is part of building the scenario
+  scenario_update_pins: 'scenario',
   data_check_readiness: 'data',
   run_start: 'run',
   results_get_report: 'report',

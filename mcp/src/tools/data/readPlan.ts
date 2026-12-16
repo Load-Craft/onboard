@@ -20,6 +20,7 @@ import {
   type SlotVerdictState,
   withSuppliedColumns,
 } from '../../api/data.js';
+import type { StalePin } from '../../api/compositionDrift.js';
 import { listEnvironmentStates } from '../../api/status.js';
 import type { ToolContext } from '../../context.js';
 import type { DataPlanView } from '../../render/views/data.js';
@@ -88,6 +89,8 @@ export interface SlotsRead {
   readonly composition: {
     readonly id: string;
     readonly bindings: Readonly<Record<string, string>>;
+    /** Enabled members whose pin drifted from their scenario (`CompositionMembers.stale`). */
+    readonly stale: readonly StalePin[];
   } | null;
 }
 
@@ -107,7 +110,9 @@ async function membersOf(ctx: ToolContext & DataApiContext, projectId: string, t
   return {
     members: composition?.scenarios ?? [{ id: target.id, name: target.name }],
     composition:
-      composition === undefined ? null : { id: composition.id, bindings: composition.bindings },
+      composition === undefined
+        ? null
+        : { id: composition.id, bindings: composition.bindings, stale: composition.stale },
   };
 }
 
@@ -185,6 +190,7 @@ export function planOf(
     proposed: [...hub.actions],
     hubReply: hub.reply,
     environmentId: slots.environmentId,
+    stale: slots.composition?.stale ?? [],
     ...(request.refused === undefined || request.refused.size === 0
       ? {}
       : { refused: request.refused }),

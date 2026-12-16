@@ -7,10 +7,16 @@ import { callOperation } from '../http/operation.js';
 import { must, type ApiContext, type SecretApiContext } from './context.js';
 import { listFlows as listFlowSummaries } from './flows.js';
 import { reads, type ResponseOf } from '../contract/reads.js';
+import { driftMemberShape, stalePinsOf, type StalePin } from './compositionDrift.js';
 
 export interface Named {
   readonly id: string;
   readonly name: string;
+}
+
+/** A composition of the list, with its enabled members whose pin drifted from their scenario. */
+export interface CompositionRef extends Named {
+  readonly stale: readonly StalePin[];
 }
 
 export interface ScenarioRef extends Named {
@@ -47,7 +53,17 @@ const scenarioList = reads<ResponseOf<'/api/v1/projects/{project_id}/gatling/sce
 );
 const compositionList = reads<
   ResponseOf<'/api/v1/projects/{project_id}/gatling/compositions', 'get'>
->()(z.object({ compositions: z.array(named) }));
+>()(
+  z.object({
+    compositions: z.array(
+      named.extend({ scenarios: z.array(z.object(driftMemberShape)) }).transform((item) => ({
+        id: item.id,
+        name: item.name,
+        stale: stalePinsOf(item.scenarios),
+      })),
+    ),
+  }),
+);
 const executionList = reads<
   ResponseOf<'/api/v1/projects/{project_id}/gatling/executions', 'get'>
 >()(
@@ -128,7 +144,10 @@ export async function listScenarios(api: ApiContext, projectId: string): Promise
   return scenarioList.parse(data).scenarios;
 }
 
-export async function listCompositions(api: SecretApiContext, projectId: string): Promise<Named[]> {
+export async function listCompositions(
+  api: SecretApiContext,
+  projectId: string,
+): Promise<CompositionRef[]> {
   const data = await callOperation(
     api.services.http,
     'list_compositions_api_v1_projects__project_id__gatling_compositions_get',

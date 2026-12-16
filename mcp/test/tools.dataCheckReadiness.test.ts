@@ -23,6 +23,7 @@ import type { Fake } from './fake-backend/server.js';
 import {
   seedShop,
   SHOP_COLLECTIONS,
+  type ShopComposition,
   SHOP_WORLD_IDS,
   type ShopFeeder,
   type ShopStage,
@@ -116,6 +117,76 @@ describe('data_check_readiness', () => {
       'każdy slot przypięty i wypełniony · czy wierszy starczy na profil, sprawdza\n  run_plan z profilem',
     );
     expect(calls(r)).not.toContain('POST /api/v1/projects/:p/data-hub/auto-plan');
+  });
+
+  // A link pins a version of its scenario; the scenario moves on. The composition's pre-flight judges
+  // the pinned version, so its slots can all be filled while the scenario's own checks refuse.
+  it('is not ready while a member is pinned to an older version of its scenario, and names the re-pin', async () => {
+    const r = await rig('data', 'en');
+    const compositions = r.fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+    const composition = compositions.get(SHOP_WORLD_IDS.composition);
+    if (composition === undefined) throw new Error('no composition');
+    const [first, ...rest] = composition.scenarios;
+    if (first === undefined) throw new Error('no member');
+    compositions.update(composition.id, {
+      scenarios: [
+        {
+          ...first,
+          has_drift: true,
+          drift_fields: ['scenario_artifact', 'scenario_contract_v2'],
+          pinned_version: 1,
+          current_version: 4,
+        },
+        ...rest,
+      ],
+    });
+    const { text, data } = await plan(r);
+    expect(data.slots.every((slot) => slot.state === 'bound')).toBe(true);
+    expect(data.ready).toBe(false);
+    expect(data.stale).toEqual([
+      {
+        scenario: first.scenario_name,
+        pinned: 1,
+        current: 4,
+        fields: ['scenario_artifact', 'scenario_contract_v2'],
+      },
+    ]);
+    expect(data.steps).toEqual([
+      { tool: 'scenario_update_pins', args: { composition_id: SHOP_WORLD_IDS.composition } },
+      { tool: 'data_check_readiness', args: { scenario: 'checkout' } },
+    ]);
+    expect(text).toContain('the composition pins 1 member to an older version of its scenario:');
+    expect(text).toContain('pinned v1, the scenario changed since (v4 now)');
+    expect(text.replace(/\s+/gu, ' ')).toContain('changed: the code, the data contract');
+    expect(text).toContain('scenario_update_pins');
+    expect(text).not.toContain('every slot is bound and filled');
+    expect(dataCheck(r.workspace, SHOP_IDS.project, 'datasets_ready')).toMatchObject({ ok: false });
+    // the check only reads: the re-pin is the model's next call, not this one's
+    expect(r.fake.calls.filter((call) => call.method === 'PUT')).toEqual([]);
+  });
+
+  it('does not count a drifted member that is switched off', async () => {
+    const r = await rig('data', 'en');
+    const compositions = r.fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+    const composition = compositions.get(SHOP_WORLD_IDS.composition);
+    if (composition === undefined) throw new Error('no composition');
+    const [first, ...rest] = composition.scenarios;
+    if (first === undefined) throw new Error('no member');
+    compositions.update(composition.id, {
+      scenarios: [
+        {
+          ...first,
+          enabled: false,
+          has_drift: true,
+          drift_fields: ['scenario_artifact'],
+          pinned_version: 1,
+          current_version: 4,
+        },
+        ...rest,
+      ],
+    });
+    const { data } = await plan(r);
+    expect(data.stale).toBeUndefined();
   });
 
   it('is not ready for a column mismatch even when the backend says all clear', async () => {

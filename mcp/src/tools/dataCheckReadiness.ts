@@ -1,6 +1,8 @@
 // `data_check_readiness`: the data plan of a scenario or composition without the data hub. One row
 // per data slot (auto, missing, pinned, wrong columns, stale binding), what blocks the test, and
-// the calls that fill a slot of plain data from its own columns. It reads and changes nothing and
+// the calls that fill a slot of plain data from its own columns. A composition whose member is pinned
+// to an older version of its scenario than the current one is not ready: the backend's drift of the
+// member is shown, and the way on is re-pinning it (`scenario_update_pins`), then this check again. It reads and changes nothing and
 // calls no model; a run of the load weighs the rows itself.
 
 import * as z from 'zod/v4';
@@ -8,7 +10,7 @@ import * as z from 'zod/v4';
 import { defineTool } from '../registry.js';
 import { renderDataPlan, type DataPlanView } from '../render/views/data.js';
 import { planOf, readSlots, refusalsOf } from './data/readPlan.js';
-import { generationSteps } from './data/suggestion.js';
+import { readinessSteps } from './data/suggestion.js';
 import {
   environmentField,
   projectArgs,
@@ -52,7 +54,10 @@ export const dataCheckReadiness = defineTool<typeof input, DataPlanView>({
     const slots = await readSlots(ctx, request);
     const { view } = planOf(request, slots, { actions: [], reply: null });
     const base = { scenario: args.scenario, ...projectArgs(args.project) };
-    const data: DataPlanView = { ...view, steps: generationSteps(base, view) };
+    const data: DataPlanView = {
+      ...view,
+      steps: readinessSteps(base, view, slots.composition?.id ?? null),
+    };
     return {
       status: 'done',
       data,

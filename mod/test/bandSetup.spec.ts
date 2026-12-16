@@ -382,6 +382,7 @@ describe('the phrase is chosen by the next step of the server, only in phase set
       'results_get_report',
       'run_start',
       'scenario_suggest_split',
+      'scenario_update_pins',
     ]);
   });
 

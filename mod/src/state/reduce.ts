@@ -72,6 +72,8 @@ const HINT_STEP: Readonly<Record<string, Step>> = {
   analysis_done: 2,
   no_flows: 3,
   no_compositions: 4,
+  // a composition exists; a member's pin is older than its scenario: re-pinning it is part of composing
+  composition_drifted: 4,
   needs_data: 5,
   no_runs: 6,
   no_analysis: 7,

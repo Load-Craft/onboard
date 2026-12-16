@@ -21,7 +21,9 @@ import type {
   PlanSlot,
   DataPlanView,
   SlotFault,
+  StalePinView,
 } from '../../render/views/data.js';
+import type { StalePin } from '../../api/compositionDrift.js';
 import { blockedColumns } from './freshSlot.js';
 
 /**
@@ -80,6 +82,8 @@ export interface PlanFacts {
   readonly refused?: ReadonlyMap<string, string>;
   /** The id of the environment the plan is for (the one named, else the default one); null: none known. */
   readonly environmentId?: string | null;
+  /** Enabled members of a composition whose pin drifted from their scenario; absent or empty: none. */
+  readonly stale?: readonly StalePin[];
 }
 
 /**
@@ -390,13 +394,26 @@ function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
 export function composePlan(facts: PlanFacts): DataPlanView {
   const slots = facts.verdicts.map((verdict) => planSlot(verdict, facts));
   const fixes = slots.flatMap((slot) => fixOf(slot, facts) ?? []);
+  const stale = (facts.stale ?? []).map(stalePinView);
   return {
     target: facts.target,
     environment: facts.environment,
     slots,
     fixes,
-    ready: slots.every((slot) => !BLOCKING.has(slot.state)),
+    // A stale pin blocks the test whatever its slots say: the verdicts of a composition are those of
+    // its pinned members, which its run sends, while the scenarios have moved on.
+    ready: stale.length === 0 && slots.every((slot) => !BLOCKING.has(slot.state)),
+    ...(stale.length === 0 ? {} : { stale }),
     proposed: [...facts.proposed],
     steps: [],
+  };
+}
+
+function stalePinView(pin: StalePin): StalePinView {
+  return {
+    scenario: pin.scenarioName,
+    pinned: pin.pinned,
+    current: pin.current,
+    fields: [...pin.fields],
   };
 }
