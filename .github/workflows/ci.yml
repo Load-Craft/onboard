@@ -29,6 +29,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+        env:
+          LC_TEST_WORKERS: 4
       - run: npm run test:skills
       # No build before the checks: check:dist and check:mod build into a temporary folder and compare
       # with the committed files; a build here would overwrite them and the checks could not fail.
