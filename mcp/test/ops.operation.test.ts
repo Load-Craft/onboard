@@ -5,7 +5,7 @@ import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import * as z from 'zod';
@@ -41,6 +41,7 @@ import { createProcessStore } from '../src/workspace/reducer.js';
 import type { ClientMessage } from '../src/ws/channel.js';
 import type { ParsedFrame } from '../src/ws/frames.js';
 import { CANARY, assertNoCanary } from './helpers/canary.js';
+import { waitFor } from './helpers/async.js';
 import { createTestClock } from './helpers/clock.js';
 import { opPayloadsOf } from './helpers/opPayloads.js';
 import type { TestClock } from './helpers/clock.js';
@@ -163,17 +164,6 @@ function harness(apiUrl = 'http://127.0.0.1:9/api/v1'): Harness {
     dir,
     stateFile: () => readFileSync(join(dir, 'loadcraft', '.cache', 'state.json'), 'utf8'),
   };
-}
-
-/** Waits for `check`, then lets pending continuations (e.g. registering the next sleep) run. */
-async function waitFor(check: () => boolean, what: string): Promise<void> {
-  await vi.waitFor(
-    () => {
-      if (!check()) throw new Error(`waiting for ${what}`);
-    },
-    { timeout: 3000, interval: 5 },
-  );
-  await new Promise<void>((done) => setImmediate(done));
 }
 
 async function rejection(promise: Promise<unknown>): Promise<unknown> {

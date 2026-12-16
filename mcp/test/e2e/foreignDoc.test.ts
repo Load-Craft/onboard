@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ALL_TOOLS } from '../../src/tools/index.js';
 import { setupStandalone } from '../fake-backend/standalone.js';
@@ -15,8 +15,6 @@ import { createTestClock, settleClock } from '../helpers/clock.js';
 import { answering, person } from '../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
 import { environmentIdOf, handleFromText, runSetup, shopOpenapi, START } from './driver.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const op = (operationId: string, summary: string, tag?: string) => ({
   operationId,

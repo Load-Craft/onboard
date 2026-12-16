@@ -2,14 +2,12 @@
 // error 500, 422, 409 or 401 that quotes the secret. The cases are split over the files
 // canary.errors.<k>.test.ts (see `shard` in canaryCases.ts) so that the parts run side by side.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { CODE_LINE, callUnderTest, runBefore, shard, start } from './canaryCases.js';
 
 /** Defines part `k` of `of` of the suite. */
 export function defineErrorsSuite(k: number, of: number): void {
-  vi.setConfig({ testTimeout: 120_000 });
-
   describe.each(shard(k, of))('sentinel: $tool ($label)', (item) => {
     it.each([500, 422, 409, 401])(
       'lets no secret out through an error %i that quotes it',

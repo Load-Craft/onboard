@@ -5,14 +5,12 @@
 // registered. Every such read goes through `callOperation` with the secret scope of the call, so the
 // quote is masked. No answer is tainted here: the secret comes only from the seeded record.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../fake-backend/worlds/shop.js';
 import type { Fake } from '../fake-backend/server.js';
 import { BACKEND_CANARY } from '../helpers/canary.js';
 import { CASES, callUnderTest, envSecret, runBefore, start, type Case } from './canaryCases.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 /** Every project keeps a secret variable and a secret fixed header. */
 function projectSecret(fake: Fake): void {

@@ -4,7 +4,7 @@
 // default) leaves the verdict to the world's own numbers. The tools are called through the MCP
 // client on one state, the way a model calls them.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { ALL_TOOLS } from '../../src/tools/index.js';
 import { RUN_MODES, setupStandalone, type RunMode } from '../fake-backend/standalone.js';
@@ -12,8 +12,6 @@ import { createTestClock, settleClock } from '../helpers/clock.js';
 import { answering, person } from '../helpers/consentPerson.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../helpers/rig.js';
 import { environmentIdOf, handleFromText, runSetup, shopOpenapi, START } from './driver.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const ENVIRONMENTS = [
   { name: 'perf', api: 'api.perf.example.com', frontend: 'perf.example.com', default: true },

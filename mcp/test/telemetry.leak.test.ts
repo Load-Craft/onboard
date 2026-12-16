@@ -8,15 +8,13 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 
 import { TELEMETRY_ATTRIBUTES } from '../src/telemetry/allowList.js';
 import { createOtlpExporter } from '../src/telemetry/otel.js';
 import { ALL_CANARIES, assertNoCanary } from './helpers/canary.js';
 import { createSink } from './helpers/telemetrySink.js';
 import { CASES, callUnderTest, runBefore, start } from './security/canaryCases.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const seen = { tools: 0, http: 0, poll: 0, consent: 0 };
 

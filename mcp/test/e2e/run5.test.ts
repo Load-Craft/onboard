@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { CANARY } from '../helpers/canary.js';
 import { registerOpenapiUploadRoute } from '../fake-backend/routes/documentation.js';
@@ -33,8 +33,6 @@ import {
 } from './driver.js';
 import { ENVIRONMENTS, RAMP_2000, SPLIT, writesOf } from './shared.js';
 import { opPayloadsOf } from '../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const PREVIOUS = 'a41f9c2d83b05e17c6a94f0b2d38e5a1c7f09b46';
 const CURRENT = '7be03d1a95c24f68b0e7d3a1c59f82e460ab1d37';

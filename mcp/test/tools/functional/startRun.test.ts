@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { functionalStartRun } from '../../../src/tools/functional/startRun.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
@@ -42,8 +42,6 @@ import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { RigCallResult, ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 import { functionalRig, PROJECT } from './rig.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const TOOL = 'functional_start_run';
 const F1 = 'f1a1a1a1-0001-4a00-8000-000000000001';

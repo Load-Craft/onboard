@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../../../src/render/i18n/index.js';
 import { renderGetReport, type ReportData } from '../../../src/render/views/getReport.js';
@@ -11,8 +11,6 @@ import type { StoredRecord } from '../../fake-backend/store.js';
 import { seedShop, SHOP_COLLECTIONS, SHOP_WORLD_IDS } from '../../fake-backend/worlds/shop.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const PERF = SHOP_IDS.executionPerf;
 const PROJECT = SHOP_IDS.project;

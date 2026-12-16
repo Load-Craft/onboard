@@ -1,3 +1,5 @@
+import { channel, subscribe, unsubscribe } from 'node:diagnostics_channel';
+import { createServer as createHttpServer } from 'node:http';
 import { createServer, connect, type Socket } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -245,6 +247,94 @@ describe('settleClock: the guard of the clock', () => {
       expect(warn).not.toHaveBeenCalled();
     } finally {
       warn.mockRestore();
+    }
+  });
+});
+
+describe('settleClock: work that Node does not list', () => {
+  it('does not move while a request of fetch is created and not yet written to its socket', async () => {
+    // fetch reuses an idle keep-alive socket, which is unreferenced and so missing from the handles: from
+    // the creation of the request to its write nothing of Node's own is pending (undici announces both).
+    const clock = createTestClock();
+    void clock.sleep(1000);
+    const request = {};
+    channel('undici:request:create').publish({ request });
+    let moved = false;
+    const call = settleClock({ clock }, reachesMs(clock, 1000), { turnMs: 1 }).then((at) => {
+      moved = true;
+      return at;
+    });
+    try {
+      await new Promise<void>((done) => setTimeout(done, 60));
+      expect(moved).toBe(false);
+      expect(clock.now()).toBe(0);
+    } finally {
+      channel('undici:client:sendHeaders').publish({ request });
+    }
+    expect(await call).toBe(1000);
+  });
+
+  it('undici announces the creation and the write of every request of fetch, the first and a reused socket', async () => {
+    const seen: string[] = [];
+    const created = (): void => {
+      seen.push('create');
+    };
+    const sent = (): void => {
+      seen.push('sent');
+    };
+    subscribe('undici:request:create', created);
+    subscribe('undici:client:sendHeaders', sent);
+    const server = createHttpServer((_req, res) => res.end('ok'));
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = server.address();
+      if (address === null || typeof address === 'string') throw new Error('no port assigned');
+      for (let round = 0; round < 2; round += 1) {
+        const response = await fetch(`http://127.0.0.1:${String(address.port)}/api/orders`);
+        expect(await response.text()).toBe('ok');
+      }
+      expect(seen).toEqual(['create', 'sent', 'create', 'sent']);
+    } finally {
+      unsubscribe('undici:request:create', created);
+      unsubscribe('undici:client:sendHeaders', sent);
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it('does not move while a connection the server dropped is not yet seen closed by the client', async () => {
+    // The server holds no end of the connection any more (it was dropped, or is not accepted yet): what
+    // is on its way to the client (the close) has no bytes to count.
+    const clock = createTestClock();
+    void clock.sleep(1000);
+    const server = createServer((socket) => socket.destroy());
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') throw new Error('no port assigned');
+    const client = connect(address.port, '127.0.0.1');
+    client.on('error', () => undefined);
+    let closedAt: number | undefined;
+    client.on('close', () => {
+      closedAt = clock.now();
+    });
+    // the client stops reading: it never sees the close until it reads again
+    client.pause();
+    try {
+      await new Promise<void>((resolve) => client.once('connect', resolve));
+      let moved = false;
+      const call = settleClock({ clock }, reachesMs(clock, 1000), { turnMs: 1 }).then((at) => {
+        moved = true;
+        return at;
+      });
+      await new Promise<void>((done) => setTimeout(done, 100));
+      expect(moved).toBe(false);
+      expect(clock.now()).toBe(0);
+      client.resume();
+      expect(await call).toBe(1000);
+      expect(closedAt).toBe(0);
+    } finally {
+      client.destroy();
+      server.close();
     }
   });
 });

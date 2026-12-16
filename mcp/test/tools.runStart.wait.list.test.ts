@@ -2,7 +2,7 @@
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
 import { callStart } from './helpers/runStartCall.js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../src/render/i18n/index.js';
 import {
@@ -18,8 +18,6 @@ import { settleClock } from './helpers/clock.js';
 import { assertNoCanary } from './helpers/canary.js';
 import { type ToolRig } from './helpers/rig.js';
 import { NOW, tPl, PERF, rig, PERF_ARGS, golden, goldenData } from './helpers/runStartWait.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 // ---- the views ---------------------------------------------------------------------------------
 

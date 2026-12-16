@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { CANARY } from '../helpers/canary.js';
 import { registerFlowGenerationRoutes } from '../fake-backend/routes/flowGeneration.js';
@@ -38,8 +38,6 @@ import {
   writesOf,
 } from './shared.js';
 import { opPayloadsOf } from '../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const DESCRIPTION =
   'Klient loguje się, szuka produktu, dodaje go do koszyka, ogląda koszyk i składa zamówienie.';

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { eventually } from '../helpers/async.js';
 import { WebSocket } from 'ws';
 
 import { LoadcraftApiError } from '../../src/http/apiError.js';
@@ -174,7 +175,7 @@ describe('fake backend WebSocket: refine', () => {
     await take(channel, 1);
     await clock.advance(30_000);
     channel.close();
-    await vi.waitFor(() => expect(job.connections).toBe(0));
+    await eventually(() => expect(job.connections).toBe(0));
     await clock.advance(44_999);
     expect(job.status).toBe('running');
     await clock.advance(1);
@@ -373,7 +374,7 @@ describe('fake backend WebSocket: har', () => {
     expect(proposal).toMatchObject({ type: 'split_proposal' });
     expect(run.status).toBe('running');
     channel.close();
-    await vi.waitFor(() => expect(run.status).toBe('abandoned'));
+    await eventually(() => expect(run.status).toBe('abandoned'));
   });
 
   it('keeps the run when the client answered the proposal before leaving', async () => {
@@ -385,10 +386,10 @@ describe('fake backend WebSocket: har', () => {
       type: 'split_resume',
       paths: [{ name: 'Checkout', steps: ['GET /api/orders'] }],
     });
-    await vi.waitFor(() => expect(run.received).toHaveLength(1));
+    await eventually(() => expect(run.received).toHaveLength(1));
     expect(run.received[0]).toMatchObject({ type: 'split_resume' });
     channel.close();
-    await vi.waitFor(() => expect(run.connections).toBe(0));
+    await eventually(() => expect(run.connections).toBe(0));
     expect(run.status).toBe('running');
   });
 
@@ -396,7 +397,7 @@ describe('fake backend WebSocket: har', () => {
     const run = fake.channel('har', { project_id: 'p1', session_id: 's1' });
     const channel = await open('har', { project_id: 'p1', session_id: 's1' });
     channel.send({ type: 'har:cancel' });
-    await vi.waitFor(() => expect(run.received).toEqual([{ type: 'har:cancel' }]));
+    await eventually(() => expect(run.received).toEqual([{ type: 'har:cancel' }]));
     channel.close();
   });
 });
@@ -427,7 +428,7 @@ describe('fake backend WebSocket: describe', () => {
   it('accepts the handshake of a known run with the token and a matching Origin', async () => {
     const run = fake.channel('describe', { project_id: 'p1', run_id: 'r1' });
     const result = rawClient(PATH, BEARER(), { origin: fake.url });
-    await vi.waitFor(() => expect(run.connections).toBe(1));
+    await eventually(() => expect(run.connections).toBe(1));
     run.close();
     expect((await result).code).toBe(1000);
   });
@@ -452,7 +453,7 @@ describe('fake backend WebSocket: describe', () => {
     const first = await open('describe', { project_id: 'p1', run_id: 'r1' });
     await take(first, 1);
     first.close();
-    await vi.waitFor(() => expect(run.connections).toBe(0));
+    await eventually(() => expect(run.connections).toBe(0));
     expect(run.status).toBe('running');
 
     const second = await open('describe', { project_id: 'p1', run_id: 'r1' });
@@ -535,7 +536,7 @@ describe('fake backend WebSocket: faults', () => {
     const lost = take(channel, 1);
     fake.faults.dropChannel('scenario');
     await expect(lost).rejects.toBeInstanceOf(ChannelLost);
-    await vi.waitFor(() => expect(run.connections).toBe(0));
+    await eventually(() => expect(run.connections).toBe(0));
   });
 
   it('dropChannel on har while a proposal waits abandons the run', async () => {
@@ -546,7 +547,7 @@ describe('fake backend WebSocket: faults', () => {
     const lost = take(channel, 1);
     fake.faults.dropChannel('har');
     await expect(lost).rejects.toBeInstanceOf(ChannelLost);
-    await vi.waitFor(() => expect(run.status).toBe('abandoned'));
+    await eventually(() => expect(run.status).toBe('abandoned'));
   });
 
   it('close(code) closes the sockets with that code', async () => {
@@ -597,9 +598,9 @@ describe('fake backend WebSocket: jobs', () => {
     await clock.advance(999);
     expect(received).toHaveLength(0);
     await clock.advance(1);
-    await vi.waitFor(() => expect(received).toHaveLength(1));
+    await eventually(() => expect(received).toHaveLength(1));
     await clock.advance(4_000);
-    await vi.waitFor(() => expect(received).toHaveLength(2));
+    await eventually(() => expect(received).toHaveLength(2));
     expect(types(received)).toEqual(['gatling-scenario:progress', 'gatling-scenario:complete']);
     channel.close();
     await reading;

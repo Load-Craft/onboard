@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { dataGenerateDataset } from '../../../src/tools/data/generateDataset.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
@@ -34,8 +34,6 @@ import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { answering, person, writesOf, type Person } from '../../helpers/consentPerson.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'data_generate_dataset';
 const PROJECT = SHOP_IDS.project;
