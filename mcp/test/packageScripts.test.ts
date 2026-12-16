@@ -24,6 +24,30 @@ describe('package scripts', () => {
     expect(runner).toContain('NODE_OPTIONS');
   });
 
+  it('check:all runs the four read-only checks side by side, each in its own script', () => {
+    const command = scripts['check:all'] ?? '';
+    expect(command).toMatch(/^node scripts\/parallel\.mjs /u);
+    expect(command).not.toContain('--stream');
+    for (const name of ['check:dist', 'check:mod', 'check:api', 'check:ws']) {
+      expect(command, name).toContain(`"npm run ${name}"`);
+    }
+  });
+
+  it('ci runs lint, typecheck, check:all, test:skills and npm test side by side with prefixed output', () => {
+    const command = scripts.ci ?? '';
+    expect(command).toMatch(/^node scripts\/parallel\.mjs --stream /u);
+    expect(command).not.toContain('&&');
+    for (const branch of [
+      'lint::npm run lint',
+      'typecheck::npm run typecheck',
+      'check::npm run check:all',
+      'skills::npm run test:skills',
+      'test::npm test',
+    ]) {
+      expect(command, branch).toContain(`"${branch}"`);
+    }
+  });
+
   it('test:related runs vitest related and fails when it selects nothing', () => {
     expect(scripts['test:related']).toMatch(/^vitest related --run\b.*--passWithNoTests=false/u);
   });
