@@ -189,9 +189,11 @@ export function generationSteps(
   plan: Pick<DataPlanView, 'fixes'>,
   filled: ReadonlySet<string> = new Set(),
 ): PlanStep[] {
-  return plan.fixes
-    .filter((fix) => fix.kind === 'data_generate' && !filled.has(fix.slot))
-    .map((fix) => ({ tool: 'data_create_dataset', args: { ...base, slot: fix.slot } }));
+  return plan.fixes.flatMap((fix): PlanStep[] =>
+    fix.kind === 'data_generate' && !filled.has(fix.slot)
+      ? [{ tool: 'data_create_dataset', args: { ...base, slot: fix.slot } }]
+      : [],
+  );
 }
 
 /**

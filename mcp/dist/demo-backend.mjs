@@ -18860,6 +18860,8 @@ function guessOf(store, name) {
   };
 }
 var FAKE_PREFLIGHT = "fake_preflight";
+var FAKE_PREFLIGHT_READY = "fake_preflight_ready";
+var forcedReady = (store) => store.collection(FAKE_PREFLIGHT_READY).get("ready")?.ready;
 var FAKE_ENVIRONMENT_COLUMNS = "fake_environment_columns";
 function fakeRunEnvironment(store, projectId, environmentId) {
   const environments2 = store.collection(SHOP_COLLECTIONS.environments).list();
@@ -19120,7 +19122,9 @@ function registerDataRoutes(fake) {
     return {
       status: 200,
       body: {
-        ready: verdicts.every((entry) => ["bound", "auto"].includes(entry.status)),
+        // As the backend: its blocking verdicts are folded into the checks `ready` reads, so too
+        // few rows the run does not refuse leave it ready.
+        ready: forcedReady(store) ?? verdicts.every((entry) => !entry.blocking),
         checks: [],
         verdicts,
         ...environmentColumnsOf(
@@ -19177,7 +19181,7 @@ function registerDataRoutes(fake) {
       return {
         status: 200,
         body: {
-          ready: checks.every((check) => ["ok", "auto"].includes(check.status)),
+          ready: forcedReady(store) ?? checks.every((check) => ["ok", "auto"].includes(check.status)),
           checks,
           verdicts,
           ...environmentColumnsOf(

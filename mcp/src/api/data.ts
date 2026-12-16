@@ -353,6 +353,31 @@ export interface SlotVerdictState {
    * never part of `columns`; absent when it supplies none.
    */
   readonly supplied?: readonly EnvironmentColumn[];
+  /**
+   * The slot's columns the dataset lacks (`missing_columns` of a `column_mismatch`), the columns the
+   * environment supplies left out; absent when the backend names none.
+   */
+  readonly missing?: readonly string[];
+  /**
+   * The backend says the run refuses the slot (a scenario verdict's `blocking`; every check of a
+   * composition that is neither `ok` nor `auto`): with it a `short_rows` blocks the test too.
+   */
+  readonly blocking?: true;
+}
+
+/** What a pre-flight says: a verdict per slot and the backend's own `ready` (the run would not refuse its data). */
+export interface Preflight {
+  readonly verdicts: SlotVerdictState[];
+  readonly ready: boolean;
+}
+
+/** The backend's missing columns of a slot, the supplied ones left out; nothing when it names none. */
+function missingOf(
+  columns: readonly string[] | undefined,
+  supplied: ReadonlySet<string>,
+): { missing?: string[] } {
+  const missing = (columns ?? []).filter((column) => !supplied.has(column));
+  return missing.length === 0 ? {} : { missing };
 }
 
 type ScenarioPreflight = ResponseOf<
@@ -395,6 +420,8 @@ export function scenarioVerdicts(data: ScenarioPreflight): SlotVerdictState[] {
       columns: (verdict.required_columns ?? []).filter((column) => !names.has(column)),
       need: verdict.required_rows ?? null,
       ...(supplied.length === 0 ? {} : { supplied }),
+      ...missingOf(verdict.missing_columns, names),
+      ...(verdict.blocking ? { blocking: true as const } : {}),
     };
   });
 }
@@ -436,7 +463,7 @@ export async function preflightScenario(
   projectId: string,
   scenarioId: string,
   environmentId?: string,
-): Promise<SlotVerdictState[]> {
+): Promise<Preflight> {
   const data = await must(
     api.services.http.POST('/api/v1/projects/{project_id}/gatling/executions/preflight', {
       params: { path: { project_id: projectId } },
@@ -447,7 +474,7 @@ export async function preflightScenario(
       signal: api.signal,
     }),
   );
-  return scenarioVerdicts(data);
+  return { verdicts: scenarioVerdicts(data), ready: data.ready };
 }
 
 /**
@@ -459,7 +486,7 @@ export async function preflightComposition(
   projectId: string,
   compositionId: string,
   environmentId?: string,
-): Promise<SlotVerdictState[]> {
+): Promise<Preflight> {
   const data = await must(
     api.services.http.POST(
       '/api/v1/projects/{project_id}/gatling/compositions/{composition_id}/feeders/preflight',
@@ -473,7 +500,7 @@ export async function preflightComposition(
   if (data.refused != null) {
     throw new ToolError('data_refused', { params: { reason: data.refused.message } });
   }
-  return compositionVerdicts(data);
+  return { verdicts: compositionVerdicts(data), ready: data.ready };
 }
 
 /**
@@ -496,6 +523,9 @@ export function compositionVerdicts(data: CompositionPreflight): SlotVerdictStat
       columns: (check.required_columns ?? []).filter((column) => !names.has(column)),
       need: check.recommended_row_count ?? null,
       ...(supplied.length === 0 ? {} : { supplied }),
+      ...missingOf(check.missing_columns, names),
+      // The run refuses every check that is neither `ok` nor `auto` (its pre-flight's own rule).
+      ...(check.status === 'ok' || check.status === 'auto' ? {} : { blocking: true as const }),
     };
   });
 }

@@ -17,6 +17,9 @@ import {
   type ForcedSlotStatus,
   registerDataRoutes,
   seedAutoDatasets,
+  seedEnvironmentColumns,
+  setFakePreflight,
+  setFakePreflightReady,
 } from './fake-backend/routes/data.js';
 import { registerLookupRoutes } from './fake-backend/routes/lookup.js';
 import type { Fake } from './fake-backend/server.js';
@@ -197,10 +200,109 @@ describe('data_check_readiness', () => {
     const { text, data } = await plan(r);
     expect(data.ready).toBe(false);
     expect(data.fixes).toEqual([
-      { kind: 'column_mismatch', slot: 'order_details', label: 'Quantity & cardnumber' },
+      {
+        kind: 'column_mismatch',
+        slot: 'order_details',
+        label: 'Quantity & cardnumber',
+        missing: [],
+        generate: true,
+      },
     ]);
     expect(text).toContain('złe kolumny');
     expect(text).not.toContain('test może ruszyć');
+  });
+
+  // Live QA: the composition's check said `column_mismatch` with `missing_columns` while the column
+  // the environment supplies was taken out of the slot's columns; the run's guard refused it.
+  describe('a dataset without a column the slot reads', () => {
+    /** The dataset pinned to the accounts slot, with `email` taken out of its columns. */
+    function dropEmail(r: ToolRig): void {
+      const feeders = r.fake.store.collection<ShopFeeder>(SHOP_COLLECTIONS.feeders);
+      const pinned = feeders.list(
+        (feeder) => feeder.columns.includes('email') && feeder.columns.includes('password'),
+      );
+      expect(pinned).toHaveLength(1);
+      const [feeder] = pinned;
+      if (feeder === undefined) throw new Error('no accounts dataset');
+      feeders.update(feeder.id, { columns: feeder.columns.filter((name) => name !== 'email') });
+    }
+
+    it('is wrong columns naming the missing ones when the composition check says so', async () => {
+      const r = await rig('data', 'en');
+      seedEnvironmentColumns(r.fake.store, 'accounts', [
+        { column: 'api_token', header: 'x-api-key' },
+      ]);
+      setFakePreflight(r.fake.store, 'accounts', {
+        check: {
+          status: 'column_mismatch',
+          required_columns: ['email', 'password'],
+          missing_columns: ['email'],
+        },
+      });
+      const { text, data } = await plan(r);
+      expect(data.ready).toBe(false);
+      const slot = data.slots.find((item) => item.slot === 'accounts');
+      expect(slot?.state).toBe('column_mismatch');
+      expect(slot?.missing).toEqual(['email']);
+      expect(data.fixes).toEqual([
+        expect.objectContaining({ kind: 'column_mismatch', slot: 'accounts', missing: ['email'] }),
+      ]);
+      const flat = text.replace(/\s+/gu, ' ');
+      expect(flat).toContain('User accounts (slot: accounts) wrong columns');
+      expect(flat).toContain('missing: email');
+      expect(flat).toContain('the pinned dataset lacks the columns email');
+      expect(flat).toContain('data_set_bindings pins another dataset');
+      expect(text).not.toContain('every slot is bound and filled');
+      expect(dataCheck(r.workspace, SHOP_IDS.project, 'datasets_ready')).toMatchObject({
+        ok: false,
+      });
+    });
+
+    // The composition's check judges the version each member is pinned to; the plan shows the
+    // columns its scenarios read now. A pinned dataset without one of them is never "pinned".
+    it('is wrong columns when the check says ok but the pinned dataset lacks a column the slot reads', async () => {
+      const r = await rig('data', 'en');
+      dropEmail(r);
+      const { text, data } = await plan(r);
+      expect(data.ready).toBe(false);
+      const slot = data.slots.find((item) => item.slot === 'accounts');
+      expect(slot?.state).toBe('column_mismatch');
+      expect(slot?.missing).toEqual(['email']);
+      expect(text.replace(/\s+/gu, ' ')).toContain('the pinned dataset lacks the columns email');
+      expect(text).not.toContain('every slot is bound and filled');
+    });
+
+    it('is wrong columns for a single scenario too', async () => {
+      const r = await rig('data', 'en');
+      dropEmail(r);
+      const { data } = await plan(r, { scenario: 'konto' });
+      expect(data.target.kind).toBe('scenario');
+      expect(data.ready).toBe(false);
+      expect(data.slots.map((item) => [item.slot, item.state, item.missing])).toEqual([
+        ['accounts', 'column_mismatch', ['email']],
+      ]);
+    });
+
+    it('takes the column the environment supplies out of the comparison', async () => {
+      const r = await rig('data', 'en');
+      dropEmail(r);
+      seedEnvironmentColumns(r.fake.store, 'accounts', [{ column: 'email', header: 'x-user' }]);
+      const { data } = await plan(r);
+      expect(data.slots.find((item) => item.slot === 'accounts')?.state).toBe('bound');
+      expect(data.ready).toBe(true);
+    });
+  });
+
+  it('is not ready when the backend says not ready, though every slot reads filled', async () => {
+    const r = await rig('data', 'en');
+    setFakePreflightReady(r.fake.store, false);
+    const { text, data } = await plan(r);
+    expect(data.ready).toBe(false);
+    expect(data.fixes).toEqual([{ kind: 'backend_not_ready' }]);
+    expect(text.replace(/\s+/gu, ' ')).toContain(
+      "LoadCraft's own data check says the run would be refused",
+    );
+    expect(text).not.toContain('every slot is bound and filled');
   });
 
   it('sends a plain data slot without a dataset to data_create_dataset with its exact call, not to the accounts', async () => {
@@ -240,14 +342,29 @@ describe('data_check_readiness', () => {
     expect(text).toContain(label);
   });
 
-  it('does not block on too few rows: run_start weighs the rows', async () => {
+  it('does not block on too few rows the run does not refuse: run_start weighs the rows', async () => {
+    const r = await rig('data', 'pl');
+    r.fake.store
+      .collection<ForcedSlotStatus>(FAKE_SLOT_STATUS)
+      .insert({ id: 'search_phrases', status: 'short_rows' });
+    const { text, data } = await plan(r, { scenario: 'zakupy' });
+    expect(data.target.kind).toBe('scenario');
+    expect(data.ready).toBe(true);
+    expect(text).toContain('za mało wierszy');
+  });
+
+  // Without a load the composition's check weighs no demand: its `short_rows` is a dataset with no
+  // rows or an empty slice, which the run refuses (every check that is neither ok nor auto).
+  it('blocks on too few rows the run refuses', async () => {
     const r = await rig('data', 'pl');
     r.fake.store
       .collection<ForcedSlotStatus>(FAKE_SLOT_STATUS)
       .insert({ id: 'accounts', status: 'short_rows' });
     const { text, data } = await plan(r);
-    expect(data.ready).toBe(true);
+    expect(data.ready).toBe(false);
+    expect(data.fixes).toEqual([{ kind: 'short_rows', slot: 'accounts', label: 'User accounts' }]);
     expect(text).toContain('za mało wierszy');
+    expect(text.replace(/\s+/gu, ' ')).toContain('LoadCraft odmawia uruchomienia');
   });
 
   it('plans a single scenario with the scenario pre-flight', async () => {

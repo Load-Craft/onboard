@@ -169,6 +169,7 @@ describe('columns the environment supplies', () => {
       target: { kind: 'scenario', name: 'Orders' },
       environment: 'local',
       verdicts,
+      backendReady: false,
       specs: members[0]?.slots.map((spec) => ({ ...spec, usedBy: [] })) ?? [],
       scenarioIds: ['scenario-orders'],
       members,

@@ -26255,8 +26255,8 @@ function inline(text13, maxLen) {
 }
 function bar(fraction, width) {
   if (!(fraction > 0) || width <= 0) return "";
-  const blocks = Math.min(width, Math.max(1, Math.round(fraction * width)));
-  return "\u2588".repeat(blocks);
+  const blocks2 = Math.min(width, Math.max(1, Math.round(fraction * width)));
+  return "\u2588".repeat(blocks2);
 }
 var SPARK = "\u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588";
 function sparkline(values) {
@@ -36204,6 +36204,7 @@ var en = {
   "data.identity.fresh": "new identities for sign-up, each used once",
   "data.exclusive": "exclusive",
   "data.supplied": "{column}: from header {header} of environment {environment}",
+  "data.missing": "missing: {columns}",
   "data.state.bound": "pinned",
   "data.state.auto": "auto",
   "data.state.missing": "missing",
@@ -36232,6 +36233,11 @@ var en = {
   "data.fix.fresh_file": '{label}: a registration slot reads only rows LoadCraft generated, never a file: if "{dataset}" is a file you gave, it is not read (it counts as accounts that already exist) \xB7 {way}',
   "data.fix.fresh_file.generate": "data_create_dataset with scenario and slot makes its new identities; pin those instead",
   "data.fix.column_mismatch": "{label}: the dataset has the wrong columns",
+  "data.fix.column_mismatch.missing": "{label}: the pinned dataset lacks the columns {columns}",
+  "data.fix.column_mismatch.way.generate": "data_create_dataset with scenario and slot makes rows with every column of the slot, or data_set_bindings pins another dataset that has them",
+  "data.fix.column_mismatch.way.pin": "data_set_bindings pins another dataset that has every column of the slot",
+  "data.fix.short_rows": "{label}: LoadCraft refuses the run, the dataset has too few rows",
+  "data.fix.backend_not_ready": "LoadCraft's own data check says the run would be refused for its data, though no slot above names why \xB7 call data_check_readiness again after a change; if it stays, report it",
   "data.fix.stale_pin": "{label}: the binding is stale",
   "data.fix.empty_column": "{label}: the dataset has an empty column",
   "data.fix.parse_error": "{label}: the dataset cannot be read",
@@ -37731,6 +37737,7 @@ var pl = {
   "data.identity.fresh": "nowe to\u017Csamo\u015Bci do rejestracji (ka\u017Cda u\u017Cyta raz)",
   "data.exclusive": "wy\u0142\u0105czne",
   "data.supplied": "{column}: z nag\u0142\xF3wka {header} \u015Brodowiska {environment}",
+  "data.missing": "brak: {columns}",
   "data.state.bound": "przypi\u0119ty",
   "data.state.auto": "auto",
   "data.state.missing": "brak",
@@ -37759,6 +37766,11 @@ var pl = {
   "data.fix.fresh_file": "{label}: slot rejestracji czyta tylko wiersze wygenerowane przez LoadCraft, nigdy plik: je\u015Bli \u201E{dataset}\u201D to podany plik, nie jest czytany (liczy si\u0119 jako konta, kt\xF3re ju\u017C istniej\u0105) \xB7 {way}",
   "data.fix.fresh_file.generate": "data_create_dataset ze scenario i slot zrobi jego nowe to\u017Csamo\u015Bci; przypnij je zamiast pliku",
   "data.fix.column_mismatch": "{label}: zbi\xF3r ma z\u0142e kolumny",
+  "data.fix.column_mismatch.missing": "{label}: przypi\u0119temu zbiorowi brakuje kolumn {columns}",
+  "data.fix.column_mismatch.way.generate": "data_create_dataset ze scenario i slot zrobi wiersze ze wszystkimi kolumnami slotu albo data_set_bindings przypnie inny zbi\xF3r, kt\xF3ry je ma",
+  "data.fix.column_mismatch.way.pin": "data_set_bindings przypnie inny zbi\xF3r, kt\xF3ry ma wszystkie kolumny slotu",
+  "data.fix.short_rows": "{label}: LoadCraft odmawia uruchomienia, zbi\xF3r ma za ma\u0142o wierszy",
+  "data.fix.backend_not_ready": "w\u0142asne sprawdzenie danych LoadCrafta m\xF3wi, \u017Ce uruchomienie zosta\u0142oby odrzucone z powodu danych, cho\u0107 \u017Caden slot powy\u017Cej nie m\xF3wi dlaczego \xB7 po zmianie wywo\u0142aj znowu data_check_readiness; je\u015Bli to zostaje, zg\u0142o\u015B to",
   "data.fix.stale_pin": "{label}: wi\u0105zanie jest nieaktualne",
   "data.fix.empty_column": "{label}: zbi\xF3r ma pust\u0105 kolumn\u0119",
   "data.fix.parse_error": "{label}: zbioru nie da si\u0119 odczyta\u0107",
@@ -47218,7 +47230,9 @@ function columnsText(columns2) {
   return columns2.map(columnText).join(qualified ? SEPARATOR : ", ");
 }
 function detailParts(slot, t) {
+  const missing = slot.missing ?? [];
   return [
+    ...missing.length === 0 ? [] : [t("data.missing", { columns: missing.map((column) => inline(column)).join(", ") })],
     ...slot.columns.length === 0 ? [] : [columnsText(slot.columns)],
     ...(slot.supplied ?? []).map(
       (entry) => t("data.supplied", {
@@ -47255,6 +47269,17 @@ function slotLines(slots2, t) {
   );
 }
 function fixText(fix, t) {
+  if (fix.kind === "backend_not_ready") return t("data.fix.backend_not_ready");
+  if (fix.kind === "column_mismatch") {
+    const label3 = slotName(fix, t);
+    const missing = fix.missing.map((column) => inline(column)).join(", ");
+    return [
+      missing === "" ? t("data.fix.column_mismatch", { label: label3 }) : t("data.fix.column_mismatch.missing", { label: label3, columns: missing }),
+      t(
+        fix.generate ? "data.fix.column_mismatch.way.generate" : "data.fix.column_mismatch.way.pin"
+      )
+    ].join(SEPARATOR);
+  }
   if (fix.kind === "accounts_must_exist") {
     return t("data.fix.accounts_must_exist", {
       dataset: inline(fix.dataset ?? fix.label),
@@ -47844,6 +47869,10 @@ async function getCompositionMembers(api, projectId, compositionId) {
     stale: stalePinsOf(composition2.scenarios)
   };
 }
+function missingOf(columns2, supplied) {
+  const missing = (columns2 ?? []).filter((column) => !supplied.has(column));
+  return missing.length === 0 ? {} : { missing };
+}
 function suppliedOf(columns2, slot) {
   return (columns2?.[slot] ?? []).map((entry) => ({
     column: entry.column,
@@ -47864,7 +47893,9 @@ function scenarioVerdicts(data) {
       rows: verdict.have_rows ?? null,
       columns: (verdict.required_columns ?? []).filter((column) => !names4.has(column)),
       need: verdict.required_rows ?? null,
-      ...supplied.length === 0 ? {} : { supplied }
+      ...supplied.length === 0 ? {} : { supplied },
+      ...missingOf(verdict.missing_columns, names4),
+      ...verdict.blocking ? { blocking: true } : {}
     };
   });
 }
@@ -47901,7 +47932,7 @@ async function preflightScenario(api, projectId, scenarioId, environmentId) {
       signal: api.signal
     })
   );
-  return scenarioVerdicts(data);
+  return { verdicts: scenarioVerdicts(data), ready: data.ready };
 }
 async function preflightComposition(api, projectId, compositionId, environmentId) {
   const data = await must(
@@ -47917,7 +47948,7 @@ async function preflightComposition(api, projectId, compositionId, environmentId
   if (data.refused != null) {
     throw new ToolError("data_refused", { params: { reason: data.refused.message } });
   }
-  return compositionVerdicts(data);
+  return { verdicts: compositionVerdicts(data), ready: data.ready };
 }
 function compositionVerdicts(data) {
   return (data.checks ?? []).map((check) => {
@@ -47932,7 +47963,10 @@ function compositionVerdicts(data) {
       rows: check.rows ?? null,
       columns: (check.required_columns ?? []).filter((column) => !names4.has(column)),
       need: check.recommended_row_count ?? null,
-      ...supplied.length === 0 ? {} : { supplied }
+      ...supplied.length === 0 ? {} : { supplied },
+      ...missingOf(check.missing_columns, names4),
+      // The run refuses every check that is neither `ok` nor `auto` (its pre-flight's own rule).
+      ...check.status === "ok" || check.status === "auto" ? {} : { blocking: true }
     };
   });
 }
@@ -49108,12 +49142,12 @@ var BLOCKING = /* @__PURE__ */ new Set([
   "parse_error"
 ]);
 var FAULTS = /* @__PURE__ */ new Set([
-  "column_mismatch",
   "stale_pin",
   "empty_column",
   "parse_error"
 ]);
 var isFault = (status) => FAULTS.has(status);
+var blocks = (slot) => BLOCKING.has(slot.state) || slot.state === "short_rows" && slot.blocking === true;
 var FRESH_FILE_STATES = /* @__PURE__ */ new Set([
   "missing",
   "column_mismatch",
@@ -49201,9 +49235,17 @@ function datasetOf(verdict, spec, facts) {
   );
 }
 var slotIdentity = (slot, facts) => identityOf(facts.members.flatMap((member) => member.slots.filter((spec) => spec.slot === slot)));
+function stateOf(verdict, spec, dataset) {
+  if (verdict.status !== "bound" || verdict.datasetId === null || dataset === void 0) {
+    return { state: verdict.status, missing: verdict.missing ?? [] };
+  }
+  const lacking = (spec?.columns ?? []).filter((column) => !dataset.columns.includes(column));
+  return lacking.length === 0 ? { state: "bound", missing: [] } : { state: "column_mismatch", missing: lacking };
+}
 function planSlot(verdict, facts) {
   const spec = facts.specs.find((candidate) => candidate.slot === verdict.slot);
   const dataset = datasetOf(verdict, spec, facts);
+  const { state, missing } = stateOf(verdict, spec, dataset);
   const columns2 = (spec?.columns ?? []).map((name2) => ({
     name: name2,
     qualifier: qualifierOf(spec?.specs.find((item) => item.name === name2))
@@ -49213,13 +49255,15 @@ function planSlot(verdict, facts) {
   return {
     slot: verdict.slot,
     label: spec?.label ?? verdict.label ?? verdict.slot,
-    state: verdict.status,
+    state,
     columns: columns2,
     sources: [...new Set(sources)],
     exclusive: spec?.strategy === "queue" || dataset?.exclusive === true,
     usedBy: [...spec?.usedBy ?? []],
     ...verdict.supplied === void 0 ? {} : { supplied: [...verdict.supplied] },
-    ...slotIdentity(verdict.slot, facts) === "fresh" ? { fresh: true } : {}
+    ...slotIdentity(verdict.slot, facts) === "fresh" ? { fresh: true } : {},
+    ...missing.length === 0 ? {} : { missing: [...missing] },
+    ...state === "short_rows" && verdict.blocking === true ? { blocking: true } : {}
   };
 }
 function proposedDataset(slot, facts) {
@@ -49233,14 +49277,16 @@ function proposedDataset(slot, facts) {
   return void 0;
 }
 function fixOf(slot, facts) {
-  if (!BLOCKING.has(slot.state)) return void 0;
+  if (!blocks(slot)) return void 0;
   const base3 = { slot: slot.slot, label: slot.label };
+  if (slot.state === "short_rows") return { kind: "short_rows", ...base3 };
   const spec = facts.specs.find((candidate) => candidate.slot === slot.slot);
   const identity2 = slotIdentity(slot.slot, facts);
   if (identity2 === "fresh" && FRESH_FILE_STATES.has(slot.state)) {
     const file = fileOfFreshSlot(slot.slot, facts);
     if (file !== void 0) return freshFileFix(slot, file, facts);
   }
+  if (slot.state === "column_mismatch") return mismatchFix(slot, facts);
   if (isFault(slot.state)) return { kind: slot.state, ...base3 };
   if (identity2 === "mixed") return { kind: "slot_mixed", ...base3 };
   if (spec?.identityKind === "existing" && facts.environment !== null) {
@@ -49274,6 +49320,16 @@ function freshFileFix(slot, file, facts) {
     columns: remedy.kind === "generated_only" ? remedy.columns : []
   };
 }
+function mismatchFix(slot, facts) {
+  const generate = slot.fresh !== true && dataSlotRemedy(slot.slot, facts).kind === "slot_generates";
+  return {
+    kind: "column_mismatch",
+    slot: slot.slot,
+    label: slot.label,
+    missing: [...slot.missing ?? []],
+    generate
+  };
+}
 function dataFix(slot, facts) {
   const base3 = { slot: slot.slot, label: slot.label };
   const remedy = dataSlotRemedy(slot.slot, facts);
@@ -49302,8 +49358,9 @@ function dataFix(slot, facts) {
 }
 function composePlan(facts) {
   const slots2 = facts.verdicts.map((verdict) => planSlot(verdict, facts));
-  const fixes = slots2.flatMap((slot) => fixOf(slot, facts) ?? []);
+  const slotFixes = slots2.flatMap((slot) => fixOf(slot, facts) ?? []);
   const stale = (facts.stale ?? []).map(stalePinView);
+  const fixes = !facts.backendReady && slotFixes.length === 0 && stale.length === 0 ? [{ kind: "backend_not_ready" }] : slotFixes;
   return {
     target: facts.target,
     environment: facts.environment,
@@ -49311,7 +49368,7 @@ function composePlan(facts) {
     fixes,
     // A stale pin blocks the test whatever its slots say: the verdicts of a composition are those of
     // its pinned members, which its run sends, while the scenarios have moved on.
-    ready: stale.length === 0 && slots2.every((slot) => !BLOCKING.has(slot.state)),
+    ready: facts.backendReady && stale.length === 0 && slots2.every((slot) => !blocks(slot)),
     ...stale.length === 0 ? {} : { stale },
     proposed: [...facts.proposed],
     steps: []
@@ -49379,12 +49436,21 @@ async function readSlots(ctx, request) {
   const environmentName = environment?.name ?? fallback?.name ?? null;
   const environmentId = environment?.id ?? fallback?.id ?? null;
   const { members: members2, composition: composition2 } = await membersOf(ctx, projectId, target);
-  const [declared, verdicts] = await settleAll([
+  const [declared, preflight] = await settleAll([
     settleAll(members2.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === "composition" ? preflightComposition(ctx, projectId, target.id, environment?.id) : preflightScenario(ctx, projectId, target.id, environment?.id)
   ]);
+  const { verdicts, ready: backendReady } = preflight;
   const scenarios = withSuppliedColumns(declared, verdicts);
-  return { environmentName, environmentId, datasets, scenarios, verdicts, composition: composition2 };
+  return {
+    environmentName,
+    environmentId,
+    datasets,
+    scenarios,
+    verdicts,
+    backendReady,
+    composition: composition2
+  };
 }
 async function askHub(ctx, request, slots2) {
   return slots2.verdicts.some((verdict) => verdict.status === "missing") ? proposeActions(ctx, request.projectId, request.target) : { actions: [], reply: null };
@@ -49395,6 +49461,7 @@ function planOf(request, slots2, hub) {
     target: { kind: target.kind, name: target.name },
     environment: slots2.environmentName,
     verdicts: slots2.verdicts,
+    backendReady: slots2.backendReady,
     specs: mergeSlots(slots2.scenarios, target.kind === "composition"),
     scenarioIds: slots2.scenarios.map((scenario) => scenario.id),
     members: slots2.scenarios,
@@ -49554,7 +49621,9 @@ function rulesProblem(rules, slots2) {
   return secret ? "secret_columns" : void 0;
 }
 function generationSteps(base3, plan3, filled = /* @__PURE__ */ new Set()) {
-  return plan3.fixes.filter((fix) => fix.kind === "data_generate" && !filled.has(fix.slot)).map((fix) => ({ tool: "data_create_dataset", args: { ...base3, slot: fix.slot } }));
+  return plan3.fixes.flatMap(
+    (fix) => fix.kind === "data_generate" && !filled.has(fix.slot) ? [{ tool: "data_create_dataset", args: { ...base3, slot: fix.slot } }] : []
+  );
 }
 function readinessSteps(base3, plan3, compositionId) {
   if (compositionId !== null && (plan3.stale ?? []).length > 0) {
@@ -56279,8 +56348,8 @@ function buildGraph(source) {
     if (target === void 0 || !block.enabled) continue;
     validators.set(target, [...validators.get(target) ?? [], block]);
   }
-  const blocks = all.filter((block) => !validatorIds.has(block.id));
-  const byId = new Map(blocks.map((block) => [block.id, block]));
+  const blocks2 = all.filter((block) => !validatorIds.has(block.id));
+  const byId = new Map(blocks2.map((block) => [block.id, block]));
   const out = /* @__PURE__ */ new Map();
   const inCount = /* @__PURE__ */ new Map();
   for (const [from, to] of executionEdges(source.edges, validatorIds, byId)) {
@@ -56289,7 +56358,7 @@ function buildGraph(source) {
   }
   const partial2 = { out, byId };
   const containment = /* @__PURE__ */ new Map();
-  for (const block of blocks) {
+  for (const block of blocks2) {
     if (CONTAINER_TYPES.has(block.type)) {
       const declared = idList(block.data["body_blocks"]).filter(
         (id) => byId.has(id) && id !== block.id
@@ -56317,7 +56386,7 @@ function buildGraph(source) {
     const ids = info.kind === "body" ? info.ids : info.cases.flatMap((branch) => branch.ids);
     for (const id of ids) owned.add(id);
   }
-  return { graph: { blocks, byId, out, inCount, containment, owned }, validators };
+  return { graph: { blocks: blocks2, byId, out, inCount, containment, owned }, validators };
 }
 function rootStart(entry, graph) {
   if (entry !== null && entry !== void 0 && graph.byId.has(entry) && !graph.owned.has(entry)) {
@@ -67244,7 +67313,7 @@ var savedSchema4 = object({
 });
 var FINISHED = /* @__PURE__ */ new Set(["awaiting_confirmation", "completed"]);
 var SETUP_ANALYSIS = "setup_analysis";
-function stateOf(run) {
+function stateOf2(run) {
   if (run.status === "failed") {
     return {
       phase: "failed",
@@ -67289,7 +67358,7 @@ var setupAnalysisOperation = defineOperationKind({
   recoverIsRead: true,
   // The run is read through REST only; a run the backend no longer knows (404) is a lost operation.
   async recover(ctx, id) {
-    return stateOf(await getAnalysisRun(ctx, id));
+    return stateOf2(await getAnalysisRun(ctx, id));
   },
   isTerminal: (state) => state.phase !== "running",
   describe(state, t) {
@@ -67410,7 +67479,7 @@ async function proposalsOf(ctx, handle2, projectId) {
   if (run.projectId !== null && run.projectId !== projectId) {
     throw new ToolError("setup_analysis_other_project", { params: { operation: handle2 } });
   }
-  const state = stateOf(run);
+  const state = stateOf2(run);
   if (state.phase === "failed") throw analysisFailed(ctx, state);
   if (state.phase === "running") {
     throw new ToolError("setup_analysis_running", { params: { operation: handle2 } });
@@ -68693,7 +68762,7 @@ function table(ctx) {
   }
   return found;
 }
-function stateOf2(series) {
+function stateOf3(series) {
   const done2 = series.saved.earlier + series.progress.created;
   const total = series.saved.count;
   switch (series.status) {
@@ -68726,7 +68795,7 @@ var accountProvisionOperation = defineOperationKind({
   recoverIsRead: true,
   async recover(ctx, id, saved8) {
     const series = table(ctx).get(id);
-    if (series !== void 0) return stateOf2(series);
+    if (series !== void 0) return stateOf3(series);
     const datasets = await listDatasets(ctx, saved8.projectId);
     const rows = datasets.find((dataset) => dataset.id === saved8.dataset.id)?.rows ?? 0;
     return {
@@ -68848,7 +68917,7 @@ function startSeries(ctx, id, plan3) {
 }
 async function follow2(ctx, id, series, maxWaitS, saved8) {
   const report = () => {
-    const { message: message2, fraction } = accountProvisionOperation.spec.describe(stateOf2(series), ctx.t);
+    const { message: message2, fraction } = accountProvisionOperation.spec.describe(stateOf3(series), ctx.t);
     ctx.progress.report(message2, fraction);
   };
   series.listeners.add(report);
@@ -72862,15 +72931,15 @@ function workSummary(facts) {
 }
 
 // src/status/itemStatus.ts
-var stateOf3 = (reasons) => ({ status: worst(reasons), reasons });
+var stateOf4 = (reasons) => ({ status: worst(reasons), reasons });
 function flowState(flow) {
-  return stateOf3(flowReasons(flow));
+  return stateOf4(flowReasons(flow));
 }
 function scenarioState(scenario, staleFlows) {
-  return stateOf3(scenarioReasons(scenario, staleFlows));
+  return stateOf4(scenarioReasons(scenario, staleFlows));
 }
 function compositionState(composition2) {
-  return stateOf3(
+  return stateOf4(
     sorted([
       ...composition2.valid === false ? ["invalid"] : [],
       ...composition2.drifted ? ["drifted"] : []
@@ -72878,7 +72947,7 @@ function compositionState(composition2) {
   );
 }
 function docsVersionState(version3) {
-  return stateOf3(
+  return stateOf4(
     !version3.current && version3.pinnedFlows !== null && version3.pinnedFlows > 0 ? ["superseded"] : []
   );
 }
@@ -93436,10 +93505,10 @@ function boundTo(block) {
 function dropSteps(flow, nums) {
   const outline = buildOutline(flow);
   const names4 = new Map(outline.steps.map((step2) => [step2.num, step2.name]));
-  const blocks = outlineBlocks(flow);
+  const blocks2 = outlineBlocks(flow);
   const dropped = [];
   for (const num3 of [...new Set(nums)]) {
-    const block = blocks.get(num3);
+    const block = blocks2.get(num3);
     if (block === void 0) return { ok: false, step: num3, reason: "unknown_step" };
     if (block.depth > 0) return { ok: false, step: num3, reason: "nested_step" };
     if (CONTAINERS.has(block.type)) return { ok: false, step: num3, reason: "container" };
@@ -93452,7 +93521,7 @@ function dropSteps(flow, nums) {
     return !gone.has(id) && !gone.has(boundTo(block));
   });
   const survivors = new Set(stays.map((block) => text9(block["id"])));
-  const standing = [...blocks.values()].filter((block) => !gone.has(block.id));
+  const standing = [...blocks2.values()].filter((block) => !gone.has(block.id));
   if (standing.length === 0) return { ok: false, step: lastNum, reason: "would_empty" };
   let edges = flow.edges.map((edge) => ({ ...edge }));
   let entry = flow.entry_block_id ?? null;
@@ -93572,14 +93641,14 @@ function graphOf(graph) {
       `graph takes blocks, edges and entry_block_id only (not ${extra.join(", ")}): the variables of a flow are not written by this tool`
     );
   }
-  const { blocks, edges, entry_block_id: entry } = graph;
-  if (!isRecordList(blocks) || blocks.length === 0 || !isRecordList(edges)) {
+  const { blocks: blocks2, edges, entry_block_id: entry } = graph;
+  if (!isRecordList(blocks2) || blocks2.length === 0 || !isRecordList(edges)) {
     throw invalid2("graph needs blocks (at least one block) and edges, each a list of objects");
   }
   if (entry !== void 0 && entry !== null && typeof entry !== "string") {
     throw invalid2("entry_block_id of the graph is the id of a block");
   }
-  return { blocks, edges, ...typeof entry === "string" ? { entry_block_id: entry } : {} };
+  return { blocks: blocks2, edges, ...typeof entry === "string" ? { entry_block_id: entry } : {} };
 }
 function stepNumbers(list8) {
   const numbers = list8.split(",").map((item) => item.trim()).filter((item) => item !== "");
@@ -101516,7 +101585,7 @@ function undoOf2(ctx, before, after, wanted) {
   const undo = { ...cron, ...paused };
   return Object.keys(undo).length === 0 ? void 0 : undo;
 }
-var stateOf4 = (saved8) => saved8.cron_expression === null ? "cleared" : saved8.paused ? "paused" : "scheduled";
+var stateOf5 = (saved8) => saved8.cron_expression === null ? "cleared" : saved8.paused ? "paused" : "scheduled";
 var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
   title: "Set a saved run's cron schedule",
   input: {
@@ -101561,7 +101630,7 @@ var runSetSchedule = moduleTool(RUN_SET_SCHEDULE, {
         schedule_enabled: after.schedule_enabled,
         paused: after.paused,
         next_run_at: after.next_run_at,
-        state: stateOf4(after),
+        state: stateOf5(after),
         ...undo === void 0 ? {} : { undo }
       };
     };
@@ -104901,7 +104970,7 @@ var functionalCompareRuns = moduleTool(FUNCTIONAL_COMPARE_RUNS, {
     const all = (answer.blocks ?? []).map((entry) => blockOf2(ctx, entry));
     const differing = all.filter((block) => block.verdict !== "same");
     const same7 = all.filter((block) => block.verdict === "same");
-    const blocks = [...differing, ...same7].slice(0, BLOCKS_SHOWN2);
+    const blocks2 = [...differing, ...same7].slice(0, BLOCKS_SHOWN2);
     const data = {
       run_id: run,
       other,
@@ -104914,8 +104983,8 @@ var functionalCompareRuns = moduleTool(FUNCTIONAL_COMPARE_RUNS, {
       },
       warnings: (answer.warnings ?? []).slice(0, 5).map((warning) => thirdParty(ctx, warning, LIMITS2.sentence)),
       count: all.length,
-      shown: blocks.length,
-      blocks
+      shown: blocks2.length,
+      blocks: blocks2
     };
     return { status: "done", data };
   },
@@ -105259,7 +105328,7 @@ function rowOf12(ctx, template) {
   };
 }
 function detailOf10(ctx, template) {
-  const blocks = template.flow_definition["blocks"];
+  const blocks2 = template.flow_definition["blocks"];
   const assertions = (template.assertions ?? []).slice(0, ASSERTIONS_SHOWN2).map((assertion) => ({
     type: thirdParty(ctx, assertion.type_name ?? assertion.type_id, LIMITS2.name),
     enabled: assertion.enabled,
@@ -105280,7 +105349,7 @@ function detailOf10(ctx, template) {
     ...rowOf12(ctx, template),
     apiDescription: thirdPartyOrNull(ctx, template.api_description, LIMITS2.sentence),
     endpoints: (template.endpoint_ids ?? []).length,
-    blocks: Array.isArray(blocks) ? blocks.length : null,
+    blocks: Array.isArray(blocks2) ? blocks2.length : null,
     assertions,
     runtimeParameters: parameters
   };
@@ -106470,7 +106539,7 @@ function detailOf12(ctx, result) {
     actual: value(ctx, item.actual),
     reasoning: thirdPartyOrNull(ctx, item.ai_reasoning, LIMITS2.sentence)
   }));
-  const blocks = result.block_results.slice(0, BLOCKS_SHOWN3).map((block) => ({
+  const blocks2 = result.block_results.slice(0, BLOCKS_SHOWN3).map((block) => ({
     name: thirdParty(ctx, block.block_name, LIMITS2.name),
     type: thirdParty(ctx, block.block_type, LIMITS2.name),
     status: thirdParty(ctx, block.status, LIMITS2.name),
@@ -106490,7 +106559,7 @@ function detailOf12(ctx, result) {
     startedAt: result.started_at,
     failedValidations,
     failedValidationCount: failed2.length,
-    blocks,
+    blocks: blocks2,
     blockCount: result.block_results.length
   };
 }
