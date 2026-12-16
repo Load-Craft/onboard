@@ -85,6 +85,8 @@ export interface SlotsRead {
   /** The scenarios the target runs, with their slots and saved picks. */
   readonly scenarios: readonly ScenarioSlots[];
   readonly verdicts: readonly SlotVerdictState[];
+  /** The pre-flight's own `ready`: false when the run would refuse its data, whatever the plan reads. */
+  readonly backendReady: boolean;
   /** For a composition: its id and its own picks, the store its run reads; null for a scenario. */
   readonly composition: {
     readonly id: string;
@@ -149,16 +151,25 @@ export async function readSlots(
   const environmentName = environment?.name ?? fallback?.name ?? null;
   const environmentId = environment?.id ?? fallback?.id ?? null;
   const { members, composition } = await membersOf(ctx, projectId, target);
-  const [declared, verdicts] = await settleAll([
+  const [declared, preflight] = await settleAll([
     settleAll(members.map((member) => getScenarioSlots(ctx, projectId, member.id))),
     target.kind === 'composition'
       ? preflightComposition(ctx, projectId, target.id, environment?.id)
       : preflightScenario(ctx, projectId, target.id, environment?.id),
   ]);
+  const { verdicts, ready: backendReady } = preflight;
   // A column the run's environment supplies is not a data column: no file, rule set or check of
   // the plan asks for it (`withSuppliedColumns`).
   const scenarios = withSuppliedColumns(declared, verdicts);
-  return { environmentName, environmentId, datasets, scenarios, verdicts, composition };
+  return {
+    environmentName,
+    environmentId,
+    datasets,
+    scenarios,
+    verdicts,
+    backendReady,
+    composition,
+  };
 }
 
 /** The data hub's proposals; it may call a model, so it is asked only when a slot is missing. */
@@ -183,6 +194,7 @@ export function planOf(
     target: { kind: target.kind, name: target.name },
     environment: slots.environmentName,
     verdicts: slots.verdicts,
+    backendReady: slots.backendReady,
     specs: mergeSlots(slots.scenarios, target.kind === 'composition'),
     scenarioIds: slots.scenarios.map((scenario) => scenario.id),
     members: slots.scenarios,

@@ -223,6 +223,22 @@ export function setFakePreflight(
 }
 
 /**
+ * Collection with one record (id `ready`): the `ready` both pre-flights answer with instead of the
+ * fake's own, for a backend whose run refuses the data while no slot says why.
+ */
+export const FAKE_PREFLIGHT_READY = 'fake_preflight_ready';
+
+/** Makes both pre-flights answer `ready` with this value. */
+export function setFakePreflightReady(store: Store, ready: boolean): void {
+  store
+    .collection<{ id: string; ready: boolean }>(FAKE_PREFLIGHT_READY)
+    .insert({ id: 'ready', ready });
+}
+
+const forcedReady = (store: Store): boolean | undefined =>
+  store.collection<{ id: string; ready: boolean }>(FAKE_PREFLIGHT_READY).get('ready')?.ready;
+
+/**
  * Collection of `{ id: <slot>, columns: [{ column, header }] }` records: the columns of a slot the
  * run's environment supplies through a fixed header (`environment_columns` of both pre-flights,
  * named with the environment the call resolves), and that the slot's generation leaves out when it
@@ -643,7 +659,9 @@ export function registerDataRoutes(fake: Fake): void {
     return {
       status: 200,
       body: {
-        ready: verdicts.every((entry) => ['bound', 'auto'].includes(entry.status)),
+        // As the backend: its blocking verdicts are folded into the checks `ready` reads, so too
+        // few rows the run does not refuse leave it ready.
+        ready: forcedReady(store) ?? verdicts.every((entry) => !entry.blocking),
         checks: [],
         verdicts,
         ...environmentColumnsOf(
@@ -725,7 +743,8 @@ export function registerDataRoutes(fake: Fake): void {
       return {
         status: 200,
         body: {
-          ready: checks.every((check) => ['ok', 'auto'].includes(check.status)),
+          ready:
+            forcedReady(store) ?? checks.every((check) => ['ok', 'auto'].includes(check.status)),
           checks,
           verdicts,
           ...environmentColumnsOf(

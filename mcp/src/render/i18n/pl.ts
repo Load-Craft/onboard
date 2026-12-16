@@ -323,6 +323,7 @@ export const pl: Dictionary = {
   'data.identity.fresh': 'nowe tożsamości do rejestracji (każda użyta raz)',
   'data.exclusive': 'wyłączne',
   'data.supplied': '{column}: z nagłówka {header} środowiska {environment}',
+  'data.missing': 'brak: {columns}',
   'data.state.bound': 'przypięty',
   'data.state.auto': 'auto',
   'data.state.missing': 'brak',
@@ -363,6 +364,14 @@ export const pl: Dictionary = {
   'data.fix.fresh_file.generate':
     'data_create_dataset ze scenario i slot zrobi jego nowe tożsamości; przypnij je zamiast pliku',
   'data.fix.column_mismatch': '{label}: zbiór ma złe kolumny',
+  'data.fix.column_mismatch.missing': '{label}: przypiętemu zbiorowi brakuje kolumn {columns}',
+  'data.fix.column_mismatch.way.generate':
+    'data_create_dataset ze scenario i slot zrobi wiersze ze wszystkimi kolumnami slotu albo data_set_bindings przypnie inny zbiór, który je ma',
+  'data.fix.column_mismatch.way.pin':
+    'data_set_bindings przypnie inny zbiór, który ma wszystkie kolumny slotu',
+  'data.fix.short_rows': '{label}: LoadCraft odmawia uruchomienia, zbiór ma za mało wierszy',
+  'data.fix.backend_not_ready':
+    'własne sprawdzenie danych LoadCrafta mówi, że uruchomienie zostałoby odrzucone z powodu danych, choć żaden slot powyżej nie mówi dlaczego · po zmianie wywołaj znowu data_check_readiness; jeśli to zostaje, zgłoś to',
   'data.fix.stale_pin': '{label}: wiązanie jest nieaktualne',
   'data.fix.empty_column': '{label}: zbiór ma pustą kolumnę',
   'data.fix.parse_error': '{label}: zbioru nie da się odczytać',

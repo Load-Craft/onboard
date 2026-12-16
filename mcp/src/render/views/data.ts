@@ -30,6 +30,10 @@ export interface PlanSlot {
   readonly supplied?: EnvironmentColumn[];
   /** The backend judged the slot to hold new identities: a sign-up creates them, each is used once. */
   readonly fresh?: true;
+  /** For `column_mismatch`: the slot's columns its dataset lacks; absent when none is named. */
+  readonly missing?: string[];
+  /** The backend says the run refuses the slot; with it, too few rows block the test. */
+  readonly blocking?: true;
 }
 
 export type PlanFix =
@@ -43,7 +47,12 @@ export type PlanFix =
     }
   | {
       readonly kind:
-        'dataset_missing' | 'data_missing' | 'data_generate' | 'slot_mixed' | SlotFault;
+        | 'dataset_missing'
+        | 'data_missing'
+        | 'data_generate'
+        | 'slot_mixed'
+        | 'short_rows'
+        | Exclude<SlotFault, 'column_mismatch'>;
       readonly slot: string;
       readonly label: string;
       /** The slot holds new identities (data_generate only): they are made again after a run. */
@@ -72,6 +81,20 @@ export type PlanFix =
       readonly columns: string[];
       /** What the backend said when it refused to generate the rows. */
       readonly detail?: string;
+    }
+  | {
+      /** The dataset pinned to the slot lacks columns the slot reads. */
+      readonly kind: 'column_mismatch';
+      readonly slot: string;
+      readonly label: string;
+      /** The columns it lacks; empty when nothing names them. */
+      readonly missing: string[];
+      /** `data_create_dataset` with the slot makes rows with every column of the slot. */
+      readonly generate: boolean;
+    }
+  | {
+      /** LoadCraft's own pre-flight says the run would refuse its data, and no slot says why. */
+      readonly kind: 'backend_not_ready';
     }
   | {
       /** A blocking slot of new identities bound to a dataset without a recipe (maybe a file). */
@@ -145,7 +168,11 @@ function columnsText(columns: readonly PlanColumn[]): string {
 }
 
 function detailParts(slot: PlanSlot, t: Translator): string[] {
+  const missing = slot.missing ?? [];
   return [
+    ...(missing.length === 0
+      ? []
+      : [t('data.missing', { columns: missing.map((column) => inline(column)).join(', ') })]),
     ...(slot.columns.length === 0 ? [] : [columnsText(slot.columns)]),
     ...(slot.supplied ?? []).map((entry) =>
       t('data.supplied', {
@@ -198,6 +225,19 @@ function slotLines(slots: readonly PlanSlot[], t: Translator): string[] {
 }
 
 function fixText(fix: PlanFix, t: Translator): string {
+  if (fix.kind === 'backend_not_ready') return t('data.fix.backend_not_ready');
+  if (fix.kind === 'column_mismatch') {
+    const label = slotName(fix, t);
+    const missing = fix.missing.map((column) => inline(column)).join(', ');
+    return [
+      missing === ''
+        ? t('data.fix.column_mismatch', { label })
+        : t('data.fix.column_mismatch.missing', { label, columns: missing }),
+      t(
+        fix.generate ? 'data.fix.column_mismatch.way.generate' : 'data.fix.column_mismatch.way.pin',
+      ),
+    ].join(SEPARATOR);
+  }
   if (fix.kind === 'accounts_must_exist') {
     return t('data.fix.accounts_must_exist', {
       dataset: inline(fix.dataset ?? fix.label),

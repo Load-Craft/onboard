@@ -27,8 +27,9 @@ import type { StalePin } from '../../api/compositionDrift.js';
 import { blockedColumns } from './freshSlot.js';
 
 /**
- * Statuses with which the test cannot start. `short_rows` is not one of them: the number of rows
- * a run needs depends on its load, which `run_start` checks. This is the plugin's own rule, not
+ * Statuses with which the test cannot start. `short_rows` is not one of them by itself: the number
+ * of rows a run needs depends on its load, which `run_start` checks; it blocks only when the
+ * backend says the run refuses it (`blocking`, see `blocks`). This is the plugin's own rule, not
  * the backend's `all_clear`, which leaves `column_mismatch` and `stale_pin` out.
  */
 export const BLOCKING: ReadonlySet<SlotStatus> = new Set<SlotStatus>([
@@ -39,14 +40,19 @@ export const BLOCKING: ReadonlySet<SlotStatus> = new Set<SlotStatus>([
   'parse_error',
 ]);
 
+/** Faults whose fix is their name alone (`column_mismatch` names its columns, `mismatchFix`). */
 const FAULTS: ReadonlySet<string> = new Set<SlotFault>([
-  'column_mismatch',
   'stale_pin',
   'empty_column',
   'parse_error',
 ]);
 
-const isFault = (status: SlotStatus): status is SlotFault => FAULTS.has(status);
+const isFault = (status: SlotStatus): status is Exclude<SlotFault, 'column_mismatch'> =>
+  FAULTS.has(status);
+
+/** The slot stops the test: a blocking status, or too few rows the backend says the run refuses. */
+export const blocks = (slot: Pick<PlanSlot, 'state' | 'blocking'>): boolean =>
+  BLOCKING.has(slot.state) || (slot.state === 'short_rows' && slot.blocking === true);
 
 /** States of a registration slot a dataset it does not read can explain. */
 const FRESH_FILE_STATES: ReadonlySet<SlotStatus> = new Set<SlotStatus>([
@@ -69,6 +75,11 @@ export interface PlanFacts {
   readonly target: DataPlanView['target'];
   readonly environment: string | null;
   readonly verdicts: readonly SlotVerdictState[];
+  /**
+   * The pre-flight's own `ready`. False: the run would refuse its data, and the plan is not ready
+   * whatever its slots read.
+   */
+  readonly backendReady: boolean;
   /** Slot specs of the target's scenarios, each with the scenarios that read it. */
   readonly specs: readonly (SlotSpec & { readonly usedBy: readonly string[] })[];
   readonly scenarioIds: readonly string[];
@@ -271,9 +282,31 @@ function datasetOf(
 const slotIdentity = (slot: string, facts: Pick<PlanFacts, 'members'>) =>
   identityOf(facts.members.flatMap((member) => member.slots.filter((spec) => spec.slot === slot)));
 
+/**
+ * The state of a slot and the columns its dataset lacks. The backend's verdict decides, and a
+ * `column_mismatch` names the columns it found missing. A slot it reads as pinned is compared here
+ * too, column by column, with the dataset pinned to it: the plan shows the columns the scenarios read
+ * now (a composition's check judges the version a member is pinned to, which may read fewer), and a
+ * dataset without one of them is never shown as pinned and filled. The check only ever adds a block.
+ */
+function stateOf(
+  verdict: SlotVerdictState,
+  spec: SlotSpec | undefined,
+  dataset: Dataset | undefined,
+): { state: SlotStatus; missing: readonly string[] } {
+  if (verdict.status !== 'bound' || verdict.datasetId === null || dataset === undefined) {
+    return { state: verdict.status, missing: verdict.missing ?? [] };
+  }
+  const lacking = (spec?.columns ?? []).filter((column) => !dataset.columns.includes(column));
+  return lacking.length === 0
+    ? { state: 'bound', missing: [] }
+    : { state: 'column_mismatch', missing: lacking };
+}
+
 function planSlot(verdict: SlotVerdictState, facts: PlanFacts): PlanSlot {
   const spec = facts.specs.find((candidate) => candidate.slot === verdict.slot);
   const dataset = datasetOf(verdict, spec, facts);
+  const { state, missing } = stateOf(verdict, spec, dataset);
   const columns: PlanColumn[] = (spec?.columns ?? []).map((name) => ({
     name,
     qualifier: qualifierOf(spec?.specs.find((item) => item.name === name)),
@@ -285,13 +318,15 @@ function planSlot(verdict: SlotVerdictState, facts: PlanFacts): PlanSlot {
   return {
     slot: verdict.slot,
     label: spec?.label ?? verdict.label ?? verdict.slot,
-    state: verdict.status,
+    state,
     columns,
     sources: [...new Set(sources)],
     exclusive: spec?.strategy === 'queue' || dataset?.exclusive === true,
     usedBy: [...(spec?.usedBy ?? [])],
     ...(verdict.supplied === undefined ? {} : { supplied: [...verdict.supplied] }),
     ...(slotIdentity(verdict.slot, facts) === 'fresh' ? { fresh: true as const } : {}),
+    ...(missing.length === 0 ? {} : { missing: [...missing] }),
+    ...(state === 'short_rows' && verdict.blocking === true ? { blocking: true as const } : {}),
   };
 }
 
@@ -308,8 +343,9 @@ function proposedDataset(slot: string, facts: PlanFacts): string | undefined {
 }
 
 function fixOf(slot: PlanSlot, facts: PlanFacts): PlanFix | undefined {
-  if (!BLOCKING.has(slot.state)) return undefined;
+  if (!blocks(slot)) return undefined;
   const base = { slot: slot.slot, label: slot.label };
+  if (slot.state === 'short_rows') return { kind: 'short_rows', ...base };
   const spec = facts.specs.find((candidate) => candidate.slot === slot.slot);
   const identity = slotIdentity(slot.slot, facts);
   // "Wrong columns" or an empty column of a registration slot whose columns match: the dataset is
@@ -318,6 +354,7 @@ function fixOf(slot: PlanSlot, facts: PlanFacts): PlanFix | undefined {
     const file = fileOfFreshSlot(slot.slot, facts);
     if (file !== undefined) return freshFileFix(slot, file, facts);
   }
+  if (slot.state === 'column_mismatch') return mismatchFix(slot, facts);
   if (isFault(slot.state)) return { kind: slot.state, ...base };
   if (identity === 'mixed') return { kind: 'slot_mixed', ...base };
   if (spec?.identityKind === 'existing' && facts.environment !== null) {
@@ -364,6 +401,23 @@ function freshFileFix(slot: PlanSlot, file: Dataset, facts: PlanFacts): PlanFix 
   };
 }
 
+/**
+ * A dataset without columns the slot reads: the fix names them, and the ways on are a dataset that
+ * has them, pinned instead (`data_set_bindings`), or, where `data_create_dataset` can make the slot's
+ * rows from its columns, new rows.
+ */
+function mismatchFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
+  const generate =
+    slot.fresh !== true && dataSlotRemedy(slot.slot, facts).kind === 'slot_generates';
+  return {
+    kind: 'column_mismatch',
+    slot: slot.slot,
+    label: slot.label,
+    missing: [...(slot.missing ?? [])],
+    generate,
+  };
+}
+
 function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
   const base = { slot: slot.slot, label: slot.label };
   const remedy = dataSlotRemedy(slot.slot, facts);
@@ -393,8 +447,14 @@ function dataFix(slot: PlanSlot, facts: PlanFacts): PlanFix {
 
 export function composePlan(facts: PlanFacts): DataPlanView {
   const slots = facts.verdicts.map((verdict) => planSlot(verdict, facts));
-  const fixes = slots.flatMap((slot) => fixOf(slot, facts) ?? []);
+  const slotFixes = slots.flatMap((slot) => fixOf(slot, facts) ?? []);
   const stale = (facts.stale ?? []).map(stalePinView);
+  // The backend's own `ready` is the last word: a run it would refuse is not ready, also when no
+  // slot above says why (then the fix says so).
+  const fixes: PlanFix[] =
+    !facts.backendReady && slotFixes.length === 0 && stale.length === 0
+      ? [{ kind: 'backend_not_ready' }]
+      : slotFixes;
   return {
     target: facts.target,
     environment: facts.environment,
@@ -402,7 +462,7 @@ export function composePlan(facts: PlanFacts): DataPlanView {
     fixes,
     // A stale pin blocks the test whatever its slots say: the verdicts of a composition are those of
     // its pinned members, which its run sends, while the scenarios have moved on.
-    ready: stale.length === 0 && slots.every((slot) => !BLOCKING.has(slot.state)),
+    ready: facts.backendReady && stale.length === 0 && slots.every((slot) => !blocks(slot)),
     ...(stale.length === 0 ? {} : { stale }),
     proposed: [...facts.proposed],
     steps: [],

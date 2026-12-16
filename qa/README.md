@@ -34,6 +34,7 @@ One tester session runs them in this order. `all` means this order. Each scenari
 | 9 | `env-supplied-key-column` | regression | a scenario whose key column comes from the environment's fixed header |
 | 10 | `env-header-rejected` | regression | the project with its local environment, its fixed key header and active docs |
 | 11 | `composition-stale-pin` | regression | a composition whose member scenario moved on to a newer version than the pin |
+| 12 | `readiness-column-mismatch` | regression | a slot whose pinned dataset lacks a column the slot reads; one column from the environment's fixed header |
 
 Kinds:
 - `regression` checks a bug fixed earlier;

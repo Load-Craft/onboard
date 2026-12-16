@@ -274,6 +274,7 @@ export const en = {
   'data.identity.fresh': 'new identities for sign-up, each used once',
   'data.exclusive': 'exclusive',
   'data.supplied': '{column}: from header {header} of environment {environment}',
+  'data.missing': 'missing: {columns}',
   'data.state.bound': 'pinned',
   'data.state.auto': 'auto',
   'data.state.missing': 'missing',
@@ -313,6 +314,14 @@ export const en = {
   'data.fix.fresh_file.generate':
     'data_create_dataset with scenario and slot makes its new identities; pin those instead',
   'data.fix.column_mismatch': '{label}: the dataset has the wrong columns',
+  'data.fix.column_mismatch.missing': '{label}: the pinned dataset lacks the columns {columns}',
+  'data.fix.column_mismatch.way.generate':
+    'data_create_dataset with scenario and slot makes rows with every column of the slot, or data_set_bindings pins another dataset that has them',
+  'data.fix.column_mismatch.way.pin':
+    'data_set_bindings pins another dataset that has every column of the slot',
+  'data.fix.short_rows': '{label}: LoadCraft refuses the run, the dataset has too few rows',
+  'data.fix.backend_not_ready':
+    "LoadCraft's own data check says the run would be refused for its data, though no slot above names why · call data_check_readiness again after a change; if it stays, report it",
   'data.fix.stale_pin': '{label}: the binding is stale',
   'data.fix.empty_column': '{label}: the dataset has an empty column',
   'data.fix.parse_error': '{label}: the dataset cannot be read',
