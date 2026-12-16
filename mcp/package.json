@@ -13,6 +13,7 @@
     "typecheck": "node scripts/parallel.mjs \"tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc-mcp.tsbuildinfo\" \"tsc --noEmit -p ../mod --incremental --tsBuildInfoFile node_modules/.cache/tsc-mod.tsbuildinfo\"",
     "test": "node scripts/test.mjs",
     "update:shared": "UPDATE_SHARED=1 vitest run test/sharedLists.test.ts",
+    "test:slow-guard": "node scripts/slow-tests.mjs",
     "test:related": "vitest related --run --passWithNoTests=false",
     "test:skills": "vitest run --config ../validators/vitest.config.mts",
     "ci": "npm run lint && npm run typecheck && npm run check:dist && npm run check:mod && npm run check:api && npm run check:ws && npm test && npm run test:skills",
