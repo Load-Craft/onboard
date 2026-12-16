@@ -146,6 +146,7 @@ export const bandEn = {
   'band.details.warning.env_failed': 'environment not answering',
   'band.details.warning.env_missing': 'no environment',
   'band.details.warning.needs_data': 'test data missing',
+  'band.details.warning.composition_drifted': 'composition pinned to an older scenario version',
 } as const;
 
 export const bandPl = {
@@ -321,4 +322,5 @@ export const bandPl = {
   'band.details.warning.env_failed': 'środowisko nie odpowiada',
   'band.details.warning.env_missing': 'brak środowiska',
   'band.details.warning.needs_data': 'brak danych testowych',
+  'band.details.warning.composition_drifted': 'kompozycja przypięta do starszej wersji scenariusza',
 } as const;

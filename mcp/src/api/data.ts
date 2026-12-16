@@ -20,6 +20,7 @@ import { content } from '../tools/moduleCall.js';
 import { must, type ApiContext, type SecretApiContext } from './context.js';
 import { csvRows } from '../security/datasetCells.js';
 import { spentPoolOf, type SpentPool } from '../contract/spentPool.js';
+import { driftMemberShape, stalePinsOf, type StalePin } from './compositionDrift.js';
 
 export { csvRows };
 
@@ -273,6 +274,11 @@ export interface CompositionMembers {
   readonly scenarios: { readonly id: string; readonly name: string }[];
   /** The composition's own picks, slot to dataset id (its members' picks are not read by its run). */
   readonly bindings: Readonly<Record<string, string>>;
+  /**
+   * Enabled members whose pin drifted from their scenario (the backend's `has_drift`): the
+   * composition's pre-flight and run read the pinned version, not the scenario's current one.
+   */
+  readonly stale: readonly StalePin[];
 }
 
 const compositionDetail = reads<
@@ -285,7 +291,7 @@ const compositionDetail = reads<
     scenarios: z
       .array(
         z.object({
-          scenario_id: z.string(),
+          ...driftMemberShape,
           scenario_name: z.string(),
           enabled: z.boolean().catch(true),
           order_index: z.number().catch(0),
@@ -317,6 +323,7 @@ export async function getCompositionMembers(
       .sort((a, b) => a.order_index - b.order_index)
       .map((member) => ({ id: member.scenario_id, name: member.scenario_name })),
     bindings: composition.slot_bindings,
+    stale: stalePinsOf(composition.scenarios),
   };
 }
 

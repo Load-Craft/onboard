@@ -15,6 +15,7 @@ import {
   seedShop,
   SHOP_COLLECTIONS,
   SHOP_WORLD_IDS,
+  type ShopComposition,
   type ShopExecution,
   type ShopStage,
 } from '../../fake-backend/worlds/shop.js';
@@ -57,6 +58,7 @@ interface StatusView {
     readonly subject?: string;
     readonly skipped?: readonly string[];
   };
+  readonly warnings?: readonly Record<string, unknown>[];
 }
 
 function shop(stage: ShopStage) {
@@ -353,6 +355,36 @@ describe('process_get_status', () => {
       hint: 'needs_data',
       slots: [{ slot: 'accounts', label: 'User accounts' }],
     });
+  });
+
+  it('sends a composition pinned to an older version of a member to scenario_update_pins first', async () => {
+    const r = await rig('data');
+    const compositions = r.fake.store.collection<ShopComposition>(SHOP_COLLECTIONS.compositions);
+    const composition = compositions.require(SHOP_WORLD_IDS.composition);
+    const [first, ...rest] = composition.scenarios;
+    if (first === undefined) throw new Error('no member');
+    compositions.update(composition.id, {
+      scenarios: [
+        { ...first, has_drift: true, drift_fields: ['scenario_artifact'], current_version: 4 },
+        ...rest,
+      ],
+    });
+    const { text, data } = await status(r);
+    expect(data.next).toEqual({
+      step: 'scenario_update_pins',
+      hint: 'composition_drifted',
+      subject: 'checkout',
+    });
+    expect(data.warnings).toContainEqual({
+      code: 'composition_drifted',
+      count: 1,
+      section: 'scenarios',
+      severity: 'warning',
+      item: { kind: 'composition', id: SHOP_WORLD_IDS.composition, name: 'checkout' },
+    });
+    expect(text).toContain(
+      'next: scenario_update_pins — checkout pins a member to an older version',
+    );
   });
 
   it('suggests the flow step for a project without flows', async () => {

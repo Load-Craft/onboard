@@ -119,14 +119,15 @@ export interface StatusWarning {
     | 'env_unchecked'
     | 'env_failed'
     | 'env_missing'
-    | 'needs_data';
+    | 'needs_data'
+    | 'composition_drifted';
   /** How many of the things the warning is about (flows, fields, scenarios, environments). */
   readonly count: number;
   readonly section: WarningSection;
   /** `blocker`: a test cannot be started well until it is dealt with; `warning`: it can. */
   readonly severity: 'blocker' | 'warning';
   readonly item?: {
-    readonly kind: 'flow' | 'scenario' | 'environment';
+    readonly kind: 'flow' | 'scenario' | 'environment' | 'composition';
     readonly id: string;
     readonly name: string;
   };
@@ -145,6 +146,8 @@ export interface WarningFacts {
   readonly needsInput: WarningSubject;
   readonly uncertainFields: number;
   readonly needsData: WarningSubject;
+  /** Compositions with an enabled member pinned to an older version of its scenario (the backend's drift). */
+  readonly driftedCompositions: WarningSubject;
 }
 
 /** The things a warning is about: how many, and the one when there is exactly one (its name masked). */
@@ -175,7 +178,7 @@ export function statusWarnings(facts: WarningFacts): StatusWarning[] {
     code: StatusWarning['code'],
     section: WarningSection,
     subject: WarningSubject,
-    kind: 'flow' | 'scenario' | 'environment',
+    kind: NonNullable<StatusWarning['item']>['kind'],
   ): StatusWarning[] =>
     warn(
       code,
@@ -198,6 +201,7 @@ export function statusWarnings(facts: WarningFacts): StatusWarning[] {
     ...warn('uncertain_fields', 'project', facts.uncertainFields, work ? 'blocker' : 'warning'),
     ...environment,
     ...about('needs_data', 'scenarios', facts.needsData, 'scenario'),
+    ...about('composition_drifted', 'scenarios', facts.driftedCompositions, 'composition'),
   ];
 }
 
@@ -209,6 +213,7 @@ export type NextHint =
   | 'no_flows'
   | 'no_compositions'
   | 'needs_data'
+  | 'composition_drifted'
   | 'no_runs'
   | 'no_analysis'
   | 'passed_no_diagnosis'

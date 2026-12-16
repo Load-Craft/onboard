@@ -431,6 +431,7 @@ describe('bandMode: readiness is the word of the server, next.hint, and only tha
     ['setup_incomplete', false],
     ['no_flows', false],
     ['no_compositions', false],
+    ['composition_drifted', true],
     ['needs_data', true],
     ['no_runs', true],
     ['no_analysis', true],
@@ -443,7 +444,7 @@ describe('bandMode: readiness is the word of the server, next.hint, and only tha
     expect(kind({ state: state({ hint }) })).toBe(ready ? 'idle' : 'setup');
   });
 
-  it('covers the ten hints of the server, each in exactly one list; analysis_done is setup, not ready', () => {
+  it('covers the eleven hints of the server, each in exactly one list; analysis_done is setup, not ready', () => {
     expect(hints.map(([hint]) => hint).sort()).toEqual([...READY_HINTS, ...SETUP_HINTS].sort());
     expect(READY_HINTS.filter((hint) => SETUP_HINTS.includes(hint))).toEqual([]);
   });

@@ -240,6 +240,8 @@ export const en = {
   'status.next.no_compositions':
     'next: scenario_suggest_split — proposes how to split the traffic between the flows; scenario_generate then builds the scenario',
   'status.next.needs_data': 'next: data_check_readiness — the scenarios wait for data: {subject}',
+  'status.next.composition_drifted':
+    'next: scenario_update_pins — {subject} pins a member to an older version of its scenario; its data check and its run read the pinned version, not the current one',
   'status.next.no_runs':
     'next: choose the environment and the profile, then run_start — everything is ready for the first test',
   'status.next.no_analysis': 'next: results_get_report for {subject}, then results_analyze_run',
@@ -321,6 +323,18 @@ export const en = {
   'data.ready':
     'every slot is bound and filled · whether the rows suffice for a profile, run_plan with a profile checks',
   'data.ready.noSlots': 'the scenario needs no test data · the test can start',
+  'data.stale': {
+    one: 'the composition pins {count} member to an older version of its scenario:',
+    other: 'the composition pins {count} members to an older version of their scenarios:',
+  },
+  'data.stale.changed': 'changed: {fields}',
+  'data.stale.field.scenario_artifact': 'the code',
+  'data.stale.field.scenario_contract_v2': 'the data contract',
+  'data.stale.field.name': 'the name',
+  'data.stale.field.simulation_class_name': 'the class name',
+  'data.stale.field.description': 'the description',
+  'data.stale.way':
+    'the test is not ready: the data check of the composition and its run read the pinned version, not the current one, so the slots above may not be what the scenario reads now · scenario_update_pins with the composition re-pins every drifted member to its scenario’s current version; then call data_check_readiness again',
   'data.provision.progress': '{done} / {total} accounts',
   'data.provision.created': { one: '{count} created', other: '{count} created' },
   'data.provision.through': ' through {operation}',
@@ -369,6 +383,8 @@ export const en = {
     other: 'the calls that apply the suggestion, in this order:',
   },
   'data.steps.next': '→ next: {call}',
+  'data.steps.repin':
+    'the calls that re-pin the composition and check its data again, in this order:',
   'data.suggest.none': 'the data hub proposes no actions',
   'data.skipped': 'left out {count}:',
   'data.skip.separate_call': 'creating accounts needs a tool of its own (data_create_accounts)',

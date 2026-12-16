@@ -35103,7 +35103,8 @@ var bandEn = {
   "band.details.warning.env_unchecked": "environment not checked",
   "band.details.warning.env_failed": "environment not answering",
   "band.details.warning.env_missing": "no environment",
-  "band.details.warning.needs_data": "test data missing"
+  "band.details.warning.needs_data": "test data missing",
+  "band.details.warning.composition_drifted": "composition pinned to an older scenario version"
 };
 var bandPl = {
   "band.setup.step.project": "Projekt",
@@ -35277,7 +35278,8 @@ var bandPl = {
   "band.details.warning.env_unchecked": "\u015Brodowisko niesprawdzone",
   "band.details.warning.env_failed": "\u015Brodowisko nie odpowiada",
   "band.details.warning.env_missing": "brak \u015Brodowiska",
-  "band.details.warning.needs_data": "brak danych testowych"
+  "band.details.warning.needs_data": "brak danych testowych",
+  "band.details.warning.composition_drifted": "kompozycja przypi\u0119ta do starszej wersji scenariusza"
 };
 
 // src/render/i18n/panel.ts
@@ -36177,6 +36179,7 @@ var en = {
   "status.next.no_flows": "next: flows_suggest_journeys \u2014 proposes user journeys; flows also come from flows_generate_from_endpoints, flows_describe_journeys or flows_import_har",
   "status.next.no_compositions": "next: scenario_suggest_split \u2014 proposes how to split the traffic between the flows; scenario_generate then builds the scenario",
   "status.next.needs_data": "next: data_check_readiness \u2014 the scenarios wait for data: {subject}",
+  "status.next.composition_drifted": "next: scenario_update_pins \u2014 {subject} pins a member to an older version of its scenario; its data check and its run read the pinned version, not the current one",
   "status.next.no_runs": "next: choose the environment and the profile, then run_start \u2014 everything is ready for the first test",
   "status.next.no_analysis": "next: results_get_report for {subject}, then results_analyze_run",
   "status.next.passed_no_diagnosis": "next: results_get_report for {subject} to read the result \u2014 the thresholds held, so nothing else is owed; a diagnosis only if you ask",
@@ -36238,6 +36241,17 @@ var en = {
   },
   "data.ready": "every slot is bound and filled \xB7 whether the rows suffice for a profile, run_plan with a profile checks",
   "data.ready.noSlots": "the scenario needs no test data \xB7 the test can start",
+  "data.stale": {
+    one: "the composition pins {count} member to an older version of its scenario:",
+    other: "the composition pins {count} members to an older version of their scenarios:"
+  },
+  "data.stale.changed": "changed: {fields}",
+  "data.stale.field.scenario_artifact": "the code",
+  "data.stale.field.scenario_contract_v2": "the data contract",
+  "data.stale.field.name": "the name",
+  "data.stale.field.simulation_class_name": "the class name",
+  "data.stale.field.description": "the description",
+  "data.stale.way": "the test is not ready: the data check of the composition and its run read the pinned version, not the current one, so the slots above may not be what the scenario reads now \xB7 scenario_update_pins with the composition re-pins every drifted member to its scenario\u2019s current version; then call data_check_readiness again",
   "data.provision.progress": "{done} / {total} accounts",
   "data.provision.created": { one: "{count} created", other: "{count} created" },
   "data.provision.through": " through {operation}",
@@ -36277,6 +36291,7 @@ var en = {
     other: "the calls that apply the suggestion, in this order:"
   },
   "data.steps.next": "\u2192 next: {call}",
+  "data.steps.repin": "the calls that re-pin the composition and check its data again, in this order:",
   "data.suggest.none": "the data hub proposes no actions",
   "data.skipped": "left out {count}:",
   "data.skip.separate_call": "creating accounts needs a tool of its own (data_create_accounts)",
@@ -37686,6 +37701,7 @@ var pl = {
   "status.next.no_flows": "dalej: flows_suggest_journeys \u2014 zaproponuje \u015Bcie\u017Cki; flowy powstaj\u0105 te\u017C przez flows_generate_from_endpoints, flows_describe_journeys albo flows_import_har",
   "status.next.no_compositions": "dalej: scenario_suggest_split \u2014 zaproponuje podzia\u0142 ruchu mi\u0119dzy flowy; scenario_generate zbuduje potem scenariusz",
   "status.next.needs_data": "dalej: data_check_readiness \u2014 scenariusze czekaj\u0105 na dane: {subject}",
+  "status.next.composition_drifted": "dalej: scenario_update_pins \u2014 {subject} przypina cz\u0142onka do starszej wersji jego scenariusza; sprawdzenie danych i uruchomienie czytaj\u0105 wersj\u0119 przypi\u0119t\u0105, nie bie\u017C\u0105c\u0105",
   "status.next.no_runs": "dalej: wybierz \u015Brodowisko i profil, potem run_start \u2014 wszystko gotowe do pierwszego testu",
   "status.next.no_analysis": "dalej: results_get_report dla {subject}, potem results_analyze_run",
   "status.next.passed_no_diagnosis": "dalej: results_get_report dla {subject}, \u017Ceby odczyta\u0107 wynik \u2014 progi dotrzymane, nic wi\u0119cej nie trzeba; diagnoza tylko na pro\u015Bb\u0119",
@@ -37754,6 +37770,19 @@ var pl = {
   },
   "data.ready": "ka\u017Cdy slot przypi\u0119ty i wype\u0142niony \xB7 czy wierszy starczy na profil, sprawdza run_plan z profilem",
   "data.ready.noSlots": "scenariusz nie potrzebuje danych testowych \xB7 test mo\u017Ce ruszy\u0107",
+  "data.stale": {
+    one: "kompozycja przypina {count} cz\u0142onka do starszej wersji jego scenariusza:",
+    few: "kompozycja przypina {count} cz\u0142onk\xF3w do starszych wersji ich scenariuszy:",
+    many: "kompozycja przypina {count} cz\u0142onk\xF3w do starszych wersji ich scenariuszy:",
+    other: "kompozycja przypina {count} cz\u0142onka do starszych wersji ich scenariuszy:"
+  },
+  "data.stale.changed": "zmieniono: {fields}",
+  "data.stale.field.scenario_artifact": "kod",
+  "data.stale.field.scenario_contract_v2": "kontrakt danych",
+  "data.stale.field.name": "nazw\u0119",
+  "data.stale.field.simulation_class_name": "nazw\u0119 klasy",
+  "data.stale.field.description": "opis",
+  "data.stale.way": "test nie jest gotowy: sprawdzenie danych kompozycji i jej uruchomienie czytaj\u0105 wersj\u0119 przypi\u0119t\u0105, nie bie\u017C\u0105c\u0105, wi\u0119c sloty powy\u017Cej mog\u0105 nie by\u0107 tymi, kt\xF3re scenariusz czyta teraz \xB7 scenario_update_pins z kompozycj\u0105 przepina ka\u017Cdego rozjechanego cz\u0142onka na bie\u017C\u0105c\u0105 wersj\u0119 jego scenariusza; potem wywo\u0142aj znowu data_check_readiness",
   "data.provision.progress": "{done} / {total} kont",
   "data.provision.created": {
     one: "{count} za\u0142o\u017Cone",
@@ -37806,6 +37835,7 @@ var pl = {
     other: "wywo\u0142ania, kt\xF3re stosuj\u0105 propozycj\u0119, w tej kolejno\u015Bci:"
   },
   "data.steps.next": "\u2192 dalej: {call}",
+  "data.steps.repin": "wywo\u0142ania, kt\xF3re przepinaj\u0105 kompozycj\u0119 i znowu sprawdzaj\u0105 jej dane, w tej kolejno\u015Bci:",
   "data.suggest.none": "hub danych nie proponuje \u017Cadnych akcji",
   "data.skipped": "pomini\u0119to {count}:",
   "data.skip.separate_call": "zak\u0142adanie kont wymaga osobnego narz\u0119dzia (data_create_accounts)",
@@ -47259,11 +47289,40 @@ function fixText(fix, t) {
   const fresh = fix.kind === "data_generate" && fix.fresh === true;
   return t(`data.fix.${fix.kind}${fresh ? ".fresh" : ""}`, { label: slotName(fix, t) });
 }
+function versionsText(pin, t) {
+  return pin.pinned === null || pin.current === null ? [] : [t("scenario_get_composition.drifted", { pinned: pin.pinned, current: pin.current })];
+}
+function staleLines(data, t) {
+  const stale = data.stale ?? [];
+  if (stale.length === 0) return [];
+  const rows = stale.map(
+    (pin) => [
+      `${inline(pin.scenario)}:`,
+      [
+        ...versionsText(pin, t),
+        t("data.stale.changed", {
+          fields: pin.fields.map((field3) => t(`data.stale.field.${field3}`)).join(", ")
+        })
+      ].join(SEPARATOR)
+    ].join(" ")
+  );
+  return [
+    t.plural("data.stale", stale.length),
+    ...rows.flatMap(
+      (row3) => wrap(row3, VIEW_WIDTH - CONTINUATION.length, CONTINUATION.length).map(
+        (line2) => CONTINUATION + line2
+      )
+    ),
+    ...wrap(t("data.stale.way"), VIEW_WIDTH, CONTINUATION.length)
+  ];
+}
 function planClosing(data, t) {
+  const stale = staleLines(data, t);
+  if (stale.length > 0 && data.fixes.length === 0) return stale;
   const closing = data.ready ? t(data.slots.length === 0 ? "data.ready.noSlots" : "data.ready") : t.plural("data.fixes", data.fixes.length, {
     fixes: data.fixes.map((fix) => fixText(fix, t)).join("; ")
   });
-  return wrap(closing, VIEW_WIDTH, CONTINUATION.length);
+  return [...stale, ...wrap(closing, VIEW_WIDTH, CONTINUATION.length)];
 }
 function jsonOf(value2) {
   const clean = (item) => typeof item === "string" ? inline(item) : Array.isArray(item) ? item.map(clean) : typeof item === "object" && item !== null ? Object.fromEntries(
@@ -47336,7 +47395,10 @@ function planLines(data, t) {
 function renderDataPlan(data, t) {
   return [
     ...planLines(data, t),
-    ...stepLines(data.steps, t.plural("data.steps", data.steps.length))
+    ...stepLines(
+      data.steps,
+      (data.stale ?? []).length > 0 ? t("data.steps.repin") : t.plural("data.steps", data.steps.length)
+    )
   ].join("\n");
 }
 function operationText(operation) {
@@ -47600,6 +47662,37 @@ function withRunHandles(sentence2) {
   return sentence2.replace(EARLIER_RUNS, (whole) => whole.replace(UUID3, (id) => runHandle(id)));
 }
 
+// src/api/compositionDrift.ts
+var nullable2 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var driftMemberShape = {
+  link_id: string2(),
+  scenario_id: string2(),
+  scenario_name: string2().nullish().transform((value2) => value2 ?? null),
+  enabled: boolean2(),
+  has_drift: boolean2(),
+  drift_fields: array(
+    _enum([
+      "scenario_artifact",
+      "name",
+      "simulation_class_name",
+      "description",
+      "scenario_contract_v2"
+    ])
+  ),
+  pinned_version: nullable2(number2()),
+  current_version: nullable2(number2())
+};
+function stalePinsOf(members2) {
+  return members2.filter((member) => member.enabled && member.has_drift).map((member) => ({
+    linkId: member.link_id,
+    scenarioId: member.scenario_id,
+    scenarioName: member.scenario_name ?? member.scenario_id,
+    pinned: member.pinned_version,
+    current: member.current_version,
+    fields: [...member.drift_fields]
+  }));
+}
+
 // src/api/data.ts
 var SLOT_STATUSES = [
   "bound",
@@ -47612,7 +47705,7 @@ var SLOT_STATUSES = [
   "parse_error"
 ];
 var isSlotStatus = (value2) => SLOT_STATUSES.includes(value2);
-var nullable2 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable3 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var datasetList = reads()(
   object({
     feeders: array(
@@ -47620,10 +47713,10 @@ var datasetList = reads()(
         id: string2(),
         name: string2(),
         columns: array(string2()).catch([]),
-        record_count: nullable2(number2()),
-        consumption: nullable2(string2()),
+        record_count: nullable3(number2()),
+        consumption: nullable3(string2()),
         recipe_summary: array(object({ column_name: string2(), generator: string2() })).catch([]),
-        auto_linked_scenario_id: nullable2(string2()),
+        auto_linked_scenario_id: nullable3(string2()),
         has_recipe: boolean2().catch(false)
       })
     )
@@ -47666,10 +47759,10 @@ function identityOf(specs) {
 }
 var columnSpec = object({
   name: string2(),
-  type: nullable2(string2()).catch(null),
+  type: nullable3(string2()).catch(null),
   card_networks: array(string2()).catch([]),
-  minimum: nullable2(number2()).catch(null),
-  maximum: nullable2(number2()).catch(null)
+  minimum: nullable3(number2()).catch(null),
+  maximum: nullable3(number2()).catch(null)
 });
 var scenarioDetail = reads()(
   object({
@@ -47679,9 +47772,9 @@ var scenarioDetail = reads()(
     feeder_slots: array(
       object({
         slot: string2(),
-        label: nullable2(string2()),
+        label: nullable3(string2()),
         columns: array(string2()).catch([]),
-        strategy: nullable2(string2()),
+        strategy: nullable3(string2()),
         identity_kind: _enum(["existing", "fresh"]).nullish().catch(null),
         role: _enum(["auth", "data"]).nullish().catch(null),
         column_specs: array(columnSpec).catch([])
@@ -47725,7 +47818,7 @@ var compositionDetail = reads()(
     slot_bindings: record(string2(), string2()).catch({}),
     scenarios: array(
       object({
-        scenario_id: string2(),
+        ...driftMemberShape,
         scenario_name: string2(),
         enabled: boolean2().catch(true),
         order_index: number2().catch(0)
@@ -47747,7 +47840,8 @@ async function getCompositionMembers(api, projectId, compositionId) {
     id: composition2.id,
     name: composition2.name,
     scenarios: composition2.scenarios.filter((member) => member.enabled).sort((a, b) => a.order_index - b.order_index).map((member) => ({ id: member.scenario_id, name: member.scenario_name })),
-    bindings: composition2.slot_bindings
+    bindings: composition2.slot_bindings,
+    stale: stalePinsOf(composition2.scenarios)
   };
 }
 function suppliedOf(columns2, slot) {
@@ -47950,16 +48044,16 @@ var proposal = reads()(
     actions: array(
       object({
         kind: string2(),
-        slot: nullable2(string2()),
-        bind_to_slot: nullable2(string2()),
-        dataset_id: nullable2(string2()),
-        name: nullable2(string2()),
-        label: nullable2(string2()),
-        count: nullable2(number2()),
-        row_count: nullable2(number2()),
-        rows: nullable2(number2()),
-        target_rows: nullable2(number2()),
-        strategy: nullable2(string2())
+        slot: nullable3(string2()),
+        bind_to_slot: nullable3(string2()),
+        dataset_id: nullable3(string2()),
+        name: nullable3(string2()),
+        label: nullable3(string2()),
+        count: nullable3(number2()),
+        row_count: nullable3(number2()),
+        rows: nullable3(number2()),
+        target_rows: nullable3(number2()),
+        strategy: nullable3(string2())
       })
     ).catch([])
   })
@@ -48036,9 +48130,9 @@ var provisionReport = reads()(
     failed: number2().catch(0),
     aborted: boolean2().catch(false),
     rows: array(record(string2(), unknown())).catch([]),
-    failures: array(object({ status: nullable2(number2()), detail: string2().catch("") })).catch([]),
-    environment_name: nullable2(string2()),
-    register_operation: nullable2(string2())
+    failures: array(object({ status: nullable3(number2()), detail: string2().catch("") })).catch([]),
+    environment_name: nullable3(string2()),
+    register_operation: nullable3(string2())
   })
 );
 function registerRowSecrets(api, rows) {
@@ -48150,7 +48244,7 @@ var savedDataset = reads()(
   object({
     id: string2(),
     name: string2(),
-    record_count: nullable2(number2())
+    record_count: nullable3(number2())
   })
 );
 var savedOf = (data) => {
@@ -48193,23 +48287,23 @@ var recipeColumn = object({
   column_name: string2(),
   // The backend checks the generator against its own catalog; the plugin passes the name on.
   generation_hint: custom((value2) => typeof value2 === "string"),
-  pattern: nullable2(string2()),
-  min_value: nullable2(number2()),
-  max_value: nullable2(number2()),
+  pattern: nullable3(string2()),
+  min_value: nullable3(number2()),
+  max_value: nullable3(number2()),
   enum_values: array(string2()).catch([]),
-  ref_feeder: nullable2(string2()),
-  ref_column: nullable2(string2()),
+  ref_feeder: nullable3(string2()),
+  ref_column: nullable3(string2()),
   semantics: custom().nullish().catch(null),
   card_networks: array(custom()).catch([])
 });
 var rawAction = reads()(
   object({
     kind: string2(),
-    slot: nullable2(string2()),
-    bind_to_slot: nullable2(string2()),
-    dataset_id: nullable2(string2()),
-    name: nullable2(string2()),
-    row_count: nullable2(number2()),
+    slot: nullable3(string2()),
+    bind_to_slot: nullable3(string2()),
+    dataset_id: nullable3(string2()),
+    name: nullable3(string2()),
+    row_count: nullable3(number2()),
     recipe: object({ columns: array(recipeColumn).catch([]) }).nullish()
   })
 );
@@ -48524,7 +48618,7 @@ async function flowsOnOldDocs(api, projectId, listed2, currentDocs) {
 
 // src/api/lookup.ts
 var LIST_LIMIT2 = 100;
-var nullable3 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable4 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var named = object({ id: string2(), name: string2() });
 var scenarioList = reads()(
   object({
@@ -48532,22 +48626,32 @@ var scenarioList = reads()(
       object({
         id: string2(),
         name: string2(),
-        source_flow_id: nullable3(string2()),
-        current_version: nullable3(number2())
+        source_flow_id: nullable4(string2()),
+        current_version: nullable4(number2())
       })
     )
   })
 );
-var compositionList = reads()(object({ compositions: array(named) }));
+var compositionList = reads()(
+  object({
+    compositions: array(
+      named.extend({ scenarios: array(object(driftMemberShape)) }).transform((item) => ({
+        id: item.id,
+        name: item.name,
+        stale: stalePinsOf(item.scenarios)
+      }))
+    )
+  })
+);
 var executionList = reads()(
   object({
     executions: array(
       object({
         id: string2(),
-        status: nullable3(string2()),
-        scenario_id: nullable3(string2()),
-        composite_id: nullable3(string2()),
-        started_at: nullable3(string2())
+        status: nullable4(string2()),
+        scenario_id: nullable4(string2()),
+        composite_id: nullable4(string2()),
+        started_at: nullable4(string2())
       })
     )
   })
@@ -48685,9 +48789,9 @@ function probeOf(lastProbe) {
   if (probe.ok === false) return { state: "failed", ...at, code: "unknown" };
   return { state: "never" };
 }
-var nullable4 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable5 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var identitySchema = reads()(
-  object({ user_id: nullable4(string2()) })
+  object({ user_id: nullable5(string2()) })
 );
 async function getIdentity(api) {
   const data = await must(api.services.http.GET("/api/v1/auth/me", { signal: api.signal }));
@@ -48777,14 +48881,14 @@ var scenarioList2 = reads()(
       object({
         id: string2(),
         name: string2(),
-        source_flow_id: nullable4(string2()),
-        current_version: nullable4(number2()),
+        source_flow_id: nullable5(string2()),
+        current_version: nullable5(number2()),
         self_check: object({
           status: string2(),
-          scenario_version: nullable4(number2()),
+          scenario_version: nullable5(number2()),
           missing_slots: array(string2()).catch([])
         }).nullish().catch(null),
-        feeder_slots: array(object({ slot: string2(), label: nullable4(string2()) })).catch([])
+        feeder_slots: array(object({ slot: string2(), label: nullable5(string2()) })).catch([])
       })
     )
   })
@@ -48824,7 +48928,7 @@ var EXECUTION_STATUSES = [
 var isExecutionStatus = (value2) => EXECUTION_STATUSES.includes(value2);
 var slaVerdictSchema = object({
   status: _enum(["passed", "failed", "refused", "not_judged", "not_declared"]),
-  reason: nullable4(string2())
+  reason: nullable5(string2())
 }).nullish().catch(null).transform((verdict) => verdict ?? null);
 var executionList2 = reads()(
   object({
@@ -48832,15 +48936,15 @@ var executionList2 = reads()(
       object({
         id: string2(),
         status: string2(),
-        scenario_id: nullable4(string2()),
-        composite_id: nullable4(string2()),
-        started_at: nullable4(string2()),
-        created_at: nullable4(string2()),
-        source: nullable4(string2()),
-        run_exit_code: nullable4(number2()),
-        result_has_errors: nullable4(boolean2()),
+        scenario_id: nullable5(string2()),
+        composite_id: nullable5(string2()),
+        started_at: nullable5(string2()),
+        created_at: nullable5(string2()),
+        source: nullable5(string2()),
+        run_exit_code: nullable5(number2()),
+        result_has_errors: nullable5(boolean2()),
         sla_verdict: slaVerdictSchema,
-        run_manifest: object({ target_environment_name: nullable4(string2()) }).nullish().catch(null)
+        run_manifest: object({ target_environment_name: nullable5(string2()) }).nullish().catch(null)
       })
     )
   })
@@ -48892,7 +48996,7 @@ async function hasAnalysis(api, projectId, executionId) {
 }
 var resultsList = reads()(
   object({
-    results: array(object({ execution_id: string2(), p95: nullable4(number2()) }))
+    results: array(object({ execution_id: string2(), p95: nullable5(number2()) }))
   })
 );
 async function listRunP95(api, projectId) {
@@ -48921,7 +49025,7 @@ var baselineAnswer = reads()(
     }).nullish().catch(null)
   })
 );
-var metricPair = object({ a: nullable4(number2()), b: nullable4(number2()) });
+var metricPair = object({ a: nullable5(number2()), b: nullable5(number2()) });
 var comparisonAnswer = reads()(
   object({
     comparable: boolean2().nullish().catch(null),
@@ -49199,14 +49303,26 @@ function dataFix(slot, facts) {
 function composePlan(facts) {
   const slots2 = facts.verdicts.map((verdict) => planSlot(verdict, facts));
   const fixes = slots2.flatMap((slot) => fixOf(slot, facts) ?? []);
+  const stale = (facts.stale ?? []).map(stalePinView);
   return {
     target: facts.target,
     environment: facts.environment,
     slots: slots2,
     fixes,
-    ready: slots2.every((slot) => !BLOCKING.has(slot.state)),
+    // A stale pin blocks the test whatever its slots say: the verdicts of a composition are those of
+    // its pinned members, which its run sends, while the scenarios have moved on.
+    ready: stale.length === 0 && slots2.every((slot) => !BLOCKING.has(slot.state)),
+    ...stale.length === 0 ? {} : { stale },
     proposed: [...facts.proposed],
     steps: []
+  };
+}
+function stalePinView(pin) {
+  return {
+    scenario: pin.scenarioName,
+    pinned: pin.pinned,
+    current: pin.current,
+    fields: [...pin.fields]
   };
 }
 
@@ -49242,7 +49358,7 @@ async function membersOf(ctx, projectId, target) {
   const composition2 = target.kind === "composition" ? await getCompositionMembers(ctx, projectId, target.id) : void 0;
   return {
     members: composition2?.scenarios ?? [{ id: target.id, name: target.name }],
-    composition: composition2 === void 0 ? null : { id: composition2.id, bindings: composition2.bindings }
+    composition: composition2 === void 0 ? null : { id: composition2.id, bindings: composition2.bindings, stale: composition2.stale }
   };
 }
 async function readTarget(ctx, projectId, target) {
@@ -49286,6 +49402,7 @@ function planOf(request, slots2, hub) {
     proposed: [...hub.actions],
     hubReply: hub.reply,
     environmentId: slots2.environmentId,
+    stale: slots2.composition?.stale ?? [],
     ...request.refused === void 0 || request.refused.size === 0 ? {} : { refused: request.refused }
   });
   return { ...slots2, view };
@@ -49438,6 +49555,15 @@ function rulesProblem(rules, slots2) {
 }
 function generationSteps(base3, plan3, filled = /* @__PURE__ */ new Set()) {
   return plan3.fixes.filter((fix) => fix.kind === "data_generate" && !filled.has(fix.slot)).map((fix) => ({ tool: "data_create_dataset", args: { ...base3, slot: fix.slot } }));
+}
+function readinessSteps(base3, plan3, compositionId) {
+  if (compositionId !== null && (plan3.stale ?? []).length > 0) {
+    return [
+      { tool: "scenario_update_pins", args: { composition_id: compositionId } },
+      { tool: "data_check_readiness", args: { ...base3 } }
+    ];
+  }
+  return generationSteps(base3, plan3);
 }
 async function suggestionCalls(ctx, request, slots2, plan3, actions) {
   const cut3 = actions.length - SUGGESTED_ACTIONS_MAX;
@@ -49689,7 +49815,10 @@ var dataCheckReadiness = defineTool({
     const slots2 = await readSlots(ctx, request);
     const { view } = planOf(request, slots2, { actions: [], reply: null });
     const base3 = { scenario: args.scenario, ...projectArgs(args.project) };
-    const data = { ...view, steps: generationSteps(base3, view) };
+    const data = {
+      ...view,
+      steps: readinessSteps(base3, view, slots2.composition?.id ?? null)
+    };
     return {
       status: "done",
       data,
@@ -59480,9 +59609,9 @@ async function buildFromEndpoints(ctx, args) {
 import { createHmac as createHmac2, randomBytes as randomBytes8 } from "node:crypto";
 
 // src/api/compositions.ts
-var nullable5 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable6 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var metadata = object({
-  source_flow_id: nullable5(string2()),
+  source_flow_id: nullable6(string2()),
   resolved_class_mix: record(string2(), number2()).nullish().catch(null)
 }).nullish().catch(null);
 var composition = reads()(
@@ -59492,8 +59621,8 @@ var composition = reads()(
     scenarios: array(
       object({
         scenario_id: string2(),
-        scenario_name: nullable5(string2()),
-        variant_label: nullable5(string2()),
+        scenario_name: nullable6(string2()),
+        variant_label: nullable6(string2()),
         proportion: number2(),
         enabled: boolean2().nullish().catch(null),
         scenario_artifact: object({ generation_metadata: metadata }).nullish().catch(null)
@@ -59571,7 +59700,7 @@ async function replaceCompositionMembers(api, projectId, compositionId, members2
 }
 
 // src/api/scenarios.ts
-var nullable6 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable7 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var mixSchema = record(string2(), number2()).nullish().catch(null).transform((mix) => mix ?? null);
 var scenarioList3 = reads()(
   object({
@@ -59579,8 +59708,8 @@ var scenarioList3 = reads()(
       object({
         id: string2(),
         name: string2(),
-        source_flow_id: nullable6(string2()),
-        created_at: nullable6(string2()),
+        source_flow_id: nullable7(string2()),
+        created_at: nullable7(string2()),
         scenario_artifact: object({
           generation_metadata: object({ resolved_class_mix: mixSchema }).nullish().catch(null)
         }).nullish().catch(null)
@@ -59672,12 +59801,12 @@ async function listEnabledTestTypes(api, projectId) {
 var IN_PROGRESS_CODE = "self_check_in_progress";
 var REBUILD_CODE = "full_rebuild_required";
 var IN_FLIGHT_STATUSES = ["pending", "running", "repairing"];
-var nullable7 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
+var nullable8 = (schema) => schema.nullish().transform((value2) => value2 ?? null);
 var failureSchema = object({
-  request_name: nullable7(string2()),
-  message: nullable7(string2()),
-  http_status: nullable7(number2().int().min(100).max(599)).catch(null),
-  goal_url: nullable7(string2())
+  request_name: nullable8(string2()),
+  message: nullable8(string2()),
+  http_status: nullable8(number2().int().min(100).max(599)).catch(null),
+  goal_url: nullable8(string2())
 }).nullish().catch(null).transform(
   (failure3) => failure3 === null || failure3 === void 0 ? null : {
     request: failure3.request_name,
@@ -59687,52 +59816,52 @@ var failureSchema = object({
   }
 );
 var repairSchema = object({
-  round: nullable7(number2()),
+  round: nullable8(number2()),
   failure: failureSchema,
-  changes_summary: nullable7(string2()),
-  refused_reason: nullable7(string2()),
-  refused_code: nullable7(string2()),
-  refused_message: nullable7(string2()),
-  scenario_version_after: nullable7(number2()),
-  verdict: nullable7(string2())
+  changes_summary: nullable8(string2()),
+  refused_reason: nullable8(string2()),
+  refused_code: nullable8(string2()),
+  refused_message: nullable8(string2()),
+  scenario_version_after: nullable8(number2()),
+  verdict: nullable8(string2())
 });
 var stepSchema = object({
   name: string2(),
-  group: nullable7(string2()),
-  plan_index: nullable7(number2()),
+  group: nullable8(string2()),
+  plan_index: nullable8(number2()),
   is_preflight: boolean2().catch(false),
-  method: nullable7(string2()),
-  path: nullable7(string2()),
+  method: nullable8(string2()),
+  path: nullable8(string2()),
   // A result the plugin does not know is read as a step that did not run, never as a pass.
   result: _enum(["ok", "failed", "not_run"]).catch("not_run"),
-  http_status: nullable7(number2().int().min(100).max(599)).catch(null),
-  reason: nullable7(string2())
+  http_status: nullable8(number2().int().min(100).max(599)).catch(null),
+  reason: nullable8(string2())
 });
 var runSchema2 = object({
   execution_id: string2(),
-  scenario_version: nullable7(number2()),
-  status: nullable7(string2()),
+  scenario_version: nullable8(number2()),
+  status: nullable8(string2()),
   steps: array(stepSchema).catch([]),
   steps_omitted: number2().int().min(0).catch(0)
 });
 var selfCheckSchema = object({
   status: string2(),
-  scenario_version: nullable7(number2()),
+  scenario_version: nullable8(number2()),
   execution_ids: array(string2()).catch([]),
   failure: failureSchema,
   notes: array(string2()).catch([]),
   missing_slots: array(string2()).catch([]),
   repairs: array(repairSchema).catch([]),
-  max_repair_rounds: nullable7(number2()),
+  max_repair_rounds: nullable8(number2()),
   runs: array(runSchema2).catch([]),
-  started_at: nullable7(string2()),
-  finished_at: nullable7(string2())
+  started_at: nullable8(string2()),
+  finished_at: nullable8(string2())
 });
 var scenarioSchema = reads()(
   object({
     name: string2(),
     self_check: selfCheckSchema.nullish().catch(null),
-    feeder_slots: array(object({ slot: string2(), label: nullable7(string2()) })).catch([])
+    feeder_slots: array(object({ slot: string2(), label: nullable8(string2()) })).catch([])
   })
 );
 async function startSelfCheck(api, projectId, scenarioId) {
@@ -59815,10 +59944,10 @@ var endpointsSchema2 = reads()(
     endpoints: array(
       object({
         name: string2(),
-        run_order: nullable7(number2()),
-        ok_count: nullable7(number2()),
-        ko_count: nullable7(number2()),
-        mean_response_time: nullable7(number2())
+        run_order: nullable8(number2()),
+        ok_count: nullable8(number2()),
+        ko_count: nullable8(number2()),
+        mean_response_time: nullable8(number2())
       })
     ).catch([]),
     series_source: string2().nullish().catch(null)
@@ -64430,13 +64559,13 @@ var QUOTE_LIMIT = 120;
 function cleanQuote(raw) {
   return inline(raw, QUOTE_LIMIT).replace(QUOTE_MARKS2, '"');
 }
-var nullable8 = (schema) => schema.nullish().catch(null).transform((value2) => value2 ?? null);
+var nullable9 = (schema) => schema.nullish().catch(null).transform((value2) => value2 ?? null);
 var text2 = string2().catch("").transform((value2) => inline(value2));
 var texts = array(string2().transform((value2) => inline(value2))).catch([]);
 var confidence = _enum(["high", "medium", "low"]).catch("low");
 var errorAnalysisSchema = object({
   error_hash: text2,
-  http_status: nullable8(number2()),
+  http_status: nullable9(number2()),
   probable_cause: text2,
   confidence,
   evidence: array(string2().transform(cleanQuote)).catch([]),
@@ -64454,10 +64583,10 @@ var errorAnalysisSchema = object({
 var concernSchema = object({
   endpoint: text2,
   metric: text2,
-  observed: nullable8(number2()),
+  observed: nullable9(number2()),
   summary: text2,
   window_start_offset: text2,
-  before_ms: nullable8(number2())
+  before_ms: nullable9(number2())
 }).transform((item) => ({
   endpoint: item.endpoint,
   metric: item.metric,
@@ -64499,8 +64628,8 @@ function parseAnalysisDocument(raw) {
 }
 var storedSchema3 = reads()(
   object({
-    id: nullable8(string2()),
-    cost_usd: nullable8(number2()),
+    id: nullable9(string2()),
+    cost_usd: nullable9(number2()),
     analysis: unknown()
   })
 );
@@ -64534,7 +64663,7 @@ var startedSchema3 = reads()(
   object({
     cached: boolean2().optional(),
     analysis: unknown().optional(),
-    cost_usd: nullable8(number2()),
+    cost_usd: nullable9(number2()),
     run_id: string2().optional()
   })
 );
@@ -64573,7 +64702,7 @@ var groupsSchema = reads()(
       object({
         error_hash: text2,
         message: text2,
-        http_status: nullable8(number2()),
+        http_status: nullable9(number2()),
         count: number2(),
         affected_endpoints: texts
       })
@@ -82747,7 +82876,8 @@ function statusWarnings(facts) {
     ...about("needs_input", "flows", facts.needsInput, "flow"),
     ...warn("uncertain_fields", "project", facts.uncertainFields, work ? "blocker" : "warning"),
     ...environment,
-    ...about("needs_data", "scenarios", facts.needsData, "scenario")
+    ...about("needs_data", "scenarios", facts.needsData, "scenario"),
+    ...about("composition_drifted", "scenarios", facts.driftedCompositions, "composition")
   ];
 }
 var SHOWN_ENVIRONMENTS = 8;
@@ -83546,27 +83676,27 @@ async function flowData(ctx, project, flowId) {
 }
 
 // src/api/results.ts
-var nullable9 = (schema) => schema.nullish().catch(null).transform((value2) => value2 ?? null);
+var nullable10 = (schema) => schema.nullish().catch(null).transform((value2) => value2 ?? null);
 var EXECUTION_PATH = "/api/v1/projects/{project_id}/gatling/executions/{execution_id}";
 var RESULT_PATH = `${EXECUTION_PATH}/result`;
 var ENDPOINTS_PATH = `${EXECUTION_PATH}/endpoints`;
 var STATUSES = ["pending", "building", "running", "completed", "failed", "cancelled"];
 var slaVerdictSchema2 = object({
   status: _enum(["passed", "failed", "refused", "not_judged", "not_declared"]),
-  reason: nullable9(string2()),
+  reason: nullable10(string2()),
   assertions: array(
     object({
       subject: object({ scope: _enum(["run", "each_request", "named"]) }),
       metric: object({
         kind: string2(),
-        requests: nullable9(string2()),
-        stat: nullable9(string2()),
-        percentile: nullable9(number2())
+        requests: nullable10(string2()),
+        stat: nullable10(string2()),
+        percentile: nullable10(number2())
       }),
       unit: string2().catch(""),
       condition: string2().catch(""),
       threshold: array(number2()).catch([]),
-      actual: nullable9(number2()),
+      actual: nullable10(number2()),
       passed: boolean2(),
       target_label: string2().catch("")
     })
@@ -83605,17 +83735,17 @@ var executionSchema = reads()(
   object({
     id: string2(),
     status: _enum(STATUSES),
-    run_exit_code: nullable9(number2()),
+    run_exit_code: nullable10(number2()),
     sla_verdict: slaVerdictSchema2,
     invariant_summary: invariantSchema,
-    result_has_errors: nullable9(boolean2()),
-    total_requests: nullable9(number2()),
-    duration_seconds: nullable9(number2()),
-    error_message: nullable9(string2()),
+    result_has_errors: nullable10(boolean2()),
+    total_requests: nullable10(number2()),
+    duration_seconds: nullable10(number2()),
+    error_message: nullable10(string2()),
     warnings: array(string2()).catch([]),
     run_manifest: manifestSchema,
-    scenario_id: nullable9(string2()),
-    composite_id: nullable9(string2())
+    scenario_id: nullable10(string2()),
+    composite_id: nullable10(string2())
   })
 );
 function invariantFact(parsed2) {
@@ -83700,18 +83830,18 @@ async function getExecutionFacts(api, projectId, executionId) {
 var RESULT_BUCKET_S = 5;
 var resultSchema2 = reads()(
   object({
-    requests_per_second: nullable9(number2()),
+    requests_per_second: nullable10(number2()),
     error_rate: number2().nullish().catch(null),
-    p50: nullable9(number2()),
-    p95: nullable9(number2()),
-    p99: nullable9(number2()),
-    p50_histogram: nullable9(number2()),
-    p95_histogram: nullable9(number2()),
-    p99_histogram: nullable9(number2()),
+    p50: nullable10(number2()),
+    p95: nullable10(number2()),
+    p99: nullable10(number2()),
+    p50_histogram: nullable10(number2()),
+    p95_histogram: nullable10(number2()),
+    p99_histogram: nullable10(number2()),
     percentile_source: string2().catch("not-measured"),
     peak_active_users: number2().int().nonnegative().nullish().catch(null),
     series_source: string2().catch("absent_unmeasured"),
-    time_series_data: array(object({ elapsed_seconds: number2(), p95_histogram: nullable9(number2()) })).catch([])
+    time_series_data: array(object({ elapsed_seconds: number2(), p95_histogram: nullable10(number2()) })).catch([])
   })
 );
 function seriesState(source) {
@@ -83773,8 +83903,8 @@ var endpointsSchema3 = reads()(
     endpoints: array(
       object({
         name: string2(),
-        count: nullable9(number2()),
-        p95_histogram: nullable9(number2())
+        count: nullable10(number2()),
+        p95_histogram: nullable10(number2())
       })
     ).catch([]),
     series_source: string2().catch("absent_unmeasured")
@@ -83806,13 +83936,13 @@ async function getRunRequests(api, projectId, executionId) {
   };
 }
 var COMPARE_PATH = "/api/v1/projects/{project_id}/gatling/executions/compare";
-var metricSchema = object({ a: nullable9(number2()), b: nullable9(number2()) }).catch({ a: null, b: null });
+var metricSchema = object({ a: nullable10(number2()), b: nullable10(number2()) }).catch({ a: null, b: null });
 var compareSchema = reads()(
   object({
-    environment_a_id: nullable9(string2()),
-    environment_b_id: nullable9(string2()),
-    same_workload: nullable9(boolean2()),
-    comparable: nullable9(boolean2()),
+    environment_a_id: nullable10(string2()),
+    environment_b_id: nullable10(string2()),
+    same_workload: nullable10(boolean2()),
+    comparable: nullable10(boolean2()),
     not_comparable_reasons: array(string2()).catch([]),
     warnings: array(string2()).catch([]),
     metrics: object({
@@ -85370,7 +85500,7 @@ function docsView(docs, shown5) {
     onlyInProject: masked2(docs.onlyInProject)
   };
 }
-async function nextStep(ctx, projectId, facts, resolver) {
+async function nextStep(ctx, projectId, facts, resolver, shownName3) {
   if (!facts.setup.complete) {
     const analysed = finishedAnalysis(ctx, facts.setup.missing);
     return analysed === void 0 ? { step: "project_analyze_setup", hint: "setup_incomplete" } : { step: "project_apply_setup", hint: "analysis_done", subject: analysed };
@@ -85378,6 +85508,14 @@ async function nextStep(ctx, projectId, facts, resolver) {
   if (facts.flows.length === 0) return { step: "flows_suggest_journeys", hint: "no_flows" };
   if (facts.compositions.length === 0)
     return { step: "scenario_suggest_split", hint: "no_compositions" };
+  const drifted2 = facts.compositions.filter((composition2) => composition2.stale.length > 0);
+  if (drifted2.length > 0) {
+    return {
+      step: "scenario_update_pins",
+      hint: "composition_drifted",
+      subject: drifted2.map((composition2) => shownName3(composition2.name)).join(", ")
+    };
+  }
   const waiting = new Map(
     facts.scenarios.flatMap(
       (scenario) => scenario.slots.filter((slot) => slot.state === "missing").map((slot) => [slot.slot, { slot: slot.slot, label: slot.label }])
@@ -85634,7 +85772,11 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       oldDocs: subjectOf(old.flows, shown5),
       needsInput: subjectOf(needing, shown5),
       uncertainFields: uncertain.length,
-      needsData: subjectOf(waitingForData, shown5)
+      needsData: subjectOf(waitingForData, shown5),
+      driftedCompositions: subjectOf(
+        compositions.filter((composition2) => composition2.stale.length > 0),
+        shown5
+      )
     });
     const drifted2 = new Set(
       (ctx.state.process()?.problems ?? []).filter((problem) => problem.code === DRIFT_PROBLEM && problem.ref !== void 0).map((problem) => problem.ref?.id)
@@ -85723,7 +85865,7 @@ var processGetStatus = moduleTool(PROCESS_GET_STATUS, {
       },
       ...uncertain.length === 0 ? {} : { uncertainFields: uncertain },
       ...bound ? { checks: envChecked === void 0 ? {} : { envChecked } } : {},
-      next: await nextStep(ctx, id, facts, resolver)
+      next: await nextStep(ctx, id, facts, resolver, shown5)
     };
     const writes = args.format !== "data" && !args.from_panel;
     const latch = !latched && reachedWork(phaseFacts) ? { work_since: new Date(ctx.clock.now()).toISOString() } : void 0;

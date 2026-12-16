@@ -51,6 +51,7 @@ export const WARNING_CODES = [
   'env_failed',
   'env_missing',
   'needs_data',
+  'composition_drifted',
 ] as const;
 export type WarningCode = (typeof WARNING_CODES)[number];
 
@@ -58,7 +59,7 @@ export const WARNING_SECTIONS = ['project', 'environments', 'flows', 'scenarios'
 export type WarningSection = (typeof WARNING_SECTIONS)[number];
 
 /** The kinds of thing a warning or an attention item can be about. */
-export const ITEM_KINDS = ['flow', 'scenario', 'environment'] as const;
+export const ITEM_KINDS = ['flow', 'scenario', 'environment', 'composition'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
 /**

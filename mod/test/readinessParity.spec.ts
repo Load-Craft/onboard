@@ -25,6 +25,7 @@ const FACTS: Readonly<Record<string, PhaseFacts>> = {
   analysis_done: { ...BASE, setupComplete: false },
   no_flows: BASE,
   no_compositions: { ...BASE, flows: 1 },
+  composition_drifted: { ...BASE, flows: 1, compositions: 1, scenarios: 1 },
   needs_data: { ...BASE, flows: 1, compositions: 1, scenarios: 1 },
   no_runs: { ...BASE, flows: 1, compositions: 1, scenarios: 1 },
   no_analysis: { ...BASE, flows: 1, compositions: 1, scenarios: 1, runs: 1 },

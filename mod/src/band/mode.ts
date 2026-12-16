@@ -28,6 +28,7 @@ export const FAILURES_TO_ALERT = 2;
  * no phase (contract v:0); it says what the server's own rule says for the facts behind each hint.
  */
 export const READY_HINTS: readonly string[] = [
+  'composition_drifted',
   'needs_data',
   'no_runs',
   'no_analysis',

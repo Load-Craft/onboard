@@ -284,6 +284,8 @@ export const pl: Dictionary = {
   'status.next.no_compositions':
     'dalej: scenario_suggest_split — zaproponuje podział ruchu między flowy; scenario_generate zbuduje potem scenariusz',
   'status.next.needs_data': 'dalej: data_check_readiness — scenariusze czekają na dane: {subject}',
+  'status.next.composition_drifted':
+    'dalej: scenario_update_pins — {subject} przypina członka do starszej wersji jego scenariusza; sprawdzenie danych i uruchomienie czytają wersję przypiętą, nie bieżącą',
   'status.next.no_runs':
     'dalej: wybierz środowisko i profil, potem run_start — wszystko gotowe do pierwszego testu',
   'status.next.no_analysis': 'dalej: results_get_report dla {subject}, potem results_analyze_run',
@@ -373,6 +375,20 @@ export const pl: Dictionary = {
   'data.ready':
     'każdy slot przypięty i wypełniony · czy wierszy starczy na profil, sprawdza run_plan z profilem',
   'data.ready.noSlots': 'scenariusz nie potrzebuje danych testowych · test może ruszyć',
+  'data.stale': {
+    one: 'kompozycja przypina {count} członka do starszej wersji jego scenariusza:',
+    few: 'kompozycja przypina {count} członków do starszych wersji ich scenariuszy:',
+    many: 'kompozycja przypina {count} członków do starszych wersji ich scenariuszy:',
+    other: 'kompozycja przypina {count} członka do starszych wersji ich scenariuszy:',
+  },
+  'data.stale.changed': 'zmieniono: {fields}',
+  'data.stale.field.scenario_artifact': 'kod',
+  'data.stale.field.scenario_contract_v2': 'kontrakt danych',
+  'data.stale.field.name': 'nazwę',
+  'data.stale.field.simulation_class_name': 'nazwę klasy',
+  'data.stale.field.description': 'opis',
+  'data.stale.way':
+    'test nie jest gotowy: sprawdzenie danych kompozycji i jej uruchomienie czytają wersję przypiętą, nie bieżącą, więc sloty powyżej mogą nie być tymi, które scenariusz czyta teraz · scenario_update_pins z kompozycją przepina każdego rozjechanego członka na bieżącą wersję jego scenariusza; potem wywołaj znowu data_check_readiness',
   'data.provision.progress': '{done} / {total} kont',
   'data.provision.created': {
     one: '{count} założone',
@@ -434,6 +450,8 @@ export const pl: Dictionary = {
     other: 'wywołania, które stosują propozycję, w tej kolejności:',
   },
   'data.steps.next': '→ dalej: {call}',
+  'data.steps.repin':
+    'wywołania, które przepinają kompozycję i znowu sprawdzają jej dane, w tej kolejności:',
   'data.suggest.none': 'hub danych nie proponuje żadnych akcji',
   'data.skipped': 'pominięto {count}:',
   'data.skip.separate_call': 'zakładanie kont wymaga osobnego narzędzia (data_create_accounts)',
