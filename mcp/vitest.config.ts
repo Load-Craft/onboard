@@ -1,15 +1,16 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
 
-// Worker limit: LC_TEST_WORKERS (positive integer) or half of the cores (min 2). Without a limit vitest
-// takes every core, which oversubscribes the machine when other sessions or lint/tsc run in parallel.
+// Worker limit: LC_TEST_WORKERS (positive integer; 0 = every core) or half of the cores (min 2) when unset.
+// Without a limit vitest takes every core, which oversubscribes the machine when other sessions or
+// lint/tsc run in parallel.
 function testWorkers(): number {
   const raw = process.env.LC_TEST_WORKERS;
   if (raw === undefined || raw === '') return Math.max(2, Math.floor(availableParallelism() / 2));
-  if (!/^[1-9][0-9]*$/.test(raw)) {
-    throw new Error(`LC_TEST_WORKERS must be a positive integer, got "${raw}"`);
+  if (!/^(0|[1-9][0-9]*)$/.test(raw)) {
+    throw new Error(`LC_TEST_WORKERS must be a non-negative integer (0 = every core), got "${raw}"`);
   }
-  return Number(raw);
+  return Number(raw) === 0 ? availableParallelism() : Number(raw);
 }
 
 export default defineConfig({
