@@ -3,7 +3,7 @@
 // The cases are split over the files canary.errorText.<k>.test.ts (see `shard` in canaryCases.ts)
 // so that the parts run side by side; the single test of the log of a 500 runs in part 0.
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { BARE_MARKER } from '../fake-backend/faults.js';
 import { assertNoCanary, CANARY_PREFIX_LENGTH, TOKEN_CANARY } from '../helpers/canary.js';
@@ -11,7 +11,6 @@ import { CASES, CODE_LINE, callUnderTest, runBefore, shard, start } from './cana
 
 /** Defines part `k` of `of` of the suite. */
 export function defineErrorTextSuite(k: number, of: number): void {
-  vi.setConfig({ testTimeout: 120_000 });
   const cases = shard(k, of);
 
   // A secret the plugin never saw and that no field names (a stack trace that prints a connection

@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { functionalGeneratePayloads } from '../../../src/tools/functional/generatePayloads.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
@@ -36,8 +36,6 @@ import { answering, person, writesOf, type Person } from '../../helpers/consentP
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { BOUND } from './rig.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'functional_generate_payloads';
 const PROJECT = SHOP_IDS.project;

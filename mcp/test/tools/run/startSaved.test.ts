@@ -8,7 +8,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../../../src/render/i18n/index.js';
 import { amount, capsText, shape } from '../../../src/render/views/run.js';
@@ -49,8 +49,6 @@ import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
 import { opPayloadsOf } from '../../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'run_start_saved';
 const PROJECT = SHOP_IDS.project;

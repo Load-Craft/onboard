@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { assertNoCanary, CANARY, FILE_CANARY } from '../helpers/canary.js';
 import { HAR_SESSIONS, registerHarRoutes, type HarJourney } from '../fake-backend/routes/har.js';
@@ -30,8 +30,6 @@ import {
   type FlowDetail,
 } from './shared.js';
 import { opPayloadsOf } from '../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const RECORDING = 'nagrania/sesja.har';
 const HOST = 'https://perf.example.com';

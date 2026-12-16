@@ -6,7 +6,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createLogger, MIN_SECRET_LENGTH } from '../../src/log.js';
 import { loadConfig } from '../../src/config.js';
@@ -24,8 +24,6 @@ import { connect } from '../helpers/mcp.js';
 import { toolRig } from '../helpers/rig.js';
 import * as z from 'zod/v4';
 import { CASES, CREATE_ARGS, TOOL_NAMES, callUnderTest, runBefore, start } from './canaryCases.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 describe('sentinel: the cases cover the registry', () => {
   it('has at least one case for every tool of ALL_TOOLS', () => {

@@ -4,7 +4,7 @@ import { callStart, ENV } from '../../helpers/runStartCall.js';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createTranslator } from '../../../src/render/i18n/index.js';
 import { renderGetReport, type ReportData } from '../../../src/render/views/getReport.js';
@@ -35,8 +35,6 @@ import {
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { CANARY, toolRig, type ToolRig } from '../../helpers/rig.js';
 import { opPayloadsOf } from '../../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const NOW = Date.parse('2026-11-22T11:00:00Z');
 const PERF = SHOP_IDS.executionPerf;

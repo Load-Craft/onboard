@@ -2,7 +2,7 @@
 // the report data, from the `error_rate` the result already carries. Optional: absent when the
 // backend has no rate or the test sent no request, never a 0 standing for "no data".
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { resultsGetReport } from '../../../src/tools/results/getReport.js';
 import { SHOP_IDS } from '../../golden/index.js';
@@ -13,8 +13,6 @@ import type { StoredRecord } from '../../fake-backend/store.js';
 import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { createTestClock } from '../../helpers/clock.js';
 import { toolRig, type ToolRig } from '../../helpers/rig.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const PERF = SHOP_IDS.executionPerf;
 const BOUND = {

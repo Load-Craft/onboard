@@ -1,7 +1,8 @@
 // Controlled clock injected into production code (OPS-01): nothing sleeps for real, a test moves time.
 
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { Socket } from 'node:net';
+import { subscribe } from 'node:diagnostics_channel';
+import { Server, Socket } from 'node:net';
 
 import { abortError } from '../../src/ops/clock.js';
 
@@ -234,13 +235,34 @@ function bytesInFlight(): string[] {
     (handle): handle is Socket =>
       handle instanceof Socket && handle.localPort !== undefined && handle.remotePort !== undefined,
   );
+  const listening = new Set(
+    handles.flatMap((handle) => {
+      if (!(handle instanceof Server)) return [];
+      const address = handle.address();
+      return address === null || typeof address === 'string' ? [] : [address.port];
+    }),
+  );
   const byEnds = new Map(
     sockets.map((socket) => [`${String(socket.localPort)}>${String(socket.remotePort)}`, socket]),
   );
   const found: string[] = [];
   for (const socket of sockets) {
     const peer = byEnds.get(`${String(socket.remotePort)}>${String(socket.localPort)}`);
-    if (peer === undefined || peer.destroyed) continue;
+    if (peer === undefined || peer.destroyed) {
+      // A connection to a server of this process whose other end the server does not hold: the kernel
+      // completed the handshake and the client may already have written its request, but the server
+      // has not accepted the connection yet (on a busy machine its accept comes a loop pass or more
+      // later), or the server dropped it and the client has not read the close yet. Either way
+      // something is on its way that the clock must not run ahead of. A server-side socket without a
+      // client end is not counted: an idle keep-alive socket of fetch is unreferenced and so missing
+      // from the handles while its connection is open.
+      if (listening.has(socket.remotePort ?? -1) && !socket.destroyed) {
+        found.push(
+          `connection ${String(socket.localPort)} -> ${String(socket.remotePort)} not taken by the server`,
+        );
+      }
+      continue;
+    }
     const unread = socket.bytesWritten - peer.bytesRead;
     if (unread > 0) {
       found.push(
@@ -251,9 +273,44 @@ function bytesInFlight(): string[] {
   return found;
 }
 
+/**
+ * Requests of `fetch` (undici) created and not yet written to a socket. An idle keep-alive socket is
+ * unreferenced, so it is missing from the handles; between the call of `fetch` and the write of the
+ * request on such a socket (which references it again) nothing of Node's own is pending, and a step of
+ * the clock could land before the request has even left: the call that made it had not armed its own
+ * wait, so the clock jumped to a later wake-up of somebody else (a keep-alive of the progress, 5 s).
+ * undici announces both ends on diagnostics channels, which an observer may read without changing the
+ * request.
+ */
+const unsentRequests = new Set<object>();
+const requestOf = (message: unknown): object | undefined => {
+  const request = (message as { request?: unknown } | null)?.request;
+  return typeof request === 'object' && request !== null ? request : undefined;
+};
+subscribe('undici:request:create', (message) => {
+  const request = requestOf(message);
+  if (request !== undefined) unsentRequests.add(request);
+});
+for (const sent of [
+  'undici:client:sendHeaders',
+  'undici:request:error',
+  'undici:request:trailers',
+]) {
+  subscribe(sent, (message) => {
+    const request = requestOf(message);
+    if (request !== undefined) unsentRequests.delete(request);
+  });
+}
+
+function unsentFetches(): string[] {
+  return unsentRequests.size === 0
+    ? []
+    : [`${String(unsentRequests.size)} fetch request(s) not written yet`];
+}
+
 /** Requests in flight and work of test doubles (the fake backend) the clock must not run ahead of. */
 function pendingNames(): string[] {
-  return [...requestsInFlight(), ...busyWork(), ...bytesInFlight()];
+  return [...requestsInFlight(), ...busyWork(), ...bytesInFlight(), ...unsentFetches()];
 }
 
 function pending(): boolean {

@@ -12,6 +12,7 @@ import { processGetStatus } from '../../../src/tools/process/getStatus.js';
 import { processWatch } from '../../../src/tools/process/watch.js';
 import { WRITER_BUILD } from '../../../src/workspace/build.js';
 import { createProcessStore } from '../../../src/workspace/reducer.js';
+import { waitFor } from '../../helpers/async.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
@@ -122,11 +123,7 @@ async function hang(
   args: Record<string, unknown>,
 ): Promise<{ readonly wait: Promise<RigCallResult> }> {
   const pending = call(r, args);
-  const until = Date.now() + 5000;
-  while (r.clock.nextWakeAt() === undefined && Date.now() < until) {
-    await new Promise<void>((done) => setTimeout(done, 5));
-  }
-  expect(r.clock.nextWakeAt(), 'the wait hangs on the clock').toBeDefined();
+  await waitFor(() => r.clock.nextWakeAt() !== undefined, 'the wait to hang on the clock');
   return { wait: pending };
 }
 

@@ -25,7 +25,13 @@ import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { MAX_RESPONSE_BYTES } from '../../../src/http/client.js';
 import { resultsExportReport } from '../../../src/tools/results/exportReport.js';
-import { delayReportFile, seedReport } from '../../fake-backend/routes/results.js';
+import {
+  delayedReportReadsServed,
+  delayReportFile,
+  seedReport,
+} from '../../fake-backend/routes/results.js';
+import { waitFor } from '../../helpers/async.js';
+import { realTurn } from '../../helpers/clock.js';
 import { BACKEND_CANARY, CANARY_PREFIX_LENGTH } from '../../helpers/canary.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import type { ToolRig } from '../../helpers/rig.js';
@@ -259,8 +265,13 @@ describe('results_export_report', () => {
     });
     const failed = await r.call(TOOL, { run_id: RUN_HANDLE });
     expect(failed.isError).toBe(true);
-    // the reads still in flight would answer now: give them the time to land
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    // the reads still in flight answer now: once the fake has served them, their answers land and
+    // whatever they would continue (a write of the folder) gets its turn before the folder is looked at
+    await waitFor(
+      () => delayedReportReadsServed(r.fake.store, RUN) === files.length - 1,
+      'the delayed reads to be served',
+    );
+    await realTurn(1);
     const reports = join(r.workspace, 'loadcraft/reports');
     const left = existsSync(reports) ? readdirSync(reports) : [];
     expect(left.filter((name) => name.endsWith('.tmp'))).toEqual([]);

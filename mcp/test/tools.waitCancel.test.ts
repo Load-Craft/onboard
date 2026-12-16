@@ -9,7 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { OPERATION_KINDS, type OperationKindName } from '../src/ops/operation.js';
 import { createTranslator } from '../src/render/i18n/index.js';
@@ -49,8 +49,6 @@ import { waitFor } from './helpers/async.js';
 import { createTestClock, settleClock } from './helpers/clock.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
 import { opPayloadsOf } from './helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const NOW = Date.parse('2026-11-22T11:00:00Z');
 const BOUND = {

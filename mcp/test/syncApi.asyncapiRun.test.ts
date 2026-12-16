@@ -15,13 +15,10 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import type { AsyncApiDocument, Schema } from '../scripts/gen-clients/model.js';
 import mini from './fixtures/gen-clients/mini.asyncapi.json' with { type: 'json' };
-
-// Each run starts a node process, generates types and runs tsc.
-vi.setConfig({ testTimeout: 60_000 });
 
 const MCP = resolve(import.meta.dirname, '..');
 const SCRIPT = join(MCP, 'scripts', 'sync-api.mjs');

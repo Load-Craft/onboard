@@ -7,3 +7,4 @@ gate-reports
 catalog
 src/catalog.generated.ts
 src/workspace/processState.ts
+.list-tools-entry-*.ts

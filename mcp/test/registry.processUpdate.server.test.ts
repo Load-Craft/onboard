@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import * as z from 'zod';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { components } from '../src/http/generated/api.js';
 import { createLogger } from '../src/log.js';
@@ -47,8 +47,6 @@ import { SETUP_TOOLS, setUpProject } from './helpers/projectSetup.js';
 import { BOUND, NOW, PERF, PERF_ARGS, untilEnd } from './helpers/runStartWait.js';
 import { toolRig, type RigCallResult, type ToolRig } from './helpers/rig.js';
 import { opPayloadsOf } from './helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 type FlowDetail = components['schemas']['FlowDetail'];
 

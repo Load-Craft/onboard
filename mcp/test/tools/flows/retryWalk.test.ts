@@ -7,7 +7,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { flowsRetryWalk } from '../../../src/tools/flows/retryWalk.js';
 import { processCancel } from '../../../src/tools/process/cancel.js';
@@ -44,8 +44,6 @@ import { dataOf } from '../../helpers/dataWorlds.js';
 import { expectCatalogEntry } from '../../helpers/moduleContract.js';
 import { toolRig, type RigCallResult, type ToolRig } from '../../helpers/rig.js';
 import { loggedCalls } from '../../helpers/undo.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 const TOOL = 'flows_retry_walk';
 const PROJECT = SHOP_IDS.project;

@@ -2,7 +2,7 @@
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
 import { callStart, ENV } from './helpers/runStartCall.js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { SHOP_IDS } from './golden/index.js';
 import { seedForeignRun, startedRuns } from './fake-backend/routes/executions.js';
@@ -10,8 +10,6 @@ import { SHOP_WORLD_IDS } from './fake-backend/worlds/shop.js';
 import { settleClock } from './helpers/clock.js';
 import { type ToolRig } from './helpers/rig.js';
 import { PERF, rig, Structured, PERF_ARGS, QA_ARGS } from './helpers/runStartWait.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 // ---- a second call does not double the load -----------------------------------------------------
 

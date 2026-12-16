@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { components } from '../../src/http/generated/api.js';
 import { CANARY } from '../helpers/canary.js';
@@ -13,8 +13,6 @@ import { SHOP_IDS } from '../golden/index.js';
 import { SHOP_SUGGESTIONS } from '../fake-backend/routes/suggestions.js';
 import { environmentId, runScript, setupSteps, worldFlows, type Step } from './driver.js';
 import { opPayloadsOf } from '../helpers/opPayloads.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 type FlowDetail = components['schemas']['FlowDetail'];
 

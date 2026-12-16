@@ -10,7 +10,8 @@ import { join } from 'node:path';
 
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { eventually } from './helpers/async.js';
 
 import { CURRENT_TO_TOOLS } from '../src/catalog.generated.js';
 import { loadConfig } from '../src/config.js';
@@ -259,12 +260,12 @@ describe('ProcessUpdate from a tool: effect and entry in one write', () => {
 
     const abort = new AbortController();
     const call = b.session.call('run_start', {}, { signal: abort.signal });
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(entered).toBe(1);
     });
     abort.abort();
     await expect(call).rejects.toThrow();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(b.process().log.map((e) => e.status)).toEqual(['cancelled']);
     });
     expect(b.process().steps['run']?.checks['finished']).toMatchObject({ ok: true });

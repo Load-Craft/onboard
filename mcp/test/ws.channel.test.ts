@@ -7,7 +7,8 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { eventually } from './helpers/async.js';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 
@@ -161,13 +162,10 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
 }
 
 function waitForLog(lines: string[], fragment: string, count = 1): Promise<void> {
-  return vi.waitFor(
-    () => {
-      const hits = lines.filter((line) => line.includes(fragment)).length;
-      if (hits < count) throw new Error(`waiting for ${String(count)} x "${fragment}"`);
-    },
-    { timeout: 3000, interval: 5 },
-  );
+  return eventually(() => {
+    const hits = lines.filter((line) => line.includes(fragment)).length;
+    if (hits < count) throw new Error(`waiting for ${String(count)} x "${fragment}"`);
+  });
 }
 
 function closeEvent(ws: WebSocket): Promise<number> {
@@ -626,7 +624,7 @@ describe('openChannel: availability, timeouts and abort', () => {
     const opening = rejection(
       openChannel(ctx, { channel: 'scenario', params: { run_id: 'r' }, clock }),
     );
-    await vi.waitFor(() => expect(server.seen).toHaveLength(1));
+    await eventually(() => expect(server.seen).toHaveLength(1));
     await clock.advance(9_999);
     await clock.advance(1);
     const error = await opening;
@@ -694,7 +692,7 @@ describe('openChannel: availability, timeouts and abort', () => {
         signal: controller.signal,
       }),
     );
-    await vi.waitFor(() => expect(server.seen).toHaveLength(1));
+    await eventually(() => expect(server.seen).toHaveLength(1));
     controller.abort();
     expect(await opening).toMatchObject({ name: 'AbortError' });
   });

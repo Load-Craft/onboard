@@ -112,6 +112,7 @@ export const RESULT_MODULE_COLLECTIONS = {
   baselines: 'results_baselines',
   baselinePairs: 'results_baseline_pairs',
   reportDelays: 'results_report_delays',
+  reportDelaysServed: 'results_report_delays_served',
 } as const;
 
 function put<T>(store: Store, collection: string, id: string, value: T): void {
@@ -154,6 +155,11 @@ export function seedReport(
  */
 export function delayReportFile(store: Store, executionId: string, path: string, ms: number): void {
   put(store, RESULT_MODULE_COLLECTIONS.reportDelays, `${executionId}\n${path}`, ms);
+}
+
+/** How many reads of a file delayed by `delayReportFile` of run `executionId` have been answered so far. */
+export function delayedReportReadsServed(store: Store, executionId: string): number {
+  return seeded<number>(store, RESULT_MODULE_COLLECTIONS.reportDelaysServed, executionId) ?? 0;
 }
 
 export function seedProductionOverlay(
@@ -313,6 +319,8 @@ function registerResultModuleRoutes(fake: Fake): void {
       );
       if (delay !== undefined) {
         await new Promise((resolve) => setTimeout(resolve, delay));
+        const served = delayedReportReadsServed(store, req.params.execution_id) + 1;
+        put(store, RESULT_MODULE_COLLECTIONS.reportDelaysServed, req.params.execution_id, served);
       }
       const content = files === undefined ? undefined : files[path];
       if (content === undefined) throw new FakeHttpError(404, { detail: 'Report asset not found' });

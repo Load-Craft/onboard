@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import type { components } from '../../../src/http/generated/api.js';
 import { createTranslator } from '../../../src/render/i18n/index.js';
@@ -24,7 +24,7 @@ import { FakeHttpError, type ChannelStub, type Fake } from '../../fake-backend/s
 import { createIdSource, createStore } from '../../fake-backend/store.js';
 import { seedShop, SHOP_COLLECTIONS } from '../../fake-backend/worlds/shop.js';
 import { assertNoCanary, FILE_CANARY } from '../../helpers/canary.js';
-import { rejection, waitFor } from '../../helpers/async.js';
+import { eventually, rejection, waitFor } from '../../helpers/async.js';
 import { createTestClock, settleClock } from '../../helpers/clock.js';
 import { createLogger } from '../../../src/log.js';
 import { createServer, createServices } from '../../../src/server.js';
@@ -249,7 +249,7 @@ describe('flows_generate_from_har, split into journeys (HAR channel)', () => {
     expect(result.text).toContain('"koszyk"');
     expect(result.text).toContain('"zakupy", "przeglądanie", "konto"');
     expect(result.text.split('\n')[1]).toMatch(/^→ /u);
-    await vi.waitFor(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
+    await eventually(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
     expect(rg.r.fake.store.collection(FLOW_COLLECTIONS.flows).list()).toEqual([]);
   });
 
@@ -288,7 +288,7 @@ describe('flows_generate_from_har, split into journeys (HAR channel)', () => {
     expect(stub.opened).toBe(1);
     expect(rg.generated).toHaveLength(1);
     // Whatever the session was still generating is stopped, so a new call starts clean.
-    await vi.waitFor(() => expect(rg.cancels).toEqual(['rest']));
+    await eventually(() => expect(rg.cancels).toEqual(['rest']));
   });
 
   it('a connection cut after the answer is read by the names of the journeys: the flows, no second run', async () => {
@@ -391,7 +391,7 @@ describe('flows_generate_from_har, split into journeys (HAR channel)', () => {
     expect(handle).not.toBe('');
     expect(sent(channelOf(rg.r))).toEqual(['har:generate']);
     await rg.r.clock.advance(510_000);
-    await vi.waitFor(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
+    await eventually(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
     expect(rg.r.clock.now() - NOW).toBeGreaterThanOrEqual(600_000);
     const result = await settleClock(rg.r, rg.r.call('process_wait', { operation: handle }));
     expect(result.isError).toBe(true);
@@ -672,7 +672,7 @@ describe('stopping a build from a recording', () => {
     const stopped = await rg.r.call('process_cancel', { operation: handle });
     expect(stopped.isError, stopped.text).toBe(false);
     expect(stopped.outcome?.data).toMatchObject({ cancelled: true });
-    await vi.waitFor(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
+    await eventually(() => expect(sent(channelOf(rg.r))).toEqual(['har:generate', 'har:cancel']));
     expect(rg.cancels).toEqual(['channel']);
     expect(operationHandles(rg.r)).toEqual([]);
   });

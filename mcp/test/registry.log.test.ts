@@ -11,7 +11,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { McpServer } from '@modelcontextprotocol/server';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { eventually } from './helpers/async.js';
 
 import {
   CURRENT_CHANGE,
@@ -467,12 +468,12 @@ describe('log of calls: content of an entry', () => {
         signal: abort.signal,
       },
     );
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(b.control.entered).toBe(1);
     });
     abort.abort();
     await expect(call).rejects.toThrow();
-    await vi.waitFor(() => {
+    await eventually(() => {
       expect(b.process().log.map((e) => e.status)).toEqual(['cancelled']);
     });
   });

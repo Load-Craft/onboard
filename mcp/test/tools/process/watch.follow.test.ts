@@ -149,11 +149,7 @@ async function hang(
   args: Record<string, unknown>,
 ): Promise<{ readonly wait: Promise<RigCallResult> }> {
   const pending = call(r, args);
-  const until = Date.now() + 5000;
-  while (r.clock.nextWakeAt() === undefined && Date.now() < until) {
-    await new Promise<void>((done) => setTimeout(done, 5));
-  }
-  expect(r.clock.nextWakeAt(), 'the wait hangs on the clock').toBeDefined();
+  await waitFor(() => r.clock.nextWakeAt() !== undefined, 'the wait to hang on the clock');
   return { wait: pending };
 }
 

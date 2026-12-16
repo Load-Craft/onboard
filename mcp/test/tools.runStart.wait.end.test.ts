@@ -2,7 +2,7 @@
 // helpers/runStartWait.ts): the project is built for 18 s, the load lasts 600 s.
 
 import { callStart } from './helpers/runStartCall.js';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { SHOP_IDS } from './golden/index.js';
 import { settleClock } from './helpers/clock.js';
@@ -19,8 +19,6 @@ import {
   golden,
   operations,
 } from './helpers/runStartWait.js';
-
-vi.setConfig({ testTimeout: 120_000 });
 
 // ---- the whole run ---------------------------------------------------------------------------
 

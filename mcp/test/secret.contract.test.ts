@@ -17,7 +17,7 @@ import { join, resolve } from 'node:path';
 
 import { McpServer } from '@modelcontextprotocol/server';
 import * as z from 'zod';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config.js';
 import { ToolError } from '../src/errors.js';
@@ -44,8 +44,6 @@ import { assertNoCanary, BACKEND_CANARY, FILE_CANARY } from './helpers/canary.js
 import { createTestClock } from './helpers/clock.js';
 import { pathSegments, sample, type SampleDocument } from './helpers/contractSample.js';
 import { connect, type McpSession } from './helpers/mcp.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const ROOT = resolve(import.meta.dirname, '..');
 const CONTRACT_FILE = join(ROOT, '..', 'contracts', 'loadcraft-openapi.json');

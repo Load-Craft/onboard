@@ -11636,6 +11636,7 @@ var NEEDLES = ALL_CANARIES.flatMap((value) => [
 
 // test/helpers/clock.ts
 import { AsyncLocalStorage } from "node:async_hooks";
+import { subscribe } from "node:diagnostics_channel";
 
 // src/ops/clock.ts
 function abortError(signal) {
@@ -11645,6 +11646,25 @@ function abortError(signal) {
 }
 
 // test/helpers/clock.ts
+var unsentRequests = /* @__PURE__ */ new Set();
+var requestOf = (message) => {
+  const request = message?.request;
+  return typeof request === "object" && request !== null ? request : void 0;
+};
+subscribe("undici:request:create", (message) => {
+  const request = requestOf(message);
+  if (request !== void 0) unsentRequests.add(request);
+});
+for (const sent of [
+  "undici:client:sendHeaders",
+  "undici:request:error",
+  "undici:request:trailers"
+]) {
+  subscribe(sent, (message) => {
+    const request = requestOf(message);
+    if (request !== void 0) unsentRequests.delete(request);
+  });
+}
 var openWork = /* @__PURE__ */ new Set();
 var workContext = new AsyncLocalStorage();
 function idleWhile(promise) {
@@ -20567,7 +20587,8 @@ var RESULT_MODULE_COLLECTIONS = {
   thinkTimes: "results_think_time_verdicts",
   baselines: "results_baselines",
   baselinePairs: "results_baseline_pairs",
-  reportDelays: "results_report_delays"
+  reportDelays: "results_report_delays",
+  reportDelaysServed: "results_report_delays_served"
 };
 function put2(store, collection, id, value) {
   const records = store.collection(collection);
@@ -20576,6 +20597,9 @@ function put2(store, collection, id, value) {
 }
 function seeded(store, collection, id) {
   return store.collection(collection).get(id)?.value;
+}
+function delayedReportReadsServed(store, executionId) {
+  return seeded(store, RESULT_MODULE_COLLECTIONS.reportDelaysServed, executionId) ?? 0;
 }
 var THE_PAIR = "pair";
 function seedBaselinePair(store, executionId, baselineId) {
@@ -20682,6 +20706,8 @@ ${path}`
       );
       if (delay !== void 0) {
         await new Promise((resolve) => setTimeout(resolve, delay));
+        const served = delayedReportReadsServed(store, req.params.execution_id) + 1;
+        put2(store, RESULT_MODULE_COLLECTIONS.reportDelaysServed, req.params.execution_id, served);
       }
       const content = files === void 0 ? void 0 : files[path];
       if (content === void 0) throw new FakeHttpError(404, { detail: "Report asset not found" });

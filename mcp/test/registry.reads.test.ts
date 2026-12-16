@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as z from 'zod';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { loadConfig } from '../src/config.js';
 import { ToolError } from '../src/errors.js';
@@ -26,8 +26,6 @@ import { ALL_TOOLS } from '../src/tools/index.js';
 import { LIMITS, NEW_KEY, State } from '../src/workspace/processState.js';
 import { createTestClock } from './helpers/clock.js';
 import { connect } from './helpers/mcp.js';
-
-vi.setConfig({ testTimeout: 60_000 });
 
 const START = Date.parse('2026-11-26T10:00:00Z');
 
