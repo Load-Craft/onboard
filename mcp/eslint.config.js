@@ -12,6 +12,8 @@ export default tseslint.config(
       'catalog/',
       'src/workspace/processState.ts',
       'src/ws/generated/',
+      // the entry scripts/list-tools.mjs writes for a moment while check:dist runs, in parallel with lint
+      '.list-tools-entry-*.ts',
     ],
   },
   js.configs.recommended,
