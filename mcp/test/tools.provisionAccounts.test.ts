@@ -459,7 +459,7 @@ describe('data_create_accounts', () => {
     const result = await provision(r, 100);
     expect(result.isError).toBe(true);
     expect(result.text).toContain('probes');
-    expect(result.text).toContain('https://app.loadcraft.io/projects/');
+    expect(result.text).toContain('/settings#target-probes');
     expect(provisionCalls(r)).toBe(0);
     expect(writes(r)).toEqual([]);
   });

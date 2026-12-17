@@ -52,6 +52,7 @@ export const en = {
   'link.projectSettings': 'Project settings',
   'link.flows': 'Flows',
   'link.githubSync': 'GitHub Sync',
+  'link.targetProbes': 'Target probes',
 
   'operation.channelUnavailable': 'The live channel is unavailable; checking the result every 5 s.',
   'operation.progressNote': '{message} {note}',
@@ -439,7 +440,7 @@ export const en = {
   'error.probes_disabled.message':
     'The project does not allow LoadCraft to send requests to its target, so no accounts can be created.',
   'error.probes_disabled.hint':
-    'Ask the user to enable target probes in the project settings ({url}); this tool does not change that consent.',
+    'Ask the user to switch on "Allow requests to the target" in the Target Probes card of the project settings (the link below); this tool does not change that consent.',
   'error.slot_unknown.message': 'The scenario has no data slot "{slot}". Slots: {available}.',
   'error.slot_unknown.hint':
     'Call data_check_readiness with the scenario to see the slots, then pick one.',

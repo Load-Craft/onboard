@@ -39,6 +39,8 @@ export interface Links {
   flows(pid: string): Link;
   /** GitHub Sync of a project, where only a person signed in connects a repository. */
   githubSync(pid: string): Link;
+  /** The Target Probes card of the project settings, where a person signed in allows requests to the target. */
+  targetProbes(pid: string): Link;
 }
 
 const enc = encodeURIComponent;
@@ -76,5 +78,6 @@ export function createLinks(appUrl: string): Links {
     projectSettings: (pid) => link('link.projectSettings', project(pid, '/settings'), true),
     flows: (pid) => link('link.flows', project(pid, '/flows'), true),
     githubSync: (pid) => link('link.githubSync', project(pid, '/gatling/github'), true),
+    targetProbes: (pid) => link('link.targetProbes', project(pid, '/settings#target-probes'), true),
   };
 }

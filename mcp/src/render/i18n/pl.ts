@@ -40,6 +40,7 @@ export const pl: Dictionary = {
   'link.projectSettings': 'Ustawienia projektu',
   'link.flows': 'Flowy',
   'link.githubSync': 'GitHub Sync',
+  'link.targetProbes': 'Sondy celu',
 
   'operation.channelUnavailable': 'Kanał na żywo jest niedostępny; sprawdzam wynik co 5 s.',
   'operation.progressNote': '{message} {note}',
@@ -508,7 +509,7 @@ export const pl: Dictionary = {
   'error.probes_disabled.message':
     'Projekt nie pozwala LoadCraft wysyłać żądań do swojego celu, więc nie da się założyć kont.',
   'error.probes_disabled.hint':
-    'Poproś użytkownika o włączenie sond celu w ustawieniach projektu ({url}); to narzędzie nie zmienia tej zgody.',
+    'Poproś użytkownika o włączenie opcji „Allow requests to the target” w karcie Target Probes w ustawieniach projektu (link poniżej); to narzędzie nie zmienia tej zgody.',
   'error.slot_unknown.message': 'Scenariusz nie ma slotu danych „{slot}”. Sloty: {available}.',
   'error.slot_unknown.hint':
     'Wywołaj data_check_readiness ze scenariuszem, aby zobaczyć sloty, i wybierz jeden.',

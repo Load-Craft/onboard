@@ -301,7 +301,7 @@ export async function prepareSeries(ctx: ToolContext, args: ProvisionArgs): Prom
   }
   if (!(await getProbeConsent(ctx, args.projectId))) {
     throw new ToolError('probes_disabled', {
-      params: { url: ctx.services.links.projectProfile(args.projectId).url },
+      params: { projectId: args.projectId },
     });
   }
 
