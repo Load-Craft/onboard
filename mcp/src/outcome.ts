@@ -19,6 +19,7 @@ export const LINK_KEYS = [
   'link.projectSettings',
   'link.flows',
   'link.githubSync',
+  'link.targetProbes',
 ] as const;
 
 /** Dictionary key of the user-visible link label (resolved by the i18n layer). */

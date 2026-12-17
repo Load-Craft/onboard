@@ -57,6 +57,12 @@ describe('createLinks', () => {
     expect(links.flow('p', 'f').showLabel).toBeUndefined();
   });
 
+  it('targetProbes opens the Target Probes card of the project settings', () => {
+    expect(links.targetProbes('p1').url).toBe(
+      'https://app.loadcraft.io/projects/p1/settings#target-probes',
+    );
+  });
+
   it('uses a distinct label key per function', () => {
     const keys = [
       links.projectProfile('p'),
@@ -73,6 +79,7 @@ describe('createLinks', () => {
       links.projectSettings('p'),
       links.flows('p'),
       links.githubSync('p'),
+      links.targetProbes('p'),
     ].map((l) => l.labelKey);
     expect(new Set(keys)).toEqual(new Set(LINK_KEYS));
   });

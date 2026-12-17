@@ -18,7 +18,8 @@ import type { ProgressReporter, Services, ToolContext, Translator } from './cont
 import { ToolError } from './errors.js';
 import { LoadcraftApiError } from './http/apiError.js';
 import { toToolError } from './http/errors.js';
-import { mergeUpdates, type PendingOutcome, type ToolOutcome } from './outcome.js';
+import { mergeUpdates, type Link, type PendingOutcome, type ToolOutcome } from './outcome.js';
+import { knownProjectId } from './tools/moduleState.js';
 import { systemClock, type Clock } from './ops/clock.js';
 import { createLiveProgress, type LiveProgress } from './ops/liveProgress.js';
 import { createProgress } from './ops/progress.js';
@@ -521,13 +522,36 @@ function logBackendText(log: Logger, error: ToolError): void {
   }
 }
 
-function toolFailure(scope: SecretScope, raw: ToolError): CallToolResult {
+/**
+ * The links a refusal ends with. `probes_disabled` (the project does not allow requests to its
+ * target), from any tool, whether the plugin or the backend refused, ends with the Target Probes
+ * setting of the project: the plugin never switches it on, the person does. The project is the one
+ * the refusal names, else the `project_id` the call carried, else the one this workspace is bound to.
+ */
+function refusalLinks(error: ToolError, args: unknown, ctx: ToolContext): readonly Link[] {
+  if (error.code !== 'probes_disabled') return [];
+  const named = error.params?.['projectId'];
+  const given =
+    typeof args === 'object' && args !== null && 'project_id' in args ? args.project_id : undefined;
+  const projectId =
+    typeof named === 'string' ? named : typeof given === 'string' ? given : knownProjectId(ctx);
+  return projectId === undefined ? [] : [ctx.services.links.targetProbes(projectId)];
+}
+
+function toolFailure(
+  scope: SecretScope,
+  raw: ToolError,
+  links: readonly Link[] = [],
+  t?: Translator,
+): CallToolResult {
   // `details` is not rendered, but a copy of the whole error is scrubbed so no later use can leak it.
   const error = scope.scrubDeep(raw);
   const head = `${codePrefix(error.code)}${error.message}`;
   // The message was cut to its quote limit after the error was scrubbed; the finished text passes the
   // scope again, which also knows the head of a value in front of a cut.
-  return failure(scope.scrub(error.hint === undefined ? head : `${head}\n→ ${error.hint}`));
+  const text = error.hint === undefined ? head : `${head}\n→ ${error.hint}`;
+  const lines = links.map((link) => `↗ ${t?.(link.labelKey) ?? link.labelKey}: ${link.url}`);
+  return failure(scope.scrub([text, ...lines].join('\n')));
 }
 
 function scrubbedProgress(
@@ -701,6 +725,8 @@ async function handleCall(
       return toolFailure(
         scope,
         toToolError(scope.scrubDeep(error), ctx.t, { withhold: scope.incomplete }),
+        refusalLinks(error, args, ctx),
+        ctx.t,
       );
     }
     const event = randomUUID().slice(0, 8);

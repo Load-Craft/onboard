@@ -219,6 +219,24 @@ const unauthorizedCall = defineTool({
   render: () => 'unreachable',
 });
 
+const probesRefused = defineTool({
+  name: 'probes_refused',
+  title: 'Probes refused',
+  description: 'Backend: the project does not allow requests to its target.',
+  input: z.object({ project_id: z.string().optional() }),
+  annotations: { readOnlyHint: true },
+  run() {
+    return Promise.reject(
+      new LoadcraftApiError({
+        status: 409,
+        code: 'probes_disabled',
+        message: 'The project does not allow LoadCraft to send requests to its target.',
+      }),
+    );
+  },
+  render: () => 'unreachable',
+});
+
 const leakyBackend = defineTool({
   name: 'leaky_backend',
   title: 'Leaky backend',
@@ -476,6 +494,18 @@ describe('registry', () => {
     expect(textOf(result)).toContain('/loadcraft:doctor');
     expect(textOf(result)).toMatch(/token/i);
     expect(textOf(result)).toMatch(/[ąęłńóśźż]|nie /);
+  });
+
+  it('probes_disabled from any tool ends with the link to the Target Probes setting', async () => {
+    harness = await connect([probesRefused]);
+    const result = await harness.client.callTool({
+      name: 'probes_refused',
+      arguments: { project_id: 'p-1' },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result).split('\n').at(-1)).toBe(
+      '↗ Target probes: https://app.loadcraft.io/projects/p-1/settings#target-probes',
+    );
   });
 
   it('a translated backend message is scrubbed of registered secrets', async () => {

@@ -30317,7 +30317,8 @@ function createLinks(appUrl) {
     projects: () => link("link.projects", `${base3}/projects`, true),
     projectSettings: (pid) => link("link.projectSettings", project(pid, "/settings"), true),
     flows: (pid) => link("link.flows", project(pid, "/flows"), true),
-    githubSync: (pid) => link("link.githubSync", project(pid, "/gatling/github"), true)
+    githubSync: (pid) => link("link.githubSync", project(pid, "/gatling/github"), true),
+    targetProbes: (pid) => link("link.targetProbes", project(pid, "/settings#target-probes"), true)
   };
 }
 
@@ -34603,6 +34604,256 @@ function withUpdate(outcome3, update) {
   return merged === void 0 ? outcome3 : { ...outcome3, update: merged };
 }
 
+// src/workspace/binding.ts
+import { existsSync as existsSync2, readFileSync, unlinkSync } from "node:fs";
+import { join as join3 } from "node:path";
+
+// src/workspace/stateFile.ts
+import { randomBytes as randomBytes2 } from "node:crypto";
+import {
+  closeSync,
+  existsSync,
+  fsyncSync,
+  mkdirSync,
+  openSync,
+  renameSync,
+  rmSync,
+  writeSync
+} from "node:fs";
+import { dirname, join as join2 } from "node:path";
+
+// src/workspace/paths.ts
+import { realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve as resolve2, sep } from "node:path";
+
+// src/workspace/fileRead.ts
+import { constants } from "node:fs";
+import { open as open2 } from "node:fs/promises";
+var KB = 1024;
+var OPEN_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
+function fileChanged(shown5) {
+  return new ToolError("file_changed", { params: { file: shown5 } });
+}
+function fileTooLarge(shown5, limit) {
+  return new ToolError("file_too_large", {
+    details: { limitBytes: limit.bytes },
+    params: { file: shown5, limit: limit.label }
+  });
+}
+function notAFile(shown5) {
+  return new ToolError("not_a_file", { params: { file: shown5 } });
+}
+function fileNotFound(shown5, cause) {
+  return new ToolError("file_not_found", {
+    params: { file: shown5 },
+    ...cause === void 0 ? {} : { cause }
+  });
+}
+async function openNoFollow(path, shown5) {
+  try {
+    return await open2(path, OPEN_FLAGS);
+  } catch (error2) {
+    if (error2.code === "ELOOP") throw fileChanged(shown5);
+    throw fileNotFound(shown5, error2);
+  }
+}
+async function checkHandle(handle2, shown5, expect) {
+  const info = await handle2.stat({ bigint: true });
+  if (!info.isFile()) throw notAFile(shown5);
+  if (expect.identity !== void 0 && (info.dev !== BigInt(expect.identity.dev) || info.ino !== BigInt(expect.identity.ino))) {
+    throw fileChanged(shown5);
+  }
+  if (info.size > BigInt(expect.limit.bytes)) throw fileTooLarge(shown5, expect.limit);
+  return Number(info.size);
+}
+async function openChecked(path, shown5, expect) {
+  const handle2 = await openNoFollow(path, shown5);
+  try {
+    return { handle: handle2, size: await checkHandle(handle2, shown5, expect) };
+  } catch (error2) {
+    await handle2.close();
+    throw error2;
+  }
+}
+async function readLimited(handle2, shown5, limit) {
+  const chunks = [];
+  let total = 0;
+  for (; ; ) {
+    const chunk = Buffer.allocUnsafe(Math.min(64 * KB, limit.bytes - total + 1));
+    const { bytesRead } = await handle2.read(chunk, 0, chunk.length, null);
+    if (bytesRead === 0) break;
+    total += bytesRead;
+    if (total > limit.bytes) throw fileTooLarge(shown5, limit);
+    chunks.push(chunk.subarray(0, bytesRead));
+  }
+  return Buffer.concat(chunks, total);
+}
+function decodeUtf8(bytes3, shown5) {
+  try {
+    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes3);
+  } catch {
+    throw new ToolError("file_encoding_invalid", { params: { file: shown5 } });
+  }
+}
+
+// src/workspace/paths.ts
+function isInside(realRoot, candidate) {
+  const rel = relative(realRoot, candidate);
+  return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+}
+function displayPath(realRoot, absolute) {
+  const rel = relative(realRoot, absolute);
+  return rel === "" ? "." : rel.split(sep).join("/");
+}
+function outsideWorkspace() {
+  return new ToolError("path_outside_workspace");
+}
+function resolveInside(root, input26) {
+  let realRoot;
+  try {
+    realRoot = realpathSync(root);
+  } catch {
+    throw new ToolError("workspace_not_found");
+  }
+  if (input26.includes("\0")) {
+    throw new ToolError("file_not_found", {
+      params: { file: input26.replaceAll("\0", "") }
+    });
+  }
+  const lexical = resolve2(realRoot, input26);
+  let real2;
+  try {
+    real2 = realpathSync(lexical);
+  } catch (error2) {
+    if (!isInside(realRoot, lexical)) throw outsideWorkspace();
+    if (error2.code === "ENOENT") {
+      throw fileNotFound(displayPath(realRoot, lexical));
+    }
+    throw fileNotFound(displayPath(realRoot, lexical), error2);
+  }
+  if (!isInside(realRoot, real2)) throw outsideWorkspace();
+  return real2;
+}
+function relativeToWorkspace(root, absolute) {
+  return displayPath(realpathSync(root), absolute);
+}
+
+// src/workspace/stateFile.ts
+function ensureStateDir(root, ...sub) {
+  const base3 = join2(root, "loadcraft");
+  if (existsSync(base3)) resolveInside(root, "loadcraft");
+  const dir = join2(base3, ...sub);
+  mkdirSync(dir, { recursive: true });
+  resolveInside(root, join2("loadcraft", ...sub));
+  return dir;
+}
+function writeFileAtomic(path, content2) {
+  const temp = join2(dirname(path), `.${randomBytes2(8).toString("hex")}.tmp`);
+  try {
+    const fd = openSync(temp, "wx", 384);
+    try {
+      writeSync(fd, content2);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    renameSync(temp, path);
+  } catch (error2) {
+    rmSync(temp, { force: true });
+    throw error2;
+  }
+}
+
+// src/workspace/binding.ts
+var BINDING_SCHEMA_VERSION = 1;
+var bindingSchema = object({
+  schema: literal(BINDING_SCHEMA_VERSION),
+  url: string2().min(1),
+  project: object({ id: string2().min(1), name: string2() })
+});
+function sameInstance(a, b) {
+  const norm = (value2) => {
+    try {
+      const u = new URL(value2);
+      return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return value2.trim().replace(/\/+$/, "");
+    }
+  };
+  return norm(a) === norm(b);
+}
+function readBinding(root, currentUrl) {
+  const path = join3(root, "loadcraft", "project.json");
+  if (!existsSync2(path)) return null;
+  resolveInside(root, join3("loadcraft", "project.json"));
+  let parsed2;
+  try {
+    parsed2 = JSON.parse(readFileSync(path, "utf8"));
+  } catch (cause) {
+    throw new ToolError("binding_invalid", {
+      cause
+    });
+  }
+  if (typeof parsed2 === "object" && parsed2 !== null && "schema" in parsed2 && typeof parsed2.schema === "number" && parsed2.schema !== BINDING_SCHEMA_VERSION) {
+    throw new ToolError("binding_schema_unsupported", {
+      params: { schema: String(parsed2.schema) }
+    });
+  }
+  const checked2 = bindingSchema.safeParse(parsed2);
+  if (!checked2.success) {
+    throw new ToolError("binding_invalid");
+  }
+  if (currentUrl !== void 0 && !sameInstance(checked2.data.url, currentUrl)) {
+    throw new ToolError("binding_other_instance");
+  }
+  return checked2.data;
+}
+function readProjectBinding(ctx) {
+  return readBinding(ctx.config.stateRoot, ctx.config.appUrl);
+}
+function writeBinding(root, input26) {
+  const checked2 = bindingSchema.safeParse({ schema: BINDING_SCHEMA_VERSION, ...input26 });
+  if (!checked2.success) {
+    throw new ToolError("binding_invalid");
+  }
+  const binding = checked2.data;
+  const dir = ensureStateDir(root);
+  if (existsSync2(join3(dir, "project.json"))) resolveInside(root, join3("loadcraft", "project.json"));
+  writeFileAtomic(join3(dir, "project.json"), `${JSON.stringify(binding, null, 2)}
+`);
+  return binding;
+}
+
+// src/tools/moduleState.ts
+function isRecord4(value2) {
+  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+}
+function fromState(ctx, path) {
+  let current = ctx.state.process();
+  for (const key2 of path.split(".")) {
+    if (!isRecord4(current)) return void 0;
+    current = current[key2];
+  }
+  return typeof current === "string" || typeof current === "number" || typeof current === "boolean" ? current : void 0;
+}
+function projectIdOf(ctx, given) {
+  const known = given ?? knownProjectId(ctx);
+  if (known !== void 0) return known;
+  throw new ToolError("no_project");
+}
+function knownProjectId(ctx) {
+  const bound = readProjectBinding(ctx);
+  if (bound !== null) return bound.project.id;
+  const kept2 = fromState(ctx, "ids.project_id");
+  return typeof kept2 === "string" ? kept2 : void 0;
+}
+function idOf(ctx, name2, given, path) {
+  if (given !== void 0) return given;
+  const kept2 = fromState(ctx, path);
+  if (typeof kept2 === "string") return kept2;
+  throw new ToolError("missing_argument", { params: { name: name2 } });
+}
+
 // src/ops/writeChain.ts
 function createWriteChain() {
   let tail = Promise.resolve();
@@ -36042,6 +36293,7 @@ var en = {
   "link.projectSettings": "Project settings",
   "link.flows": "Flows",
   "link.githubSync": "GitHub Sync",
+  "link.targetProbes": "Target probes",
   "operation.channelUnavailable": "The live channel is unavailable; checking the result every 5 s.",
   "operation.progressNote": "{message} {note}",
   "operation.running.state": "The operation is still running in LoadCraft: {operation}.",
@@ -36332,7 +36584,7 @@ var en = {
   "data.bindings.cleared": "cleared: {slots}",
   "data.bindings.unchanged": "the target already has these picks \xB7 nothing was sent",
   "error.probes_disabled.message": "The project does not allow LoadCraft to send requests to its target, so no accounts can be created.",
-  "error.probes_disabled.hint": "Ask the user to enable target probes in the project settings ({url}); this tool does not change that consent.",
+  "error.probes_disabled.hint": 'Ask the user to switch on "Allow requests to the target" in the Target Probes card of the project settings (the link below); this tool does not change that consent.',
   "error.slot_unknown.message": 'The scenario has no data slot "{slot}". Slots: {available}.',
   "error.slot_unknown.hint": "Call data_check_readiness with the scenario to see the slots, then pick one.",
   "error.slot_new_identities.message": 'The slot "{slot}" holds new identities for a sign-up (each used once), so no account is created for it beforehand.',
@@ -37522,6 +37774,7 @@ var pl = {
   "link.projectSettings": "Ustawienia projektu",
   "link.flows": "Flowy",
   "link.githubSync": "GitHub Sync",
+  "link.targetProbes": "Sondy celu",
   "operation.channelUnavailable": "Kana\u0142 na \u017Cywo jest niedost\u0119pny; sprawdzam wynik co 5 s.",
   "operation.progressNote": "{message} {note}",
   "operation.running.state": "Operacja wci\u0105\u017C trwa w LoadCraft: {operation}.",
@@ -37890,7 +38143,7 @@ var pl = {
   "data.bindings.cleared": "usuni\u0119te: {slots}",
   "data.bindings.unchanged": "cel ma ju\u017C te powi\u0105zania \xB7 nic nie zosta\u0142o wys\u0142ane",
   "error.probes_disabled.message": "Projekt nie pozwala LoadCraft wysy\u0142a\u0107 \u017C\u0105da\u0144 do swojego celu, wi\u0119c nie da si\u0119 za\u0142o\u017Cy\u0107 kont.",
-  "error.probes_disabled.hint": "Popro\u015B u\u017Cytkownika o w\u0142\u0105czenie sond celu w ustawieniach projektu ({url}); to narz\u0119dzie nie zmienia tej zgody.",
+  "error.probes_disabled.hint": "Popro\u015B u\u017Cytkownika o w\u0142\u0105czenie opcji \u201EAllow requests to the target\u201D w karcie Target Probes w ustawieniach projektu (link poni\u017Cej); to narz\u0119dzie nie zmienia tej zgody.",
   "error.slot_unknown.message": "Scenariusz nie ma slotu danych \u201E{slot}\u201D. Sloty: {available}.",
   "error.slot_unknown.hint": "Wywo\u0142aj data_check_readiness ze scenariuszem, aby zobaczy\u0107 sloty, i wybierz jeden.",
   "error.slot_new_identities.message": "Slot \u201E{slot}\u201D trzyma nowe to\u017Csamo\u015Bci do rejestracji (ka\u017Cda u\u017Cyta raz), wi\u0119c nie zak\u0142ada si\u0119 dla niego kont z g\xF3ry.",
@@ -44255,227 +44508,9 @@ function newProcess(key2, now) {
   });
 }
 
-// src/workspace/paths.ts
-import { realpathSync } from "node:fs";
-import { isAbsolute, relative, resolve as resolve2, sep } from "node:path";
-
-// src/workspace/fileRead.ts
-import { constants } from "node:fs";
-import { open as open2 } from "node:fs/promises";
-var KB = 1024;
-var OPEN_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK;
-function fileChanged(shown5) {
-  return new ToolError("file_changed", { params: { file: shown5 } });
-}
-function fileTooLarge(shown5, limit) {
-  return new ToolError("file_too_large", {
-    details: { limitBytes: limit.bytes },
-    params: { file: shown5, limit: limit.label }
-  });
-}
-function notAFile(shown5) {
-  return new ToolError("not_a_file", { params: { file: shown5 } });
-}
-function fileNotFound(shown5, cause) {
-  return new ToolError("file_not_found", {
-    params: { file: shown5 },
-    ...cause === void 0 ? {} : { cause }
-  });
-}
-async function openNoFollow(path, shown5) {
-  try {
-    return await open2(path, OPEN_FLAGS);
-  } catch (error2) {
-    if (error2.code === "ELOOP") throw fileChanged(shown5);
-    throw fileNotFound(shown5, error2);
-  }
-}
-async function checkHandle(handle2, shown5, expect) {
-  const info = await handle2.stat({ bigint: true });
-  if (!info.isFile()) throw notAFile(shown5);
-  if (expect.identity !== void 0 && (info.dev !== BigInt(expect.identity.dev) || info.ino !== BigInt(expect.identity.ino))) {
-    throw fileChanged(shown5);
-  }
-  if (info.size > BigInt(expect.limit.bytes)) throw fileTooLarge(shown5, expect.limit);
-  return Number(info.size);
-}
-async function openChecked(path, shown5, expect) {
-  const handle2 = await openNoFollow(path, shown5);
-  try {
-    return { handle: handle2, size: await checkHandle(handle2, shown5, expect) };
-  } catch (error2) {
-    await handle2.close();
-    throw error2;
-  }
-}
-async function readLimited(handle2, shown5, limit) {
-  const chunks = [];
-  let total = 0;
-  for (; ; ) {
-    const chunk = Buffer.allocUnsafe(Math.min(64 * KB, limit.bytes - total + 1));
-    const { bytesRead } = await handle2.read(chunk, 0, chunk.length, null);
-    if (bytesRead === 0) break;
-    total += bytesRead;
-    if (total > limit.bytes) throw fileTooLarge(shown5, limit);
-    chunks.push(chunk.subarray(0, bytesRead));
-  }
-  return Buffer.concat(chunks, total);
-}
-function decodeUtf8(bytes3, shown5) {
-  try {
-    return new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes3);
-  } catch {
-    throw new ToolError("file_encoding_invalid", { params: { file: shown5 } });
-  }
-}
-
-// src/workspace/paths.ts
-function isInside(realRoot, candidate) {
-  const rel = relative(realRoot, candidate);
-  return rel === "" || rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
-}
-function displayPath(realRoot, absolute) {
-  const rel = relative(realRoot, absolute);
-  return rel === "" ? "." : rel.split(sep).join("/");
-}
-function outsideWorkspace() {
-  return new ToolError("path_outside_workspace");
-}
-function resolveInside(root, input26) {
-  let realRoot;
-  try {
-    realRoot = realpathSync(root);
-  } catch {
-    throw new ToolError("workspace_not_found");
-  }
-  if (input26.includes("\0")) {
-    throw new ToolError("file_not_found", {
-      params: { file: input26.replaceAll("\0", "") }
-    });
-  }
-  const lexical = resolve2(realRoot, input26);
-  let real2;
-  try {
-    real2 = realpathSync(lexical);
-  } catch (error2) {
-    if (!isInside(realRoot, lexical)) throw outsideWorkspace();
-    if (error2.code === "ENOENT") {
-      throw fileNotFound(displayPath(realRoot, lexical));
-    }
-    throw fileNotFound(displayPath(realRoot, lexical), error2);
-  }
-  if (!isInside(realRoot, real2)) throw outsideWorkspace();
-  return real2;
-}
-function relativeToWorkspace(root, absolute) {
-  return displayPath(realpathSync(root), absolute);
-}
-
 // src/workspace/processKey.ts
 import { existsSync as existsSync3, readFileSync as readFileSync2 } from "node:fs";
 import { join as join4 } from "node:path";
-
-// src/workspace/binding.ts
-import { existsSync as existsSync2, readFileSync, unlinkSync } from "node:fs";
-import { join as join3 } from "node:path";
-
-// src/workspace/stateFile.ts
-import { randomBytes as randomBytes2 } from "node:crypto";
-import {
-  closeSync,
-  existsSync,
-  fsyncSync,
-  mkdirSync,
-  openSync,
-  renameSync,
-  rmSync,
-  writeSync
-} from "node:fs";
-import { dirname, join as join2 } from "node:path";
-function ensureStateDir(root, ...sub) {
-  const base3 = join2(root, "loadcraft");
-  if (existsSync(base3)) resolveInside(root, "loadcraft");
-  const dir = join2(base3, ...sub);
-  mkdirSync(dir, { recursive: true });
-  resolveInside(root, join2("loadcraft", ...sub));
-  return dir;
-}
-function writeFileAtomic(path, content2) {
-  const temp = join2(dirname(path), `.${randomBytes2(8).toString("hex")}.tmp`);
-  try {
-    const fd = openSync(temp, "wx", 384);
-    try {
-      writeSync(fd, content2);
-      fsyncSync(fd);
-    } finally {
-      closeSync(fd);
-    }
-    renameSync(temp, path);
-  } catch (error2) {
-    rmSync(temp, { force: true });
-    throw error2;
-  }
-}
-
-// src/workspace/binding.ts
-var BINDING_SCHEMA_VERSION = 1;
-var bindingSchema = object({
-  schema: literal(BINDING_SCHEMA_VERSION),
-  url: string2().min(1),
-  project: object({ id: string2().min(1), name: string2() })
-});
-function sameInstance(a, b) {
-  const norm = (value2) => {
-    try {
-      const u = new URL(value2);
-      return `${u.origin}${u.pathname.replace(/\/+$/, "")}`;
-    } catch {
-      return value2.trim().replace(/\/+$/, "");
-    }
-  };
-  return norm(a) === norm(b);
-}
-function readBinding(root, currentUrl) {
-  const path = join3(root, "loadcraft", "project.json");
-  if (!existsSync2(path)) return null;
-  resolveInside(root, join3("loadcraft", "project.json"));
-  let parsed2;
-  try {
-    parsed2 = JSON.parse(readFileSync(path, "utf8"));
-  } catch (cause) {
-    throw new ToolError("binding_invalid", {
-      cause
-    });
-  }
-  if (typeof parsed2 === "object" && parsed2 !== null && "schema" in parsed2 && typeof parsed2.schema === "number" && parsed2.schema !== BINDING_SCHEMA_VERSION) {
-    throw new ToolError("binding_schema_unsupported", {
-      params: { schema: String(parsed2.schema) }
-    });
-  }
-  const checked2 = bindingSchema.safeParse(parsed2);
-  if (!checked2.success) {
-    throw new ToolError("binding_invalid");
-  }
-  if (currentUrl !== void 0 && !sameInstance(checked2.data.url, currentUrl)) {
-    throw new ToolError("binding_other_instance");
-  }
-  return checked2.data;
-}
-function readProjectBinding(ctx) {
-  return readBinding(ctx.config.stateRoot, ctx.config.appUrl);
-}
-function writeBinding(root, input26) {
-  const checked2 = bindingSchema.safeParse({ schema: BINDING_SCHEMA_VERSION, ...input26 });
-  if (!checked2.success) {
-    throw new ToolError("binding_invalid");
-  }
-  const binding = checked2.data;
-  const dir = ensureStateDir(root);
-  if (existsSync2(join3(dir, "project.json"))) resolveInside(root, join3("loadcraft", "project.json"));
-  writeFileAtomic(join3(dir, "project.json"), `${JSON.stringify(binding, null, 2)}
-`);
-  return binding;
-}
 
 // src/workspace/rebind.ts
 var union2 = (first, second) => [
@@ -45671,7 +45706,7 @@ function isToolName(name2) {
   return Object.hasOwn(LOG_META, name2);
 }
 var WAY_OF_CALL = {};
-function isRecord4(value2) {
+function isRecord5(value2) {
   return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 }
 function logToolOf(tool, args, data) {
@@ -45679,12 +45714,12 @@ function logToolOf(tool, args, data) {
     if (CURRENT_KIND[tool] === "helper") return void 0;
     const ways = CURRENT_TO_TOOLS[tool];
     const chosen = WAY_OF_CALL[tool]?.(
-      isRecord4(args) ? args : {},
-      isRecord4(data) ? data : void 0
+      isRecord5(args) ? args : {},
+      isRecord5(data) ? data : void 0
     );
     return chosen !== void 0 && ways.includes(chosen) ? chosen : CURRENT_TO_TOOLS[tool][0];
   }
-  if (tool === "run_start" && isRecord4(data) && data.needsConfirmation === true) return PLANNING;
+  if (tool === "run_start" && isRecord5(data) && data.needsConfirmation === true) return PLANNING;
   return isToolName(tool) ? tool : void 0;
 }
 var AWAITING_DECISION = "awaiting the user's decision";
@@ -45714,10 +45749,10 @@ function templateValues(...sources) {
       if (value2 !== void 0 && !values.has(key2)) values.set(key2, value2);
     }
   };
-  const records = sources.filter(isRecord4);
+  const records = sources.filter(isRecord5);
   for (const record5 of records) take(record5);
   for (const record5 of records) {
-    for (const inner of Object.values(record5)) if (isRecord4(inner)) take(inner);
+    for (const inner of Object.values(record5)) if (isRecord5(inner)) take(inner);
   }
   return values;
 }
@@ -45773,11 +45808,11 @@ var KIND_IN_HOW = /\bkind=([a-z_]+)/;
 var idsOf = (items) => items.filter((item) => typeof item === "string" && item !== "");
 function undoArgsOf(way, end) {
   if (end.kind !== "done" && end.kind !== "running") return void 0;
-  const data = isRecord4(end.data) ? end.data : {};
+  const data = isRecord5(end.data) ? end.data : {};
   switch (way.tool) {
     case "project_delete": {
       const kind2 = KIND_IN_HOW.exec(way.how)?.[1];
-      const [id] = idsOf([isRecord4(data.project) ? data.project.id : void 0]);
+      const [id] = idsOf([isRecord5(data.project) ? data.project.id : void 0]);
       return kind2 === "project" && id !== void 0 ? { kind: kind2, ids: [id] } : void 0;
     }
     case "flows_delete": {
@@ -45785,7 +45820,7 @@ function undoArgsOf(way, end) {
         (list8) => Array.isArray(list8) ? list8 : []
       );
       const ids = idsOf(
-        outlines.map((outline) => isRecord4(outline) ? outline.flowId : void 0)
+        outlines.map((outline) => isRecord5(outline) ? outline.flowId : void 0)
       );
       return ids.length > 0 ? { kind: "flow", ids } : void 0;
     }
@@ -45827,10 +45862,10 @@ function undoOf(meta2, end, given) {
   return void 0;
 }
 function originOf(args, declared) {
-  return declared && isRecord4(args) && args["from_panel"] === true ? "panel" : "model";
+  return declared && isRecord5(args) && args["from_panel"] === true ? "panel" : "model";
 }
 function declaresFromPanel(input26) {
-  return isRecord4(input26) && isRecord4(input26["shape"]) && "from_panel" in input26["shape"];
+  return isRecord5(input26) && isRecord5(input26["shape"]) && "from_panel" in input26["shape"];
 }
 function buildLogEntry(call) {
   const { end, secrets } = call;
@@ -45906,13 +45941,13 @@ var CREDENTIAL_PARAM = new RegExp(
   "gi"
 );
 var DIGITS = /^\d+$/;
-var isRecord5 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isRecord6 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function redactKeys(value2, seen = /* @__PURE__ */ new WeakSet()) {
   if (typeof value2 !== "object" || value2 === null) return value2;
   if (seen.has(value2)) return "[circular]";
   seen.add(value2);
   if (Array.isArray(value2)) return value2.map((item) => redactKeys(item, seen));
-  if (!isRecord5(value2)) return value2;
+  if (!isRecord6(value2)) return value2;
   if (typeof value2.name === "string" && "value" in value2 && masks(value2.name, value2.value)) {
     return Object.fromEntries(
       Object.entries(value2).map(([key2, item]) => [
@@ -46050,7 +46085,7 @@ function csvRows(text13, separator) {
   if (cell !== "" || row3.length > 0) rows.push([...row3, cell]);
   return rows;
 }
-var isRecord6 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+var isRecord7 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 var SEPARATORS = { csv: ",", tsv: "	", ssv: ";" };
 var MAX_DEPTH2 = 6;
 function secretColumns(semantics) {
@@ -46062,7 +46097,7 @@ var cellText = (value2) => typeof value2 === "string" ? value2.trim() : typeof v
 function cellsOfRows(rows, columns2, out) {
   if (!Array.isArray(rows)) return;
   for (const row3 of rows) {
-    if (!isRecord6(row3)) continue;
+    if (!isRecord7(row3)) continue;
     for (const column of columns2) {
       const text13 = cellText(row3[column]);
       if (text13 !== void 0 && text13 !== "") out.push(text13);
@@ -46098,14 +46133,14 @@ function walk2(value2, depth, listed2, out) {
     for (const item of value2) walk2(item, depth + 1, true, out);
     return;
   }
-  if (!isRecord6(value2)) return;
-  if (isRecord6(value2.column_semantics)) {
+  if (!isRecord7(value2)) return;
+  if (isRecord7(value2.column_semantics)) {
     const columns2 = secretColumns(value2.column_semantics);
     if (columns2.size > 0) {
       const cells = [];
       cellsOfContent(value2, columns2, cells);
       const audit = value2.audit_metadata;
-      if (isRecord6(audit)) cellsOfRows(audit.sample_rows_preview, columns2, cells);
+      if (isRecord7(audit)) cellsOfRows(audit.sample_rows_preview, columns2, cells);
       out.push(...listed2 ? [...new Set(cells)].slice(0, MAX_CELLS_PER_LISTED_DATASET) : cells);
     }
   }
@@ -47047,11 +47082,20 @@ function logBackendText(log, error2) {
     current = current.cause;
   }
 }
-function toolFailure(scope, raw) {
+function refusalLinks(error2, args, ctx) {
+  if (error2.code !== "probes_disabled") return [];
+  const named3 = error2.params?.["projectId"];
+  const given = typeof args === "object" && args !== null && "project_id" in args ? args.project_id : void 0;
+  const projectId = typeof named3 === "string" ? named3 : typeof given === "string" ? given : knownProjectId(ctx);
+  return projectId === void 0 ? [] : [ctx.services.links.targetProbes(projectId)];
+}
+function toolFailure(scope, raw, links = [], t) {
   const error2 = scope.scrubDeep(raw);
   const head = `${codePrefix(error2.code)}${error2.message}`;
-  return failure2(scope.scrub(error2.hint === void 0 ? head : `${head}
-\u2192 ${error2.hint}`));
+  const text13 = error2.hint === void 0 ? head : `${head}
+\u2192 ${error2.hint}`;
+  const lines2 = links.map((link) => `\u2197 ${t?.(link.labelKey) ?? link.labelKey}: ${link.url}`);
+  return failure2(scope.scrub([text13, ...lines2].join("\n")));
 }
 function scrubbedProgress(inner, scope, live) {
   return {
@@ -47171,7 +47215,9 @@ async function handleCall(tool, rawArgs, mcpCtx, deps) {
       logBackendText(log, error2);
       return toolFailure(
         scope,
-        toToolError(scope.scrubDeep(error2), ctx.t, { withhold: scope.incomplete })
+        toToolError(scope.scrubDeep(error2), ctx.t, { withhold: scope.incomplete }),
+        refusalLinks(error2, args, ctx),
+        ctx.t
       );
     }
     const event = randomUUID().slice(0, 8);
@@ -50039,36 +50085,6 @@ async function discardCard(ctx, scope, projectId, token) {
 }
 function sameFrozen(a, b) {
   return canonical(a) === canonical(b);
-}
-
-// src/tools/moduleState.ts
-function isRecord7(value2) {
-  return typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
-}
-function fromState(ctx, path) {
-  let current = ctx.state.process();
-  for (const key2 of path.split(".")) {
-    if (!isRecord7(current)) return void 0;
-    current = current[key2];
-  }
-  return typeof current === "string" || typeof current === "number" || typeof current === "boolean" ? current : void 0;
-}
-function projectIdOf(ctx, given) {
-  const known = given ?? knownProjectId(ctx);
-  if (known !== void 0) return known;
-  throw new ToolError("no_project");
-}
-function knownProjectId(ctx) {
-  const bound = readProjectBinding(ctx);
-  if (bound !== null) return bound.project.id;
-  const kept2 = fromState(ctx, "ids.project_id");
-  return typeof kept2 === "string" ? kept2 : void 0;
-}
-function idOf(ctx, name2, given, path) {
-  if (given !== void 0) return given;
-  const kept2 = fromState(ctx, path);
-  if (typeof kept2 === "string") return kept2;
-  throw new ToolError("missing_argument", { params: { name: name2 } });
 }
 
 // src/tools/kit/consent.ts
@@ -68646,7 +68662,7 @@ async function prepareSeries(ctx, args) {
   }
   if (!await getProbeConsent(ctx, args.projectId)) {
     throw new ToolError("probes_disabled", {
-      params: { url: ctx.services.links.projectProfile(args.projectId).url }
+      params: { projectId: args.projectId }
     });
   }
   const environments = await listEnvironmentRecords(ctx, projectId);
