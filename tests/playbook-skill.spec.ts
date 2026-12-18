@@ -2000,11 +2000,7 @@ describe("ErrorsAndResumeTestCase", () => {
   it("failed jobs do not promise the text of the failure", () => {
     // The text of a failed job is never shown to the model: each row ties the condition (the
     // failure of the job) to the action (do not guess the text; it is in the plugin log).
-    for (const code of [
-      "setup_analysis_failed",
-      "describe_run_failed",
-      "record_run_failed",
-    ]) {
+    for (const code of ["describe_run_failed", "record_run_failed"]) {
       const row = rowStartingWith(`| \`${code}\``);
       expect(row).toMatch(
         /text of the failure is not shown to you[^.]*plugin log[^.]*do not guess/i,
@@ -2013,6 +2009,22 @@ describe("ErrorsAndResumeTestCase", () => {
         /(named in the text|what the text names|named cause)/i,
       );
     }
+  });
+
+  it("a failed setup analysis shows only LoadCraft's own LLM provider sentence and follows its hint", () => {
+    // The text of the failure stays withheld, except LoadCraft's fixed sentence for a failure of its
+    // LLM provider: an outage is retried later, a provider setting goes to whoever runs LoadCraft;
+    // only any other failure sends the user to the documentation.
+    const row = rowStartingWith("| `setup_analysis_failed`");
+    expect(row).toMatch(
+      /text of the failure is not shown to you[^.]*plugin log[^.]*do not guess/i,
+    );
+    expect(row).toMatch(/LLM provider[^.]*shown/i);
+    expect(row).toMatch(/temporary[^.]*`project_analyze_setup` again[^.]*later[^.]*do not change the documentation/i);
+    expect(row).toMatch(/LLM provider settings[^.]*whoever runs LoadCraft/i);
+    expect(row).toMatch(
+      /Otherwise[^.]*not shown to you[^.]*do not guess it\. Check the documentation with the user, then call `project_analyze_setup` again/,
+    );
   });
 
   it("a running analysis handed to apply is waited for and not analysed again", () => {

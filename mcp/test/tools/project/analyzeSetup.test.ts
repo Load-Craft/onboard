@@ -431,6 +431,69 @@ describe('project_analyze_setup: the analysis and its proposals', () => {
     expect(projectChecks(r)['setup_analyzed']?.ok).not.toBe(true);
   });
 
+  // The run's `error` is LoadCraft's `user_failure_message`: a provider failure is one fixed row of
+  // its table (`PROVIDER_FAILURE_MESSAGES`), any other failure the exception's own text.
+  const OUTAGE =
+    'The LLM provider stayed unavailable (rate limit, outage or timeout) after its own retries. ' +
+    'Wait a few minutes, then try again.';
+
+  it.each([
+    ['en', /temporary failure on LoadCraft's side.*project_analyze_setup again in a few minutes/u],
+    ['pl', /chwilowa awaria po stronie LoadCraft.*project_analyze_setup ponownie za kilka minut/u],
+  ] as const)(
+    'shows a provider outage as LoadCraft words it and says to try again later (%s)',
+    async (locale, hint) => {
+      const r = await rig('empty', { locale });
+      planSetup(r.fake, { failure: { phase: 'analysis_failed', error: OUTAGE } });
+      await bind(r);
+      const result = await settle(r, r.call('project_analyze_setup', DOCS));
+      expect(result.isError).toBe(true);
+      const text = flat(result.text);
+      expect(text).toMatch(/^\[setup_analysis_failed\] /u);
+      expect(text).toContain(OUTAGE);
+      expect(text).toMatch(hint);
+      expect(text).not.toMatch(/fix the documentation|popraw dokumentację/u);
+    },
+  );
+
+  it('shows a read timeout with its numbers and says to try again later', async () => {
+    const r = await rig('empty');
+    const timeout =
+      'The LLM model did not finish its answer: the provider sent nothing for 120 s, after 3 attempts. ' +
+      'Try again; if it stops the same way again, make the request smaller (fewer operations, a smaller selection).';
+    planSetup(r.fake, { failure: { phase: 'analysis_failed', error: timeout } });
+    await bind(r);
+    const text = flat((await settle(r, r.call('project_analyze_setup', DOCS))).text);
+    expect(text).toContain(timeout);
+    expect(text).toMatch(/temporary failure on LoadCraft's side/u);
+  });
+
+  it('sends a provider configuration failure to whoever runs LoadCraft, not to the documentation', async () => {
+    const r = await rig('empty');
+    const refused =
+      'The LLM provider does not accept the configuration: the API key is refused, a permission is ' +
+      'missing, the model is unknown, or the account or the endpoint does not work. Fix the LLM ' +
+      'provider settings (API key, model, account, endpoint), then try again.';
+    planSetup(r.fake, { failure: { phase: 'analysis_failed', error: refused } });
+    await bind(r);
+    const text = flat((await settle(r, r.call('project_analyze_setup', DOCS))).text);
+    expect(text).toContain(refused);
+    expect(text).toMatch(/LLM provider settings of LoadCraft/u);
+    expect(text).not.toMatch(/fix the documentation/u);
+  });
+
+  it('withholds a text that only begins with a provider row, and keeps the documentation hint', async () => {
+    const r = await rig('empty');
+    planSetup(r.fake, {
+      failure: { phase: 'analysis_failed', error: `${OUTAGE} token=order-example-secret` },
+    });
+    await bind(r);
+    const text = flat((await settle(r, r.call('project_analyze_setup', DOCS))).text);
+    expect(text).not.toContain('order-example-secret');
+    expect(text).not.toContain('stayed unavailable');
+    expect(text).toMatch(/fix the documentation/u);
+  });
+
   it('starts the analysis once more when the backend forgot the run (404), and only once', async () => {
     const r = await rig('empty');
     await bind(r);

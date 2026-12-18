@@ -1346,8 +1346,13 @@ export const en = {
   'initProject.auth.none': 'no login',
   'error.setup_analysis_failed.message':
     'LoadCraft could not finish the project analysis ({phase}): {message}',
-  'error.setup_analysis_failed.hint':
+  'error.setup_analysis_failed.hint': '{advice}',
+  'error.setup_analysis_failed.advice.input':
     'Remove the cause (fix the documentation or the description) and run project_analyze_setup again; it repeats the analysis, and project_apply_setup finishes the setup.',
+  'error.setup_analysis_failed.advice.later':
+    "This is a temporary failure on LoadCraft's side (its LLM provider), the documents are not the cause: run project_analyze_setup again in a few minutes; it repeats the analysis, and project_apply_setup finishes the setup.",
+  'error.setup_analysis_failed.advice.operator':
+    'The cause is the LLM provider settings of LoadCraft, not the documents: whoever runs LoadCraft fixes them as the message says, then run project_analyze_setup again.',
   'initProject.connection.ok': 'connection ok: {names}',
   'initProject.connection.both': '(API and frontend)',
   'initProject.connection.apiOnly': '(API)',
