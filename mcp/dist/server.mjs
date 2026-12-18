@@ -26125,15 +26125,15 @@ function pad(text13, width, align) {
 function columns(rows, options3 = {}) {
   const gap = " ".repeat(options3.gap ?? 2);
   const widths = [];
-  for (const row3 of rows) {
-    row3.forEach((cell, i) => {
+  for (const row4 of rows) {
+    row4.forEach((cell, i) => {
       widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
     });
   }
   return rows.map(
-    (row3) => row3.map((cell, i) => {
+    (row4) => row4.map((cell, i) => {
       const align = options3.align?.[i] ?? "left";
-      if (align === "left" && i === row3.length - 1) return cell;
+      if (align === "left" && i === row4.length - 1) return cell;
       return pad(cell, widths[i] ?? 0, align);
     }).join(gap).trimEnd()
   );
@@ -26145,23 +26145,23 @@ function hangingRows(rows, options3 = {}) {
   const width = options3.width ?? VIEW_WIDTH;
   const minDetail = options3.minDetail ?? MIN_DETAIL_WIDTH;
   const widths = [];
-  for (const row3 of rows) {
-    row3.cells.forEach((cell, i) => {
+  for (const row4 of rows) {
+    row4.cells.forEach((cell, i) => {
       widths[i] = Math.max(widths[i] ?? 0, visibleWidth(cell));
     });
   }
   const prefix = widths.reduce((sum, w) => sum + w + gap, 0);
   const spacer = " ".repeat(gap);
   if (width - prefix >= minDetail) {
-    return rows.flatMap((row3) => {
-      const [first = "", ...rest2] = wrap(row3.detail, width - prefix);
-      const head = row3.cells.map((cell, i) => pad(cell, widths[i] ?? 0, "left")).join(spacer);
+    return rows.flatMap((row4) => {
+      const [first = "", ...rest2] = wrap(row4.detail, width - prefix);
+      const head = row4.cells.map((cell, i) => pad(cell, widths[i] ?? 0, "left")).join(spacer);
       return [(head + spacer + first).trimEnd(), ...rest2.map((line2) => " ".repeat(prefix) + line2)];
     });
   }
-  return rows.flatMap((row3) => [
-    ...wrap(row3.cells.join(spacer).trimEnd(), width),
-    ...row3.detail === "" ? [] : wrap(row3.detail, width - BLOCK_INDENT).map((line2) => " ".repeat(BLOCK_INDENT) + line2)
+  return rows.flatMap((row4) => [
+    ...wrap(row4.cells.join(spacer).trimEnd(), width),
+    ...row4.detail === "" ? [] : wrap(row4.detail, width - BLOCK_INDENT).map((line2) => " ".repeat(BLOCK_INDENT) + line2)
   ]);
 }
 function hardBreak(word, width) {
@@ -34989,9 +34989,9 @@ function createLiveProgress(state, clock2, tool, options3 = {}) {
 }
 var ENDED_RECENT_MS = 6e4;
 function listEnded(state, now) {
-  return state.finishedOperations().filter((row3) => now - Date.parse(row3.updated_at) <= ENDED_RECENT_MS).sort((a, b) => a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0).slice(0, MAX_ROWS).map((row3) => ({
-    handle: row3.handle,
-    status: row3.status === "done" ? "done" : row3.status === "cancelled" ? "cancelled" : "failed"
+  return state.finishedOperations().filter((row4) => now - Date.parse(row4.updated_at) <= ENDED_RECENT_MS).sort((a, b) => a.updated_at < b.updated_at ? 1 : a.updated_at > b.updated_at ? -1 : 0).slice(0, MAX_ROWS).map((row4) => ({
+    handle: row4.handle,
+    status: row4.status === "done" ? "done" : row4.status === "cancelled" ? "cancelled" : "failed"
   }));
 }
 function counterOf(counter) {
@@ -35003,22 +35003,22 @@ function listLive(state, now) {
   const followed = /* @__PURE__ */ new Set();
   const running2 = state.runningOperations();
   const rowOf15 = new Map(running2.map((operation) => [operation.handle, operation]));
-  for (const row3 of state.progressRows()) {
-    for (const handle2 of row3.ended ?? []) followed.add(handle2);
-    if (now - row3.updatedAt > OPEN_STALE_MS) continue;
-    if (row3.handle !== void 0) followed.add(row3.handle);
-    const counter = counterOf(row3.counter);
-    const operation = row3.handle === void 0 ? void 0 : rowOf15.get(row3.handle);
+  for (const row4 of state.progressRows()) {
+    for (const handle2 of row4.ended ?? []) followed.add(handle2);
+    if (now - row4.updatedAt > OPEN_STALE_MS) continue;
+    if (row4.handle !== void 0) followed.add(row4.handle);
+    const counter = counterOf(row4.counter);
+    const operation = row4.handle === void 0 ? void 0 : rowOf15.get(row4.handle);
     rows.push({
-      key: row3.key,
-      call: row3.key,
-      tool: row3.tool,
-      ...row3.handle === void 0 ? {} : { handle: row3.handle, kind: row3.handle.split(":")[0] },
-      stage: row3.stage,
-      ...row3.percent === void 0 ? {} : { percent: row3.percent },
+      key: row4.key,
+      call: row4.key,
+      tool: row4.tool,
+      ...row4.handle === void 0 ? {} : { handle: row4.handle, kind: row4.handle.split(":")[0] },
+      stage: row4.stage,
+      ...row4.percent === void 0 ? {} : { percent: row4.percent },
       ...counter ?? {},
-      startedAt: new Date(row3.startedAt).toISOString(),
-      updatedAt: new Date(row3.updatedAt).toISOString(),
+      startedAt: new Date(row4.startedAt).toISOString(),
+      updatedAt: new Date(row4.updatedAt).toISOString(),
       open: true,
       status: operation?.status === "waiting_user" ? "waiting_user" : "running",
       ...operation?.label === void 0 ? {} : { label: operation.label }
@@ -37184,7 +37184,10 @@ var en = {
   "initProject.auth.saml": "SAML",
   "initProject.auth.none": "no login",
   "error.setup_analysis_failed.message": "LoadCraft could not finish the project analysis ({phase}): {message}",
-  "error.setup_analysis_failed.hint": "Remove the cause (fix the documentation or the description) and run project_analyze_setup again; it repeats the analysis, and project_apply_setup finishes the setup.",
+  "error.setup_analysis_failed.hint": "{advice}",
+  "error.setup_analysis_failed.advice.input": "Remove the cause (fix the documentation or the description) and run project_analyze_setup again; it repeats the analysis, and project_apply_setup finishes the setup.",
+  "error.setup_analysis_failed.advice.later": "This is a temporary failure on LoadCraft's side (its LLM provider), the documents are not the cause: run project_analyze_setup again in a few minutes; it repeats the analysis, and project_apply_setup finishes the setup.",
+  "error.setup_analysis_failed.advice.operator": "The cause is the LLM provider settings of LoadCraft, not the documents: whoever runs LoadCraft fixes them as the message says, then run project_analyze_setup again.",
   "initProject.connection.ok": "connection ok: {names}",
   "initProject.connection.both": "(API and frontend)",
   "initProject.connection.apiOnly": "(API)",
@@ -38789,7 +38792,10 @@ var pl = {
   "initProject.auth.saml": "SAML",
   "initProject.auth.none": "bez logowania",
   "error.setup_analysis_failed.message": "LoadCraft nie doko\u0144czy\u0142 analizy projektu ({phase}): {message}",
-  "error.setup_analysis_failed.hint": "Usu\u0144 przyczyn\u0119 (popraw dokumentacj\u0119 albo opis) i uruchom project_analyze_setup ponownie; powt\xF3rzy analiz\u0119, a project_apply_setup doko\u0144czy konfiguracj\u0119.",
+  "error.setup_analysis_failed.hint": "{advice}",
+  "error.setup_analysis_failed.advice.input": "Usu\u0144 przyczyn\u0119 (popraw dokumentacj\u0119 albo opis) i uruchom project_analyze_setup ponownie; powt\xF3rzy analiz\u0119, a project_apply_setup doko\u0144czy konfiguracj\u0119.",
+  "error.setup_analysis_failed.advice.later": "To chwilowa awaria po stronie LoadCraft (jego dostawcy LLM), dokumenty nie s\u0105 przyczyn\u0105: uruchom project_analyze_setup ponownie za kilka minut; powt\xF3rzy analiz\u0119, a project_apply_setup doko\u0144czy konfiguracj\u0119.",
+  "error.setup_analysis_failed.advice.operator": "Przyczyn\u0105 s\u0105 ustawienia dostawcy LLM w LoadCraft, nie dokumenty: poprawia je osoba, kt\xF3ra utrzymuje LoadCraft (komunikat m\xF3wi, co zmieni\u0107), potem uruchom project_analyze_setup ponownie.",
   "initProject.connection.ok": "po\u0142\u0105czenie ok: {names}",
   "initProject.connection.both": "(API i frontend)",
   "initProject.connection.apiOnly": "(API)",
@@ -44483,18 +44489,18 @@ function operationRow(handle2, entry, tool) {
     ...saved8 === void 0 ? {} : { payload: saved8 }
   };
 }
-function entryOfRow(row3) {
-  const at = row3.handle.indexOf(":");
-  const kind2 = row3.handle.slice(0, at);
-  const started3 = Date.parse(row3.started_at);
+function entryOfRow(row4) {
+  const at = row4.handle.indexOf(":");
+  const kind2 = row4.handle.slice(0, at);
+  const started3 = Date.parse(row4.started_at);
   if (at < 0 || !isKnownKind(kind2) || Number.isNaN(started3)) return void 0;
   return {
-    savedAt: Date.parse(row3.updated_at),
+    savedAt: Date.parse(row4.updated_at),
     value: {
       kind: kind2,
-      id: row3.handle.slice(at + 1),
+      id: row4.handle.slice(at + 1),
       startedAt: started3,
-      ...row3.payload === void 0 ? {} : { saved: row3.payload }
+      ...row4.payload === void 0 ? {} : { saved: row4.payload }
     }
   };
 }
@@ -44637,8 +44643,8 @@ function valueAt(root, path) {
 }
 function triggersOf(tool, before, after) {
   const found = /* @__PURE__ */ new Set([tool]);
-  for (const row3 of STATE_INVALIDATIONS) {
-    for (const trigger of row3.triggers) {
+  for (const row4 of STATE_INVALIDATIONS) {
+    for (const trigger of row4.triggers) {
       if (!trigger.startsWith("choices.")) continue;
       const path = trigger.split(".").slice(1);
       const next = valueAt(after, path);
@@ -44650,10 +44656,10 @@ function triggersOf(tool, before, after) {
 }
 function invalidatedBy(triggers) {
   const out = /* @__PURE__ */ new Map();
-  for (const row3 of STATE_INVALIDATIONS) {
-    const trigger = triggers.find((t) => row3.triggers.includes(t));
+  for (const row4 of STATE_INVALIDATIONS) {
+    const trigger = triggers.find((t) => row4.triggers.includes(t));
     if (trigger === void 0) continue;
-    for (const path of row3.invalidates) {
+    for (const path of row4.invalidates) {
       const [module, check] = path.split(".");
       if (module === void 0 || check === void 0 || out.has(path)) continue;
       out.set(path, { module, check, trigger });
@@ -45352,7 +45358,7 @@ function storedEntry(field3, savedAt, value2) {
     } : value2
   };
 }
-function withRow(state, owner, handle2, row3, now) {
+function withRow(state, owner, handle2, row4, now) {
   const process3 = { ...state.process };
   let found = false;
   for (const [key2, p2] of Object.entries(process3)) {
@@ -45360,15 +45366,15 @@ function withRow(state, owner, handle2, row3, now) {
     if (at < 0) continue;
     found = true;
     const operations2 = [...p2.operations];
-    if (row3 === void 0) operations2.splice(at, 1);
+    if (row4 === void 0) operations2.splice(at, 1);
     else {
-      const kept2 = { ...p2.operations[at], updated_at: row3.updated_at };
+      const kept2 = { ...p2.operations[at], updated_at: row4.updated_at };
       delete kept2.payload;
-      operations2[at] = row3.payload === void 0 ? kept2 : { ...kept2, payload: row3.payload };
+      operations2[at] = row4.payload === void 0 ? kept2 : { ...kept2, payload: row4.payload };
     }
     process3[key2] = { ...p2, operations: operations2 };
   }
-  if (found || row3 === void 0) return { ...state, process: process3 };
+  if (found || row4 === void 0) return { ...state, process: process3 };
   const p = process3[owner] ?? newProcess(owner, now);
   const operations = withRoom(p.operations, Date.parse(now));
   if (operations === void 0) {
@@ -45376,7 +45382,7 @@ function withRow(state, owner, handle2, row3, now) {
       message: "The list of operations is full of running operations; this one cannot be recorded."
     });
   }
-  process3[owner] = { ...p, operations: [...operations, row3] };
+  process3[owner] = { ...p, operations: [...operations, row4] };
   return { ...state, process: process3 };
 }
 function withRoom(rows, nowMs) {
@@ -45408,8 +45414,8 @@ function digestOf(state) {
         // counters of a write of the process: they move with the progress of a row as with any change
         rev: void 0,
         updated_at: void 0,
-        operations: p.operations.map((row3) => ({
-          ...row3,
+        operations: p.operations.map((row4) => ({
+          ...row4,
           progress: void 0,
           updated_at: void 0
         }))
@@ -45515,9 +45521,9 @@ function createStateCache(root, options3) {
     load();
     await (how?.quick === true ? quickStore : store).writeState(change3);
   };
-  const operationEntries = () => Object.values(load().process).flatMap((p) => p.operations).filter((row3) => !OP_ENDED.has(row3.status) && !ends.has(row3.handle)).flatMap((row3) => {
-    const entry = entryOfRow(row3);
-    return entry === void 0 ? [] : [[row3.handle, entry]];
+  const operationEntries = () => Object.values(load().process).flatMap((p) => p.operations).filter((row4) => !OP_ENDED.has(row4.status) && !ends.has(row4.handle)).flatMap((row4) => {
+    const entry = entryOfRow(row4);
+    return entry === void 0 ? [] : [[row4.handle, entry]];
   });
   const stored = (section2) => {
     const state = load();
@@ -45552,14 +45558,14 @@ function createStateCache(root, options3) {
       }
       const savedAt = clock2.now();
       if (section2 === "operations") {
-        const row3 = isHandleKey(key2) ? operationRow(key2, { savedAt, value: value2 }, options3.tool) : void 0;
-        if (row3 === void 0) {
+        const row4 = isHandleKey(key2) ? operationRow(key2, { savedAt, value: value2 }, options3.tool) : void 0;
+        if (row4 === void 0) {
           throw new ToolError("internal_error", {
             message: `The operations section takes the entry of an operation under its handle, not "${key2}".`
           });
         }
         ends.delete(key2);
-        await write((state, now) => withRow(state, owner(), key2, row3, now), how);
+        await write((state, now) => withRow(state, owner(), key2, row4, now), how);
         return;
       }
       const { field: field3, key: at } = place(section2, key2);
@@ -45626,10 +45632,10 @@ function createStateCache(root, options3) {
           next = { ...next, [field3]: kept2 };
         }
         for (const p of Object.values(next.process)) {
-          for (const row3 of p.operations) {
-            if (OP_ENDED.has(row3.status) || Date.parse(row3.updated_at) >= limit) continue;
+          for (const row4 of p.operations) {
+            if (OP_ENDED.has(row4.status) || Date.parse(row4.updated_at) >= limit) continue;
             removed += 1;
-            next = withRow(next, owner(), row3.handle, void 0, now);
+            next = withRow(next, owner(), row4.handle, void 0, now);
           }
         }
         return removed === 0 ? state : next;
@@ -45662,10 +45668,10 @@ function createStateCache(root, options3) {
         const process3 = { ...next.process };
         for (const [key2, p] of Object.entries(process3)) {
           const index = p.operations.findIndex((o) => o.handle === handle2);
-          const row3 = p.operations[index];
-          if (row3 === void 0 || JSON.stringify(row3.progress) === JSON.stringify(shown5)) continue;
+          const row4 = p.operations[index];
+          if (row4 === void 0 || JSON.stringify(row4.progress) === JSON.stringify(shown5)) continue;
           const operations = [...p.operations];
-          operations[index] = { ...row3, progress: shown5, updated_at: now };
+          operations[index] = { ...row4, progress: shown5, updated_at: now };
           process3[key2] = { ...p, operations };
         }
         return { ...next, process: process3 };
@@ -45686,8 +45692,8 @@ function createStateCache(root, options3) {
     epoch: () => load().epoch,
     contentDigest: () => digestOf(load()),
     snapshot: () => viewOf(load(), owner()),
-    endOperation: (row3) => {
-      ends.set(row3.handle, row3);
+    endOperation: (row4) => {
+      ends.set(row4.handle, row4);
     },
     endOf: (handle2) => ends.get(handle2),
     endedOperations: () => ends.size === 0 ? void 0 : { operations: [...ends.values()] },
@@ -46059,7 +46065,7 @@ var UNFILLED_RESULT_SLOTS = {
 // src/security/datasetCells.ts
 function csvRows(text13, separator) {
   const rows = [];
-  let row3 = [];
+  let row4 = [];
   let cell = "";
   let quoted7 = false;
   for (let i = 0; i < text13.length; i += 1) {
@@ -46072,17 +46078,17 @@ function csvRows(text13, separator) {
       } else quoted7 = false;
     } else if (char === '"') quoted7 = true;
     else if (char === separator) {
-      row3.push(cell);
+      row4.push(cell);
       cell = "";
     } else if (char === "\n" || char === "\r") {
       if (char === "\r" && text13.charAt(i + 1) === "\n") i += 1;
-      row3.push(cell);
-      rows.push(row3);
-      row3 = [];
+      row4.push(cell);
+      rows.push(row4);
+      row4 = [];
       cell = "";
     } else cell += char;
   }
-  if (cell !== "" || row3.length > 0) rows.push([...row3, cell]);
+  if (cell !== "" || row4.length > 0) rows.push([...row4, cell]);
   return rows;
 }
 var isRecord7 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
@@ -46096,10 +46102,10 @@ function secretColumns(semantics) {
 var cellText = (value2) => typeof value2 === "string" ? value2.trim() : typeof value2 === "number" ? String(value2) : void 0;
 function cellsOfRows(rows, columns2, out) {
   if (!Array.isArray(rows)) return;
-  for (const row3 of rows) {
-    if (!isRecord7(row3)) continue;
+  for (const row4 of rows) {
+    if (!isRecord7(row4)) continue;
     for (const column of columns2) {
-      const text13 = cellText(row3[column]);
+      const text13 = cellText(row4[column]);
       if (text13 !== void 0 && text13 !== "") out.push(text13);
     }
   }
@@ -46119,9 +46125,9 @@ function cellsOfContent(dataset, columns2, out) {
   const [header2, ...rows] = csvRows(content2, separator);
   if (header2 === void 0) return;
   const wanted = header2.flatMap((name2, index) => columns2.has(name2.trim()) ? [index] : []);
-  for (const row3 of rows) {
+  for (const row4 of rows) {
     for (const index of wanted) {
-      const text13 = (row3[index] ?? "").trim();
+      const text13 = (row4[index] ?? "").trim();
       if (text13 !== "") out.push(text13);
     }
   }
@@ -46649,8 +46655,8 @@ var ACCEPT = { json: null, empty: null, blob: "*/*", text: "*/*" };
 var PARSE_AS = { json: "json", text: "text", blob: "blob", empty: "text" };
 function operationCaller(table3) {
   return async function call(http, id, ...args) {
-    const row3 = Object.hasOwn(OPERATIONS, id) ? OPERATIONS[id] : void 0;
-    if (row3 === void 0) throw new TypeError(`Unknown operationId: ${String(id)}`);
+    const row4 = Object.hasOwn(OPERATIONS, id) ? OPERATIONS[id] : void 0;
+    if (row4 === void 0) throw new TypeError(`Unknown operationId: ${String(id)}`);
     const [input26, options3] = args;
     const { secrets, ...clientOptions } = options3 ?? {};
     const secretPaths = Object.hasOwn(table3, id) ? table3[id] : void 0;
@@ -46660,16 +46666,16 @@ function operationCaller(table3) {
       );
     }
     const { path, query, header: header2, body: body2 } = input26 ?? {};
-    for (const [, name2] of row3.path.matchAll(/\{([^}]+)\}/g)) {
+    for (const [, name2] of row4.path.matchAll(/\{([^}]+)\}/g)) {
       const value2 = name2 === void 0 ? void 0 : path?.[name2];
       if (name2 !== void 0 && (value2 === void 0 || value2 === null || value2 === "")) {
         throw new TypeError(`${id}: path parameter "${name2}" has no value`);
       }
     }
-    const accept = ACCEPT[row3.response];
+    const accept = ACCEPT[row4.response];
     const init = {
       params: { path, query, header: accept === null ? header2 : { Accept: accept, ...header2 } },
-      parseAs: PARSE_AS[row3.response],
+      parseAs: PARSE_AS[row4.response],
       ...clientOptions
     };
     if (body2 !== void 0) init["body"] = body2;
@@ -46683,8 +46689,8 @@ function operationCaller(table3) {
       registerWhole(secretValuesAt(input26, secretPaths.request, isSecretField));
     }
     const client = http;
-    const { data } = await client.request(row3.method, row3.path, init);
-    if (row3.response === "json") {
+    const { data } = await client.request(row4.method, row4.path, init);
+    if (row4.response === "json") {
       if (data === void 0) {
         throw new ToolError("bad_gateway", { message: "LoadCraft answered without a body." });
       }
@@ -46699,7 +46705,7 @@ function operationCaller(table3) {
       }
       register3(cells);
     }
-    return row3.response === "empty" ? void 0 : data;
+    return row4.response === "empty" ? void 0 : data;
   };
 }
 var callOperation = operationCaller(SECRET_PATHS);
@@ -47400,7 +47406,7 @@ function staleLines(data, t) {
   return [
     t.plural("data.stale", stale.length),
     ...rows.flatMap(
-      (row3) => wrap(row3, VIEW_WIDTH - CONTINUATION.length, CONTINUATION.length).map(
+      (row4) => wrap(row4, VIEW_WIDTH - CONTINUATION.length, CONTINUATION.length).map(
         (line2) => CONTINUATION + line2
       )
     ),
@@ -48237,8 +48243,8 @@ var provisionReport = reads()(
   })
 );
 function registerRowSecrets(api, rows) {
-  for (const row3 of rows) {
-    for (const [column, value2] of Object.entries(row3)) {
+  for (const row4 of rows) {
+    for (const [column, value2] of Object.entries(row4)) {
       if (SECRET_NAME.test(column) && typeof value2 === "string" && value2 !== "") {
         api.secrets.add(value2);
       }
@@ -48520,11 +48526,11 @@ function readInvariants(summary2) {
   const ledger = summary2.value_ledger;
   const ledgerRows = ledger?.rows ?? [];
   const violated = [
-    ...rows.filter((row3) => row3.status === "evaluated" && !row3.passed).map((row3) => `invariant_violated:${row3.name}`),
-    ...ledgerRows.filter((row3) => row3.outcome === "fail").map((row3) => `value_ledger_failed:${row3.variable}`)
+    ...rows.filter((row4) => row4.status === "evaluated" && !row4.passed).map((row4) => `invariant_violated:${row4.name}`),
+    ...ledgerRows.filter((row4) => row4.outcome === "fail").map((row4) => `value_ledger_failed:${row4.variable}`)
   ];
-  const ledgerUndecided = ledger !== void 0 && (ledger.state !== "measured" || ledgerRows.some((row3) => row3.outcome === "undecided"));
-  const notEvaluated = ledgerUndecided || rows.some((row3) => row3.status === "insufficient_data");
+  const ledgerUndecided = ledger !== void 0 && (ledger.state !== "measured" || ledgerRows.some((row4) => row4.outcome === "undecided"));
+  const notEvaluated = ledgerUndecided || rows.some((row4) => row4.status === "insufficient_data");
   return { violated, notEvaluated };
 }
 function finishedVerdict(input26, sla) {
@@ -49124,7 +49130,7 @@ async function listRunP95(api, projectId) {
       })
     );
     return new Map(
-      resultsList.parse(data).results.flatMap((row3) => row3.p95 === null ? [] : [[row3.execution_id, row3.p95]])
+      resultsList.parse(data).results.flatMap((row4) => row4.p95 === null ? [] : [[row4.execution_id, row4.p95]])
     );
   } catch (error2) {
     if (api.signal.aborted || !(error2 instanceof LoadcraftApiError)) throw error2;
@@ -50524,15 +50530,15 @@ async function readRun(api, projectId, executionId) {
   );
   const parsed2 = rowSchema.safeParse(data);
   if (!parsed2.success) throw new ToolError("bad_gateway");
-  const row3 = parsed2.data;
-  const status = row3.status;
+  const row4 = parsed2.data;
+  const status = row4.status;
   if (!isRunStatus(status)) throw new ToolError("bad_gateway");
   return {
     status,
-    createdAt: parseTime(row3.created_at),
-    startedAt: parseTime(row3.started_at),
-    durationS: row3.duration_seconds,
-    errorMessage: row3.error_message
+    createdAt: parseTime(row4.created_at),
+    startedAt: parseTime(row4.started_at),
+    durationS: row4.duration_seconds,
+    errorMessage: row4.error_message
   };
 }
 function cancelRun(api, projectId, executionId) {
@@ -50575,7 +50581,7 @@ async function readRunNumbers(api, projectId, executionId) {
   }
   const result = parsed2.data;
   const series = result.time_series_data.flatMap(
-    (row3) => row3.requests_per_second === null ? [] : [row3.requests_per_second]
+    (row4) => row4.requests_per_second === null ? [] : [row4.requests_per_second]
   );
   return {
     // The newest point is what the run does now; the mean over the whole run is the fallback.
@@ -50610,9 +50616,9 @@ function unknownOccupancy(reason, cause) {
 }
 function pageReachesBack(rows, now) {
   let oldest = null;
-  for (const row3 of rows) {
-    if (!isRecord8(row3)) return false;
-    const at = parseTime(row3["created_at"]);
+  for (const row4 of rows) {
+    if (!isRecord8(row4)) return false;
+    const at = parseTime(row4["created_at"]);
     if (at === null) return false;
     if (oldest === null || at < oldest) oldest = at;
   }
@@ -50655,22 +50661,22 @@ async function readUnderWayRuns(api, projectId, now) {
     reason = "page_too_recent";
   }
   const active = [];
-  for (const row3 of rows) {
-    if (!isRecord8(row3) || typeof row3["id"] !== "string" || row3["id"] === "") {
+  for (const row4 of rows) {
+    if (!isRecord8(row4) || typeof row4["id"] !== "string" || row4["id"] === "") {
       unreadable2 = true;
       continue;
     }
-    const status = row3["status"];
+    const status = row4["status"];
     if (typeof status !== "string" || status === "") {
       unreadable2 = true;
       continue;
     }
-    if (FINISHED_STATUSES.has(status) || row3["supervised"] === false) continue;
-    if (row3["source"] === "self_check") continue;
-    const manifest = row3["run_manifest"];
+    if (FINISHED_STATUSES.has(status) || row4["supervised"] === false) continue;
+    if (row4["source"] === "self_check") continue;
+    const manifest = row4["run_manifest"];
     const named3 = isRecord8(manifest) ? manifest["target_environment_id"] : null;
     active.push({
-      id: row3["id"],
+      id: row4["id"],
       status,
       environmentId: typeof named3 === "string" && named3 !== "" ? named3 : null
     });
@@ -51185,15 +51191,15 @@ function callWaitS(requestedS) {
 }
 var FALLBACK_POLL_MS = 5e3;
 function endedRow(ctx, kind2, handle2, startedAt, status) {
-  const row3 = ctx.state.process()?.operations.find((one) => one.handle === handle2);
+  const row4 = ctx.state.process()?.operations.find((one) => one.handle === handle2);
   return {
     handle: handle2,
     kind: kind2,
     module: OPERATION_MODULE[kind2],
-    tool: row3?.tool ?? kind2,
+    tool: row4?.tool ?? kind2,
     status,
-    started_at: row3?.started_at ?? new Date(startedAt).toISOString(),
-    ...row3?.label === void 0 ? {} : { label: row3.label }
+    started_at: row4?.started_at ?? new Date(startedAt).toISOString(),
+    ...row4?.label === void 0 ? {} : { label: row4.label }
   };
 }
 function endOperation(ctx, handle2, status) {
@@ -51357,9 +51363,9 @@ async function followOperation(ctx, kind2, id, opts2, writes) {
     );
   };
   const end = (status) => {
-    const row3 = endedRow(ctx, spec.kind, handle2, startedAt, status);
-    ctx.state.endOperation(row3);
-    return row3;
+    const row4 = endedRow(ctx, spec.kind, handle2, startedAt, status);
+    ctx.state.endOperation(row4);
+    return row4;
   };
   const done2 = async (state2) => {
     await writes.run(() => Promise.resolve());
@@ -59525,12 +59531,12 @@ function normalizeEndpoint(raw) {
 function distance(a, b) {
   let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i += 1) {
-    const row3 = [i];
+    const row4 = [i];
     for (let j = 1; j <= b.length; j += 1) {
       const substitute2 = (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      row3.push(Math.min(substitute2, (previous[j] ?? 0) + 1, (row3[j - 1] ?? 0) + 1));
+      row4.push(Math.min(substitute2, (previous[j] ?? 0) + 1, (row4[j - 1] ?? 0) + 1));
     }
-    previous = row3;
+    previous = row4;
   }
   return previous[b.length] ?? 0;
 }
@@ -60096,12 +60102,12 @@ async function readSelfCheckRequests(api, projectId, executionId) {
   }
   const answer = endpointsSchema2.parse(data);
   if (answer.series_source !== SERIES_PRESENT) return [];
-  return answer.endpoints.map((row3) => ({
-    runOrder: row3.run_order,
-    name: row3.name,
-    ok: row3.ok_count ?? 0,
-    ko: row3.ko_count ?? 0,
-    meanMs: row3.mean_response_time ?? 0
+  return answer.endpoints.map((row4) => ({
+    runOrder: row4.run_order,
+    name: row4.name,
+    ok: row4.ok_count ?? 0,
+    ko: row4.ko_count ?? 0,
+    meanMs: row4.mean_response_time ?? 0
   }));
 }
 
@@ -60317,13 +60323,13 @@ function requestLines(request, t, budget = { left: TEXT_BODIES_LIMIT }) {
     )
   ];
 }
-function traceRow(row3, t) {
-  const failed2 = row3.status !== null && row3.status >= 400;
+function traceRow(row4, t) {
+  const failed2 = row4.status !== null && row4.status >= 400;
   return [
-    `${mark(failed2)} ${statusText2(row3.status, t)}`,
-    ms(row3.durationMs, t.locale),
-    inline(row3.name, 120),
-    inline(row3.id)
+    `${mark(failed2)} ${statusText2(row4.status, t)}`,
+    ms(row4.durationMs, t.locale),
+    inline(row4.name, 120),
+    inline(row4.id)
   ].join(" \xB7 ");
 }
 function renderTraces(data, t) {
@@ -60343,7 +60349,7 @@ function renderTraces(data, t) {
     const first = data.rows[0];
     return [
       t("failures.traces.header.all", { run, shown: shown5 }),
-      ...data.rows.map((row3) => `  ${traceRow(row3, t)}`),
+      ...data.rows.map((row4) => `  ${traceRow(row4, t)}`),
       ...more2,
       ...first === void 0 ? [] : wrap(t("failures.traces.next.one", { trace: inline(first.id) }))
     ].join("\n");
@@ -60664,7 +60670,7 @@ function renderSelfCheckChain(view, t) {
     const name2 = names4[index] ?? check.name;
     const body2 = bodyLines(check, t, width);
     return (body2.length === 0 ? [""] : body2).map(
-      (line2, row3) => (row3 === 0 ? name2 + " ".repeat(column - visibleWidth(name2)) : indent3) + line2
+      (line2, row4) => (row4 === 0 ? name2 + " ".repeat(column - visibleWidth(name2)) : indent3) + line2
     );
   }).map((line2) => line2.trimEnd()).join("\n");
 }
@@ -60673,10 +60679,10 @@ function renderSelfCheckChain(view, t) {
 var BAR_WIDTH = 20;
 function renderBuildScenario(data, t) {
   const rows = columns(
-    data.proposal.map((row3) => [
-      inline(row3.flow),
-      `${String(row3.percent).padStart(3)}%`,
-      bar(row3.percent / 100, BAR_WIDTH)
+    data.proposal.map((row4) => [
+      inline(row4.flow),
+      `${String(row4.percent).padStart(3)}%`,
+      bar(row4.percent / 100, BAR_WIDTH)
     ])
   );
   const note = data.source === "equal_fallback" ? wrap(t("buildScenario.equalFallback"), VIEW_WIDTH) : [];
@@ -60697,10 +60703,10 @@ function percentText(value2, t) {
 }
 function splitRows(split, t) {
   return columns(
-    split.map((row3) => [
-      inline(row3.flow, NAME_LIMIT6),
-      `${percentText(row3.percent, t).padStart(3)}%`,
-      bar(row3.percent / 100, BAR_WIDTH)
+    split.map((row4) => [
+      inline(row4.flow, NAME_LIMIT6),
+      `${percentText(row4.percent, t).padStart(3)}%`,
+      bar(row4.percent / 100, BAR_WIDTH)
     ])
   );
 }
@@ -63803,12 +63809,12 @@ async function attemptsOf(state, readFailed, short) {
 }
 function stepsOf(rows, failure3) {
   const named3 = failure3?.request ?? "";
-  const ordered = rows.map((row3, index) => ({ row: row3, index })).sort(
+  const ordered = rows.map((row4, index) => ({ row: row4, index })).sort(
     (a, b) => (a.row.runOrder ?? Number.MAX_SAFE_INTEGER) - (b.row.runOrder ?? Number.MAX_SAFE_INTEGER) || a.index - b.index
-  ).map(({ row: row3 }) => row3);
-  const steps = ordered.map((row3) => ({
-    name: row3.name,
-    ok: row3.ko === 0,
+  ).map(({ row: row4 }) => row4);
+  const steps = ordered.map((row4) => ({
+    name: row4.name,
+    ok: row4.ko === 0,
     failedRequest: null
   }));
   if (named3 === "" || rows.length === 0) return steps;
@@ -63876,8 +63882,8 @@ async function viewOf2(scenario, readRun2, readFailed, short) {
   return {
     ...base3,
     steps: stepsOf(chainRows, chainFailure),
-    requests: totalRows.reduce((sum, row3) => sum + row3.ok + row3.ko, 0),
-    responseMs: totalRows.reduce((sum, row3) => sum + (row3.ok + row3.ko) * row3.meanMs, 0),
+    requests: totalRows.reduce((sum, row4) => sum + row4.ok + row4.ko, 0),
+    responseMs: totalRows.reduce((sum, row4) => sum + (row4.ok + row4.ko) * row4.meanMs, 0),
     ...attempts.length === 0 ? {} : { attempts }
   };
 }
@@ -63991,7 +63997,7 @@ var selfCheckOperation = defineOperationKind({
   async snapshot(ctx, id, start) {
     const handle2 = encodeHandle(selfCheckOperation.kind, id);
     const now = ctx.clock.now();
-    if (listLive(ctx.state, now).some((row3) => row3.open && row3.handle === handle2)) return {};
+    if (listLive(ctx.state, now).some((row4) => row4.open && row4.handle === handle2)) return {};
     let state;
     try {
       state = await readChecks(ctx, start);
@@ -64758,8 +64764,8 @@ var analysisField = reads()(
   object({ analysis: unknown() })
 );
 function toRecord(raw, document) {
-  const row3 = storedSchema3.parse(raw);
-  return { id: row3.id, costUsd: row3.cost_usd, document: parseAnalysisDocument(document) };
+  const row4 = storedSchema3.parse(raw);
+  return { id: row4.id, costUsd: row4.cost_usd, document: parseAnalysisDocument(document) };
 }
 var ANALYSIS_PATH = "/api/v1/projects/{project_id}/gatling/executions/{execution_id}/analysis";
 var ANALYZE_PATH = "/api/v1/projects/{project_id}/gatling/executions/{execution_id}/analyze-async";
@@ -66268,6 +66274,96 @@ async function runConformance(api, projectId, environmentId) {
   };
 }
 
+// src/api/providerFailure.ts
+var WAIT_AND_RETRY = "Wait a few minutes, then try again.";
+var literal2 = (text13) => text13.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+function row3(kind2, remedy, problem, hint) {
+  return { kind: kind2, remedy, pattern: new RegExp(`^${literal2(`${problem} ${hint}`)}$`, "u") };
+}
+var SECONDS = "[0-9]+(?:\\.[0-9]+)?(?:e[+-][0-9]+)?";
+var ATTEMPTS = "[0-9]+ attempts?";
+var ROWS = [
+  row3(
+    "transient",
+    "later",
+    "The LLM provider stayed unavailable (rate limit, outage or timeout) after its own retries.",
+    WAIT_AND_RETRY
+  ),
+  row3(
+    "interrupted",
+    "later",
+    "The LLM provider's answer kept breaking off, even after it was retried.",
+    WAIT_AND_RETRY
+  ),
+  {
+    kind: "read_timeout",
+    remedy: "later",
+    pattern: new RegExp(
+      `^${literal2("The LLM model did not finish its answer: the provider sent nothing for ")}${SECONDS}${literal2(" s, after ")}${ATTEMPTS}${literal2(". ")}${literal2("Try again; if it stops the same way again, make the request smaller (fewer operations, a smaller selection).")}$`,
+      "u"
+    )
+  },
+  row3(
+    "configuration",
+    "operator",
+    "The LLM provider does not accept the configuration: the API key is refused, a permission is missing, the model is unknown, or the account or the endpoint does not work.",
+    "Fix the LLM provider settings (API key, model, account, endpoint), then try again."
+  ),
+  row3(
+    "quota_exhausted",
+    "operator",
+    "The LLM provider account has no quota or credits left, or its billing or payment details have a problem.",
+    "Top up the provider account or fix its billing and payment details (in its billing settings), then try again."
+  ),
+  row3(
+    "spend_limit_reached",
+    "operator",
+    "The LLM provider account has reached its spend limit.",
+    "Get a higher spend limit from the provider (a higher usage tier, or a limit increase requested in its console), or wait until it resets (the server log says when), then try again."
+  ),
+  row3(
+    "request_rejected",
+    "input",
+    "The LLM provider rejected the request as invalid.",
+    "Sending it again unchanged is rejected the same way: change the input, or read the provider's answer in the server log."
+  ),
+  row3(
+    "context_overflow",
+    "input",
+    "The LLM provider rejected the request: it is larger than the model's context window.",
+    "Make the input smaller (shorter or fewer items), or configure a model with a larger context window."
+  ),
+  row3(
+    "model_not_built",
+    "operator",
+    "The LLM model cannot be built from its configuration: LLM_PROVIDER is unknown or no longer supported, the provider's API key is not set, the configured model is one LoadCraft does not know, the model does not accept its configured reasoning effort or cannot honour a pinned temperature at it, or the request timeout in config.yaml is not a positive number of seconds.",
+    "Fix the LLM configuration (LLM_PROVIDER, its API key, the model and its reasoning effort, llm.request_timeout_seconds in config.yaml; the server log names the setting), then try again."
+  ),
+  row3(
+    "output_budget_exhausted",
+    "input",
+    "The model's answer was cut off because the LLM output budget (max_tokens) is too small for it.",
+    "Make the input smaller, or raise the LLM output budget (OPENAI_MAX_TOKENS when the provider is OpenAI), then try again."
+  ),
+  row3(
+    "content_filtered",
+    "input",
+    "The LLM provider's content filter stopped the model's answer.",
+    "Change the input the filter objects to (the server log names the stop the provider reported), then try again."
+  ),
+  row3(
+    "answer_incomplete",
+    "operator",
+    "The LLM provider stopped the model's answer unfinished and gave no reason LoadCraft knows.",
+    "The server log has the stop in the provider's words; LoadCraft has to learn that reason before the answer can be read. Report it."
+  )
+];
+function providerFailure(text13) {
+  if (text13 === null || text13 === void 0) return void 0;
+  const found = ROWS.find((item) => item.pattern.test(text13));
+  return found === void 0 ? void 0 : { kind: found.kind, remedy: found.remedy, text: text13 };
+}
+
 // src/api/setup.ts
 async function getSetupSnapshot(api, projectId) {
   const data = await must(
@@ -67384,10 +67480,12 @@ function stateOf2(run) {
   };
 }
 function analysisFailed(ctx, state) {
+  const provider = providerFailure(state.error);
   return new ToolError("setup_analysis_failed", {
     params: {
       phase: plainPhase(state.failedPhase),
-      message: withheldJobText(ctx, "project_analyze_setup", state.error) ?? "\u2014"
+      message: provider?.text ?? withheldJobText(ctx, "project_analyze_setup", state.error) ?? "\u2014",
+      advice: ctx.t(`error.setup_analysis_failed.advice.${provider?.remedy ?? "input"}`)
     }
   });
 }
@@ -68292,22 +68390,22 @@ async function numbersWithin(ctx, projectId, id) {
 function secondsBetween(from, to) {
   return from === null || to === null ? null : Math.max(0, (to - from) / 1e3);
 }
-function stateFrom(ctx, saved8, row3, numbers) {
+function stateFrom(ctx, saved8, row4, numbers) {
   const now = ctx.clock.now();
   const plannedS = plannedDurationSeconds(asProfile(saved8.effective));
   const waitedS = Math.max(0, (now - saved8.startedAt) / 1e3);
-  const elapsedS = row3.status === "running" ? secondsBetween(row3.startedAt, now) : null;
+  const elapsedS = row4.status === "running" ? secondsBetween(row4.startedAt, now) : null;
   const limit = (plannedS ?? 0) + ABANDONED_AFTER_S;
-  const unmoved = row3.status === "running" ? elapsedS ?? waitedS : waitedS;
-  const active = row3.status === "pending" || row3.status === "building" || row3.status === "running";
+  const unmoved = row4.status === "running" ? elapsedS ?? waitedS : waitedS;
+  const active = row4.status === "pending" || row4.status === "building" || row4.status === "running";
   return {
-    phase: active && unmoved > limit ? "abandoned" : row3.status,
+    phase: active && unmoved > limit ? "abandoned" : row4.status,
     waitedS,
     elapsedS,
     plannedS,
-    buildS: secondsBetween(row3.createdAt, row3.startedAt),
-    durationS: row3.durationS,
-    errorMessage: row3.errorMessage,
+    buildS: secondsBetween(row4.createdAt, row4.startedAt),
+    durationS: row4.durationS,
+    errorMessage: row4.errorMessage,
     numbers
   };
 }
@@ -68327,14 +68425,14 @@ var testRunOperation = defineOperationKind({
   }),
   // No channel: the state of a run is on the row, a 404 means LoadCraft forgot the run.
   async recover(ctx, id, saved8) {
-    const row3 = await readRun(ctx, saved8.project.id, id);
-    const running2 = row3.status === "running";
+    const row4 = await readRun(ctx, saved8.project.id, id);
+    const running2 = row4.status === "running";
     if (!running2) endLiveFeed(ctx, saved8.project.id, id);
     const numbers = running2 ? foldLive(
       liveNumbers(ctx, saved8.project.id, id),
       liveNow(ctx, saved8.project.id, id, plannedDurationSeconds(asProfile(saved8.effective)))
     ) : null;
-    return stateFrom(ctx, saved8, row3, numbers);
+    return stateFrom(ctx, saved8, row4, numbers);
   },
   async cancel(ctx, id, saved8) {
     try {
@@ -68345,13 +68443,13 @@ var testRunOperation = defineOperationKind({
   },
   // One read of the row and, once the load has started, one of its numbers; no waiting.
   async snapshot(ctx, id, saved8) {
-    const row3 = await readRun(ctx, saved8.project.id, id);
-    const state = stateFrom(ctx, saved8, row3, null);
-    const loaded = row3.status === "running" || row3.status === "completed" || row3.status === "cancelled";
+    const row4 = await readRun(ctx, saved8.project.id, id);
+    const state = stateFrom(ctx, saved8, row4, null);
+    const loaded = row4.status === "running" || row4.status === "completed" || row4.status === "cancelled";
     const rest2 = loaded ? await numbersWithin(ctx, saved8.project.id, id) : null;
-    if (row3.status !== "running") endLiveFeed(ctx, saved8.project.id, id);
-    const numbers = row3.status === "running" ? foldLive(rest2, liveNow(ctx, saved8.project.id, id, state.plannedS)) : rest2;
-    const loadS = row3.status === "running" ? state.elapsedS : state.durationS;
+    if (row4.status !== "running") endLiveFeed(ctx, saved8.project.id, id);
+    const numbers = row4.status === "running" ? foldLive(rest2, liveNow(ctx, saved8.project.id, id, state.plannedS)) : rest2;
+    const loadS = row4.status === "running" ? state.elapsedS : state.durationS;
     const reason = state.phase === "failed" && state.errorMessage !== null ? inline(ctx.secrets.scrubDeep(state.errorMessage), MAX_SNAPSHOT_REASON) : "";
     return {
       phase: state.phase,
@@ -69494,8 +69592,8 @@ function renderGetFlows(data, t) {
     ];
     lines3.push(
       ...columns(
-        data.versions.map((row3) => [row3.version, minute(row3.createdAt), row3.changeReason ?? "\u2014"])
-      ).map((row3) => `  ${row3}`)
+        data.versions.map((row4) => [row4.version, minute(row4.createdAt), row4.changeReason ?? "\u2014"])
+      ).map((row4) => `  ${row4}`)
     );
     return lines3.join("\n");
   }
@@ -69536,7 +69634,7 @@ function renderGetFlows(data, t) {
             block.label ?? block.id ?? "\u2014"
           ]),
           { align: ["right", "left", "left"] }
-        ).map((row3) => `  ${row3}`)
+        ).map((row4) => `  ${row4}`)
       );
       if (one.blocks.length < one.blocksCount) {
         lines3.push(
@@ -69553,14 +69651,14 @@ function renderGetFlows(data, t) {
   const lines2 = [t.plural("functional_get_flows.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.name,
-        row3.version,
-        t.plural("functional_get_flows.blocks.count", row3.blocksCount),
-        t(row3.active ? "functional_get_flows.active" : "functional_get_flows.inactive"),
-        day(row3.updatedAt)
+      data.items.map((row4) => [
+        row4.name,
+        row4.version,
+        t.plural("functional_get_flows.blocks.count", row4.blocksCount),
+        t(row4.active ? "functional_get_flows.active" : "functional_get_flows.inactive"),
+        day(row4.updatedAt)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("functional_get_flows.more", { shown: data.shown, total: data.count }));
@@ -72292,15 +72390,15 @@ function renderGetTestTypes(data, t) {
   const lines2 = [t.plural("functional_get_test_types.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        String(row3.priority),
-        row3.name,
-        row3.category ?? "\u2014",
-        t(row3.enabled ? "functional_get_test_types.enabled" : "functional_get_test_types.disabled"),
-        row3.base ?? t("functional_get_test_types.custom")
+      data.items.map((row4) => [
+        String(row4.priority),
+        row4.name,
+        row4.category ?? "\u2014",
+        t(row4.enabled ? "functional_get_test_types.enabled" : "functional_get_test_types.disabled"),
+        row4.base ?? t("functional_get_test_types.custom")
       ]),
       { align: ["right", "left", "left", "left", "left"] }
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("functional_get_test_types.more", { shown: data.shown, total: data.count }));
@@ -76011,8 +76109,8 @@ async function liveRunsOn(ctx, projectId, environmentId) {
   const live = [];
   for (const { id, saved: saved8 } of recorded) {
     try {
-      const row3 = await readRun(ctx, projectId, id);
-      if (row3.status === "pending" || row3.status === "building" || row3.status === "running") {
+      const row4 = await readRun(ctx, projectId, id);
+      if (row4.status === "pending" || row4.status === "building" || row4.status === "running") {
         live.push({ executionId: id, saved: saved8 });
       }
     } catch (error2) {
@@ -76156,10 +76254,10 @@ async function assessRun(ctx, args) {
 
 // src/render/functional/getRuns.ts
 var minute2 = (at) => /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
-var outcome = (row3, t) => t("functional_get_runs.outcome", {
-  passed: num(row3.flows.passed, t.locale),
-  total: num(row3.flows.total, t.locale),
-  failed: num(row3.validations.failed, t.locale)
+var outcome = (row4, t) => t("functional_get_runs.outcome", {
+  passed: num(row4.flows.passed, t.locale),
+  total: num(row4.flows.total, t.locale),
+  failed: num(row4.validations.failed, t.locale)
 });
 function renderGetRuns(data, t) {
   const one = data.run;
@@ -76211,14 +76309,14 @@ function renderGetRuns(data, t) {
   const lines2 = [t.plural("functional_get_runs.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.id,
-        minute2(row3.createdAt),
-        t(`functional_get_runs.status.${row3.status}`),
-        row3.templateName ?? t(`functional_get_runs.type.${row3.type}`),
-        outcome(row3, t)
+      data.items.map((row4) => [
+        row4.id,
+        minute2(row4.createdAt),
+        t(`functional_get_runs.status.${row4.status}`),
+        row4.templateName ?? t(`functional_get_runs.type.${row4.type}`),
+        outcome(row4, t)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(
@@ -76410,19 +76508,19 @@ var functionalRunOperation = defineOperationKind({
   }),
   // No channel: the state of the run is on its row; a 404 means LoadCraft forgot the run.
   async recover(ctx, id, saved8) {
-    const row3 = await getExecution(ctx, { project_id: saved8.project.id, execution_id: id });
+    const row4 = await getExecution(ctx, { project_id: saved8.project.id, execution_id: id });
     return {
-      status: row3.status,
+      status: row4.status,
       summary: {
-        total_flows: row3.total_flows,
-        completed_flows: row3.completed_flows,
-        passed_flows: row3.passed_flows,
-        failed_flows: row3.failed_flows,
-        total_validations: row3.total_validations,
-        passed_validations: row3.passed_validations,
-        failed_validations: row3.failed_validations
+        total_flows: row4.total_flows,
+        completed_flows: row4.completed_flows,
+        passed_flows: row4.passed_flows,
+        failed_flows: row4.failed_flows,
+        total_validations: row4.total_validations,
+        passed_validations: row4.passed_validations,
+        failed_validations: row4.failed_validations
       },
-      error: row3.error_message === null ? null : content(ctx, row3.error_message, ERROR_LIMIT)
+      error: row4.error_message === null ? null : content(ctx, row4.error_message, ERROR_LIMIT)
     };
   },
   recoverIsRead: true,
@@ -79128,10 +79226,10 @@ function projected(text13, columns2, shown5) {
       params: { file: shown5, missing: missing.join(", "), columns: columns2.join(", ") }
     });
   }
-  const rows = body2.map((row3, position) => ({ row: row3, line: position + 2 })).filter(({ row: row3 }) => row3.some((cell) => cell !== ""));
+  const rows = body2.map((row4, position) => ({ row: row4, line: position + 2 })).filter(({ row: row4 }) => row4.some((cell) => cell !== ""));
   if (rows.length === 0) throw new ToolError("accounts_file_empty", { params: { file: shown5 } });
   const widest = Math.max(...index);
-  const short = rows.find(({ row: row3 }) => row3.length <= widest);
+  const short = rows.find(({ row: row4 }) => row4.length <= widest);
   if (short !== void 0) {
     throw new ToolError("accounts_file_row_short", {
       params: { file: shown5, line: short.line }
@@ -79141,12 +79239,12 @@ function projected(text13, columns2, shown5) {
   columns2.forEach((column, position) => {
     cells.set(
       column,
-      rows.map(({ row: row3 }) => row3[index[position] ?? 0] ?? "")
+      rows.map(({ row: row4 }) => row4[index[position] ?? 0] ?? "")
     );
   });
   const lines2 = [
     columns2.map(quoted5).join(","),
-    ...rows.map(({ row: row3 }) => index.map((at) => quoted5(row3[at] ?? "")).join(","))
+    ...rows.map(({ row: row4 }) => index.map((at) => quoted5(row4[at] ?? "")).join(","))
   ];
   return { content: `${lines2.join("\n")}
 `, rows: rows.length, cells };
@@ -79263,11 +79361,11 @@ async function prepareFile(ctx, given) {
   const text13 = await readTextAllowed(file);
   const [header2 = [], ...body2] = csvRows(text13, separatorOf(text13));
   const columns2 = header2.map((name2) => name2.trim()).filter((name2) => name2 !== "");
-  const rows = body2.filter((row3) => row3.some((cell) => cell !== ""));
+  const rows = body2.filter((row4) => row4.some((cell) => cell !== ""));
   header2.forEach((name2, position) => {
     if (!isSecretField(name2)) return;
-    for (const row3 of rows) {
-      const cell = row3[position];
+    for (const row4 of rows) {
+      const cell = row4[position];
       if (cell !== void 0 && cell !== "") ctx.secrets.add(cell);
     }
   });
@@ -80913,18 +81011,18 @@ function done(data) {
 }
 async function stopExecution(ctx, project, execution) {
   const handle2 = encodeHandle("test_run", execution.id);
-  const row3 = await readRun(ctx, project.id, execution.id).catch(async (error2) => {
+  const row4 = await readRun(ctx, project.id, execution.id).catch(async (error2) => {
     if (error2 instanceof LoadcraftApiError && error2.status === 404) {
       throw await unknownTarget(ctx, project.id, execution.id);
     }
     throw error2;
   });
-  if (!underWay(row3.status)) {
+  if (!underWay(row4.status)) {
     return done({
       operation: handle2,
       cancelled: false,
       note: "ended",
-      ended: row3.status,
+      ended: row4.status,
       execution: createResolver(ctx).shortExecution(execution.id)
     });
   }
@@ -82798,13 +82896,13 @@ function renderGetSaved(data, t) {
   const lines2 = [t.plural("run_get_saved.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.name,
-        scheduleOf(row3.schedule, t),
-        loadOf2(row3.workload, t),
-        `${t("run_get_saved.last")} ${day2(row3.schedule.lastRunAt)}`
+      data.items.map((row4) => [
+        row4.name,
+        scheduleOf(row4.schedule, t),
+        loadOf2(row4.workload, t),
+        `${t("run_get_saved.last")} ${day2(row4.schedule.lastRunAt)}`
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("run_get_saved.more", { shown: data.shown, total: data.count }));
@@ -84299,10 +84397,10 @@ function invariantFact(parsed2) {
     ...ledger === null || ledger === void 0 ? {} : {
       value_ledger: {
         state: ledger.state,
-        rows: ledger.rows.map((row3) => ({
-          variable: row3.variable,
-          ...row3.verdict === void 0 ? {} : { verdict: row3.verdict },
-          outcome: row3.outcome
+        rows: ledger.rows.map((row4) => ({
+          variable: row4.variable,
+          ...row4.verdict === void 0 ? {} : { verdict: row4.verdict },
+          outcome: row4.outcome
         }))
       }
     }
@@ -84468,10 +84566,10 @@ async function getRunRequests(api, projectId, executionId) {
   const parsed2 = endpointsSchema3.safeParse(data);
   if (!parsed2.success) throw new ToolError("bad_gateway");
   return {
-    rows: parsed2.data.endpoints.map((row3) => ({
-      name: row3.name,
-      count: row3.count ?? 0,
-      p95Estimate: row3.p95_histogram
+    rows: parsed2.data.endpoints.map((row4) => ({
+      name: row4.name,
+      count: row4.count ?? 0,
+      p95Estimate: row4.p95_histogram
     })),
     seriesState: seriesState(parsed2.data.series_source)
   };
@@ -84982,11 +85080,11 @@ function noteText(note, t) {
       return inline(note.text, FAILURE_LIMIT);
   }
 }
-function figure(row3, value2, t) {
+function figure(row4, value2, t) {
   if (value2 === null) return "\u2014";
-  switch (row3.metric) {
+  switch (row4.metric) {
     case "p95":
-      return `${row3.estimate === true ? "\u2248" : ""}${ms(value2, t.locale)}`;
+      return `${row4.estimate === true ? "\u2248" : ""}${ms(value2, t.locale)}`;
     case "errors":
       return `${trimmed(value2, 2, t.locale)}%`;
     case "perSecond":
@@ -85000,12 +85098,12 @@ function changeText(changePct, t) {
   const text13 = size < 10 ? trimmed(size, 1, t.locale) : num(size, t.locale);
   return ` (${changePct < 0 ? MINUS : "+"}${text13}%)`;
 }
-function comparisonRow(row3, t) {
-  const change3 = row3.was === null || row3.is === null ? "" : `${figure(row3, row3.was, t)} ${ARROW3} ${figure(row3, row3.is, t)}${changeText(row3.changePct, t)}`;
+function comparisonRow(row4, t) {
+  const change3 = row4.was === null || row4.is === null ? "" : `${figure(row4, row4.was, t)} ${ARROW3} ${figure(row4, row4.is, t)}${changeText(row4.changePct, t)}`;
   return [
-    t(`report.compare.row.${row3.metric}`),
+    t(`report.compare.row.${row4.metric}`),
     change3 === "" ? "\u2014" : change3,
-    t(`report.compare.${row3.verdict}`)
+    t(`report.compare.${row4.verdict}`)
   ];
 }
 function withLine(comparison, previous, t) {
@@ -85033,7 +85131,7 @@ function comparisonLines(data, t) {
     );
   }
   const rows = columns(
-    (comparison.rows ?? []).map((row3) => comparisonRow(row3, t)),
+    (comparison.rows ?? []).map((row4) => comparisonRow(row4, t)),
     { gap: 2 }
   );
   const footer = comparison.composition === true ? t("report.compare.composition") : t("report.compare.threshold", {
@@ -85082,31 +85180,31 @@ function figure2(value2, key2, t) {
 }
 function unmeasured(data) {
   return SHOWN5.filter((key2) => {
-    const row3 = data.metrics.find((one) => one.key === key2);
-    return row3 !== void 0 && (row3.other === null || row3.run === null);
+    const row4 = data.metrics.find((one) => one.key === key2);
+    return row4 !== void 0 && (row4.other === null || row4.run === null);
   });
 }
 function minutes(seconds2) {
   const whole = Math.round(seconds2);
   return `${String(Math.floor(whole / 60))}:${String(whole % 60).padStart(2, "0")}`;
 }
-function change(row3, t) {
-  if (row3.deltaPct === null) return NO_VALUE2;
-  const sign = row3.deltaPct > 0 ? "+" : "";
-  const pct2 = `${sign}${decimal(row3.deltaPct, 1, t.locale)}%`;
-  return row3.judgement === null ? pct2 : `${pct2} ${t(`results_compare_runs.judgement.${row3.judgement}`)}`;
+function change(row4, t) {
+  if (row4.deltaPct === null) return NO_VALUE2;
+  const sign = row4.deltaPct > 0 ? "+" : "";
+  const pct2 = `${sign}${decimal(row4.deltaPct, 1, t.locale)}%`;
+  return row4.judgement === null ? pct2 : `${pct2} ${t(`results_compare_runs.judgement.${row4.judgement}`)}`;
 }
 function table2(data, t) {
-  const byKey = new Map(data.metrics.map((row3) => [row3.key, row3]));
+  const byKey = new Map(data.metrics.map((row4) => [row4.key, row4]));
   const rows = [t("results_compare_runs.columns").split("|")];
   for (const key2 of SHOWN5) {
-    const row3 = byKey.get(key2);
-    if (row3 === void 0) continue;
+    const row4 = byKey.get(key2);
+    if (row4 === void 0) continue;
     rows.push([
       t(`results_compare_runs.metric.${key2}`),
-      figure2(row3.other, key2, t),
-      figure2(row3.run, key2, t),
-      change(row3, t)
+      figure2(row4.other, key2, t),
+      figure2(row4.run, key2, t),
+      change(row4, t)
     ]);
   }
   return columns(rows, { align: ["left", "right", "right", "left"] });
@@ -85136,11 +85234,11 @@ function errorLines3(errors, data, t) {
         count: num(errors.totals.onlyRun, locale)
       })
     );
-    for (const row3 of errors.onlyRun) {
+    for (const row4 of errors.onlyRun) {
       lines2.push(
         t("results_compare_runs.errors.row", {
-          count: num(row3.count, locale),
-          message: row3.message
+          count: num(row4.count, locale),
+          message: row4.message
         })
       );
     }
@@ -85152,11 +85250,11 @@ function errorLines3(errors, data, t) {
         count: num(errors.totals.onlyOther, locale)
       })
     );
-    for (const row3 of errors.onlyOther) {
+    for (const row4 of errors.onlyOther) {
       lines2.push(
         t("results_compare_runs.errors.row", {
-          count: num(row3.count, locale),
-          message: row3.message
+          count: num(row4.count, locale),
+          message: row4.message
         })
       );
     }
@@ -85165,12 +85263,12 @@ function errorLines3(errors, data, t) {
     lines2.push(
       t("results_compare_runs.errors.common", { count: num(errors.totals.common, locale) })
     );
-    for (const row3 of errors.common) {
+    for (const row4 of errors.common) {
       lines2.push(
         t("results_compare_runs.errors.rowCommon", {
-          countOther: num(row3.countOther, locale),
-          countRun: num(row3.countRun, locale),
-          message: row3.message
+          countOther: num(row4.countOther, locale),
+          countRun: num(row4.countRun, locale),
+          message: row4.message
         })
       );
     }
@@ -85337,11 +85435,11 @@ function rowOf5(body2, key2) {
 var byCountThenText = (count2) => (a, b) => count2(b) - count2(a) || (a.message < b.message ? -1 : a.message > b.message ? 1 : 0);
 function errorsOf(ctx, body2) {
   const summary2 = body2.error_summary;
-  const only = (rows) => [...rows].sort(byCountThenText((row3) => row3.count)).slice(0, ERRORS_SHOWN).map((row3) => ({ message: thirdParty(ctx, row3.message, TEXT_LIMIT5), count: row3.count }));
-  const common = [...summary2.common].sort(byCountThenText((row3) => row3.count_a + row3.count_b)).slice(0, ERRORS_SHOWN).map((row3) => ({
-    message: thirdParty(ctx, row3.message, TEXT_LIMIT5),
-    countOther: row3.count_a,
-    countRun: row3.count_b
+  const only = (rows) => [...rows].sort(byCountThenText((row4) => row4.count)).slice(0, ERRORS_SHOWN).map((row4) => ({ message: thirdParty(ctx, row4.message, TEXT_LIMIT5), count: row4.count }));
+  const common = [...summary2.common].sort(byCountThenText((row4) => row4.count_a + row4.count_b)).slice(0, ERRORS_SHOWN).map((row4) => ({
+    message: thirdParty(ctx, row4.message, TEXT_LIMIT5),
+    countOther: row4.count_a,
+    countRun: row4.count_b
   }));
   return {
     onlyRun: only(summary2.only_in_b),
@@ -85466,8 +85564,8 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
     const durationsS = durationsOf(body2);
     const differently = lastedDifferently(durationsS);
     const metrics = METRICS.map((key2) => {
-      const row3 = rowOf5(body2, key2);
-      return differently && key2 === "requests_per_second" ? { ...row3, judgement: null } : row3;
+      const row4 = rowOf5(body2, key2);
+      return differently && key2 === "requests_per_second" ? { ...row4, judgement: null } : row4;
     });
     const { sameEnvironment, environments } = await environmentsOf2(ctx, projectId, body2, {
       other: other.id,
@@ -85490,8 +85588,8 @@ var resultsCompareRuns = moduleTool(RESULTS_COMPARE_RUNS, {
       sameEnvironment,
       environments,
       metrics,
-      better: metrics.filter((row3) => row3.judgement === "better").length,
-      worse: metrics.filter((row3) => row3.judgement === "worse").length,
+      better: metrics.filter((row4) => row4.judgement === "better").length,
+      worse: metrics.filter((row4) => row4.judgement === "worse").length,
       ...includes(args.include).has("errors") ? { errors: errorsOf(ctx, body2) } : {}
     };
     return {
@@ -85609,7 +85707,7 @@ async function readGroups2(ctx, projectId, executionId) {
 }
 function slowest(rows) {
   const measured = rows.flatMap(
-    (row3) => row3.p95Estimate === null ? [] : [{ name: row3.name, p95Estimate: row3.p95Estimate }]
+    (row4) => row4.p95Estimate === null ? [] : [{ name: row4.name, p95Estimate: row4.p95Estimate }]
   );
   measured.sort((a, b) => b.p95Estimate - a.p95Estimate);
   return {
@@ -85821,7 +85919,7 @@ function maskedReport(ctx, data) {
         (threshold) => threshold.label === void 0 ? threshold : { ...threshold, label: text13(threshold.label, LABEL_LIMIT2) }
       )
     },
-    endpoints: data.endpoints.map((row3) => ({ ...row3, name: text13(row3.name, LIMITS2.sentence) })),
+    endpoints: data.endpoints.map((row4) => ({ ...row4, name: text13(row4.name, LIMITS2.sentence) })),
     ...comparison === void 0 ? {} : {
       comparison: {
         ...comparison,
@@ -85973,10 +86071,10 @@ function savedJourneys(ctx, projectId, built) {
 function finishedAnalysis(ctx, missing) {
   if (missing.includes("analysis") || !missing.includes("profile")) return void 0;
   const done2 = (ctx.state.process()?.operations ?? []).filter(
-    (row3) => row3.kind === "setup_analysis" && row3.status === "done"
+    (row4) => row4.kind === "setup_analysis" && row4.status === "done"
   );
   const last = done2.reduce(
-    (latest, row3) => latest === void 0 || row3.updated_at > latest.updated_at ? row3 : latest,
+    (latest, row4) => latest === void 0 || row4.updated_at > latest.updated_at ? row4 : latest,
     void 0
   );
   return last?.handle;
@@ -86011,12 +86109,12 @@ function lastRunView(facts) {
   };
 }
 function operationViews(state) {
-  return state.runningOperations().sort((a, b) => a.started_at.localeCompare(b.started_at) || (a.handle < b.handle ? -1 : 1)).map((row3) => ({
-    handle: row3.handle,
-    kind: row3.kind,
-    status: row3.status === "waiting_user" ? "waiting_user" : "running",
-    ...row3.label === void 0 ? {} : { label: row3.label },
-    startedAt: new Date(Date.parse(row3.started_at)).toISOString()
+  return state.runningOperations().sort((a, b) => a.started_at.localeCompare(b.started_at) || (a.handle < b.handle ? -1 : 1)).map((row4) => ({
+    handle: row4.handle,
+    kind: row4.kind,
+    status: row4.status === "waiting_user" ? "waiting_user" : "running",
+    ...row4.label === void 0 ? {} : { label: row4.label },
+    startedAt: new Date(Date.parse(row4.started_at)).toISOString()
   }));
 }
 function subjectOf(things, shown5) {
@@ -86596,20 +86694,20 @@ function parseCursor(text13) {
 }
 var ENDED3 = /* @__PURE__ */ new Set(["done", "failed", "cancelled", "lost"]);
 var isEnded = (status) => status !== void 0 && ENDED3.has(status.split("|")[0] ?? "");
-var rowKey = (row3) => `${row3.status}|${row3.progress?.stage ?? ""}`;
+var rowKey = (row4) => `${row4.status}|${row4.progress?.stage ?? ""}`;
 function observe(ctx, server) {
   const state = ctx.state.snapshot();
   const now = ctx.clock.now();
   const finished3 = state.finishedOperations();
   const operations = /* @__PURE__ */ new Map();
-  for (const row3 of [...state.runningOperations(), ...finished3])
-    operations.set(row3.handle, rowKey(row3));
+  for (const row4 of [...state.runningOperations(), ...finished3])
+    operations.set(row4.handle, rowKey(row4));
   return {
     cursor: { epoch: state.epoch(), revision: state.revision(), ...server },
     bars: JSON.stringify([listLive(state, now), listEnded(state, now), state.selfCheckViews()]),
     content: state.contentDigest(),
     operations,
-    runsEnded: finished3.filter((row3) => row3.kind === "test_run").length,
+    runsEnded: finished3.filter((row4) => row4.kind === "test_run").length,
     lastEntry: state.process()?.log.at(-1)?.id
   };
 }
@@ -86726,15 +86824,15 @@ var savedProject = object({ saved: object({ project: object({ id: string2() }) }
 function runningTests(ctx, hub) {
   const found = [];
   const now = ctx.clock.now();
-  for (const row3 of ctx.state.runningOperations()) {
-    if (row3.kind !== "test_run" || row3.status !== "running" || hub.over.has(row3.handle)) continue;
-    const plannedS = row3.expected_s ?? UNPLANNED_S2;
-    if (now - Date.parse(row3.started_at) > plannedS * 1e3 + OVERRUN_MS) continue;
-    const entry = savedProject.safeParse(ctx.state.get("operations", row3.handle)?.value);
+  for (const row4 of ctx.state.runningOperations()) {
+    if (row4.kind !== "test_run" || row4.status !== "running" || hub.over.has(row4.handle)) continue;
+    const plannedS = row4.expected_s ?? UNPLANNED_S2;
+    if (now - Date.parse(row4.started_at) > plannedS * 1e3 + OVERRUN_MS) continue;
+    const entry = savedProject.safeParse(ctx.state.get("operations", row4.handle)?.value);
     if (!entry.success) continue;
     found.push({
-      handle: row3.handle,
-      id: row3.handle.slice(row3.kind.length + 1),
+      handle: row4.handle,
+      id: row4.handle.slice(row4.kind.length + 1),
       projectId: entry.data.saved.project.id,
       plannedS
     });
@@ -88091,9 +88189,9 @@ function boundProject(ctx) {
 var LIVE = /* @__PURE__ */ new Set(["running", "waiting_user"]);
 function liveOperation(ctx, projectId) {
   if (boundProject(ctx)?.id !== projectId) return void 0;
-  const row3 = ctx.state.process()?.operations.find((operation) => LIVE.has(operation.status));
-  if (row3 === void 0) return void 0;
-  return `${row3.kind} "${shownName2(ctx, row3.label ?? row3.handle)}"`;
+  const row4 = ctx.state.process()?.operations.find((operation) => LIVE.has(operation.status));
+  if (row4 === void 0) return void 0;
+  return `${row4.kind} "${shownName2(ctx, row4.label ?? row4.handle)}"`;
 }
 var FINISHED3 = /* @__PURE__ */ new Set(["completed", "failed", "cancelled"]);
 async function readRuns(ctx, projectId) {
@@ -88105,12 +88203,12 @@ async function readRuns(ctx, projectId) {
       { signal: ctx.signal, secrets: ctx.secrets }
     );
     const running2 = data.executions.filter(
-      (row3) => !FINISHED3.has(row3.status) && row3.supervised !== false && row3.source !== "self_check"
-    ).map((row3) => ({
-      id: row3.id,
-      status: row3.status,
-      scenarioId: row3.scenario_id,
-      compositeId: row3.composite_id
+      (row4) => !FINISHED3.has(row4.status) && row4.supervised !== false && row4.source !== "self_check"
+    ).map((row4) => ({
+      id: row4.id,
+      status: row4.status,
+      scenarioId: row4.scenario_id,
+      compositeId: row4.composite_id
     }));
     return {
       count: listedCount(data.executions.length),
@@ -88319,7 +88417,7 @@ function renderGetActivity(data, t) {
           run.rps === null ? "" : `${decimal(run.rps, 1, t.locale)} req/s`,
           run.errorRate === null ? "" : `KO ${percent(run.errorRate, 1, t.locale)}`
         ])
-      ).map((row3) => `  ${row3}`)
+      ).map((row4) => `  ${row4}`)
     );
     for (const run of data.runs.filter((item) => !item.supervised)) {
       lines2.push(t("project_get_activity.abandoned", { run: run.run }));
@@ -88341,7 +88439,7 @@ function renderGetActivity(data, t) {
             event.sla === null ? null : `SLA ${t(`project_get_activity.sla.${event.sla}`)}`
           ].filter((part) => part !== null).join(" \xB7 ")
         ])
-      ).map((row3) => `  ${row3}`)
+      ).map((row4) => `  ${row4}`)
     );
   }
   return lines2.join("\n");
@@ -89402,7 +89500,7 @@ var TEXT_LIMIT8 = 160;
 var VALUE_LIMIT2 = 60;
 var ID_SHOWN = 8;
 var ID_LIMIT = 300;
-var ROWS = 12;
+var ROWS2 = 12;
 var INDENT13 = "  ";
 function docsVersionText(version3) {
   const day6 = version3.createdAt === null ? void 0 : inline(version3.createdAt.slice(0, 10), 10);
@@ -89418,8 +89516,8 @@ function indented2(text13, depth = 1) {
   return wrap(text13, VIEW_WIDTH - lead.length, INDENT13.length).map((line2) => lead + line2);
 }
 function capped(items, draw, t) {
-  const shown5 = items.slice(0, ROWS).flatMap(draw);
-  const rest2 = items.length - Math.min(items.length, ROWS);
+  const shown5 = items.slice(0, ROWS2).flatMap(draw);
+  const rest2 = items.length - Math.min(items.length, ROWS2);
   return rest2 > 0 ? [...shown5, ...indented2(t("migrateDocs.more", { count: rest2 }), 2)] : shown5;
 }
 function refusalText(refusal2, t) {
@@ -89657,11 +89755,11 @@ var same5 = (a, b) => a.normalize("NFC").toLowerCase() === b.normalize("NFC").to
 async function namedFlows(resolver, projectId, names4, rows) {
   const picked = await settleAll(
     names4.map(async (wanted) => {
-      const hits = rows.filter((row3) => same5(row3.id, wanted) || same5(row3.name, wanted));
+      const hits = rows.filter((row4) => same5(row4.id, wanted) || same5(row4.name, wanted));
       const [only] = hits;
       if (hits.length === 1 && only !== void 0) return only;
       const handle2 = await resolver.flow(projectId, wanted);
-      return rows.find((row3) => row3.id === handle2.id) ?? { ...handle2, current_version: null };
+      return rows.find((row4) => row4.id === handle2.id) ?? { ...handle2, current_version: null };
     })
   );
   const unique = picked.filter(
@@ -89675,7 +89773,7 @@ async function namedFlows(resolver, projectId, names4, rows) {
 }
 function onOtherDocs(rows, target, current) {
   if (target === current) return outdatedFlows(rows, current);
-  return rows.filter((row3) => specStatusOf(row3, current) !== "unpinned" && row3.openapi_spec_id !== target).sort((a, b) => a.name.localeCompare(b.name));
+  return rows.filter((row4) => specStatusOf(row4, current) !== "unpinned" && row4.openapi_spec_id !== target).sort((a, b) => a.name.localeCompare(b.name));
 }
 var json = (value2) => value2 === void 0 ? void 0 : JSON.stringify(value2);
 function planView2(plan3) {
@@ -89865,15 +89963,15 @@ async function readWorld(ctx, args) {
   }
   const targetView = versionOf(docs, target);
   const shown5 = readPreview(ctx, project.id, target);
-  const names4 = new Map(rows.map((row3) => [row3.id, row3.name]));
+  const names4 = new Map(rows.map((row4) => [row4.id, row4.name]));
   const chosen = args.flow_ids !== void 0 ? await namedFlows(resolver, project.id, args.flow_ids, rows) : shown5 !== void 0 ? Object.keys(shown5.versions).map((id) => ({
     id,
     name: content(ctx, names4.get(id) ?? id, 120),
     version: shown5.versions[id] ?? null
-  })) : onOtherDocs(rows, target, current).map((row3) => ({
-    id: row3.id,
-    name: content(ctx, row3.name, 120),
-    version: row3.current_version
+  })) : onOtherDocs(rows, target, current).map((row4) => ({
+    id: row4.id,
+    name: content(ctx, row4.name, 120),
+    version: row4.current_version
   }));
   return { project, docs, rows, current, warning, target, targetView, shown: shown5, chosen };
 }
@@ -90303,7 +90401,7 @@ function renderProjectList(data, t) {
           hit.run ?? hit.title,
           hit.subtitle ?? ""
         ])
-      ).map((row3) => `  ${row3}`)
+      ).map((row4) => `  ${row4}`)
     );
     if (data.count >= data.limit) {
       const key2 = data.limit >= SEARCH_HITS_MAX ? "project_list.search.max" : "project_list.search.limit";
@@ -90326,7 +90424,7 @@ function renderProjectList(data, t) {
         }),
         day4(project.updatedAt)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.items.some((project) => project.current)) lines2.push(t("project_list.current"));
   if (data.shown < data.count) {
@@ -91684,7 +91782,7 @@ function walkIdOf(ctx, given) {
   const named3 = OPERATION_HANDLE.exec(given)?.[1] ?? given;
   if (UUID13.test(named3)) return named3.toLowerCase();
   const short = SHORT_HANDLE.exec(named3)?.[1]?.toLowerCase();
-  const found = short === void 0 ? void 0 : (ctx.state.process()?.operations ?? []).map((row3) => OPERATION_HANDLE.exec(row3.handle)?.[1] ?? "").find((id) => id.toLowerCase().startsWith(short));
+  const found = short === void 0 ? void 0 : (ctx.state.process()?.operations ?? []).map((row4) => OPERATION_HANDLE.exec(row4.handle)?.[1] ?? "").find((id) => id.toLowerCase().startsWith(short));
   if (found === void 0) {
     throw new ToolError("operation_unknown", { params: { value: content(ctx, given, 120) } });
   }
@@ -92331,7 +92429,7 @@ async function dependentsOf(ctx, projectId, flowIds) {
       opts(ctx)
     );
     scenarios = new Set(
-      data.scenarios.filter((row3) => flowIds.has(row3.source_flow_id ?? "")).map((row3) => row3.id)
+      data.scenarios.filter((row4) => flowIds.has(row4.source_flow_id ?? "")).map((row4) => row4.id)
     );
     scenarioCount = { n: scenarios.size, more: data.scenarios.length >= LIST_LIMIT4 };
     if (scenarioCount.more) scenarios = null;
@@ -92350,7 +92448,7 @@ async function dependentsOf(ctx, projectId, flowIds) {
         opts(ctx)
       );
       compositions = new Set(
-        data.compositions.filter((row3) => row3.scenarios.some((member) => built.has(member.scenario_id))).map((row3) => row3.id)
+        data.compositions.filter((row4) => row4.scenarios.some((member) => built.has(member.scenario_id))).map((row4) => row4.id)
       );
       const more2 = data.compositions.length >= LIST_LIMIT4 || scenarioCount?.more === true;
       compositionCount = { n: compositions.size, more: more2 };
@@ -92953,31 +93051,31 @@ var flowsGenerateFromSuggestions = transitionalModuleTool(
 
 // src/render/flows/getVersions.ts
 var dayOf3 = (at) => /^\d{4}-\d{2}-\d{2}/u.exec(at)?.[0] ?? null;
-function rowLine(row3) {
-  const day6 = dayOf3(row3.created_at);
+function rowLine(row4) {
+  const day6 = dayOf3(row4.created_at);
   return [
-    `v${String(row3.version)}`,
+    `v${String(row4.version)}`,
     ...day6 === null ? [] : [day6],
-    ...row3.change_reason === null || row3.change_reason === "" ? [] : [row3.change_reason]
+    ...row4.change_reason === null || row4.change_reason === "" ? [] : [row4.change_reason]
   ].join(" \xB7 ");
 }
 function renderGetVersions(data, t) {
   if (data.mode === "version" && data.detail !== null) {
-    const { row: row3, outline, questions } = data.detail;
-    const day6 = dayOf3(row3.created_at);
+    const { row: row4, outline, questions } = data.detail;
+    const day6 = dayOf3(row4.created_at);
     const header2 = t("flows_get_versions.version_header", {
-      version: row3.version,
+      version: row4.version,
       name: data.flow.name,
       day: day6 ?? "-"
     });
-    const reason = row3.change_reason === null || row3.change_reason === "" ? "" : `: ${row3.change_reason}`;
+    const reason = row4.change_reason === null || row4.change_reason === "" ? "" : `: ${row4.change_reason}`;
     return [`${header2}${reason}`, renderFlowOutline(outline, t, { mode: "full", questions })].join(
       "\n"
     );
   }
   if (data.count === 0) return t("flows_get_versions.empty", { name: data.flow.name });
   const lines2 = [t.plural("flows_get_versions.header", data.count, { name: data.flow.name })];
-  for (const row3 of data.versions) lines2.push(rowLine(row3));
+  for (const row4 of data.versions) lines2.push(rowLine(row4));
   if (data.shown < data.count) {
     lines2.push(t("flows_get_versions.more", { shown: data.shown, count: data.count }));
   }
@@ -93054,7 +93152,7 @@ var flowsGetVersions = moduleTool(FLOWS_GET_VERSIONS, {
       const questions = questionsOf(snapshot.needs_input_snapshot ?? []).map(
         (item) => maskQuestion(ctx, item)
       );
-      const row3 = rowOf7(ctx, snapshot);
+      const row4 = rowOf7(ctx, snapshot);
       const data2 = {
         mode: "version",
         project_id: projectId,
@@ -93062,7 +93160,7 @@ var flowsGetVersions = moduleTool(FLOWS_GET_VERSIONS, {
         count: 1,
         shown: 1,
         versions: [],
-        detail: { row: row3, outline, questions }
+        detail: { row: row4, outline, questions }
       };
       return { status: "done", data: data2, update: { log: { values: logValues2 } } };
     }
@@ -93083,14 +93181,14 @@ var flowsGetVersions = moduleTool(FLOWS_GET_VERSIONS, {
 });
 
 // src/render/flows/getWalks.ts
-function rowLine2(row3, index, t) {
-  const parts = [`${String(index + 1)}. ${row3.handle}`, row3.status];
-  if (row3.awaiting_split_approval) parts.push(t("flows_get_walks.awaits_approval"));
-  if (row3.current_step !== null && row3.current_step !== "") {
-    parts.push(t("flows_get_walks.at_step", { step: row3.current_step }));
+function rowLine2(row4, index, t) {
+  const parts = [`${String(index + 1)}. ${row4.handle}`, row4.status];
+  if (row4.awaiting_split_approval) parts.push(t("flows_get_walks.awaits_approval"));
+  if (row4.current_step !== null && row4.current_step !== "") {
+    parts.push(t("flows_get_walks.at_step", { step: row4.current_step }));
   }
-  if (row3.description !== "") parts.push(`"${row3.description}"`);
-  if (row3.selected) parts.push(t("flows_get_walks.selected"));
+  if (row4.description !== "") parts.push(`"${row4.description}"`);
+  if (row4.selected) parts.push(t("flows_get_walks.selected"));
   return parts.join(" \xB7 ");
 }
 function pathLine(path, t) {
@@ -93175,7 +93273,7 @@ function renderGetWalks(data, t) {
   if (data.mode === "walk" && data.walk !== null) return renderWalk(data, data.walk, t);
   if (data.count === 0) return t("flows_get_walks.empty");
   const lines2 = [t.plural("flows_get_walks.header", data.count)];
-  data.walks.forEach((row3, index) => lines2.push(rowLine2(row3, index, t)));
+  data.walks.forEach((row4, index) => lines2.push(rowLine2(row4, index, t)));
   if (data.shown < data.count) {
     lines2.push(t("flows_get_walks.more", { shown: data.shown, count: data.count }));
   }
@@ -94034,8 +94132,8 @@ var literalOf = (value2) => value2.replace(REFERENCE, "").trim().replace(SCHEME2
 var isObject7 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
 function secretInGraph(value2, path = "") {
   if (typeof value2 === "string") {
-    const literal2 = literalOf(value2);
-    if (literal2.length >= 4 && maskText(literal2).secrets.length > 0) return path;
+    const literal3 = literalOf(value2);
+    if (literal3.length >= 4 && maskText(literal3).secrets.length > 0) return path;
     return void 0;
   }
   if (Array.isArray(value2)) {
@@ -94370,7 +94468,7 @@ function walkIdOf2(ctx, given) {
   const named3 = OPERATION_HANDLE2.exec(wanted)?.[1] ?? wanted;
   if (UUID15.test(named3)) return named3.toLowerCase();
   const short = SHORT_HANDLE3.exec(named3)?.[1]?.toLowerCase();
-  const found = short === void 0 ? void 0 : (ctx.state.process()?.operations ?? []).map((row3) => OPERATION_HANDLE2.exec(row3.handle)?.[1] ?? "").find((id) => id.toLowerCase().startsWith(short));
+  const found = short === void 0 ? void 0 : (ctx.state.process()?.operations ?? []).map((row4) => OPERATION_HANDLE2.exec(row4.handle)?.[1] ?? "").find((id) => id.toLowerCase().startsWith(short));
   if (found === void 0) {
     throw new ToolError("operation_unknown", { params: { value: content(ctx, wanted, 120) } });
   }
@@ -97413,7 +97511,7 @@ function membersFacts(ctx, before, wanted) {
     ),
     now: one.percent
   }));
-  const normalised2 = rows.map((row3) => ({ ...row3, was: Number.isNaN(row3.was) ? null : row3.was }));
+  const normalised2 = rows.map((row4) => ({ ...row4, was: Number.isNaN(row4.was) ? null : row4.was }));
   const removed = (before?.scenarios ?? []).filter((member) => !wanted.some((one) => one.id === member.scenario_id)).map((member) => ({
     scenario_id: member.scenario_id,
     name: thirdParty(ctx, member.scenario_name ?? member.scenario_id, NAME_LIMIT47),
@@ -98029,7 +98127,7 @@ var scenarioSuggestSplit = transitionalModuleTool(SCENARIO_SUGGEST_SPLIT, {
       projectId: project.id,
       draftId,
       flows: flows.map((flow) => ({ id: flow.id, name: flow.name })),
-      proposed: Object.fromEntries(proposal2.map((row3) => [row3.flow, row3.percent]))
+      proposed: Object.fromEntries(proposal2.map((row4) => [row4.flow, row4.percent]))
     });
     const data = {
       name: args.name,
@@ -98450,9 +98548,9 @@ function datasetOf2(ctx, feeder) {
 var cellText2 = (value2) => typeof value2 === "string" ? value2 : typeof value2 === "number" || typeof value2 === "boolean" ? String(value2) : "";
 async function readPreview2(ctx, path, rows, offset, secretColumns2) {
   const answer = await getFeederPreview(ctx, path, { rows, offset });
-  for (const row3 of answer.rows) {
+  for (const row4 of answer.rows) {
     for (const column of secretColumns2) {
-      const cell = cellText2(row3[column]).trim();
+      const cell = cellText2(row4[column]).trim();
       if (cell.length >= MIN_SECRET_LENGTH) ctx.secrets.add(cell);
     }
   }
@@ -98465,7 +98563,7 @@ async function readPreview2(ctx, path, rows, offset, secretColumns2) {
     columns: shown5.map((column) => content(ctx, column, NAME_LIMIT50)),
     hidden_columns: answer.columns.filter((column) => secret(column)).map((column) => content(ctx, column, NAME_LIMIT50)),
     cells: answer.rows.map(
-      (row3) => shown5.map((column) => content(ctx, cellText2(row3[column]), CELL_LIMIT))
+      (row4) => shown5.map((column) => content(ctx, cellText2(row4[column]), CELL_LIMIT))
     )
   };
 }
@@ -98592,7 +98690,7 @@ var SECRET_ROWS = 5e3;
 var CONFIRMATION2 = "protected_environment_requires_confirmation";
 function rowsOf2(text13, separator) {
   const rows = [];
-  let row3 = [];
+  let row4 = [];
   let cell = "";
   let quoted7 = false;
   for (let at = 0; at < text13.length; at += 1) {
@@ -98605,19 +98703,19 @@ function rowsOf2(text13, separator) {
       else cell += ch;
     } else if (ch === '"') quoted7 = true;
     else if (ch === separator) {
-      row3.push(cell);
+      row4.push(cell);
       cell = "";
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && text13.charAt(at + 1) === "\n") at += 1;
-      row3.push(cell);
+      row4.push(cell);
       cell = "";
-      rows.push(row3);
-      row3 = [];
+      rows.push(row4);
+      row4 = [];
     } else cell += ch;
   }
-  if (cell !== "" || row3.length > 0) {
-    row3.push(cell);
-    rows.push(row3);
+  if (cell !== "" || row4.length > 0) {
+    row4.push(cell);
+    rows.push(row4);
   }
   return rows;
 }
@@ -99528,17 +99626,17 @@ async function prepare2(ctx, args) {
 var cellText3 = (value2) => typeof value2 === "string" ? value2 : typeof value2 === "number" || typeof value2 === "boolean" ? String(value2) : "";
 function sampleOf(ctx, feeder, column, rows) {
   const secret = (name2) => isSecretField(name2) || feeder.column_semantics?.[name2] === "credential";
-  const names4 = new Set(rows.flatMap((row3) => Object.keys(row3)));
+  const names4 = new Set(rows.flatMap((row4) => Object.keys(row4)));
   for (const name2 of names4) {
     if (!secret(name2)) continue;
-    for (const row3 of rows) {
-      const cell = cellText3(row3[name2]).trim();
+    for (const row4 of rows) {
+      const cell = cellText3(row4[name2]).trim();
       if (cell.length >= MIN_SECRET_LENGTH) ctx.secrets.add(cell);
     }
   }
   if (secret(column)) return { sample: [], hidden: true };
   return {
-    sample: rows.slice(0, SAMPLE_SIZE).map((row3) => thirdParty(ctx, cellText3(row3[column]), VALUE_LIMIT3)),
+    sample: rows.slice(0, SAMPLE_SIZE).map((row4) => thirdParty(ctx, cellText3(row4[column]), VALUE_LIMIT3)),
     hidden: false
   };
 }
@@ -100150,9 +100248,9 @@ function invariantsOf(summary2) {
   const results = summary2.results ?? [];
   return {
     state: summary2.state,
-    passed: results.filter((row3) => row3.status === "evaluated" && row3.passed).length,
-    failed: results.filter((row3) => row3.status === "evaluated" && !row3.passed).length,
-    noData: results.filter((row3) => row3.status === "insufficient_data").length
+    passed: results.filter((row4) => row4.status === "evaluated" && row4.passed).length,
+    failed: results.filter((row4) => row4.status === "evaluated" && !row4.passed).length,
+    noData: results.filter((row4) => row4.status === "insufficient_data").length
   };
 }
 function diagnosticsOf(ctx, diagnostics) {
@@ -100210,9 +100308,9 @@ var runGet = moduleTool(RUN_GET, {
 });
 
 // src/render/run/getProfiles.ts
-function loadOf4(row3, t) {
-  const ramp = row3.rampS === null ? "" : t("run_get_profiles.ramp", { seconds: num(row3.rampS, t.locale) });
-  return `${num(row3.users, t.locale)} ${t("run_get_profiles.users")} \xB7 ${num(row3.durationS, t.locale)} s${ramp}`;
+function loadOf4(row4, t) {
+  const ramp = row4.rampS === null ? "" : t("run_get_profiles.ramp", { seconds: num(row4.rampS, t.locale) });
+  return `${num(row4.users, t.locale)} ${t("run_get_profiles.users")} \xB7 ${num(row4.durationS, t.locale)} s${ramp}`;
 }
 function stepLine(step2, index) {
   const fields3 = Object.entries(step2).map(
@@ -100252,13 +100350,13 @@ function renderGetProfiles(data, t) {
   const lines2 = [t.plural("run_get_profiles.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.name,
-        row3.type,
-        loadOf4(row3, t),
-        row3.isDefault ? t("run_get_profiles.default") : ""
+      data.items.map((row4) => [
+        row4.name,
+        row4.type,
+        loadOf4(row4, t),
+        row4.isDefault ? t("run_get_profiles.default") : ""
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("run_get_profiles.more", { shown: data.shown, total: data.count }));
@@ -100474,7 +100572,7 @@ function renderGetUsage(data, t) {
           percent(run.errorRate * 100, 1, t.locale)
         ]),
         { align: ["left", "left", "left", "right", "right"] }
-      ).map((row3) => `  ${row3}`)
+      ).map((row4) => `  ${row4}`)
     );
     if (data.shown < data.count) {
       lines2.push(t("run_get_usage.more", { shown: data.shown, total: data.count }));
@@ -100557,8 +100655,8 @@ var runGetUsage = moduleTool(RUN_GET_USAGE, {
 
 // src/render/run/list.ts
 var minute7 = (at) => at === null ? "\u2014" : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u.exec(at)?.[0].replace("T", " ") ?? at;
-function headlineOf(row3, t) {
-  const h = row3.headline;
+function headlineOf(row4, t) {
+  const h = row4.headline;
   if (h === void 0 || h === null) return null;
   const parts = [
     h.p95Ms === null ? null : `p95 ${ms(h.p95Ms, t.locale)}`,
@@ -100566,13 +100664,13 @@ function headlineOf(row3, t) {
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : parts.join(" \xB7 ");
 }
-function figuresOf(row3, t) {
+function figuresOf(row4, t) {
   const parts = [];
-  if (row3.requests !== null) {
-    parts.push(`${num(row3.requests, t.locale)} req \xB7 ${num(row3.ko ?? 0, t.locale)} KO`);
+  if (row4.requests !== null) {
+    parts.push(`${num(row4.requests, t.locale)} req \xB7 ${num(row4.ko ?? 0, t.locale)} KO`);
   }
-  if (row3.sla !== null) parts.push(`SLA ${t(`run_list.sla.${row3.sla}`)}`);
-  const headline2 = headlineOf(row3, t);
+  if (row4.sla !== null) parts.push(`SLA ${t(`run_list.sla.${row4.sla}`)}`);
+  const headline2 = headlineOf(row4, t);
   if (headline2 !== null) parts.push(headline2);
   return parts.length === 0 ? t("run_list.nofigures") : parts.join(" \xB7 ");
 }
@@ -100584,19 +100682,19 @@ function renderList2(data, t) {
     data.target === null ? t.plural("run_list.header", data.count) : t.plural("run_list.header.target", data.count, { target: data.target })
   ];
   const head = columns(
-    data.items.map((row3) => [
-      row3.run,
-      minute7(row3.createdAt),
-      t(`run.status.${row3.status}`),
-      row3.environment ?? "\u2014"
+    data.items.map((row4) => [
+      row4.run,
+      minute7(row4.createdAt),
+      t(`run.status.${row4.status}`),
+      row4.environment ?? "\u2014"
     ])
   );
-  data.items.forEach((row3, index) => {
-    lines2.push(`  ${String(index + 1)}. ${head[index] ?? row3.run}`, `     ${figuresOf(row3, t)}`);
+  data.items.forEach((row4, index) => {
+    lines2.push(`  ${String(index + 1)}. ${head[index] ?? row4.run}`, `     ${figuresOf(row4, t)}`);
   });
-  const failed2 = data.items.filter((row3) => row3.errorMessage !== null);
-  for (const row3 of failed2.slice(0, 3)) {
-    lines2.push(t("run_list.error", { run: row3.run, error: row3.errorMessage ?? "" }));
+  const failed2 = data.items.filter((row4) => row4.errorMessage !== null);
+  for (const row4 of failed2.slice(0, 3)) {
+    lines2.push(t("run_list.error", { run: row4.run, error: row4.errorMessage ?? "" }));
   }
   if (data.resultsIncluded && !data.resultsAvailable) lines2.push(t("run_list.results.unavailable"));
   if (data.shown < data.count) {
@@ -100899,7 +100997,7 @@ function renderRunPlan(data, t) {
     describe3(entry, t) + (entry.isDefault ? ` ${t("profiles.default")}` : "")
   ]);
   const aligned = columns(rows, { gap: SEP.length });
-  const descriptionAt = Math.max(...rows.map((row3) => visibleWidth(row3[0] ?? ""))) + SEP.length;
+  const descriptionAt = Math.max(...rows.map((row4) => visibleWidth(row4[0] ?? ""))) + SEP.length;
   const list8 = data.profiles.flatMap((entry, index) => {
     const line2 = aligned[index] ?? "";
     const markers = [...clampMarkers(entry, data.environment.caps, t), ...dataMarker(entry, t)];
@@ -105010,7 +105108,7 @@ function renderCompareRuns2(data, t) {
         `${block.httpStatus.run === null ? "\u2014" : String(block.httpStatus.run)} \u2192 ${block.httpStatus.other === null ? "\u2014" : String(block.httpStatus.other)}`,
         timing(block.durationMs, t)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   for (const block of differing) {
     const parts = [];
@@ -105196,14 +105294,14 @@ function renderGetCatalog(data, t) {
   ];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.name,
-        row3.category ?? "\u2014",
-        row3.type ?? "",
-        t(row3.active ? "functional_get_catalog.active" : "functional_get_catalog.inactive"),
-        flag3(row3.builtin, "functional_get_catalog.builtin", t)
+      data.items.map((row4) => [
+        row4.name,
+        row4.category ?? "\u2014",
+        row4.type ?? "",
+        t(row4.active ? "functional_get_catalog.active" : "functional_get_catalog.inactive"),
+        flag3(row4.builtin, "functional_get_catalog.builtin", t)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("functional_get_catalog.more", { shown: data.shown, total: data.count }));
@@ -105410,14 +105508,14 @@ function renderGetTemplates(data, t) {
   const lines2 = [t.plural("functional_get_templates.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        row3.name,
-        t.plural("functional_get_templates.assertions.count", row3.assertionsCount),
-        row3.tags.join(", ") || "\u2014",
-        t(row3.active ? "functional_get_templates.active" : "functional_get_templates.inactive"),
-        day5(row3.updatedAt)
+      data.items.map((row4) => [
+        row4.name,
+        t.plural("functional_get_templates.assertions.count", row4.assertionsCount),
+        row4.tags.join(", ") || "\u2014",
+        t(row4.active ? "functional_get_templates.active" : "functional_get_templates.inactive"),
+        day5(row4.updatedAt)
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("functional_get_templates.more", { shown: data.shown, total: data.count }));
@@ -105612,16 +105710,16 @@ function renderGetValidators(data, t) {
   const lines2 = [t.plural("functional_get_validators.header", data.count)];
   lines2.push(
     ...columns(
-      data.items.map((row3) => [
-        String(row3.priority),
-        row3.name,
-        row3.category ?? "\u2014",
-        row3.type,
-        enabledOf(row3.enabled, t),
-        row3.base ?? t("functional_get_validators.custom")
+      data.items.map((row4) => [
+        String(row4.priority),
+        row4.name,
+        row4.category ?? "\u2014",
+        row4.type,
+        enabledOf(row4.enabled, t),
+        row4.base ?? t("functional_get_validators.custom")
       ]),
       { align: ["right", "left", "left", "left", "left", "left"] }
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.count) {
     lines2.push(t("functional_get_validators.more", { shown: data.shown, total: data.count }));
@@ -106081,69 +106179,69 @@ var pct = (value2, t) => percent(value2 * 100, 1, t.locale);
 function flakyLines(rows, t) {
   if (rows.length === 0) return [t("functional_get_analytics.flaky.none")];
   const lines2 = [t.plural("functional_get_analytics.flaky", rows.length)];
-  for (const row3 of rows) {
+  for (const row4 of rows) {
     lines2.push(
-      `  ${row3.name}  ${t("functional_get_analytics.flaky.score", {
-        score: decimal(row3.score, 2, t.locale),
-        sample: num(row3.sampleSize, t.locale)
-      })}: ${row3.recommendation}`
+      `  ${row4.name}  ${t("functional_get_analytics.flaky.score", {
+        score: decimal(row4.score, 2, t.locale),
+        sample: num(row4.sampleSize, t.locale)
+      })}: ${row4.recommendation}`
     );
-    for (const evidence of row3.evidence) lines2.push(`    - ${evidence}`);
+    for (const evidence of row4.evidence) lines2.push(`    - ${evidence}`);
   }
   return lines2;
 }
 function patternLines(rows, t) {
   if (rows.length === 0) return [t("functional_get_analytics.patterns.none")];
   const lines2 = [t.plural("functional_get_analytics.patterns", rows.length)];
-  for (const row3 of rows) {
+  for (const row4 of rows) {
     lines2.push(
-      `  ${row3.type}: ${row3.value}  ${t("functional_get_analytics.patterns.figures", {
-        failures: num(row3.failures, t.locale),
-        rate: pct(row3.failureRate, t),
-        correlation: decimal(row3.correlation, 2, t.locale)
+      `  ${row4.type}: ${row4.value}  ${t("functional_get_analytics.patterns.figures", {
+        failures: num(row4.failures, t.locale),
+        rate: pct(row4.failureRate, t),
+        correlation: decimal(row4.correlation, 2, t.locale)
       })}`
     );
-    for (const sample of row3.samples) lines2.push(`    - ${sample}`);
+    for (const sample of row4.samples) lines2.push(`    - ${sample}`);
   }
   return lines2;
 }
 function accuracyLines(rows, t) {
   const lines2 = [];
-  for (const row3 of rows) {
+  for (const row4 of rows) {
     const items = [
-      [t("functional_get_analytics.label.executions"), num(row3.executions, t.locale)],
+      [t("functional_get_analytics.label.executions"), num(row4.executions, t.locale)],
       [
         t("functional_get_analytics.label.pass_rate"),
-        `${pct(row3.passRate, t)} (${num(row3.passes, t.locale)} / ${num(row3.fails, t.locale)})`
+        `${pct(row4.passRate, t)} (${num(row4.passes, t.locale)} / ${num(row4.fails, t.locale)})`
       ],
-      [t("functional_get_analytics.label.retry_rate"), decimal(row3.retryRate, 2, t.locale)]
+      [t("functional_get_analytics.label.retry_rate"), decimal(row4.retryRate, 2, t.locale)]
     ];
-    if (row3.avgConfidence !== null) {
+    if (row4.avgConfidence !== null) {
       items.push([
         t("functional_get_analytics.label.confidence"),
-        decimal(row3.avgConfidence, 2, t.locale)
+        decimal(row4.avgConfidence, 2, t.locale)
       ]);
     }
-    if (row3.avgDurationMs !== null) {
+    if (row4.avgDurationMs !== null) {
       items.push([
         t("functional_get_analytics.label.duration"),
-        `${num(Math.round(row3.avgDurationMs), t.locale)} ms`
+        `${num(Math.round(row4.avgDurationMs), t.locale)} ms`
       ]);
     }
     lines2.push(
-      t("functional_get_analytics.accuracy", { name: row3.name, type: row3.type }),
+      t("functional_get_analytics.accuracy", { name: row4.name, type: row4.type }),
       ...keyValue(items)
     );
-    if (row3.failureReasons.length > 0) {
+    if (row4.failureReasons.length > 0) {
       lines2.push(
         t("functional_get_analytics.reasons"),
-        ...row3.failureReasons.map((reason) => `  - ${reason}`)
+        ...row4.failureReasons.map((reason) => `  - ${reason}`)
       );
     }
-    if (row3.suggestedActions.length > 0) {
+    if (row4.suggestedActions.length > 0) {
       lines2.push(
         t("functional_get_analytics.actions"),
-        ...row3.suggestedActions.map((action) => `  - ${action}`)
+        ...row4.suggestedActions.map((action) => `  - ${action}`)
       );
     }
   }
@@ -106175,7 +106273,7 @@ function renderGetAnalytics(data, t) {
               count: num(point.executions, t.locale)
             })
           ])
-        ).map((row3) => `  ${row3}`)
+        ).map((row4) => `  ${row4}`)
       ];
       if (trend.points.length < trend.pointCount) {
         lines2.push(
@@ -106545,7 +106643,7 @@ function renderGetResults(data, t) {
             block.httpStatus === null ? "\u2014" : `${block.method ?? ""} ${String(block.httpStatus)}`.trim(),
             `${num(Math.round(block.durationMs), t.locale)} ms`
           ])
-        ).map((row3) => `  ${row3}`)
+        ).map((row4) => `  ${row4}`)
       );
       for (const block of one.blocks) {
         const why = block.errorMessage ?? block.assertionMessage;
@@ -106583,21 +106681,21 @@ function renderGetResults(data, t) {
   lines2.push(t.plural("functional_get_results.flows", data.count));
   lines2.push(
     ...columns(
-      data.flows.map((row3) => [
-        row3.id,
-        row3.testType,
-        row3.status,
+      data.flows.map((row4) => [
+        row4.id,
+        row4.testType,
+        row4.status,
         t("functional_get_results.flow_validations", {
-          passed: num(row3.validations.passed, t.locale),
-          total: num(row3.validations.total, t.locale)
+          passed: num(row4.validations.passed, t.locale),
+          total: num(row4.validations.total, t.locale)
         }),
-        `${num(Math.round(row3.durationMs), t.locale)} ms`
+        `${num(Math.round(row4.durationMs), t.locale)} ms`
       ])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
-  for (const row3 of data.flows.filter((flow) => flow.errorMessage !== null).slice(0, 5)) {
+  for (const row4 of data.flows.filter((flow) => flow.errorMessage !== null).slice(0, 5)) {
     lines2.push(
-      t("functional_get_results.flow_error", { id: row3.id, error: row3.errorMessage ?? "" })
+      t("functional_get_results.flow_error", { id: row4.id, error: row4.errorMessage ?? "" })
     );
   }
   if (data.shown < data.count) {
@@ -109161,7 +109259,7 @@ function renderGetChanges(data, t) {
   lines2.push(
     ...columns(
       data.changes.map((file) => [t(`github_get_changes.change.${file.change}`), file.path])
-    ).map((row3) => `  ${row3}`)
+    ).map((row4) => `  ${row4}`)
   );
   if (data.shown < data.files) {
     lines2.push(

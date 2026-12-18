@@ -21,6 +21,7 @@ import {
 } from '../../api/environments.js';
 import { ToolError } from '../../errors.js';
 import { withheldJobText } from '../../http/errors.js';
+import { providerFailure } from '../../api/providerFailure.js';
 import { LoadcraftApiError } from '../../http/apiError.js';
 import {
   applyProfile,
@@ -274,11 +275,18 @@ function stateOf(run: Awaited<ReturnType<typeof getAnalysisRun>>): AnalysisState
   };
 }
 
+/**
+ * The failure of the analysis. Its text stays withheld (`withheldJobText`), unless it is one of the
+ * fixed sentences LoadCraft names a failure of its LLM provider by (`providerFailure`): that sentence
+ * is shown, and the advice follows who removes the cause, so an outage is not sent to the documents.
+ */
 function analysisFailed(ctx: ToolContext, state: AnalysisState): ToolError {
+  const provider = providerFailure(state.error);
   return new ToolError('setup_analysis_failed', {
     params: {
       phase: plainPhase(state.failedPhase),
-      message: withheldJobText(ctx, 'project_analyze_setup', state.error) ?? '—',
+      message: provider?.text ?? withheldJobText(ctx, 'project_analyze_setup', state.error) ?? '—',
+      advice: ctx.t(`error.setup_analysis_failed.advice.${provider?.remedy ?? 'input'}`),
     },
   });
 }

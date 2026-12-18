@@ -1464,8 +1464,13 @@ export const pl: Dictionary = {
   'initProject.auth.none': 'bez logowania',
   'error.setup_analysis_failed.message':
     'LoadCraft nie dokończył analizy projektu ({phase}): {message}',
-  'error.setup_analysis_failed.hint':
+  'error.setup_analysis_failed.hint': '{advice}',
+  'error.setup_analysis_failed.advice.input':
     'Usuń przyczynę (popraw dokumentację albo opis) i uruchom project_analyze_setup ponownie; powtórzy analizę, a project_apply_setup dokończy konfigurację.',
+  'error.setup_analysis_failed.advice.later':
+    'To chwilowa awaria po stronie LoadCraft (jego dostawcy LLM), dokumenty nie są przyczyną: uruchom project_analyze_setup ponownie za kilka minut; powtórzy analizę, a project_apply_setup dokończy konfigurację.',
+  'error.setup_analysis_failed.advice.operator':
+    'Przyczyną są ustawienia dostawcy LLM w LoadCraft, nie dokumenty: poprawia je osoba, która utrzymuje LoadCraft (komunikat mówi, co zmienić), potem uruchom project_analyze_setup ponownie.',
   'initProject.connection.ok': 'połączenie ok: {names}',
   'initProject.connection.both': '(API i frontend)',
   'initProject.connection.apiOnly': '(API)',
